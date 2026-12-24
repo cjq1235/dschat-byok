@@ -20,8 +20,8 @@ android {
         applicationId "com.selfdeep.chat"
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName "0.2.3"
+        versionCode 6
+        versionName "0.2.4"
     }
 
     signingConfigs {
@@ -38,6 +38,10 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
+        }
+        probe {
+            initWith debug
+            applicationIdSuffix ".probe"
         }
         release {
             minifyEnabled false

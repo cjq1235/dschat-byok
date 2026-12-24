@@ -98,6 +98,20 @@
 - **影响：** 增量 A 已将 namespace/applicationId、Java 包目录、`app_name` 替换为 DeepChat / `com.selfdeep.chat`（返工后 versionCode 3、versionName `0.2.1`）；图标沿用现有矢量占位。**包名变更即新应用**：旧占位 debug 包不能覆盖安装，IndexedDB/localStorage 本地数据不自动迁移（审核报告易忽略点；如需保留历史应先走导出 ZIP）。
 - **边界：** 产品名若审核认为有更优命名可论证替换；versionCode/versionName 占位策略不变；release 签名凭据仍外置 `deploy/signing.properties`，壳内不写口令/密钥。
 
+#### 命名与安装身份速查（2026-12-25）
+
+| 名称 | 当前值 | 用途与关系 |
+|---|---|---|
+| GitHub 仓库 | `cjq1235/dschat-byok` | 对外源码仓库；`dschat-byok` 只表示 DeepSeek 聊天 + BYOK，不是应用名 |
+| 产品 / 应用名 | **DeepChat** | 启动器、界面与 Release 展示名称 |
+| 本机工作目录 | 例如 `D:\deepchat` | 仅本地路径，可任意命名；不要求与 GitHub 仓库同名，也不影响 remote、分支或提交身份 |
+| Web 包名 | `chat-demo` | 沿用上游前端包的内部 npm 名称，不是 Android 安装身份 |
+| Android namespace / 基础 applicationId | `com.selfdeep.chat` | 壳源码与正式应用身份 |
+| debug applicationId | `com.selfdeep.chat.debug` | 可安装调试包，开放 WebView 调试 |
+| probe applicationId | `com.selfdeep.chat.probe` | 独立真机诊断包，与真实 debug 包共存，隔离本地数据 |
+
+包名变更会被 Android 视为新应用，旧包的 IndexedDB/localStorage 不自动迁移。GitHub Release 的 APK 使用 `deepchat-debug-v<版本>.apk` 文件名，不改变包内 applicationId。
+
 ### 决策 4 协议通道：默认 DeepSeek Anthropic 兼容线；可选 OpenAI 兼容 Provider 切换
 - **推荐：** 默认且仅默认走 DeepSeek Anthropic 兼容线（`/anthropic/v1/messages`、`/v1/models`、Files API）；后续在设置中增加可选 OpenAI `/v1/chat/completions` Provider 切换，默认仍是 Anthropic。
 - **理由：** 现有实现与基线协议为 Anthropic 线；OpenAI 线作为 Provider 抽象层的可选扩展，不替换默认通道。

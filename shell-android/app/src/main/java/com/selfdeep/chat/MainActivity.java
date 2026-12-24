@@ -1,7 +1,14 @@
 package com.selfdeep.chat;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebChromeClient;
@@ -26,7 +33,12 @@ import com.selfdeep.chat.BuildConfig;
  * 本机已出 debug APK（TD-013 部分闭环）。模拟器 / 真机运行时表现待外部设备点验（TD-003/004/004a）。
  */
 public class MainActivity extends Activity {
+    private static final int REQUEST_FILE_CHOOSER = 1001;
+    private static final int REQUEST_RECORD_AUDIO = 1002;
+
     private WebView webView;
+    private ValueCallback<Uri[]> filePathCallback;
+    private PermissionRequest pendingPermissionRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,8 +67,42 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        // 未挂 WebChromeClient 时页面 alert/confirm 被静默丢弃；仅保留最薄兜底，不接业务回调。
-        webView.setWebChromeClient(new WebChromeClient());
+        // 只桥接系统文件选择和 Web 权限；业务数据仍由前端处理。
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                try {
+                    // 旧 WebView 会把扩展名列表误写成无效 MIME；类型白名单仍由前端校验。
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+                            params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                    startActivityForResult(intent, REQUEST_FILE_CHOOSER);
+                    return true;
+                } catch (ActivityNotFoundException | SecurityException error) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                handlePermissionRequest(request);
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingPermissionRequest == request) {
+                    pendingPermissionRequest = null;
+                }
+            }
+        });
         webView.setWebViewClient(new WebViewClient());
 
         // 仅 debug 包开启 WebView 调试，保证可 chrome://inspect 抓取 console/堆栈；release 不开启。
@@ -65,6 +111,57 @@ public class MainActivity extends Activity {
         }
 
         webView.loadUrl("file:///android_asset/web/index.html");
+    }
+
+    private void handlePermissionRequest(PermissionRequest request) {
+        String[] resources = request.getResources();
+        boolean audioOnly = resources.length == 1
+                && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
+        if (!"file".equals(request.getOrigin().getScheme()) || !audioOnly) {
+            request.deny();
+            return;
+        }
+        if (pendingPermissionRequest != null) {
+            request.deny();
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            return;
+        }
+        pendingPermissionRequest = request;
+        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_RECORD_AUDIO);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_FILE_CHOOSER || filePathCallback == null) {
+            return;
+        }
+        Uri[] result = null;
+        try {
+            result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+        } catch (RuntimeException ignored) {
+            // 外部选择器返回异常时按取消处理，保证后续选择不被旧回调阻塞。
+        }
+        filePathCallback.onReceiveValue(result);
+        filePathCallback = null;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_RECORD_AUDIO || pendingPermissionRequest == null) {
+            return;
+        }
+        PermissionRequest request = pendingPermissionRequest;
+        pendingPermissionRequest = null;
+        if (grantResults.length == 1 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        } else {
+            request.deny();
+        }
     }
 
     @Override
@@ -94,6 +191,14 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (pendingPermissionRequest != null) {
+            pendingPermissionRequest.deny();
+            pendingPermissionRequest = null;
+        }
+        if (filePathCallback != null) {
+            filePathCallback.onReceiveValue(null);
+            filePathCallback = null;
+        }
         if (webView != null) {
             webView.destroy();
             webView = null;

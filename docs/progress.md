@@ -461,3 +461,31 @@
 ### 仍未闭环（沙箱不能替代真机）
 - 边界兜底与垫片已在真实 Chromium 压测通过；但 vendor chunk 现代语法整体降级（TD-020）、旧内核语法解析、`file://` 下 `import()` 求值、存储留存、后台冻结续流、录音/播放仍待真机点验。
 - 真机堆栈回填 H1–H4 哪条成立；覆盖安装保留数据，验收前不要卸载。
+
+## 2026-12-25（v0.2.4：真机文件上传与麦克风修复 + 对外发布整理）
+
+### 修复与真机结论
+- **白屏闭环**：CDP 实锤 `Object.hasOwn is not a function`，异常时请求尚未发出；单变量注入后真实 POST 200、消息落屏。v0.2.3 修复后用户确认 DeepSeek 对话恢复，TD-018 本次故障已闭环。
+- **文件选择**：壳层补 `onShowFileChooser`，使用 SAF `ACTION_OPEN_DOCUMENT`、`*/*`、单选/多选与取消回传；用户确认 v0.2.4 probe 图片上传可用。
+- **麦克风**：壳层补系统 `RECORD_AUDIO` 运行时申请与 WebView 纯音频授权。系统权限已授予但音频仍失败时，logcat 实锤还需 `MODIFY_AUDIO_SETTINGS`；补该正常安装权限后音轨 live，用户确认真机真实 ASR 可用。
+- **诊断隔离**：新增 `com.selfdeep.chat.probe` 构建类型，与真实 `com.selfdeep.chat.debug` 共存，避免覆盖真实本地数据。版本升至 versionCode 6 / versionName `0.2.4`。
+- **文档**：README 改为对外下载、配置、隐私、权限、构建与边界说明；命名关系收进 ADR-005；新增 `docs/device-debugging.md`；真机计划与技术债只回填已验证项。
+
+### 门禁与正式 debug APK 核验
+| 项目 | 结果 |
+|---|---|
+| 类型 / lint | `pnpm type` 通过；oxlint 0 warning / 0 error |
+| 前端测试 | Windows 下 `pnpm dlx tsx --test web/test/*.test.ts`：91 通过 / 0 失败 |
+| Android 静态回归 | `node --test work/verify-android-webview.mjs`：6 通过 / 0 失败 |
+| 生产构建 / 资产 | Bash 等价执行 rspack + LICENSE 聚合；dist/assets 各 284 文件，逐文件哈希一致，NOTICE 与 licenses.json 随包 |
+| Android 构建 | `:app:assembleDebug :app:lintDebug` 成功 |
+| 正式 APK | `deliver/deepchat-debug-v0.2.4.apk`，2,187,626 字节，SHA-256 `6179cb7bb55974493ca8862c989c1f90f357432ff3794bff83b97225cb1ba644` |
+| APK 元信息 | `com.selfdeep.chat.debug`，versionCode 6 / versionName `0.2.4`，minSdk 24 / targetSdk 34，DeepChat，debuggable |
+| 权限 | INTERNET、ACCESS_NETWORK_STATE、RECORD_AUDIO、MODIFY_AUDIO_SETTINGS；无相机、存储或后台权限 |
+| APK 内容 | 284 个 `assets/web` 文件与 `web/dist` 全部一致；许可证齐全；API Key/Bearer/私钥模式扫描 0 命中 |
+
+Windows 的 `pnpm test` / `pnpm build` 默认脚本含 Unix 加载器路径或 `NODE_ENV=...` 内联语法；本轮分别使用 tsx CLI 与 Bash 等价命令完成验证，未把 shell 解析失败误记为产品失败。
+
+### 未覆盖边界
+- 真机功能结论来自独立 `.probe` 包；正式 `.debug` APK 已完成静态、元信息、资产与哈希核验，未重复安装执行同一套真机操作。
+- 后台/锁屏 SSE、TTS 真机播放、OpenAI 通道真机对话、历史 ZIP 往返、完整存储重启矩阵及其他设备/WebView 组合仍待验证。

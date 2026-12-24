@@ -3,6 +3,7 @@
 > 现象：真机安装 GitHub 预发布 debug 包（`com.selfdeep.chat.debug`，v4 / 0.2.2，sha256 `36835a01…`）后，进入会话发送消息即白屏。
 > 沙箱 Chromium 的 P0 探针 HTTP 200、`JS_ERRORS=[]`，L2 视图 PASS，未在沙箱复现白屏。本文按「已证实根因 / 高概率假设 / 仅防御性修复」分层记录，**未在真机复现前不写「已修复并真机验证」**。
 > 独立诊断见 `docs/review/device-white-screen-diagnosis.md`；本文与其不一致处以本工程实跑与源码核对为准。
+> **后续真机结论：** H1 已成立，CDP 实锤 `Object.hasOwn is not a function`，单变量垫片注入后真实 POST 200 且消息正常落屏；v0.2.3 修复后由用户确认真实对话恢复。详见 §8 与 `docs/device-debugging.md`。
 
 ## 1. 现象与边界
 
@@ -112,3 +113,11 @@
 - 旧 v4 包归档 `work/archive/chat-app-debug-v4-0.2.2.apk`（2,179,959 字节，sha256 `36835a0116fc82e13d476817be9d9fcd9459d654e4f704730557049435c44c2b`）。
 - 本轮 debug APK：`deliver/chat-app-debug.apk`（v5 / 0.2.3，2,378,960 字节，sha256 `89ff87a82005eb19e08819b94a00935c87fc8d2aa1e7d8053fd6e0f96cc02fe7`）；权限仅 INTERNET / ACCESS_NETWORK_STATE，debug 包开 WebView 调试。
 - 覆盖安装保留现有数据；**回传验收前不要卸载**，避免本地会话与草稿丢失。
+
+## 8. 真机闭环与后续权限修复（2026-12-25）
+
+- CDP 捕获 `TypeError: Object.hasOwn is not a function`，异常时网络请求尚未发出；H1 由此实锤，H2–H4 不是本次故障根因。
+- 只注入 `Object.hasOwn` 垫片后，同一真机 POST 200、助手消息正常渲染、无新增异常。v0.2.3 固化三项垫片后，用户确认真实 DeepSeek 对话恢复。
+- v0.2.4 补齐 SAF 文件选择与 WebView 音频授权。图片上传由用户确认真机可用。
+- 麦克风在系统 `RECORD_AUDIO` 已授权后仍报 `NotReadableError`；logcat 明确要求 `MODIFY_AUDIO_SETTINGS and RECORD_AUDIO`。补充 `MODIFY_AUDIO_SETTINGS` 后探针成功，用户随后确认真实 ASR 可用。
+- 上述 v0.2.4 功能验证使用独立 `.probe` 包；发布 `.debug` 包仍需单独核验版本、权限、资产与哈希。后台续流、TTS、OpenAI 真机线和完整存储重启矩阵不在本次闭环范围内。

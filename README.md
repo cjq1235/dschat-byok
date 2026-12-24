@@ -1,81 +1,117 @@
-# dschat-byok
+# DeepChat
 
-**DeepChat** —— 自用 DeepSeek BYOK 聊天应用（应用名 **DeepChat**，Android 包名 `com.selfdeep.chat`）。
+基于 DeepSeek 官方开源 [chat-demo](https://github.com/deepseek-ai/chat-demo) 的 BYOK（Bring Your Own Key）聊天应用。提供纯静态 Web 前端和 Android WebView 薄壳，用户配置自己的 API Key 后，由设备直接请求所选的 API 服务，无需自建后端。
 
-把 DeepSeek 官方开源的 [chat-demo](https://github.com/deepseek-ai/chat-demo) 包装成可独立安装运行的应用：用户自带 API Key（BYOK, Bring Your Own Key），请求直连 DeepSeek 官方 API，不经过任何第三方服务器。
+> 当前版本：**v0.2.4**。这是一个独立开源项目，不是 DeepSeek 官方 App；API 可用能力、配额与费用由用户所用服务和账户决定。
 
-## 项目目标
+## 下载与安装
 
-- 基于 DeepSeek 官方开源的 chat-demo 前端，打包为可独立安装运行的 App。
-- 用户填写自己的 DeepSeek API Key，请求直连 DeepSeek 官方 API，不经过任何第三方服务器。
-- 功能体验对齐官方 DeepSeek 服务。
-自用 BYOK（Bring Your Own Key）聊天应用：**纯静态 React/TypeScript 前端 + Android WebView 薄壳**，无自建后端、无账号体系、无云同步、无推送、无计费。模型对话、联网搜索、链接阅读、附件解析、语音识别 / 合成等均由浏览器直接调用用户配置的线上 API。
+1. 打开 [GitHub Releases](https://github.com/cjq1235/dschat-byok/releases)，下载 `deepchat-debug-v0.2.4.apk`。
+2. 在 Android 7.0 及以上设备安装；系统提示时允许安装未知来源应用。
+3. 打开 **DeepChat**，进入设置，选择 API 通道并填入自己的 API Key。
+4. 返回对话页即可使用。
 
-## 当前能力
+当前发布的是 **debug 预发布包**，包名为 `com.selfdeep.chat.debug`，适合试用与真机验证，不等同于正式签名的生产版本。覆盖安装通常可保留本地数据；卸载应用会清除其本地数据，重要会话请先导出备份。
 
-- **官方 DeepSeek Anthropic 兼容线（默认）**：联网搜索、读链接、附件上传、语音识别（ASR）、语音合成（TTS）、历史会话导出（ZIP）等均走线上 API。
-- **可选 OpenAI 兼容线**：仅对接 `/v1/chat/completions` 的文本对话；在该线下工具调用、附件、语音能力禁用并提示切回 Anthropic 兼容线。**禁止自动切换通道、禁止自动更换 Key、禁止跨通道重试。**
-- 可在设置中配置模型、系统提示词、审核等级（**审核等级当前仅支持 `high`**）。
-- 图搜结果缩略图展示；草稿文本本地持久化；第三方开源许可证随包保留（聚合清单随前端构建生成，源端许可证见 `web/LICENSE`）。
+## 功能
 
-## 技术栈与测试
+- 多会话、流式回复、多轮上下文、停止生成、重新生成与消息分支。
+- 深度思考、联网搜索、读链接、来源卡片与引用角标。
+- Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
+- 图片与文档附件、上传预览、语音转写和语音朗读。
+- 草稿文本保存、历史会话 ZIP 导入导出、主题与中英文界面。
+- 默认使用 DeepSeek Anthropic 兼容接口；也可在设置中显式切换到 OpenAI 兼容接口。
 
-- 前端：React 18 / TypeScript 7 / rspack / zustand。
-- 测试：纯函数 `node:test` 单测 **91 例**（消息组装、事件归一、错误分类、历史 schema、SSE 解码、存储夹具、分层依赖方向、来源归并、OpenAI 编解码、Provider 配置、凭据隔离、调度端口、草稿持久化等），另含依赖方向结构测试。
-- L1–L4 沙箱门禁（类型检查 / lint / 单测 / 结构方向）已通过。
+OpenAI 兼容通道目前只提供文本对话，不启用附件、语音或联网工具。应用不会自动切换通道、复用另一通道的 Key 或跨通道重试。
 
-## 快速开始
+## 隐私与权限
 
-前置：Node 22.12+、pnpm；Android 出包需 Android SDK 34（`ANDROID_HOME`）与 JDK 17。
+- **无自建后端**：网络请求由浏览器或 WebView 直接发往用户配置的 API 端点。
+- **本地存储**：API Key 与设置保存在 localStorage；会话、消息与附件原件保存在 IndexedDB。数据位于浏览器或应用私有存储中，卸载应用会将其清除。
+- **按需上传**：发送消息、上传附件或使用语音功能时，相应内容会提交给所选 API 服务。
+- **密钥保护**：请勿把 API Key 写入截图、日志、Issue 或调试记录。debug 包开放 WebView 调试，只应在可信设备与调试环境中使用。
+
+Android 权限保持最小化：
+
+| 权限 | 用途 |
+|---|---|
+| 网络与网络状态 | 请求 API、上传附件和接收流式响应 |
+| 录音 | 用户点击语音输入后申请系统运行时权限 |
+| 修改音频设置 | 兼容部分 Android WebView 的麦克风初始化 |
+
+不申请相机、外部存储、通知、唤醒锁或后台保活权限。
+
+## 本地开发
+
+### 环境要求
+
+- Node.js 22.12+
+- pnpm
+- Android 出包：JDK 17、Android SDK 34 与 Build Tools 34.0.0
+
+### 安装与检查
 
 ```bash
-# 1. 前端依赖安装与生产构建
-cd web
+git clone https://github.com/cjq1235/dschat-byok.git
+cd dschat-byok/web
 pnpm install
+
+pnpm type
+pnpm lint
+pnpm test
 pnpm build
+```
 
-# 2. 回到仓库根，把构建产物同步进壳工程静态资产目录
-cd ..
+前端测试使用 `node:test`。如果 Windows 环境无法解析 `pnpm test` 中默认的 Unix tsx 加载器路径，可运行：
+
+```bash
+pnpm dlx tsx --test test/*.test.ts
+```
+
+如果 Windows `cmd` 也无法执行 `pnpm build` 中的 `NODE_ENV=production` 内联语法，可在 `web/` 下改用 Bash 执行等价步骤：
+
+```bash
+rm -rf dist
+NODE_ENV=production pnpm exec rspack build -c rspack.config.ts
+node ../work/collect-licenses.mjs
+```
+
+### 构建 Android debug APK
+
+```bash
+# 在仓库根目录执行；先完成上述前端生产构建
 bash work/sync-web-to-shell.sh
-
-# 3. 构建 Android debug APK
+node work/verify-shell-web.mjs
+node --test work/verify-android-webview.mjs
 bash shell-android/build-apk.sh
 ```
 
-- 出包脚本经 `shell-android/tools/ensure-jdk17.sh` 做项目级绿色 JDK17 隔离（不写系统 `/usr`、不永久修改全局 `JAVA_HOME`/`PATH`）；可通过环境变量 `JDK17_ROOT` 指定绿色 JDK 目录。
-- 常用前端命令（在 `web/` 下）：`pnpm type`（类型检查）、`pnpm lint`（静态检查）、`pnpm test`（单测）。
+出包脚本会在项目级选择 JDK 17，并生成 `deliver/chat-app-debug.apk`。可通过 `JDK17_ROOT`、`JAVA_HOME` 和 `ANDROID_HOME` 指定本机工具链；不要把本机 SDK 路径、签名文件或 API Key 提交到仓库。
 
-### 探针与回归脚本
+## 验证范围
 
-`work/` 下的探针与回归脚本（`p0-real-turn.mjs`、`real-regression.mjs`、`smoke.mjs`、`shots.mjs` 等）仅用于沙箱自检：
+本轮真机已确认：v0.2.3 debug 包的 DeepSeek 默认通道对话与发送后白屏修复，以及 v0.2.4 独立诊断包的图片选择与上传、麦克风录音和真实语音转写。前端 91 项测试、Android 静态回归检查与 APK 资产一致性检查用于防止回归；发布用 v0.2.4 debug APK 已单独核验包名、版本、权限、资产与许可证，但未重复安装执行同一轮真机测试。
 
-- Key **只在运行时**从本地 `~/.claude/settings.json` 的 `env.ANTHROPIC_AUTH_TOKEN` 读取，可用环境变量 `SETTINGS_JSON` 覆盖该文件路径；
-- Key 不入库、不写入产物、不落盘到源码 / 日志 / 截图 / APK；脚本成功路径不记录响应内容，失败诊断仅保留脱敏、截断的片段。
+这并不代表所有设备和功能均已完成验收。后台或锁屏期间的 SSE 续流、TTS 真机播放、OpenAI 通道真机对话、历史 ZIP 往返及其他 Android/WebView 组合仍需按测试计划继续验证。详见 [真机验收方案](docs/device-test-plan.md)。
 
-## v0.2.3 白屏专项说明
+## 项目结构
 
-v0.2.3 针对真机白屏加入兼容垫片（`Object.hasOwn` / `Array.prototype.at` / `Object.fromEntries`）、根与单条消息两级 ErrorBoundary 与脱敏调试诊断面板（默认关闭，支持一键复制诊断）。沙箱内已通过真实 Chromium 错误边界压测与缺方法模拟检查；**真机复核仍待用户实测确认，未把沙箱通过当作真机通过**。
+```text
+web/                 React / TypeScript 前端与 node:test 测试
+shell-android/       Android WebView 薄壳、Gradle 配置与出包脚本
+docs/                架构、命名决策、功能矩阵、真机验收与技术债
+work/                构建同步、静态回归、浏览器验证与排障记录
+```
 
-## 真机边界
+## 文档
 
-沙箱 Chromium 与 APK 构建 / 解包哈希已验证；以下项仍需在真机上验收，不可由沙箱替代：Android WebView 运行时表现、后台冻结续流、录音与播放、origin / CORS 表现。真机验收按 `docs/device-test-plan.md` 执行。
+- [架构说明](docs/architecture.md)
+- [命名与技术决策](docs/decisions.md)
+- [真机调试经验](docs/device-debugging.md)
+- [真机验收方案](docs/device-test-plan.md)
+- [功能矩阵](docs/feature-matrix.md)
+- [技术债与已知边界](docs/tech-debt.md)
 
-## 诚实标注
+## 上游与许可证
 
-- 包名 `com.selfdeep.chat`；debug 构建加后缀 `.debug`（`com.selfdeep.chat.debug`）。
-- 包名变更即新应用：**旧占位包的本地 IndexedDB / localStorage 数据不自动迁移**。
-- release 签名凭据只从工程外 `deploy/signing.properties` 读取，文件与 keystore 均不入库；缺失时 release 保持未签名。
-
-## 目录结构
-
-- `web/` — 前端应用（协议 / 领域 / 展示）与纯函数单测 `web/test/`
-- `shell-android/` — Android WebView 薄壳与出包脚本
-- `docs/` — 架构、决策、路线图、进度、技术债、真机验收方案
-- `work/` — 探针、回归脚本与截图证据（`work/shots/`）
-## 上游与致谢
-
-本项目衍生自 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)，原项目采用 MIT 协议。按协议要求保留其版权声明与协议文本，感谢 DeepSeek 开源。
-
-## License
-
-[MIT](LICENSE)，包含上游 DeepSeek 的版权声明。
+本项目衍生自 [deepseek-ai/chat-demo](https://github.com/deepseek-ai/chat-demo)，感谢 DeepSeek 开源。仓库采用 [MIT License](LICENSE)，保留上游 DeepSeek 的版权声明；前端构建还会把第三方依赖许可证聚合到 `dist/licenses/` 并随 APK 分发。
