@@ -56,3 +56,10 @@
 - 单测合计 **83 例**；门禁实测计数与 APK 版本见 `progress.md` 增量 B 段。
 - ⚠️ 仍待真机 / 后续：审核等级多档、OpenAI 线工具执行、自定义模型名自由输入；真机 WebView 链路、后台续流、origin/存储、安装启动（TD-003/004/004a/013）。
 
+## 2026-12-25 P0 白屏专项（沙箱内）
+- ✅ 错误边界：根 + 消息区两级 `ErrorBoundary`，渲染异常兜底可见文案，不再整树白屏。
+- ✅ 诊断采集：`diagnostics/collector.ts` 脱敏采集错误/未捕获拒绝/请求 origin+pathname；`DebugPanel` 默认关闭，设置内开启，可一键复制。
+- ✅ 兼容降级：`compat.ts` 补 `Object.hasOwn` / `.at()` 垫片；`output.environment` 显式声明；SWC/CSS 目标下调到 chrome 80 一带。
+- 单测合计 **90 例**；产物普查与根因假设（H1–H3）见 `work/device-white-screen-notes.md`。
+- ⚠️ 根因未实锤：需真机 `chrome://inspect` 报错定位；依赖包语法整体降级（TD-020）、组件级边界压测（TD-001）留后续。
+

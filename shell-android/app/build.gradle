@@ -20,8 +20,8 @@ android {
         applicationId "com.selfdeep.chat"
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName "0.2.2"
+        versionCode 5
+        versionName "0.2.3"
     }
 
     signingConfigs {
@@ -48,6 +48,9 @@ android {
     }
 
     // AGP 8.5.2 强制 JDK17；系统 Java11 不继承，绿色 JDK17 隔离出包（TD-013 部分闭环）。
+    buildFeatures {
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

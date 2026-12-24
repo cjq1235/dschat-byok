@@ -21,7 +21,7 @@
 ## 技术栈与测试
 
 - 前端：React 18 / TypeScript 7 / rspack / zustand。
-- 测试：纯函数 `node:test` 单测 **83 例**（消息组装、事件归一、错误分类、历史 schema、SSE 解码、存储夹具、分层依赖方向、来源归并、OpenAI 编解码、Provider 配置、凭据隔离、调度端口、草稿持久化等），另含依赖方向结构测试。
+- 测试：纯函数 `node:test` 单测 **91 例**（消息组装、事件归一、错误分类、历史 schema、SSE 解码、存储夹具、分层依赖方向、来源归并、OpenAI 编解码、Provider 配置、凭据隔离、调度端口、草稿持久化等），另含依赖方向结构测试。
 - L1–L4 沙箱门禁（类型检查 / lint / 单测 / 结构方向）已通过。
 
 ## 快速开始
@@ -51,6 +51,10 @@ bash shell-android/build-apk.sh
 
 - Key **只在运行时**从本地 `~/.claude/settings.json` 的 `env.ANTHROPIC_AUTH_TOKEN` 读取，可用环境变量 `SETTINGS_JSON` 覆盖该文件路径；
 - Key 不入库、不写入产物、不落盘到源码 / 日志 / 截图 / APK；脚本成功路径不记录响应内容，失败诊断仅保留脱敏、截断的片段。
+
+## v0.2.3 白屏专项说明
+
+v0.2.3 针对真机白屏加入兼容垫片（`Object.hasOwn` / `Array.prototype.at` / `Object.fromEntries`）、根与单条消息两级 ErrorBoundary 与脱敏调试诊断面板（默认关闭，支持一键复制诊断）。沙箱内已通过真实 Chromium 错误边界压测与缺方法模拟检查；**真机复核仍待用户实测确认，未把沙箱通过当作真机通过**。
 
 ## 真机边界
 

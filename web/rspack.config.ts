@@ -5,7 +5,9 @@ import { defineConfig } from '@rspack/cli'
 import { rspack, type Configuration } from '@rspack/core'
 
 const dev = process.env.NODE_ENV !== 'production'
-const targets = ['chrome >= 105', 'edge >= 105', 'safari >= 16', 'firefox >= 110']
+// 兼容基线：minSdk 24（Android 7.0）对应 WebView 内核可能滞后，按 Chrome 80 一带取保守下限，
+// 与 CSS 转译目标保持一致；应用源码经 SWC 按该目标降级，依赖包语法见产物特征普查（work/feature-census.mjs）。
+const targets = ['chrome >= 80', 'edge >= 80', 'safari >= 14', 'firefox >= 90']
 const root = path.dirname(fileURLToPath(import.meta.url))
 const { version } = JSON.parse(
   readFileSync(new URL('./package.json', import.meta.url), 'utf8')
@@ -34,6 +36,20 @@ export const createConfig = ({
     path: path.resolve(root, 'dist'),
     // 运行时按当前脚本地址推导资源路径，file:// 下异步 chunk、字体都按相对位置加载
     publicPath: 'auto',
+    // 显式声明运行时代码生成环境：关闭老内核不支持的现代语法，避免 rspack 运行时/辅助函数
+    // 按默认现代环境输出箭头函数/const/解构/可选链等。应用源码另由 SWC 按 targets 降级。
+    environment: {
+      arrowFunction: false,
+      const: false,
+      destructuring: false,
+      asyncFunction: false,
+      forOf: false,
+      module: false,
+      optionalChaining: false,
+      templateLiteral: false,
+      bigIntLiteral: false,
+      document: true,
+    },
     filename: 'static/js/[name].[contenthash:8].js',
     chunkFilename: 'static/js/async/[name].[contenthash:8].js',
     cssFilename: 'static/css/[name].[contenthash:8].css',

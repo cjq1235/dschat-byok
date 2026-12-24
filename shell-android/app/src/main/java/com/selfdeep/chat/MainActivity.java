@@ -7,6 +7,7 @@ import android.webkit.WebView;
 import android.webkit.WebChromeClient;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import com.selfdeep.chat.BuildConfig;
 
 /**
  * 安卓 WebView 薄壳（骨架）。
@@ -57,6 +58,11 @@ public class MainActivity extends Activity {
         // 未挂 WebChromeClient 时页面 alert/confirm 被静默丢弃；仅保留最薄兜底，不接业务回调。
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient());
+
+        // 仅 debug 包开启 WebView 调试，保证可 chrome://inspect 抓取 console/堆栈；release 不开启。
+        if (BuildConfig.DEBUG) {
+            WebView.setWebContentsDebuggingEnabled(true);
+        }
 
         webView.loadUrl("file:///android_asset/web/index.html");
     }

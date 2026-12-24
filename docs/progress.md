@@ -391,3 +391,73 @@
 - 真机/WebView：fetch/ReadableStream/存储读写与重启留存、录音与音频播放、后台冻结与 SSE 续流（B1–B5）、`file://`/自定义 origin CORS、安装启动（TD-003/004/004a/013）；按 `docs/device-test-plan.md` 执行并回填。
 - 后续可选项：审核等级多档、OpenAI 线工具执行、自定义模型名自由输入、自定义 baseUrl 下 Files 端点跟随；图搜缩略图真机加载效果、草稿刷新恢复端到端链路待真机/回源场景复核。
 - 本轮未引入账号、云同步、推送、计费后端；未自动换 Provider/Key/跨通道重试。
+
+## 2026-12-25（P0 真机白屏专项：错误边界 + 诊断采集 + 兼容降级，沙箱内）
+
+> 真机反馈：v4/0.2.2 包（sha256 `36835a01…`）进入会话发送消息后白屏；沙箱 Chromium 探针 HTTP 200、`JS_ERRORS=[]`、L2 PASS，未在沙箱复现。根因未实锤，本轮先交付兜底、诊断与兼容性改动，结论按「已证实 / 高概率假设 / 仅防御性修复」分层，见 `work/device-white-screen-notes.md`；不写「已修复并真机验证」。
+
+### 落地范围
+- **错误边界（TD-018）**：新增 `components/base/ErrorBoundary.tsx`，根边界包裹整个应用，消息区边界按单条消息包裹；渲染异常兜底为可见提示 + 复制诊断 + 刷新重试，避免整树卸载纯白屏。
+- **诊断采集（TD-019）**：新增 `services/diagnostics/collector.ts`，采集 `window.onerror` / `unhandledrejection` / React 边界错误，请求只留 origin+pathname，错误文本与堆栈经 `sanitizeText` 脱敏（Bearer / `sk-` 长串 / GitHub token 前缀 → `***`），环形缓冲不落盘；新增 `components/settings/DebugPanel.tsx`，设置内开关（默认关闭），弹窗展示脱敏记录并可一键复制。
+- **兼容降级（TD-018/TD-020）**：新增 `services/compat.ts`，启动探测并补齐缺失的 `Object.hasOwn`、`Array.prototype.at`；`rspack.config.ts` 显式 `output.environment`（关闭箭头函数/const/解构/async/for-of/模块/可选链/模板字符串/BigInt 运行时生成），SWC/CSS 目标下调到 `chrome >= 80 / edge >= 80 / safari >= 14 / firefox >= 90`；`node_modules` 依赖包未纳入转译，保留语法以产物普查为准。
+- **测试**：新增 `compat.test.ts`、`diagnostics.test.ts`，`settingsIsolation.test.ts` 补 `debugPanel` 持久化用例；单测 83 → **90 例**。
+
+### 门禁真实结果（2026-12-25 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（tsc） | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error |
+| 纯函数单测 | `pnpm test` | **90 例通过 / 0 失败**（compat 3、diagnostics 3、settingsIsolation 5 含新增 debugPanel 1，其余沿用增量 B 分布） |
+| 生产构建 | `pnpm build`（rspack 2.0.2 + collect-licenses） | 退出码 0；`dist/` **284 个文件**；`du -sb` 5,150,265 字节（含目录项），纯文件内容合计 **4,589,113 字节** |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 284 / assets 284，`VERIFY_OK` 哈希一致；NOTICE / 清单随包 |
+| 默认线真实探针 | `node work/p0-real-turn.mjs` | `OUTCOME=done`；回流 94 字；API 200、`text/event-stream`；克隆流 7,259 字节、116 事件帧；`JS_ERRORS=[]`；notice 无 |
+| L2 无头冒烟 | `node work/smoke.mjs` | 6 视图全 PASS：home-welcome / sidebar-list / settings-open / settings-closed / chat-thread（76 字 done）/ search-panel；pageerror 0、consoleError 0、无横向溢出 |
+| L4 窄屏截图 | `node work/shots.mjs` | 清空旧图重出 4 张 780×1688 PNG（home-welcome / sidebar-list / settings-open / chat-thread）；无溢出；pageerror 0、consoleError 0 |
+| 泄漏扫描 | 真实令牌 / `Bearer <长串>` / `sk-<长串>` / GitHub token 前缀 / PRIVATE KEY | `web/src`、`web/dist`、APK 解包资产均无真实令牌命中；主包内 `gho_/ghp_/github_pat_` 前缀仅为采集器脱敏正则字面量，无尾随 token；Key 仅运行时从 `~/.claude/settings.json` 读取 |
+
+### APK 处置（白屏专项重出 v5）
+- 旧 v4 包归档：`work/archive/chat-app-debug-v4-0.2.2.apk`（2,179,959 字节，sha256 `36835a0116fc82e13d476817be9d9fcd9459d654e4f704730557049435c44c2b`）；更早 v3 / 占位包保留未改。
+- 重出 debug APK：`deliver/chat-app-debug.apk`（**2,184,663 字节**，sha256 `feb7a2194adcf9b46f5fb7621cdb68f9d56a4f5230fd7416ee0a36d2392fbf9b`）。
+- aapt badging：包名 `com.selfdeep.chat.debug`，versionCode **5**，versionName `0.2.3`，应用名 `DeepChat`；权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`assets/web` 284 文件逐文件 sha256 与本次 `web/dist` 一致。
+
+### 未闭环 / 待真机（沙箱不可替代，未宣称通过）
+- 根因 H1（老内核 `Object.hasOwn`/`.at`/`Object.fromEntries` 缺失）、H2（异步 chunk 解析/加载失败）、H3（真机数据形态空值异常）、H4（解析期语法失败，可信度低）需真机 `chrome://inspect` 报错定论；垫片、边界、诊断为防御性兜底，不替代根因修复。
+- 依赖包语法整体降级（TD-020）留后续；真机 WebView 运行时、后台冻结续流、录音播放、origin/CORS、存储留存按 `docs/device-test-plan.md` F01–F15 回填。
+- 覆盖安装保留现有数据；验收前不要卸载，避免本地会话与草稿丢失。
+
+## 2026-12-25（P0 返工：证据对齐 + fromEntries 垫片 + 真实 Chromium 边界/垫片压测 + 壳调试开关，沙箱内）
+
+> 本轮为白屏专项小返工：核对独立诊断后修正证据口径，补齐 `Object.fromEntries` 垫片，用真实 Chromium（非 jsdom）压测错误边界与垫片，并在壳层按 debug 构建开放 WebView 调试。版本仍 v5 / 0.2.3，未递增。
+
+### 落地范围（相对上一版增量）
+- **证据对齐（`work/device-white-screen-notes.md`）**：F1 证伪——本地上游 `chat-demo` 同为 `chrome >= 105`、未设 `output.environment`、`publicPath: 'auto'`，两份配置在降级轴零差异，不能写成「上游已显式关闭项」；补 `Object.fromEntries` 7 处定位（`store.ts:164/224/526/529/532/1129`、`attachments.ts:165`）；F2 lookbehind 仅 1 处且在 vendor 能力探测 try/catch 内、F3 源码与产物均无 `new Worker`/`import.meta`；`publicPath` 为 `auto`（非显式 `./`）。
+- **兼容垫片**：`compat.ts` 补 `Object.fromEntries`（原生不覆盖、幂等）；应用源码无 `structuredClone`/`replaceAll`，vendor 风险继续留 TD-020。
+- **诊断脱敏增强**：`collector.ts` 整段脱敏 `Authorization`/`Cookie` 请求头及其取值，连同 Bearer/`sk-`/GitHub 前缀替换为 `***`；单测覆盖。
+- **真实 Chromium 压测（不经 jsdom，临时产物落 `work/.tmp/`，不进正式 dist）**：
+  - `work/error-boundary-check.mjs`：根边界/消息边界抛错兜底断言、兄弟内容留存、复制诊断含 `react-boundary`/方法名且不含预埋假 Key、Authorization、Cookie、正文、查询串；
+  - `work/compat-sim-check.mjs`：`addInitScript` 先删 `hasOwn`/`at`/`fromEntries`，加载真实 `dist` 后断言垫片补齐且行为正确、欢迎页无未捕获错误。
+- **壳调试入口**：`MainActivity.java` 仅 `BuildConfig.DEBUG` 下 `WebView.setWebContentsDebuggingEnabled(true)`，release 不开；`build.gradle` 开启 `buildFeatures.buildConfig`；不接业务回调、不加原生桥。
+- **测试**：单测 90 → **91 例**（compat 增 fromEntries、diagnostics 增整段 Authorization/Cookie 脱敏）。
+
+### 门禁真实结果（2026-12-25 返工复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type` | 退出码 0 |
+| 代码检查 | `pnpm lint` | 0 warning / 0 error |
+| 纯函数单测 | `pnpm test` | **91 例通过 / 0 失败** |
+| 生产构建 | `pnpm build` | 退出码 0；`dist/` **284 个文件**；`du -sb` 5,150,441 字节（含目录项），纯文件内容合计 **4,589,289 字节** |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 284 / assets 284，`VERIFY_OK`；NOTICE / 清单随包 |
+| ErrorBoundary 压测 | `node work/error-boundary-check.mjs` | 真实 Chromium 全 PASS：根边界「应用出现错误」非空、消息边界「消息渲染出错」、兄弟内容仍在、剪贴板诊断含 `react-boundary`/方法名、无假凭据/头名/正文/查询串 |
+| 垫片模拟实跑 | `node work/compat-sim-check.mjs` | 真实 Chromium 全 PASS：三方法垫片补齐、行为正确、欢迎页 pageerror=0 |
+| 默认线真实探针 | `node work/p0-real-turn.mjs` | `OUTCOME=done`；API 200、`text/event-stream`；克隆流 6,089 字节、96 事件帧；`JS_ERRORS=[]` |
+| L2 无头冒烟 | `node work/smoke.mjs` | 6 视图全 PASS；pageerror 0、consoleError 0、无横向溢出（chat-thread 104 字 done） |
+| L4 窄屏截图 | `node work/shots.mjs` | 清空旧图重出 4 张 780×1688 PNG；无溢出；pageerror 0、consoleError 0 |
+| 泄漏扫描 | 真实令牌 / Bearer / `sk-<长串>` / GitHub token 前缀 / PRIVATE KEY | `web/src`、`web/dist`、APK 解包资产均无真实令牌命中；Key 仅运行时从 `~/.claude/settings.json` 读取 |
+
+### APK 处置（返工重出 v5 / 0.2.3，旧 v4 归档不动）
+- 重出 debug APK：`deliver/chat-app-debug.apk`（**2,378,960 字节**，sha256 `89ff87a82005eb19e08819b94a00935c87fc8d2aa1e7d8053fd6e0f96cc02fe7`）。
+- aapt badging：包名 `com.selfdeep.chat.debug`，versionCode **5**，versionName `0.2.3`，应用名 `DeepChat`，`application-debuggable`；权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`assets/web` 284 文件与本次 `web/dist` 哈希一致；dex 内含 `setWebContentsDebuggingEnabled` 调用。
+
+### 仍未闭环（沙箱不能替代真机）
+- 边界兜底与垫片已在真实 Chromium 压测通过；但 vendor chunk 现代语法整体降级（TD-020）、旧内核语法解析、`file://` 下 `import()` 求值、存储留存、后台冻结续流、录音/播放仍待真机点验。
+- 真机堆栈回填 H1–H4 哪条成立；覆盖安装保留数据，验收前不要卸载。

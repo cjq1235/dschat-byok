@@ -29,6 +29,7 @@
 | 历史导入（ZIP） | ✅ | ✅ | — | ❎ | `backup.ts` `importHistory()` → `history/importArchive.ts`（格式/版本校验 + 暂存原子替换）；设置「数据管理」入口。探针未走导入路径 |
 | 历史导出（ZIP） | ✅ | ✅ | — | ❎ | `backup.ts` `exportHistory()` → `history/exportArchive.ts`；导出不含 API Key 与非图片附件原件（基线边界）。探针未走导出路径 |
 | 清空全部会话 | ✅ | ✅ | — | ❎ | `backup.ts` `clearHistory()` → `replaceHistory()` 空暂存；设置二次确认。探针未走清空路径；保留 API Key 与其他设置 |
+| 调试诊断面板 | ✅ | ✅ | — | ⚠️ | `diagnostics/collector.ts` 脱敏采集错误/未捕获拒绝/请求 origin+pathname；`DebugPanel` 默认关闭、设置内开启，可一键复制。采集/脱敏经 Node 单测；错误边界兜底经 `work/error-boundary-check.mjs` 真实 Chromium 压测；真机回传链路待验（TD-019） |
 
 ## 2. 消息操作
 

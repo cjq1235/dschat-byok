@@ -77,10 +77,13 @@
 | `speech/readAloud.ts` | 音频播放（AudioContext/播放副作用） |
 | `speech/asr.ts` | ASR 适配编排：展示层经此调用协议层 `speech.ts` |
 | `speech/tts.ts` | TTS 适配编排：展示层经此调用协议层 `speech.ts`，播放副作用留展示层 |
+| `diagnostics/collector.ts` | 全局错误 / 未捕获拒绝 / React 边界错误与请求 origin+pathname 的脱敏采集；环形缓冲，不落盘、不记凭据 |
+| `services/compat.ts` | 启动探测并补齐缺失的 ES2022 运行时方法（`Object.hasOwn` / `Array.prototype.at` / `Object.fromEntries`）；原生不覆盖、幂等安装 |
 
 ### 2.5 安卓壳（shell-android）
 - WebView 加载本地静态产物；开启 JS / DOM Storage；返回键优先 WebView 历史回退。
 - 权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`；不注册业务服务、不内置保活。
+- 仅 `BuildConfig.DEBUG` 下 `WebView.setWebContentsDebuggingEnabled(true)`，release 不开；不接业务回调、不加原生桥。
 - 业务逻辑一律不进原生层。
 
 ## 3. 请求链路

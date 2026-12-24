@@ -71,3 +71,16 @@ test('显式切换：切换 Provider 只镜像对应通道 Key，不继承另一
   state = store.useSettings.getState()
   assert.equal(state.apiKey, 'anth-key')
 })
+
+test('调试诊断面板默认关闭，开启后持久化到 KV', () => {
+  const kv = createMemoryKv()
+  const store = createSettingsStore(kv)
+  assert.equal(store.useSettings.getState().debugPanel, false)
+
+  store.setDebugPanel(true)
+  assert.equal(store.useSettings.getState().debugPanel, true)
+  assert.equal(kv.getItem('chat-demo:debug-panel'), 'true')
+
+  const reopened = createSettingsStore(kv)
+  assert.equal(reopened.useSettings.getState().debugPanel, true)
+})

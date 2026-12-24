@@ -41,6 +41,8 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
+  /** 调试诊断面板开关（默认关）：仅控制可见性，错误采集在边界/全局监听内始终进行。 */
+  debugPanel: boolean
 }
 const KEYS = {
   // 旧单键：仅用于一次性迁移到 Anthropic 通道键，迁移后不再作为有效凭据。
@@ -63,6 +65,7 @@ const KEYS = {
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
+  debugPanel: 'chat-demo:debug-panel',
 } as const
 
 /** 位置选择模式跟随浏览器语言，与应用内选择的界面语言无关。 */
@@ -155,6 +158,7 @@ export function createSettingsStore(kv: KvPort) {
     thinking: read(KEYS.thinking) === 'true',
     search: read(KEYS.search) === 'true',
     siderCollapsed: read(KEYS.siderCollapsed) === 'true',
+    debugPanel: read(KEYS.debugPanel) === 'true',
   }))
 
   const setLocale = (locale: Locale) => {
@@ -185,6 +189,11 @@ export function createSettingsStore(kv: KvPort) {
   const setSiderCollapsed = (siderCollapsed: boolean) => {
     write(KEYS.siderCollapsed, String(siderCollapsed))
     useSettings.setState({ siderCollapsed })
+  }
+
+  const setDebugPanel = (debugPanel: boolean) => {
+    write(KEYS.debugPanel, String(debugPanel))
+    useSettings.setState({ debugPanel })
   }
 
   const channelState = (state: Settings, provider: ProviderId): ProviderChannelConfig => ({
@@ -277,6 +286,7 @@ export function createSettingsStore(kv: KvPort) {
     setThinking,
     setSearch,
     setSiderCollapsed,
+    setDebugPanel,
     setProvider,
     setChannelApiKey,
     setChannelModel,
@@ -300,6 +310,7 @@ export const setApiKey = browserSettings.setApiKey
 export const setThinking = browserSettings.setThinking
 export const setSearch = browserSettings.setSearch
 export const setSiderCollapsed = browserSettings.setSiderCollapsed
+export const setDebugPanel = browserSettings.setDebugPanel
 export const setProvider = browserSettings.setProvider
 export const setChannelApiKey = browserSettings.setChannelApiKey
 export const setChannelModel = browserSettings.setChannelModel

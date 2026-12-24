@@ -25,6 +25,7 @@ import {
   setLocation,
   setThemePreference,
   setTtsVoice,
+  setDebugPanel,
   useSettings,
   type ThemePreference,
 } from '../../services/settings.js'
@@ -107,6 +108,7 @@ const SettingsContent = ({
               <LocaleSetting />
               <TtsVoiceSetting />
               <ChannelModelSettings />
+              <DebugPanelSetting />
               <LocationSetting />
             </>
           ) : (
@@ -316,6 +318,29 @@ const TtsVoiceSetting = () => {
             { value: 'tide', label: t('settingsTtsVoiceTide') },
           ]}
           onChange={setTtsVoice}
+        />
+      }
+    />
+  )
+}
+
+/** 调试诊断面板开关：默认关；打开后悬浮入口可见，仅展示脱敏诊断。 */
+const DebugPanelSetting = () => {
+  const debugPanel = useSettings((state) => state.debugPanel)
+  return (
+    <SettingCell
+      label="调试诊断面板"
+      description="开启后可复制脱敏错误与请求记录，便于真机回传"
+      status={null}
+      action={
+        <Select
+          ariaLabel="调试诊断面板"
+          value={debugPanel ? 'on' : 'off'}
+          options={[
+            { value: 'off', label: '关闭' },
+            { value: 'on', label: '开启' },
+          ]}
+          onChange={(value) => setDebugPanel(value === 'on')}
         />
       }
     />
