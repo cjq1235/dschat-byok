@@ -1,0 +1,51 @@
+# AGENTS.md — 自用 DeepSeek 聊天 App 工程入口
+本文件是目录地图（TOC）与硬约束。详细架构见 `docs/`，按需打开，不要一次性通读。
+## 1. 这个工程是什么
+自用的 DeepSeek API 聊天客户端：**BYOK（用户自带 Key）、纯静态前端 + WebView 薄壳，无自建后端、无账号体系、无云同步、无计费**。模型对话、联网搜索、链接阅读、文件解析、语音识别/合成均调用 DeepSeek 线上 API；前端只做声明、流式归集、展示与本地留存。
+- 定位：个人自用，不对外分发、不上架商店。
+- 凭据：API Key 仅存本机前端私有存储，不进源码、不进日志、不进截图、不进交付包。
+- 状态：P0/P1 沙箱闭环已复核，P2 壳骨架与 debug APK 已在沙箱绿色 JDK17 出包核验（详见 `docs/progress.md`）；Android WebView 真机表现、后台冻结续流、origin/CORS 仍待真机点验，未宣称通过。
+## 2. 仓库结构（规划）
+| 角色 | 路径 | 职责 |
+|---|---|---|
+| 前端应用 | `web/` | 聊天界面、协议请求/SSE、会话与本地存储、设置、语音、Markdown 渲染 |
+| 安卓薄壳 | `shell-android/` | WebView 容器、生命周期、返回键、最小权限；不承载业务逻辑 |
+| 交付产物 | `deliver/` | 前端静态产物、debug APK |
+| 探针与截图 | `work/` | 无头冒烟、真实模型回归、截图证据；不进运行时产物 |
+| 知识库 | `docs/` | 架构、决策、路线图、进度、技术债 |
+## 3. 参考工程（只读对照，不回写其源码树）
+| 参考 | 借鉴点 | 路径 |
+|---|---|---|
+| vibe-learning desktop | core/app 分层、Provider/Storage/Repository 抽象、纯函数可测、AGENTS 目录地图、四层验收门禁 | `/home/user/Doubao/chats/729305557991426/desktop` |
+| horosa-android | WebView 薄壳、`assets/web` 打包、`build-apk.sh`、权限最小化、docs 知识库写法 | `/home/user/Doubao/chats/38459519500197634/horosa-android` |
+| deepseek-harness | 能力分层命名（llm / connector / context / session / credentials / storage / settings / attachment / speech） | `/home/user/Doubao/chats/38459519500197634/deepseek-harness` |
+| chat-demo（官方 MIT 基线） | 协议事实：Anthropic Messages/Files、`deepseek_web_search`/`deepseek_read_url` 工具事件、ASR/TTS、历史 ZIP | `/home/user/Doubao/chats/38459519500197634/chat-demo` |
+## 4. 硬约束
+1. **方案先审核**：技术路线、目录结构、功能范围经确认后再落地代码；不擅自推进。
+2. **可测才进主路径**：业务规则/协议归一写成可在 Node 下单测的纯函数；无法在沙箱闭环验证的原生栈改动不进主路径。
+3. **分层单向依赖**：展示层 → 领域层 → 协议层；协议层不碰页面，领域层不直连底层 HTTP。
+4. **凭据不下发**：Key/自定义头只走本机私有通道；诊断与导出一律脱敏。
+5. **证据分层，不伪造**：代码完成 / 本地单测 / 无头测试 / 真实模型 / APK 构建 / 真机验证分开标注；沙箱无 Android 运行时，真机项一律标「待验证」。
+6. **不引后端**：不做账号、云端同步、推送、服务端留存；这些需要后端，超出本工程边界。
+## 5. 本机命令
+```bash
+cd web
+# 前端开发（rspack dev server）
+pnpm dev
+# 类型检查（tsc，门禁要求退出 0）
+pnpm type
+# 生产构建，产出 web/dist/
+pnpm build
+# 纯函数单测（node:test + tsx 加载 TS，门禁要求全部通过）
+pnpm test
+# 代码检查 / 格式化
+pnpm lint
+pnpm format
+
+# 安卓 debug 出包（壳骨架与 debug APK 已在沙箱绿色 JDK17 出包核验；模拟器/真机运行时待验）
+bash shell-android/build-apk.sh
+```
+- Node 22.12+、pnpm 11；JDK17、Android SDK 34；构建/SDK 命令先 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY`。
+- 纯函数单测只跑 `web/test/`；组件层无 jsdom 环境，不做组件单测（见 TD-001）。
+## 6. 待拍板事项（见 docs/decisions.md）
+技术路线（复用 chat-demo 基线 / 原生重写）、目标平台、产品名与包名、是否需要 OpenAI 兼容通道、语音/附件/历史取舍。

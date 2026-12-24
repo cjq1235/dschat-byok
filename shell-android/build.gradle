@@ -1,0 +1,5 @@
+// AGP 8.5.2 强制 JDK17：系统默认 Java 11 不继承，构建经 tools/ensure-jdk17.sh 取绿色 Temurin JDK17 隔离，
+// 本机已出 debug APK（TD-013 部分闭环）；模拟器/真机运行时仍待外部设备点验（TD-003/004/004a）。
+plugins {
+    id "com.android.application" version "8.5.2" apply false
+}

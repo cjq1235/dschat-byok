@@ -2,11 +2,30 @@ node_modules/
 dist/
 build/
 out/
-
 .env
 .env.*
 !.env.example
 *.local
-
 .DS_Store
 Thumbs.db
+# 依赖与构建产物
+.gradle/
+.pnpm-store/
+# 本机 SDK / 环境配置（不入库分发）
+local.properties
+# 交付与部署目录
+deliver/
+deploy/
+# 签名凭据外置，不入库
+*.keystore
+*.jks
+*.p12
+# 壳工程由 sync-web-to-shell.sh 拷贝的前端静态资产（构建产物，不入库）
+shell-android/app/src/main/assets/web/
+# work 下的归档、诊断落盘与清单快照（截图证据 shots/ 保留入库）
+work/archive/
+work/diagnostics/
+work/shell-web-manifest.txt
+# 环境变量（保留示例文件）
+# 杂项
+*.log

@@ -1,0 +1,211 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/**
+ * 依赖方向结构测试（对照 docs/reference/harness-engineering-review.md §2.1）。
+ * 纯静态扫描源码 import 边，把分层约定固化成机械门禁；不引入 jsdom / 新测试框架。
+ *
+ * 断言：
+ *  1. 协议层 services/api/** 不得反向依赖领域层 services/chat/**、展示层 components/**、入口 app/**；
+ *  2. 展示层 components/** / app/** 不得直连协议层 services/api/**（只经领域/适配层）；
+ *  3. 指定纯函数模块源码不得出现 document / window / localStorage / sessionStorage / fetch / navigator 直连。
+ *
+ * 已知边界：动态 import() / require() 的相对路径已纳入边扫描；运行时计算拼接的模块名（变量/表达式）
+ * 无法静态解析，不纳入（见 TD-016）。
+ *
+ * 修复指引：断言报错会给出违规文件与边；越层时按既有端口/适配层收口（领域编排面向端口，
+ * 副作用收口到 adapters/、storage/、speech/ 与展示层），不要为通过测试删除有效断言。
+ */
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const srcRoot = path.join(here, '..', 'src')
+
+interface Edge {
+  from: string
+  spec: string
+  to: string
+}
+
+const rel = (full: string): string => path.relative(srcRoot, full).split(path.sep).join('/')
+
+const walkFiles = (dir: string, acc: string[] = []): string[] => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      walkFiles(full, acc)
+    } else if (/\.(ts|tsx)$/.test(entry.name)) {
+      acc.push(full)
+    }
+  }
+  return acc
+}
+
+const allFiles = walkFiles(srcRoot)
+
+test('扫描集非空：源码目录变动后结构测试不空转绿灯', () => {
+  assert.ok(allFiles.length > 0, `未扫描到任何 src 下 .ts/.tsx 文件，目录结构可能已变动，请核对扫描根 ${srcRoot}`)
+})
+
+const importSpecRe = /(?:import|export)\s(?:type\s)?(?:[\s\S]*?)\sfrom\s['"]([^'"]+)['"]/g
+const dynamicImportRe = /\b(?:import|require)\(\s*['"]([^'"]+)['"]\s*\)/g
+
+function edgesOf(file: string): Edge[] {
+  const code = fs.readFileSync(file, 'utf8')
+  const edges: Edge[] = []
+  const pushRelative = (spec: string) => {
+    if (!spec.startsWith('.')) {
+      return
+    }
+    const toFull = path.resolve(path.dirname(file), spec)
+    edges.push({ from: rel(file), spec, to: rel(toFull) })
+  }
+  importSpecRe.lastIndex = 0
+  let match: RegExpExecArray | null
+  while ((match = importSpecRe.exec(code)) !== null) {
+    pushRelative(match[1])
+  }
+  dynamicImportRe.lastIndex = 0
+  while ((match = dynamicImportRe.exec(code)) !== null) {
+    pushRelative(match[1])
+  }
+  return edges
+}
+
+/** 分层归属（与 docs/architecture.md §2 分层表一致）。 */
+const layerOf = (relPath: string): 'api' | 'presentation' | 'adapter' | 'domain' | 'shared' => {
+  if (relPath.startsWith('services/api/')) {
+    return 'api'
+  }
+  if (relPath.startsWith('components/') || relPath.startsWith('app/')) {
+    return 'presentation'
+  }
+  if (
+    relPath.startsWith('services/adapters/') ||
+    relPath.startsWith('services/storage/') ||
+    relPath.startsWith('services/speech/')
+  ) {
+    return 'adapter'
+  }
+  if (relPath.startsWith('services/')) {
+    return 'domain'
+  }
+  return 'shared'
+}
+
+test('协议层 services/api/** 不反向依赖领域层 / 展示层 / 入口', () => {
+  const violations: string[] = []
+  for (const file of allFiles) {
+    if (layerOf(rel(file)) !== 'api') {
+      continue
+    }
+    for (const edge of edgesOf(file)) {
+      if (/^(services\/chat\/|components\/|app\/)/.test(edge.to)) {
+        violations.push(
+          `${edge.from} -> ${edge.spec}（${edge.to}）：协议层不得反向依赖领域/展示/入口；出站请求只能经领域编排调用协议层`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
+test('展示层 components/** app/** 不直连协议层 services/api/**', () => {
+  const violations: string[] = []
+  for (const file of allFiles) {
+    if (!/^(components\/|app\/)/.test(rel(file))) {
+      continue
+    }
+    for (const edge of edgesOf(file)) {
+      if (/^services\/api\//.test(edge.to)) {
+        violations.push(
+          `${edge.from} -> ${edge.spec}（${edge.to}）：展示层不得直连协议层；请经领域编排 / 适配层（如 speech/asr、speech/tts、settings/apiKey、attachments）`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
+test('Provider 域层不反向依赖展示层 / 入口，纯协议编排收口在 providers', () => {
+  const violations: string[] = []
+  for (const file of allFiles) {
+    if (!rel(file).startsWith('services/providers/')) {
+      continue
+    }
+    for (const edge of edgesOf(file)) {
+      if (/^(components\/|app\/)/.test(edge.to)) {
+        violations.push(
+          `${edge.from} -> ${edge.spec}（${edge.to}）：Provider 域层不得依赖展示层/入口`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
+/**
+ * 副作用模块（store、backup、db、import/export archive、recorder、readAloud、localKv、
+ * indexedDbSession、adapters、clipboard、resizeUploadImage 等）不在此清单内。
+ */
+const PURE_MODULES = [
+  'services/chat/reply.ts',
+  'services/chat/branches.ts',
+  'services/chat/describe.ts',
+  'services/chat/drafts.ts',
+  'services/chat/latestReminder.ts',
+  'services/chat/sessionGroups.ts',
+  'services/chat/view.ts',
+  'services/chat/history/format.ts',
+  'services/chat/history/paths.ts',
+  'services/chat/history/schema.ts',
+  'services/chat/history/toArchive.ts',
+  'services/chat/history/toLocal.ts',
+  'services/api/parseEvent.ts',
+  'services/api/errors.ts',
+  'services/api/sse.ts',
+  'services/providers/config.ts',
+  'services/providers/openaiCodec.ts',
+  'services/location.ts',
+  'services/locationData.ts',
+  'services/uploadExts.ts',
+  'utils/abort.ts',
+  'utils/format.ts',
+  'utils/id.ts',
+  'utils/url.ts',
+]
+
+const FORBIDDEN_GLOBALS = ['document', 'window', 'localStorage', 'sessionStorage', 'fetch', 'navigator'] as const
+
+/** 去掉字符串字面量与注释后再判定，避免把类型字面量 'document'、注释里的 window.open 误判为副作用。 */
+function stripNoise(code: string): string {
+  return code
+    .replace(/'[^'\n]*'/g, ' ')
+    .replace(/"[^"\n]*"/g, ' ')
+    .replace(/`[^`\n]*`/g, ' ')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ')
+}
+
+test('纯函数模块不直连 DOM / 网络 / 存储 / 导航副作用全局', () => {
+  const violations: string[] = []
+  for (const relPath of PURE_MODULES) {
+    const full = path.join(srcRoot, relPath)
+    if (!fs.existsSync(full)) {
+      violations.push(`${relPath}：清单中的纯函数模块不存在，请核对清单是否过期`)
+      continue
+    }
+    const code = stripNoise(fs.readFileSync(full, 'utf8'))
+    for (const name of FORBIDDEN_GLOBALS) {
+      const identifier = new RegExp(`\\b${name}\\b`)
+      if (identifier.test(code)) {
+        violations.push(
+          `${relPath}：出现禁用副作用全局 \`${name}\`；纯函数模块不得直连，如需副作用请移到适配层或展示层`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
