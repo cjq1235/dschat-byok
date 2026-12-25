@@ -36,6 +36,7 @@ import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { ChannelModelSettings } from './ChannelModelSettings.js'
+import { CardsPolicySetting } from '../learning/CardsPolicySetting.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
@@ -110,6 +111,7 @@ const SettingsContent = ({
               <ChannelModelSettings />
               <DebugPanelSetting />
               <LocationSetting />
+              <CardsPolicySetting />
             </>
           ) : (
             <>
@@ -174,6 +176,14 @@ const DeleteAllConfirm = ({
         </div>
       }
     >
+      <label className={styles.deleteCheckbox}>
+        <input
+          type="checkbox"
+          checked={historyDelete.includeChatCards}
+          onChange={(event) => historyDelete.setIncludeChatCards(event.target.checked)}
+        />
+        <span>同时清理普通聊天衍生卡（学习工作区卡与复习进度保留）</span>
+      </label>
       {t('deleteAllSessionsModalDescription')}
     </Modal>
   )
@@ -182,6 +192,7 @@ const DeleteAllConfirm = ({
 const useHistoryDelete = () => {
   const [opened, setOpened] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [includeChatCards, setIncludeChatCards] = useState(true)
   const deleting = useRef(false)
 
   const confirm = async () => {
@@ -191,7 +202,8 @@ const useHistoryDelete = () => {
     deleting.current = true
     setBusy(true)
     try {
-      await clearHistory()
+      // 学习工作区卡与复习进度始终保留；普通聊天衍生卡按勾选软删。
+      await clearHistory(includeChatCards)
       setOpened(false)
       showToast({ key: 'historyDeleted' })
     } catch {
@@ -205,6 +217,8 @@ const useHistoryDelete = () => {
   return {
     opened,
     busy,
+    includeChatCards,
+    setIncludeChatCards,
     open: () => setOpened(true),
     cancel: () => {
       if (!deleting.current) {

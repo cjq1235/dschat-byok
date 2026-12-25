@@ -1,9 +1,16 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { StoredFile } from '../storage/ports.js'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
+import type {
+  CardGroup,
+  FlashCard,
+  LearningImportBatch,
+  LearningQa,
+  LearningWorkspace,
+} from '../../learning/ports/cardPort.js'
 
-/** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
-const DB_VERSION = 11
+/** IndexedDB 存储结构版本；新增或调整存储、索引时递增。11 → 12：新增卡片 / 组 / 学习域记录存储。 */
+const DB_VERSION = 12
 
 
 /** 文件引用留在摘要中，删除会话时通过索引判断原件是否仍被引用。 */
@@ -25,6 +32,46 @@ interface ChatDB extends DBSchema {
    */
   sessionsStaging: { key: string; value: Session }
   filesStaging: { key: string; value: StoredFile }
+  /** 记忆卡片：普通聊天卡与学习域卡共用同一存储，按 sourceKind 区分。 */
+  cards: {
+    key: string
+    value: FlashCard
+    indexes: {
+      sourceKind: string
+      groupId: string
+      due: number
+      status: string
+      deletedAt: number
+      orphan: string
+      replyMessageId: string
+      workspaceId: string
+      idempotencyKey: string
+    }
+  }
+  /** 卡组：模式 A 连续卡组 / 模式 B 小子组。 */
+  cardGroups: {
+    key: string
+    value: CardGroup
+    indexes: {
+      sourceKind: string
+      sealed: string
+      state: string
+      workspaceId: string
+      sessionId: string
+    }
+  }
+  /** 学习工作区记录。 */
+  learningWorkspaces: {
+    key: string
+    value: LearningWorkspace
+    indexes: { archived: string; deletedAt: number }
+  }
+  /** 学习域问答版本记录。 */
+  learningQas: {
+    key: string
+    value: LearningQa
+    indexes: { workspaceId: string; replyMessageId: string }
+  }
 }
 
 let dbPromise: Promise<IDBPDatabase<ChatDB>> | null = null
@@ -64,12 +111,34 @@ const getDB = () =>
       if (!summaries.indexNames.contains('fileIds')) {
         summaries.createIndex('fileIds', 'fileIds', { multiEntry: true })
       }
+
+      // v12：卡片 / 组 / 学习域记录存储；仅补缺存储与索引，不动既有 sessions/files 数据。
+      const ensureStore = (
+        name: 'cards' | 'cardGroups' | 'learningWorkspaces' | 'learningQas',
+        indexes: string[]
+      ) => {
+        const store = db.objectStoreNames.contains(name)
+          ? tx.objectStore(name as 'cards')
+          : db.createObjectStore(name as 'cards', { keyPath: 'id' })
+        for (const index of indexes) {
+          if (!store.indexNames.contains(index as never)) {
+            store.createIndex(index as never, index)
+          }
+        }
+      }
+      ensureStore('cards', ['sourceKind', 'groupId', 'due', 'status', 'deletedAt', 'orphan', 'replyMessageId', 'workspaceId', 'idempotencyKey'])
+      ensureStore('cardGroups', ['sourceKind', 'sealed', 'state', 'workspaceId', 'sessionId'])
+      ensureStore('learningWorkspaces', ['archived', 'deletedAt'])
+      ensureStore('learningQas', ['workspaceId', 'replyMessageId'])
     },
   }).catch((error: unknown) => {
     // 打开失败后允许界面重试，避免一直复用已拒绝的 Promise。
     dbPromise = null
     throw error
   }))
+
+/** 共享 DB 连接访问器：供卡片 / 学习域存储适配复用同一 IndexedDB 连接。 */
+export const getSharedDB = (): Promise<IDBPDatabase<ChatDB>> => getDB()
 
 export const loadSessionSummaries = async (): Promise<SessionSummary[]> =>
   (await (await getDB()).getAll('sessionSummaries')).map(toSessionSummary)
@@ -221,15 +290,38 @@ export const updateStagingFileTypes = async (
 }
 
 /**
- * 导入完成后用暂存替换正式数据：同一事务中替换会话、摘要和原件，并清空暂存。
+ * 导入完成后用暂存替换正式数据：同一事务中替换会话、摘要和原件，并清空暂存；
+ * 可选学习批次（卡片 / 组 / 工作区 / QA）并入同一事务提交，会话与学习记录同生共死。
  * 逐条游标复制，同一时间只读取一条记录；事务失败时整体回滚，正式数据不变。
  */
-export const commitStaging = async (): Promise<SessionSummary[]> => {
+export const commitStaging = async (
+  learningBatch?: LearningImportBatch
+): Promise<SessionSummary[]> => {
   const summaries: SessionSummary[] = []
   const tx = (await getDB()).transaction(
-    ['sessions', 'sessionSummaries', 'files', 'sessionsStaging', 'filesStaging'],
+    [
+      'sessions',
+      'sessionSummaries',
+      'files',
+      'sessionsStaging',
+      'filesStaging',
+      'cards',
+      'cardGroups',
+      'learningWorkspaces',
+      'learningQas',
+    ],
     'readwrite'
   )
+  const learningWrites = learningBatch
+    ? Promise.all([
+        ...learningBatch.cards.map((card) => tx.objectStore('cards').put(card)),
+        ...learningBatch.groups.map((group) => tx.objectStore('cardGroups').put(group)),
+        ...learningBatch.workspaces.map((workspace) =>
+          tx.objectStore('learningWorkspaces').put(workspace)
+        ),
+        ...learningBatch.qas.map((qa) => tx.objectStore('learningQas').put(qa)),
+      ])
+    : Promise.resolve()
   const move = async (from: 'sessionsStaging' | 'filesStaging', to: 'sessions' | 'files') => {
     try {
       const target = tx.objectStore(to)
@@ -256,7 +348,17 @@ export const commitStaging = async (): Promise<SessionSummary[]> => {
       throw error
     }
   }
-  await Promise.all([move('sessionsStaging', 'sessions'), move('filesStaging', 'files'), tx.done])
+  try {
+    await Promise.all([
+      move('sessionsStaging', 'sessions'),
+      move('filesStaging', 'files'),
+      learningWrites,
+      tx.done,
+    ])
+  } catch (error) {
+    abortTransaction(tx)
+    throw error
+  }
   // 直接返回本次提交的列表，调用方无需在替换成功后再发起可能失败的读取。
   return summaries
 }

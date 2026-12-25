@@ -1,4 +1,5 @@
 import type { Session, SessionSummary } from '../chat/types.js'
+import type { LearningImportBatch } from '../../learning/ports/cardPort.js'
 /**
  * 存储抽象端口（ADR-004）：领域编排只依赖这里的接口，不直接触碰 localStorage、idb 或 DOM。
  * 具体实现分两类适配：浏览器适配（localStorage / IndexedDB）与内存夹具（Node 单测）。
@@ -33,6 +34,9 @@ export interface SessionPort {
     types: ReadonlyMap<string, string>,
     sessionIds: ReadonlySet<string>
   ): Promise<void>
-  /** 暂存原子替换正式数据并清空暂存，返回提交后的摘要列表 */
-  commitStaging(): Promise<SessionSummary[]>
+  /**
+   * 暂存原子替换正式数据并清空暂存，返回提交后的摘要列表。
+   * 可选学习批次与会话记录并入同一提交事务；任一失败整体回滚，不留跨域半状态。
+   */
+  commitStaging(learningBatch?: LearningImportBatch): Promise<SessionSummary[]>
 }

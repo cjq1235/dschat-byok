@@ -12,6 +12,7 @@ import {
 import { bindPersistence } from '../services/adapters/persistence.js'
 import { SearchPanel } from '../components/search/SearchPanel.js'
 import { closeSearchPanel } from '../components/search/searchPanelState.js'
+import { CardsPanel } from '../components/learning/CardsPanel.js'
 import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
@@ -132,6 +133,7 @@ export const App = () => {
           </div>
         </main>
         <SearchPanel />
+        <CardsPanel />
       </div>
       <SettingsDialog />
       <Toast />

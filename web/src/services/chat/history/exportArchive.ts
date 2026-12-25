@@ -4,6 +4,8 @@ import { EXPORT_FORMAT_VERSION, type Manifest, type SessionIndexEntry } from './
 import { INDEX_PATH, MANIFEST_PATH, imagePath, sessionPath } from './paths.js'
 import { toIndexEntry, toSessionFile } from './toArchive.js'
 import { writeArchive } from './zipWriter.js'
+import { getCardPort } from '../../../learning/storage/root.js'
+import { LEARNING_PATHS, toArchiveLearning } from '../../../learning/services/archiveMapping.js'
 
 const json = (value: unknown) => new Blob([JSON.stringify(value)], { type: 'application/json' })
 
@@ -46,5 +48,22 @@ export const exportArchive = async (
     index.push(toIndexEntry(data))
   }
   entries.push({ name: INDEX_PATH, blob: json(index) })
+
+  // v4：卡片 / 组 / 调度快照 / 来源锚点 / 学习域数据随包导出；v3 旧包无这些条目，读取器按空处理。
+  const port = getCardPort()
+  const [cards, groups, workspaces, qas] = await Promise.all([
+    port.listCards({ includeDeleted: true }),
+    port.listGroups(),
+    port.listWorkspaces(),
+    port.listQas(),
+  ])
+  const learning = toArchiveLearning({ workspaces, qas, groups, cards })
+  entries.push(
+    { name: LEARNING_PATHS.workspaces, blob: json(learning.workspaces) },
+    { name: LEARNING_PATHS.qas, blob: json(learning.qas) },
+    { name: LEARNING_PATHS.groups, blob: json(learning.groups) },
+    { name: LEARNING_PATHS.cards, blob: json(learning.cards) }
+  )
+
   return writeArchive(entries.concat(imageEntries))
 }

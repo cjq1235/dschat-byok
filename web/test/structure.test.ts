@@ -85,11 +85,12 @@ const layerOf = (relPath: string): 'api' | 'presentation' | 'adapter' | 'domain'
   if (
     relPath.startsWith('services/adapters/') ||
     relPath.startsWith('services/storage/') ||
-    relPath.startsWith('services/speech/')
+    relPath.startsWith('services/speech/') ||
+    relPath.startsWith('learning/storage/')
   ) {
     return 'adapter'
   }
-  if (relPath.startsWith('services/')) {
+  if (relPath.startsWith('services/') || relPath.startsWith('learning/services/')) {
     return 'domain'
   }
   return 'shared'
@@ -146,6 +147,41 @@ test('Provider 域层不反向依赖展示层 / 入口，纯协议编排收口�
   assert.deepEqual(violations, [])
 })
 
+test('学习域规则层不反向依赖展示层 / 协议层 / 存储适配', () => {
+  const violations: string[] = []
+  for (const file of allFiles) {
+    if (!rel(file).startsWith('learning/services/')) {
+      continue
+    }
+    for (const edge of edgesOf(file)) {
+      if (/^(components\/|app\/|services\/api\/|learning\/storage\/)/.test(edge.to)) {
+        violations.push(
+          `${edge.from} -> ${edge.spec}（${edge.to}）：学习规则层不得依赖展示/协议/存储适配`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
+test('学习域端口 / 协议类型层不依赖规则实现、存储适配与展示层', () => {
+  const violations: string[] = []
+  for (const file of allFiles) {
+    const relPath = rel(file)
+    if (!relPath.startsWith('learning/ports/') && !relPath.startsWith('learning/protocol/')) {
+      continue
+    }
+    for (const edge of edgesOf(file)) {
+      if (/^(learning\/services\/|learning\/storage\/|components\/|app\/)/.test(edge.to)) {
+        violations.push(
+          `${edge.from} -> ${edge.spec}（${edge.to}）：端口/协议层不得依赖实现`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
 /**
  * 副作用模块（store、backup、db、import/export archive、recorder、readAloud、localKv、
  * indexedDbSession、adapters、clipboard、resizeUploadImage 等）不在此清单内。
@@ -175,6 +211,20 @@ const PURE_MODULES = [
   'utils/format.ts',
   'utils/id.ts',
   'utils/url.ts',
+  // 学习域规则层（纯函数，不碰 DOM / 网络 / 存储）；learning/storage 为适配层，不在此清单。
+  'learning/services/srs.ts',
+  'learning/services/blocks.ts',
+  'learning/services/visualRegistry.ts',
+  'learning/services/cardPolicy.ts',
+  'learning/services/cardEligibility.ts',
+  'learning/services/cardIdempotency.ts',
+  'learning/services/backgroundFill.ts',
+  'learning/services/groupMachine.ts',
+  'learning/services/exportCards.ts',
+  'learning/services/archiveMapping.ts',
+  'learning/services/svgSanitize.ts',
+  'learning/ports/cardPort.ts',
+  'learning/protocol/diagramBlock.ts',
 ]
 
 const FORBIDDEN_GLOBALS = ['document', 'window', 'localStorage', 'sessionStorage', 'fetch', 'navigator'] as const

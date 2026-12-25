@@ -1,0 +1,241 @@
+/**
+ * 全局记忆卡片 / 学习工作域端口与实体模型（ADR-004 单向依赖）。
+ *
+ * 领域编排只依赖本接口；浏览器 IndexedDB 适配与内存夹具分别实现。
+ * 来源锚点二分，不可混淆：
+ *  - 普通聊天卡（kind='chat'）引用真实 Session/Message ID；
+ *  - 学习域卡（kind='learning'）引用学习域自持的 QA 版本记录 ID，不依赖聊天消息存活。
+ */
+
+/** 来源锚点二分：普通聊天 / 学习工作区。 */
+export type SourceKind = 'chat' | 'learning'
+
+/** 单会话事前覆盖策略；inherit 跟随全局默认策略。 */
+export type Strategy = 'inherit' | 'off' | 'manual' | 'semi-auto' | 'auto'
+
+/** 三卡型：问答 / 挖空 / 图卡。 */
+export type CardKind = 'qa' | 'cloze' | 'diagram'
+
+/** 卡片调度状态；candidate 为半自动待确认候选，不进复习队列。 */
+export type CardStatus = 'new' | 'learning' | 'review' | 'suspended' | 'candidate'
+
+/** 模式 A 卡组状态机状态。 */
+export type GroupState =
+  | 'building'
+  | 'reviewing'
+  | 'passed'
+  | 'failed'
+  | 'suspended'
+  | 'archived'
+
+/** 卡组形态：A 连续卡组（整组回顾）/ B 拆分独立卡。 */
+export type GroupMode = 'A' | 'B'
+
+/** 四档评分。 */
+export type Rating = 'again' | 'hard' | 'good' | 'easy'
+
+/** 背景补充引用片段（非全文）。 */
+export interface SourceQuote {
+  messageId: string
+  role: 'user' | 'assistant'
+  excerpt: string
+}
+
+/** 挖空槽位。 */
+export interface ClozeSlot {
+  key: string
+  answer: string
+  hint: string
+}
+
+export interface ClozeState {
+  slots: ClozeSlot[]
+}
+
+/**
+ * 卡片背面块快照。服务端工具调用 / 结果块不落卡面；
+ * 文本 / 思考 / 视图块在成卡时冻结为可复习快照。
+ */
+export type BlockSnapshot =
+  | { type: 'text'; text: string; citations?: unknown[] }
+  | { type: 'thinking'; thinking: string }
+  | {
+      type: 'view'
+      kind: string
+      title?: string
+      alt?: string
+      src?: string
+      svg?: string
+    }
+
+/** 来源锚点：普通聊天引用 / 学习域版本记录，统一到 CardPort。 */
+export interface CardSourceRef {
+  kind: SourceKind
+  // —— 普通聊天（kind='chat'）——
+  sessionId?: string
+  questionMessageId?: string
+  replyMessageId?: string
+  /** 可见分支路径上的消息 ID 序列，溯源用。 */
+  branchPath?: string[]
+  // —— 学习域（kind='learning'）——
+  workspaceId?: string
+  /** 学习域 LearningQa 版本记录 ID（自持标识，非聊天消息 ID）。 */
+  qaRecordId?: string
+  // —— 公共溯源 ——
+  sourceHash: string
+  sourceRefs: SourceQuote[]
+  capturedAt: number
+}
+
+/** 记忆卡片实体。成卡瞬间冻结 front/backText/backBlocks/snapshot，后续消息编辑不回写。 */
+export interface FlashCard {
+  id: string
+  source: CardSourceRef
+  /** 模式 A 卡组；模式 B 为 null。 */
+  groupId: string | null
+  /** 组内顺序（按聊天 / 问答时序）。 */
+  seq: number
+
+  kind: CardKind
+  front: string
+  backText: string
+  backBlocks: BlockSnapshot[]
+  cloze: ClozeState
+  tags: string[]
+  snapshot: { front: string; backText: string }
+
+  // —— 调度（candidate 状态不下发调度值）——
+  status: CardStatus
+  interval: number
+  ease: number
+  due: number
+  reps: number
+  lapses: number
+  lastRating: Rating | null
+  history: { at: number; rating: Rating; interval: number; due: number }[]
+
+  // —— 幂等 / 生命周期 ——
+  idempotencyKey: string
+  createdAt: number
+  updatedAt: number
+  /** 软删标记；null 表示未删除。 */
+  deletedAt: number | null
+  /** 来源失效标记（来源会话 / 记录不存在或版本路径已切换）。 */
+  orphan: boolean
+
+  // —— 扁平化索引字段（审核 N4：source.kind 同步落 sourceKind，避免索引 keypath 取嵌套字段）——
+  sourceKind: SourceKind
+  workspaceId?: string
+  sessionId?: string
+  replyMessageId?: string
+}
+
+/** 卡组实体（模式 A 连续卡组 / 模式 B 小子组均可挂组）。 */
+export interface CardGroup {
+  id: string
+  sourceKind: SourceKind
+  sessionId?: string
+  workspaceId?: string
+  /** 组首条时间基准（96h 封口判定）。 */
+  firstAt: number
+  cardIds: string[]
+  mode: GroupMode
+  state: GroupState
+  /** 96h 封口 / 手动封口。 */
+  sealed: boolean
+  /** 连续整组失败轮次（不自动降级为单卡调度）。 */
+  failedRounds: number
+  createdAt: number
+  updatedAt: number
+}
+
+/** 学习工作区实体（学习域自持，与聊天 Session 无关）。 */
+export interface PathStep {
+  title: string
+  note: string
+  ask: string
+  src?: string
+}
+
+export interface LearningWorkspace {
+  id: string
+  title: string
+  scope: string
+  brief: string
+  sources: unknown[]
+  starters: string[]
+  route: PathStep[]
+  preparing: boolean
+  createdAt: number
+  updatedAt: number
+  archived: boolean
+  deletedAt: number | null
+}
+
+/** 学习域问答版本记录：每条 LearningQa 即一个不可变版本记录。 */
+export interface LearningQa {
+  id: string
+  workspaceId: string
+  /** 学习域内部会话标识，v1 缺省 'default'，非聊天 sessionId。 */
+  sessionId: string
+  /** 以下三个均为学习域生成的逻辑消息 / 版本标识，不引用聊天 Session/Message。 */
+  questionMessageId: string
+  replyMessageId: string
+  /** 同工作区内上一条 LearningQa 的 replyMessageId 父锚点，首条为 null。 */
+  replyParentId: string | null
+  q: string
+  text: string
+  blocks: unknown[]
+  route?: number
+  status: 'connecting' | 'streaming' | 'done' | 'stopped' | 'error'
+  sourceHash: string
+  createdAt: number
+}
+
+/** 导入批次：同批提交，任一记录校验失败整体回滚，主存储不留半套卡片。 */
+export interface LearningImportBatch {
+  cards: FlashCard[]
+  groups: CardGroup[]
+  workspaces: LearningWorkspace[]
+  qas: LearningQa[]
+}
+
+/** 卡片 / 组 / 学习域记录读写端口；领域编排面向此接口，不直连 idb / localStorage / DOM。 */
+export interface CardPort {
+  // —— 卡片 ——
+  listCards(filter?: {
+    sourceKind?: SourceKind
+    orphan?: boolean
+    status?: CardStatus
+    includeDeleted?: boolean
+  }): Promise<FlashCard[]>
+  getCard(id: string): Promise<FlashCard | undefined>
+  saveCard(card: FlashCard): Promise<void>
+  /** 软删：回填 deletedAt，列表默认隐藏，可恢复。 */
+  deleteCard(id: string): Promise<void>
+  restoreCard(id: string): Promise<void>
+  findByIdempotencyKey(key: string): Promise<FlashCard | undefined>
+
+  // —— 组 ——
+  listGroups(): Promise<CardGroup[]>
+  saveGroup(group: CardGroup): Promise<void>
+  deleteGroup(id: string): Promise<void>
+  cardsByGroup(groupId: string): Promise<FlashCard[]>
+
+  // —— 来源级联 ——
+  deleteCardsBySession(sessionId: string): Promise<void>
+  deleteCardsByWorkspace(workspaceId: string): Promise<void>
+  listCandidates(): Promise<FlashCard[]>
+
+  // —— 学习域记录 ——
+  listWorkspaces(): Promise<LearningWorkspace[]>
+  saveWorkspace(workspace: LearningWorkspace): Promise<void>
+  deleteWorkspace(id: string): Promise<void>
+  listQas(workspaceId?: string): Promise<LearningQa[]>
+  saveQa(qa: LearningQa): Promise<void>
+  deleteQa(workspaceId: string, qaId: string): Promise<void>
+  cardsByAnswer(replyMessageId: string): Promise<FlashCard[]>
+
+  /** 导入批次原子提交：内部以单个可回滚事务写入四类记录；失败时整体回滚到提交前状态。 */
+  commitLearningBatch(batch: LearningImportBatch): Promise<void>
+}

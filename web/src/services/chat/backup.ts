@@ -3,6 +3,7 @@ import { indexedDbSessionPort as sessionPort } from '../storage/indexedDbSession
 import type { ImportProgressCallback } from './history/importArchive.js'
 import { replaceHistory, useChatStore } from './store.js'
 import type { Session } from './types.js'
+import { getCardService } from '../../learning/storage/serviceRoot.js'
 
 export { BackupError } from './history/errors.js'
 
@@ -48,11 +49,20 @@ export const importHistory = (file: File, onProgress?: ImportProgressCallback): 
   enqueueBackup(async () => {
     const { checkArchiveFormat, importArchive } = await import('./history/importArchive.js')
     await checkArchiveFormat(file)
-    return replaceHistory(() => importArchive(file, onProgress))
+    return replaceHistory(async () => {
+      const result = await importArchive(file, onProgress)
+      return result.learningBatch
+    })
   })
 
-/** 确认删除后调用：以空历史原子替换全部本地会话与附件，保留 API Key 和其他设置。 */
-export const clearHistory = (): Promise<void> =>
+/**
+ * 确认删除后调用：以空历史原子替换全部本地会话与附件，保留 API Key 和其他设置。
+ * includeChatCards 为 true 时同时软删普通聊天衍生卡；学习工作区卡与复习进度始终保留。
+ */
+export const clearHistory = (includeChatCards = true): Promise<void> =>
   enqueueBackup(async () => {
+    if (includeChatCards) {
+      await getCardService().clearChatCards(true)
+    }
     await replaceHistory(async () => {})
   })

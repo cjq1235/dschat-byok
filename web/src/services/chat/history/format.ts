@@ -9,7 +9,10 @@
 /** 2026-11-11T02:33:23.270Z */
 export type Iso8601Utc = string
 
-export const EXPORT_FORMAT_VERSION = 3
+export const EXPORT_FORMAT_VERSION = 4
+
+/** 可被当前读取器识别的最低归档版本（v3 无学习域分区，按空卡片处理）。 */
+export const MIN_EXPORT_FORMAT_VERSION = 3
 
 /** manifest.json，ZIP 的第一个条目 */
 export type Manifest = { export_format_version: typeof EXPORT_FORMAT_VERSION }

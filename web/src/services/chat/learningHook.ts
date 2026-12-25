@@ -1,0 +1,156 @@
+/**
+ * 聊天回合 → 卡片编排钩子（适配层）。聊天 store 在回复收尾后调用；
+ * 门槛 / 策略 / 幂等 / 组归组全部由卡片服务与规则层决定，本模块只做消息映射，不写业务规则。
+ * 学习域问答流复用同一服务；本钩子只接普通聊天回合。
+ */
+
+import { getReplyText } from './reply.js'
+import { getCardService } from '../../learning/storage/serviceRoot.js'
+import type { RoundMessage } from '../../learning/services/cardService.js'
+import type { AssistantMessage, Message, UserMessage } from './types.js'
+
+const excerpt = (text: string, limit = 200): string => {
+  const t = (text ?? '').trim()
+  return t.length > limit ? `${t.slice(0, limit)}…` : t
+}
+
+/** 收尾后按策略消化一个回合；门槛不满足、策略关闭时服务层返回 denied，不产生卡片。 */
+export async function digestSettledReply(options: {
+  sessionId: string
+  question: UserMessage
+  reply: AssistantMessage
+  history: Message[]
+  mode?: 'A' | 'B'
+}): Promise<void> {
+  const { sessionId, question, reply, history } = options
+  // 卡组形态由会话策略解析（A 连续组 / B 拆分卡），不在聊天侧写死。
+  const mode = getCardService().groupModeFor(sessionId)
+  const priorContext = history.map((message) =>
+    message.role === 'user' ? excerpt(message.content) : excerpt(getReplyText(message))
+  )
+  const replyMessage: RoundMessage = {
+    id: reply.id,
+    role: 'assistant',
+    content: getReplyText(reply),
+    blocks: reply.blocks as unknown as RoundMessage['blocks'],
+    status: reply.status,
+    stopReason: reply.stopReason ?? null,
+  }
+  const questionMessage: RoundMessage = {
+    id: question.id,
+    role: 'user',
+    content: question.content,
+    blocks: [],
+    status: 'done',
+  }
+  await getCardService().digestRound({
+    sessionId,
+    question: questionMessage,
+    reply: replyMessage,
+    priorContext,
+    branchPath: [...history.map((message) => message.id), question.id],
+    mode,
+  })
+}
+
+/** 会话删除级联：软删绑定该会话的普通聊天卡；学习域卡不受影响。 */
+export async function cascadeSessionCards(sessionId: string): Promise<void> {
+  await getCardService().cascadeSession(sessionId)
+}
+
+/** 统计绑定某会话的未删除普通聊天卡数量（删除确认弹窗文案用）。 */
+export async function countSessionCards(sessionId: string): Promise<number> {
+  return getCardService().countCardsBySession(sessionId)
+}
+
+/** 手动把一条回复存为卡片；消息序列由调用方从聊天仓库传入，避免钩子反向依赖会话仓库。 */
+export async function saveReplyAsCard(
+  sessionId: string,
+  replyId: string,
+  messages: Message[]
+): Promise<{ outcome: string }> {
+  const replyIdx = messages.findIndex((message) => message.id === replyId)
+  if (replyIdx < 1) {
+    throw new Error('round_not_found')
+  }
+  const reply = messages[replyIdx]
+  const question = messages[replyIdx - 1]
+  if (question.role !== 'user' || reply.role !== 'assistant') {
+    throw new Error('round_not_found')
+  }
+  const history = messages.slice(0, replyIdx - 1)
+  const priorContext = history.map((message) =>
+    message.role === 'user' ? excerpt(message.content) : excerpt(getReplyText(message))
+  )
+  const replyMessage: RoundMessage = {
+    id: reply.id,
+    role: 'assistant',
+    content: getReplyText(reply),
+    blocks: reply.blocks as unknown as RoundMessage['blocks'],
+    status: reply.status,
+    stopReason: reply.stopReason ?? null,
+  }
+  const questionMessage: RoundMessage = {
+    id: question.id,
+    role: 'user',
+    content: question.content,
+    blocks: [],
+    status: 'done',
+  }
+  const outcome = await getCardService().createManualCard({
+    sessionId,
+    question: questionMessage,
+    reply: replyMessage,
+    priorContext,
+    branchPath: [...history.map((message) => message.id), question.id],
+    mode: getCardService().groupModeFor(sessionId),
+  })
+  return { outcome: outcome.outcome }
+}
+
+/** 会话内多选问答批量成卡：逐条独立映射，服务层逐条校验 / 幂等。 */
+export async function saveRepliesAsCards(
+  sessionId: string,
+  replyIds: string[],
+  messages: Message[]
+): Promise<{ outcome: string }[]> {
+  const service = getCardService()
+  const inputs = replyIds.map((replyId) => {
+    const replyIdx = messages.findIndex((message) => message.id === replyId)
+    if (replyIdx < 1) {
+      throw new Error('round_not_found')
+    }
+    const reply = messages[replyIdx]
+    const question = messages[replyIdx - 1]
+    if (question.role !== 'user' || reply.role !== 'assistant') {
+      throw new Error('round_not_found')
+    }
+    const history = messages.slice(0, replyIdx - 1)
+    const priorContext = history.map((message) =>
+      message.role === 'user' ? excerpt(message.content) : excerpt(getReplyText(message))
+    )
+    return {
+      sessionId,
+      question: {
+        id: question.id,
+        role: 'user' as const,
+        content: question.content,
+        blocks: [],
+        status: 'done' as const,
+      },
+      reply: {
+        id: reply.id,
+        role: 'assistant' as const,
+        content: getReplyText(reply),
+        blocks: reply.blocks as unknown as RoundMessage['blocks'],
+        status: reply.status,
+        stopReason: reply.stopReason ?? null,
+      },
+      priorContext,
+      branchPath: [...history.map((message) => message.id), question.id],
+      mode: service.groupModeFor(sessionId),
+    }
+  })
+  const outcomes = await service.createManualCards(inputs)
+  return outcomes.map((outcome) => ({ outcome: outcome.outcome }))
+}

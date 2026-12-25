@@ -158,3 +158,95 @@
 | 3 | 产品名 / 包名 | DeepChat / `com.selfdeep.chat`，debug 保留 `.debug` 后缀 | 已落地（壳源码 + debug APK） |
 | 4 | 协议通道 | Anthropic 兼容线默认；可选 OpenAI 兼容 `/v1/chat/completions`，显式切换、凭据隔离 | 已落地（端口 + OpenAI 线 + 隔离） |
 | 5 | 功能取舍 | 保留 ASR/TTS/附件/历史 ZIP；图搜图片墙条件性补做；正文图片维持链接 | ASR/TTS/附件/ZIP 保留；图搜墙留增量 B |
+
+## ADR-008 全局记忆卡片 / 学习工作域：增量一规则与存储基础（2026-12-25）
+
+> 范围对应已批准方案 `deepchat-global-memory-cards-plan.md` / `deepchat-vibe-learning-port-plan.md` 与两份审核（N1–N8 澄清项按明细表与默认决策落地）。本增量只落地规则纯函数、端口与 v12 存储适配，不接 UI、不做真实模型调用、不出 APK。
+
+### 决策 1 来源锚点二分，ID 不可混淆
+- 普通聊天卡（`sourceKind='chat'`）锚定真实 `sessionId / questionMessageId / replyMessageId`；学习域卡（`sourceKind='learning'`）锚定自持 `workspaceId / qaRecordId`，不引用聊天消息 ID。
+- 幂等键前缀隔离：`chat:<session>:<q>:<r>:<hash>` 与 `learning:<workspace>:<qa>:<r>:<hash>`，键空间不互通；成卡前先按幂等键查重，命中复用不新建。
+- 理由：聊天消息会随分支切换 / 删除失效，学习域记录需独立存活；两类锚点混用会导致溯源断链与误删。
+
+### 决策 2 默认策略与能力位独立
+- 全局默认策略 `manual`；`autoMemoryEnabled`（自动/候选）与 `manualCardAllowed`（手动）为两个独立位：关自动不锁手动，关手动不阻止既有自动回合成卡。
+- `off` 本窗口三列全 ×，不被全局 `manualCardAllowed=true` 兜底（N1）。
+- 历史记录不自动追溯成卡；模型背景填充默认关，默认走本地规则拼装。
+
+### 决策 3 锁定常量（调参走后续版本，不在本增量放宽）
+- 候选保留 7 天、回收站 30 天、超大组软上限 30 卡/组（超出提示手动拆分，不静默截断）；模式 B 拆分卡 `auto` 全自动默认关；新卡日上限 20。
+- SM-2 口径沿用 vibe 基线：默认难度 2.5、下限 1.3、组间隔 α=0.5、±15% 同步容差、96h 封口窗口；默认常量不简化。
+
+### 决策 4 存储：DB v12 新增四存储，既有聊天数据不动
+- IndexedDB `DB_VERSION` 11→12，新增 `cards`、`cardGroups`、`learningWorkspaces`、`learningQas`；`sessions / sessionSummaries / files / 暂存` 五存储与既有消息不迁移、不改写。
+- 索引路径按审核 N4 修正：来源类型扁平化落 `sourceKind` 顶层字段并建索引，不取嵌套 `source.kind`；卡片索引含 groupId / due / status / deletedAt / orphan / replyMessageId / workspaceId / idempotencyKey。
+- `CardPort` 端口 + 内存夹具 + IDB 适配分离；删除为软删可恢复，来源级联按会话 / 工作区软删。
+
+### 决策 5 归档：v4 映射规则先行，运行时接线留增量二
+- 先落地 v4 学习域分区类型与纯函数映射、v3 旧档读取兼容（无学习分区时 learning 为空、不臆造）、导入合并口径：同幂等键保留本机调度进度（status/interval/ease/due/reps/lapses/history/lastRating），只补本机为空的内容字段。
+- 运行时归档格式版本号提升、暂存事务、导入/导出 UI 接线不在本增量，登记技术债。
+
+### 决策 6 组判定：模式 A 严格整组状态机
+- 一轮内任一 active 卡 again / hard / 未答 → 整组 failed；全部 ≥ good 才 passed；失败整组重排置顶，禁止单卡悄悄推进。孤儿 / 暂停 / 软删 / 缺卡排除出计数，缺卡时组不得自动 passed。模式 B 独立卡走单卡调度，至少手动 / 半自动。
+
+
+---
+
+## ADR-009（增量二：真实功能接线）
+
+### 决策 1 单一 CardPort，聊天域与学习域共用编排
+- `CardPort` 由组合根（`learning/storage/serviceRoot.ts`）单例提供；普通聊天卡与学习域卡不复制第二套 Provider。领域编排 `createCardService` 只依赖端口，端口可经内存夹具替换。
+- 成卡管线经聊天生命周期钩子 `learningHook.ts`：回复收尾（done/stopped）后按策略消化；门槛不满足、策略关闭时不产生卡片，聊天链路不受影响。
+
+### 决策 2 策略设置持久化与会话覆盖
+- 全局策略（总开关 / 自动许可 / 手动许可 / 默认模式）落 KvPort；单会话 `inherit/off/manual/semi-auto/auto` 覆盖按会话键隔离，缺省 inherit。`off` 三列全 ×，不被全局手动许可兜底（沿用 N1）。
+- 默认决策维持：全局 `manual`、模型背景填充默认关、模式 B auto 默认关；历史不自动追溯。
+
+### 决策 3 SVG 净化选型：引入 DOMPurify 3.5.2（锁版本）
+- 受控裸 SVG 双层防线：结构纯函数守卫（脚本 / 事件属性 / 伪协议 / foreignObject / iframe 等拒绝）+ 浏览器侧 DOMPurify SVG 白名单净化（FORBID_TAGS / FORBID_ATTR）。未净化字符串不进 innerHTML；守卫拒绝 / 净化失败统一静态降级占位。
+- 不做 SVG → Mermaid 转换；未知视图类型走注册器拒绝路径。DOMPurify 为运行时依赖，版本 `3.5.2` 精确锁定；Node 单测只覆盖结构守卫，浏览器净化路径待真机 / 无头浏览器复核。
+
+### 决策 4 归档 v4 运行时接线
+- `EXPORT_FORMAT_VERSION` 3→4；新 ZIP 区段 `learning_workspaces / learning_qas / learning_groups / learning_cards`；v3 旧包可读（无学习分区按空处理，不臆造），读取器忽略未知段。
+- 导入幂等：同幂等键视为同一卡，本机调度进度（status/interval/ease/due/reps/lapses/history/lastRating）不被覆盖，仅补本机为空的内容字段；组 / 工作区 / QA 仅在本机缺失时补齐。
+
+### 决策 5 聊天生命周期隔离与级联
+- 会话删除级联软删普通聊天衍生卡；学习工作区卡与复习进度始终保留。`clearHistory` 默认勾选同时清理普通聊天衍生卡，不勾选则保留为独立卡。
+- 分支 / 编辑 / regenerate / continue / 版本切换不自动重绑旧卡，快照在成卡瞬间冻结；幂等键隔离聊天 / 学习两套锚点。
+
+---
+
+## ADR-010（增量二 REWORK：阻断修复与事务 / 问答接线）
+
+### 决策 1 组归属以 96h 窗口为硬边界（R1）
+- `resolveChatGroup` 复用旧 building 组前必须同时满足：未封口、`building`、`shouldAppend(now)` 窗口内、未超 `MAX_GROUP_SIZE`；任一不满足即封口旧组并另起新组。规则层 `shouldAppend / shouldSeal / isOversized` 复用，不在服务层另造默认常量。
+
+### 决策 2 学习域导入走两阶段单批事务（R2）
+- CardPort 增加 `commitLearningBatch(batch)`：内存夹具快照-写-失败整体回滚；IDB 适配单事务跨 `cards/cardGroups/learningWorkspaces/learningQas` 提交，错误显式 abort。
+- 阶段一只读快照、合并、校验；阶段二单批写入。校验失败不触达主存储；合并计数提交后上报。学习批次自身 all-or-nothing，与会话记录的跨存储单事务列为残余边界。
+
+### 决策 3 学习问答复用 Provider 门面，端口注入
+- 工作区问答经 `streamActiveMessage` 调用活动通道，不复制第二套协议 / 通道；QA 记录自持 question/reply 版本 ID，`replyParentId` 串接历史。学习服务编排不直连 storage / api 适配（结构门禁约束），端口由调用方注入。
+- 离线 / 通道错误落 `status='error'` 记录并抛出，视图显式错误态；看板仍可查看，不做 SVG→Mermaid。
+
+### 决策 4 会话卡组形态可配置，缺省 B
+- 组形态（A 连续组 / B 拆分卡）按会话 KvPort 持久化，缺省 B；聊天消化钩子与手动成卡均按会话解析，不再在链路写死 B。模式 A 归组 / 封口 / 整组复习走严格状态机，禁止单卡悄悄推进。
+
+---
+
+## ADR-011（增量三：UI 收口、跨域事务与交付门禁）
+
+### 决策 1 多选成卡在展示层聚合，服务层逐条幂等
+- 多选状态（选择中 / 已选 ID 集）由独立 zustand store 持有，消息列表与助手消息组件只消费状态；批量成卡调服务 `createManualCards`，逐条经门槛与手动许可判定，逐条入库。
+- 同一批重复提交按聊天锚点幂等键复用，不产生半套新卡；手动许可关闭时整批拒绝，不部分入库。选择态在成功 / 失败 / 取消后均清空。
+
+### 决策 2 学习批次并入会话提交的单一 IDB 事务
+- 归档导入分两阶段：阶段一 `planLearningArchive` 只读快照、校验、合并出学习批次，不触达主存储；阶段二 `commitStaging(learningBatch)` 在同一 IDB 事务内移动会话 / 文件暂存并写入学习四存储。
+- 事务覆盖 `sessions / sessionSummaries / files / sessionsStaging / filesStaging / cards / cardGroups / learningWorkspaces / learningQas`；任一写入或移动失败显式 `abortTransaction`，整体回滚，不保留「会话已提交、学习卡残留」的跨域半状态。内存夹具学习记录仍由卡端口单独持有，作为已记录的夹具边界。
+
+### 决策 3 管理视图按生命周期分区
+- 候选卡在「候选」页签编辑确认 / 丢弃，不进入正式卡列表；正式卡（非候选、未软删）与回收站分段渲染，回收站可恢复、正式卡可归档。导出菜单仅在管理页出现。
+
+### 决策 4 交付门禁分层：无头浏览器 + 本地构建，真机结论单列
+- 类型 / 检查 / 单测 / 生产构建在沙箱全绿；真实 IDB 升级、事务回滚、SVG 净化由无头 Chromium 探针验证；截图门禁固定 390×844、deviceScaleFactor=2（780×1688）。
+- 真机 WebView 升级 / 渲染 / 净化 / 后台续流、真实模型调用、APK 安装启动一律列为待验证，不在沙箱结论内顶替；debug 包经绿色 JDK17 出包并核对签名与资产。

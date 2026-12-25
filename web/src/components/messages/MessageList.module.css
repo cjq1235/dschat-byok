@@ -35,3 +35,18 @@
   margin: 0 auto;
   padding-bottom: 24px;
 }
+
+.selectBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--dsw-alias-border-secondary);
+  border-radius: 12px;
+}
+
+.selectCount {
+  flex: 1;
+  font-size: 13px;
+}
