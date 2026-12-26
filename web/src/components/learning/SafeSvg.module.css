@@ -19,7 +19,7 @@
   min-height: 120px;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--dsw-alias-border-secondary);
+  border: 1px dashed var(--dsw-alias-border-l2);
   border-radius: 8px;
   color: var(--dsw-alias-label-secondary);
   font-size: 13px;

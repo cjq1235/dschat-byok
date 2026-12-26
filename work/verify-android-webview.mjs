@@ -57,7 +57,7 @@ test('权限拒绝、Web 取消和销毁均不会留下悬挂回调', () => {
 })
 
 test('诊断包与真实应用共存，补丁版本升级', () => {
-  assert.match(gradle, /versionCode\s+7\b/)
-  assert.match(gradle, /versionName\s+"0\.2\.5"/)
+  assert.match(gradle, /versionCode\s+8\b/)
+  assert.match(gradle, /versionName\s+"0.2.6"/)
   assert.match(gradle, /probe\s*\{[\s\S]*?initWith\s+debug[\s\S]*?applicationIdSuffix\s+"\.probe"/)
 })
