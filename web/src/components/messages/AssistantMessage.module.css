@@ -81,6 +81,15 @@
   }
 }
 
+.cardAiNotice {
+  align-items: center;
+  flex-wrap: wrap;
+
+  > span {
+    flex: 1;
+  }
+}
+
 .bottom {
   position: relative;
   left: -6px;

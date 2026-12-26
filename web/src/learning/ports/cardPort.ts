@@ -68,6 +68,13 @@ export type BlockSnapshot =
       svg?: string
     }
 
+export interface CardWebSource {
+  kind: 'citation' | 'search' | 'read_url'
+  url: string
+  title: string
+  excerpt?: string
+}
+
 /** 来源锚点：普通聊天引用 / 学习域版本记录，统一到 CardPort。 */
 export interface CardSourceRef {
   kind: SourceKind
@@ -84,6 +91,7 @@ export interface CardSourceRef {
   // —— 公共溯源 ——
   sourceHash: string
   sourceRefs: SourceQuote[]
+  webSources?: CardWebSource[]
   capturedAt: number
 }
 

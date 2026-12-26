@@ -263,6 +263,30 @@
   font-size: 12px;
   line-height: 1.5;
   opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+
+.sourceRef a {
+  color: var(--dsw-alias-brand-text);
+}
+
+.ankiHelpDialog {
+  width: 520px;
+  max-height: calc(100vh - 32px);
+}
+
+.ankiHelp {
+  min-height: 0;
+  overflow-y: auto;
+  line-height: 22px;
+}
+
+.ankiHelp p {
+  margin: 0;
+}
+
+.ankiHelp p + p {
+  margin-top: 12px;
 }
 
 @media not all and (min-width: 768px) {

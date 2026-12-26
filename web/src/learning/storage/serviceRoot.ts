@@ -4,13 +4,14 @@
  */
 
 import { createCardService, type CardService } from '../services/cardService.js'
+import { createProviderCardAiComposer } from './providerCardAiComposer.js'
 import { getCardPort } from './root.js'
 
 let service: CardService | null = null
 
 export function getCardService(): CardService {
   if (!service) {
-    service = createCardService({ port: getCardPort() })
+    service = createCardService({ port: getCardPort(), aiComposer: createProviderCardAiComposer() })
   }
   return service
 }

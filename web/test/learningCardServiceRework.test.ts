@@ -8,6 +8,7 @@ import {
   readGroupMode,
   writeGroupMode,
 } from '../src/learning/services/policySettings.js'
+import type { CardAiComposer } from '../src/learning/services/cardAiComposer.js'
 import type { KvPort } from '../src/services/storage/ports.js'
 
 const makeKv = (): KvPort => {
@@ -52,7 +53,10 @@ const setup = () => {
   const port = createMemoryCardPort()
   const kv = makeKv()
   writeGlobalPolicy({ cardsEnabled: true, autoMemoryEnabled: true, manualCardAllowed: true, defaultStrategy: 'semi-auto' }, kv)
-  const service = createCardService({ port, kv })
+  const aiComposer: CardAiComposer = {
+    compose: async () => ({ front: 'AI 整理问题', backText: 'AI 整理答案', tags: ['AI'] }),
+  }
+  const service = createCardService({ port, kv, aiComposer })
   return { port, kv, service }
 }
 

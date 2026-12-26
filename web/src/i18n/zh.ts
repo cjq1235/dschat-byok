@@ -237,6 +237,11 @@ export const zh = {
   cardsReused: '已存在该卡片',
   cardsSaved: '已存入卡片',
   cardsManualDenied: '当前回合不可成卡',
+  cardsAiFailed: 'AI 整理卡片失败，没有生成卡片。',
+  cardsAiRetry: '重试 AI 成卡',
+  cardsAiRetrying: '正在整理…',
+  cardsAiRetryFailed: '重试未能执行，请稍后重试',
+  cardsWebSources: '联网来源',
   cardsSaveTooltip: '存为卡片',
   cardsSelectEntry: '多选成卡',
   cardsSelectAria: '勾选该回复',
@@ -255,5 +260,13 @@ export const zh = {
   cardsKindAria: '卡片类型',
   cardsClozeText: '挖空题面（用 ==词== 标记挖空处）',
   cardsRemoveSource: '移除来源',
+  cardsAnkiHelpAria: 'Anki 导入帮助',
+  cardsAnkiHelpTitle: '导入 AnkiDroid',
+  cardsAnkiHelpFormat:
+    '文件格式：UTF-8 CSV，使用逗号分隔且没有表头。三列依次为 Front（正面）、Back（背面）、Tags（标签），多个标签用空格分隔。含逗号、双引号或换行的字段已按 CSV 规则加引号并转义。',
+  cardsAnkiHelpSteps:
+    'AnkiDroid 操作：导入 CSV → 将分隔符显式设为逗号 → 选择或新建牌组 → 笔记类型选 Basic（普通问答题）→ 映射 Front、Back、Tags → 核对预览条数后导入。',
+  cardsAnkiHelpLimits:
+    '注意：每张卡会成为一条独立笔记；连续组关系、seq 和 DeepChat 复习进度不会迁移。Markdown 仅作为源文本，不保证 Anki 渲染；挖空卡也不会自动转换为 Anki 原生 Cloze。',
   cardsConfirmFail: '挖空校验未通过：题面需至少保留一个可挖空槽位',
 } as const

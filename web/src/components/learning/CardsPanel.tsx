@@ -1,14 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { IconCloseOutline16, IconDownloadOutline16 } from '../base/icons.js'
+import {
+  IconCloseOutline16,
+  IconDownloadOutline16,
+  IconHelpOutline16,
+} from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Button } from '../base/Button.js'
 import { Select } from '../base/Select.js'
 import { ErrorBoundary } from '../base/ErrorBoundary.js'
+import { Modal } from '../base/Modal.js'
 import { useCardsStore, type CardsTab } from '../../learning/state/cardsStore.js'
 import { readOverride } from '../../learning/services/policySettings.js'
 import type {
   BlockSnapshot,
   CardKind,
+  CardWebSource,
   FlashCard,
   Rating,
   Strategy,
@@ -18,6 +24,7 @@ import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import { SafeSvg } from './SafeSvg.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { formatClozeFront } from '../../learning/services/clozeView.js'
+import { filterSafeWebSources } from '../../learning/services/cardEvidence.js'
 import styles from './CardsPanel.module.css'
 
 const SESSION_STRATEGIES: { value: Strategy; label: TranslationKey }[] = [
@@ -129,8 +136,10 @@ export const CardsPanel = () => {
 }
 
 function ExportMenu() {
+  const t = useTranslate()
   const exportText = useCardsStore((state) => state.exportText)
   const [busy, setBusy] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
   const onExport = async (format: 'json' | 'markdown' | 'anki') => {
     setBusy(true)
     try {
@@ -162,18 +171,38 @@ function ExportMenu() {
     }
   }
   return (
-    <div className={styles.export}>
-      <IconDownloadOutline16 />
-      <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('json')}>
-        JSON
-      </Button>
-      <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('markdown')}>
-        Markdown
-      </Button>
-      <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('anki')}>
-        Anki CSV
-      </Button>
-    </div>
+    <>
+      <div className={styles.export}>
+        <IconDownloadOutline16 />
+        <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('json')}>
+          JSON
+        </Button>
+        <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('markdown')}>
+          Markdown
+        </Button>
+        <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('anki')}>
+          Anki CSV
+        </Button>
+        <IconButton
+          icon={<IconHelpOutline16 />}
+          aria-label={t('cardsAnkiHelpAria')}
+          onClick={() => setHelpOpen(true)}
+        />
+      </div>
+      {helpOpen ? (
+        <Modal
+          title={t('cardsAnkiHelpTitle')}
+          closable
+          className={styles.ankiHelpDialog}
+          mainClassName={styles.ankiHelp}
+          onClose={() => setHelpOpen(false)}
+        >
+          <p>{t('cardsAnkiHelpFormat')}</p>
+          <p>{t('cardsAnkiHelpSteps')}</p>
+          <p>{t('cardsAnkiHelpLimits')}</p>
+        </Modal>
+      ) : null}
+    </>
   )
 }
 
@@ -254,6 +283,27 @@ function CardMarkdown({ content, cacheKey }: { content: string; cacheKey: string
   )
 }
 
+function CardWebSources({ sources }: { sources: readonly CardWebSource[] | undefined }) {
+  const t = useTranslate()
+  const safeSources = filterSafeWebSources(sources)
+  if (safeSources.length === 0) {
+    return null
+  }
+  return (
+    <div className={styles.sourceRefs}>
+      <div className={styles.sourceRefsTitle}>{t('cardsWebSources')}</div>
+      {safeSources.map((source, index) => (
+        <div key={`${source.url}-${index}`} className={styles.sourceRef}>
+          <a href={source.url} target="_blank" rel="noreferrer">
+            {source.title || source.url}
+          </a>
+          {source.excerpt ? <div>{source.excerpt}</div> : null}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function CardFace({ card }: { card: FlashCard }) {
   const t = useTranslate()
   const [revealed, setRevealed] = useState(false)
@@ -276,6 +326,7 @@ function CardFace({ card }: { card: FlashCard }) {
             </div>
           ) : null}
           {svgBlock?.svg ? <SafeSvg svg={svgBlock.svg} alt={card.front} /> : null}
+          <CardWebSources sources={card.source.webSources} />
         </>
       ) : (
         <Button variant="outlined" size="s" onClick={() => setRevealed(true)}>
@@ -433,6 +484,7 @@ function CandidateView() {
                 ))}
               </div>
             ) : null}
+            <CardWebSources sources={card.source.webSources} />
           </div>
         )
       })}
@@ -554,6 +606,7 @@ function ManageRow({
                   <CardMarkdown content={draftBack} cacheKey={`manage-${card.id}-edit-back`} />
                 </div>
               ) : null}
+              <CardWebSources sources={card.source.webSources} />
             </>
           ) : (
             <>

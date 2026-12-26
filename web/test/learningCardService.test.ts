@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { createMemoryCardPort } from '../src/learning/storage/memoryCards.js'
 import type { CardPort, FlashCard } from '../src/learning/ports/cardPort.js'
 import { createCardService, type ChatRoundInput, type CandidateEditInput } from '../src/learning/services/cardService.js'
-import { makeCard } from './learningFixtures.js'
+import type { CardAiComposer, CardAiComposerInput, AiCardFailureReason } from '../src/learning/services/cardAiComposer.js'
+import { makeCard, NOW } from './learningFixtures.js'
 import {
   readGlobalPolicy,
   writeGlobalPolicy,
@@ -42,11 +43,37 @@ const round = (over: Partial<ChatRoundInput> = {}): ChatRoundInput => ({
   ...over,
 })
 
-const setup = () => {
+const successfulComposer = () => {
+  const calls: CardAiComposerInput[] = []
+  const composer: CardAiComposer = {
+    compose: async (input) => {
+      calls.push(input)
+      return { front: 'AI 整理问题', backText: 'AI 整理答案', tags: ['AI', '闭包'] }
+    },
+  }
+  return { composer, calls }
+}
+
+const setup = (aiComposer: CardAiComposer = successfulComposer().composer) => {
   const port = createMemoryCardPort()
   const kv = makeKv()
-  const service = createCardService({ port, kv })
+  const service = createCardService({ port, kv, aiComposer })
   return { port, kv, service }
+}
+
+const trackWrites = (port: CardPort) => {
+  const counts = { saveCard: 0, saveGroup: 0 }
+  const saveCard = port.saveCard.bind(port)
+  const saveGroup = port.saveGroup.bind(port)
+  port.saveCard = async (card) => {
+    counts.saveCard += 1
+    await saveCard(card)
+  }
+  port.saveGroup = async (group) => {
+    counts.saveGroup += 1
+    await saveGroup(group)
+  }
+  return counts
 }
 
 const listCards = (port: CardPort) => port.listCards()
@@ -233,4 +260,310 @@ test('候选确认：非法挖空拒绝入库并保持候选；问答卡挖空�
   assert.equal(qa.cloze.slots.length, 0)
   assert.equal(qa.snapshot.backText, '更新后的背面')
   assert.equal((await listCards(port)).length, 1)
+})
+
+test('手动成卡恢复已丢弃候选，仅改状态、软删标记和更新时间', async (t) => {
+  const { port, kv, service } = setup()
+  const writes = trackWrites(port)
+  writeGlobalPolicy(
+    { cardsEnabled: true, autoMemoryEnabled: true, manualCardAllowed: true, defaultStrategy: 'semi-auto' },
+    kv
+  )
+  let now = NOW
+  t.mock.method(Date, 'now', () => now)
+  const input = round({ mode: 'A' })
+  const candidateOutcome = await service.digestRound(input)
+  assert.ok(candidateOutcome.outcome === 'created')
+  const candidate = candidateOutcome.card
+  await port.saveCard({
+    ...candidate,
+    interval: 17,
+    due: NOW + 86_400_000,
+    reps: 4,
+    lapses: 2,
+    lastRating: 'hard',
+    history: [{ at: NOW, rating: 'hard', interval: 9, due: NOW + 60_000 }],
+  })
+
+  now += 1_000
+  await service.discardCandidate(candidate.id)
+  const discarded = await port.getCard(candidate.id)
+  assert.ok(discarded)
+  assert.ok(discarded.deletedAt != null)
+  assert.ok(discarded.groupId)
+  const before = structuredClone(discarded)
+  writes.saveCard = 0
+  writes.saveGroup = 0
+
+  now += 1_000
+  const restored = await service.createManualCard(input)
+  assert.ok(restored.outcome === 'created')
+  assert.equal(restored.mode, 'manual')
+  assert.equal(restored.card.id, candidate.id)
+  assert.deepEqual(await port.getCard(candidate.id), {
+    ...before,
+    status: 'new',
+    deletedAt: null,
+    updatedAt: now,
+  })
+  assert.equal(writes.saveCard, 1)
+  assert.equal(writes.saveGroup, 0)
+})
+
+test('批量手动成卡分别恢复软删、复用活跃并创建新卡', async () => {
+  const { port, service } = setup()
+  const writes = trackWrites(port)
+  const inputs = [1, 2, 3].map((n) => {
+    const input = round()
+    return {
+      ...input,
+      question: { ...input.question, id: `batch-q${n}`, content: `批量问题 ${n}` },
+      reply: {
+        ...input.reply,
+        id: `batch-r${n}`,
+        content: `批量回答 ${n}`,
+        blocks: [{ type: 'text', md: `批量回答 ${n}` }],
+      },
+    }
+  })
+  const softDeleted = await service.createManualCard(inputs[0])
+  const active = await service.createManualCard(inputs[1])
+  assert.ok(softDeleted.outcome === 'created')
+  assert.ok(active.outcome === 'created')
+  await service.discardCandidate(softDeleted.card.id)
+  const activeBefore = structuredClone(await port.getCard(active.card.id))
+  writes.saveCard = 0
+  writes.saveGroup = 0
+
+  const outcomes = await service.createManualCards(inputs)
+  assert.deepEqual(outcomes.map((item) => item.outcome), ['created', 'reused', 'created'])
+  assert.ok(outcomes[0].outcome === 'created')
+  assert.ok(outcomes[1].outcome === 'reused')
+  assert.equal(outcomes[0].card.id, softDeleted.card.id)
+  assert.equal(outcomes[1].card.id, active.card.id)
+  assert.equal((await port.getCard(softDeleted.card.id))?.status, 'new')
+  assert.equal((await port.getCard(softDeleted.card.id))?.deletedAt, null)
+  assert.deepEqual(await port.getCard(active.card.id), activeBefore)
+  assert.equal((await port.listCards({ includeDeleted: true })).length, 3)
+  assert.equal(writes.saveCard, 2)
+  assert.equal(writes.saveGroup, 0)
+})
+
+test('auto 与 semi-auto 重放软删记录时只复用，不复活也不新增', async (t) => {
+  for (const defaultStrategy of ['auto', 'semi-auto'] as const) {
+    await t.test(defaultStrategy, async () => {
+      const { port, kv, service } = setup()
+      const writes = trackWrites(port)
+      writeGlobalPolicy(
+        { cardsEnabled: true, autoMemoryEnabled: true, manualCardAllowed: true, defaultStrategy },
+        kv
+      )
+      const input = round({ mode: defaultStrategy === 'auto' ? 'A' : 'B' })
+      const initial = await service.digestRound(input)
+      assert.ok(initial.outcome === 'created')
+      await service.discardCandidate(initial.card.id)
+      const before = structuredClone(await port.getCard(initial.card.id))
+      writes.saveCard = 0
+      writes.saveGroup = 0
+
+      const replay = await service.digestRound(input)
+      assert.ok(replay.outcome === 'reused')
+      assert.deepEqual(await port.getCard(initial.card.id), before)
+      assert.equal((await port.listCards({ includeDeleted: true })).length, 1)
+      assert.equal((await port.listCandidates()).length, 0)
+      assert.equal(writes.saveCard, 0)
+      assert.equal(writes.saveGroup, 0)
+    })
+  }
+})
+
+test('手动许可关闭时软删记录保持丢弃且零写入', async () => {
+  const { port, kv, service } = setup()
+  const writes = trackWrites(port)
+  const input = round()
+  const initial = await service.createManualCard(input)
+  assert.ok(initial.outcome === 'created')
+  await service.discardCandidate(initial.card.id)
+  const before = structuredClone(await port.getCard(initial.card.id))
+  writeGlobalPolicy(
+    { cardsEnabled: true, autoMemoryEnabled: false, manualCardAllowed: false, defaultStrategy: 'manual' },
+    kv
+  )
+  writes.saveCard = 0
+  writes.saveGroup = 0
+
+  assert.deepEqual(await service.createManualCard(input), {
+    outcome: 'denied',
+    reason: 'manual_not_allowed',
+  })
+  assert.deepEqual(await port.getCard(initial.card.id), before)
+  assert.equal(writes.saveCard, 0)
+  assert.equal(writes.saveGroup, 0)
+})
+
+test('manual / semi-auto / auto × A / B：仅 AI 路径改写，来源、快照和归组一致', async (t) => {
+  for (const strategy of ['manual', 'semi-auto', 'auto'] as const) {
+    for (const mode of ['A', 'B'] as const) {
+      await t.test(`${strategy}/${mode}`, async () => {
+        const { composer, calls } = successfulComposer()
+        const { port, kv, service } = setup(composer)
+        if (strategy !== 'manual') {
+          writeGlobalPolicy(
+            { cardsEnabled: true, autoMemoryEnabled: true, manualCardAllowed: true, defaultStrategy: strategy },
+            kv
+          )
+        }
+        const base = round({ mode })
+        const input = round({
+          mode,
+          reply: {
+            ...base.reply,
+            blocks: [
+              {
+                type: 'text',
+                md: base.reply.content,
+                citations: [{
+                  type: 'web_search_result_location',
+                  url: 'https://example.com/closure',
+                  title: '闭包资料',
+                  cited_text: '原文引用',
+                }],
+              },
+              { type: 'view', kind: 'draw', title: '原图', svg: '<svg />' },
+            ],
+          },
+        })
+
+        const outcome = strategy === 'manual'
+          ? await service.createManualCard(input)
+          : await service.digestRound(input)
+        assert.ok(outcome.outcome === 'created')
+        assert.equal(outcome.card.status, strategy === 'semi-auto' ? 'candidate' : 'new')
+        assert.equal(calls.length, strategy === 'manual' ? 0 : 1)
+        assert.deepEqual(outcome.card.source.webSources, [{
+          kind: 'citation',
+          url: 'https://example.com/closure',
+          title: '闭包资料',
+          excerpt: '原文引用',
+        }])
+        if (mode === 'A') {
+          assert.ok(outcome.card.groupId)
+          assert.equal(outcome.card.seq, 1)
+          assert.equal((await port.listGroups())[0].cardIds[0], outcome.card.id)
+        } else {
+          assert.equal(outcome.card.groupId, null)
+        }
+
+        if (strategy === 'manual') {
+          assert.notEqual(outcome.card.front, 'AI 整理问题')
+          assert.equal(outcome.card.backText, base.reply.content)
+          assert.deepEqual(outcome.card.backBlocks[0], { type: 'text', text: base.reply.content, citations: input.reply.blocks[0].citations })
+        } else {
+          assert.equal(outcome.card.kind, 'qa')
+          assert.equal(outcome.card.front, 'AI 整理问题')
+          assert.equal(outcome.card.backText, 'AI 整理答案')
+          assert.deepEqual(outcome.card.tags, ['AI', '闭包'])
+          assert.deepEqual(outcome.card.cloze, { slots: [] })
+          assert.deepEqual(outcome.card.backBlocks, [
+            { type: 'text', text: 'AI 整理答案' },
+            { type: 'view', kind: 'draw', title: '原图', alt: undefined, src: undefined, svg: '<svg />' },
+          ])
+          assert.deepEqual(outcome.card.snapshot, { front: 'AI 整理问题', backText: 'AI 整理答案' })
+        }
+      })
+    }
+  }
+})
+
+test('AI 失败：稳定原因码、零卡片零写入且不自动重试', async (t) => {
+  for (const reason of ['timeout', 'provider_error', 'empty_output', 'invalid_output'] as AiCardFailureReason[]) {
+    await t.test(reason, async () => {
+      let calls = 0
+      const aiComposer: CardAiComposer = {
+        compose: async () => {
+          calls += 1
+          throw Object.assign(new Error(reason), { reason })
+        },
+      }
+      const { port, kv, service } = setup(aiComposer)
+      const writes = trackWrites(port)
+      writeGlobalPolicy(
+        { cardsEnabled: true, autoMemoryEnabled: true, manualCardAllowed: true, defaultStrategy: 'auto' },
+        kv
+      )
+
+      assert.deepEqual(await service.digestRound(round()), { outcome: 'ai-failed', reason })
+      assert.equal(calls, 1)
+      assert.equal((await listCards(port)).length, 0)
+      assert.equal((await port.listGroups()).length, 0)
+      assert.equal(writes.saveCard, 0)
+      assert.equal(writes.saveGroup, 0)
+    })
+  }
+})
+
+test('AI 显式重试：沿用原始来源身份，成功后仅一张卡且重放不再调用 AI', async () => {
+  let calls = 0
+  const aiComposer: CardAiComposer = {
+    compose: async () => {
+      calls += 1
+      if (calls === 1) {
+        throw Object.assign(new Error('timeout'), { reason: 'timeout' as const })
+      }
+      return { front: '重试后的问题', backText: '重试后的答案', tags: ['重试'] }
+    },
+  }
+  const { port, kv, service } = setup(aiComposer)
+  writeGlobalPolicy(
+    { cardsEnabled: true, autoMemoryEnabled: true, manualCardAllowed: true, defaultStrategy: 'auto' },
+    kv
+  )
+  const input = round()
+
+  assert.deepEqual(await service.digestRound(input), { outcome: 'ai-failed', reason: 'timeout' })
+  const retry = await service.digestRound(input)
+  assert.ok(retry.outcome === 'created')
+  assert.equal(retry.card.front, '重试后的问题')
+  assert.equal(calls, 2)
+
+  const baseline = await createCardService({ port: createMemoryCardPort(), kv: makeKv() }).createManualCard(input)
+  assert.ok(baseline.outcome === 'created')
+  assert.equal(retry.card.source.sourceHash, baseline.card.source.sourceHash)
+  assert.equal(retry.card.idempotencyKey, baseline.card.idempotencyKey)
+
+  const replay = await service.digestRound(input)
+  assert.ok(replay.outcome === 'reused')
+  assert.equal(replay.card.id, retry.card.id)
+  assert.equal(calls, 2)
+  assert.equal((await listCards(port)).length, 1)
+})
+
+test('同一回复并发 digest：整个 AI 与保存生命周期只执行一次', async () => {
+  let calls = 0
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  const aiComposer: CardAiComposer = {
+    compose: async () => {
+      calls += 1
+      await gate
+      return { front: '并发问题', backText: '并发答案', tags: [] }
+    },
+  }
+  const { port, kv, service } = setup(aiComposer)
+  writeGlobalPolicy(
+    { cardsEnabled: true, autoMemoryEnabled: true, manualCardAllowed: true, defaultStrategy: 'auto' },
+    kv
+  )
+  const input = round({ mode: 'A' })
+
+  const pending = [service.digestRound(input), service.digestRound(input)]
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  release()
+  const outcomes = await Promise.all(pending)
+  assert.ok(outcomes.every((outcome) => outcome.outcome === 'created'))
+  assert.equal(calls, 1)
+  assert.equal((await listCards(port)).length, 1)
+  assert.equal((await port.listGroups()).length, 1)
+  assert.equal((await port.listGroups())[0].cardIds.length, 1)
+  assert.equal(outcomes[0].outcome === 'created' ? outcomes[0].card.id : '', outcomes[1].outcome === 'created' ? outcomes[1].card.id : '')
 })

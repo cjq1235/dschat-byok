@@ -122,7 +122,8 @@ export function createIndexedDbCardPort(): CardPort {
     },
 
     async listCandidates() {
-      return (await indexGetAll('cards', 'status', 'candidate')) as FlashCard[]
+      const candidates = (await indexGetAll('cards', 'status', 'candidate')) as FlashCard[]
+      return candidates.filter((card) => card.deletedAt == null)
     },
 
     async listWorkspaces() {

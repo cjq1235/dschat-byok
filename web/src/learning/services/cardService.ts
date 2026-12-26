@@ -47,6 +47,8 @@ import {
   type Capability,
   type GlobalPolicy,
 } from './cardPolicy.js'
+import type { AiCardFailureReason, CardAiComposer } from './cardAiComposer.js'
+import { collectWebSources } from './cardEvidence.js'
 import { readGlobalPolicy, readGroupMode, readOverride } from './policySettings.js'
 import type { KvPort } from '../../services/storage/ports.js'
 import type { CardPort } from '../ports/cardPort.js'
@@ -90,6 +92,7 @@ export type CreateOutcome =
   | { outcome: 'created'; card: FlashCard; mode: EligibilityMode }
   | { outcome: 'reused'; card: FlashCard }
   | { outcome: 'denied'; reason: string }
+  | { outcome: 'ai-failed'; reason: AiCardFailureReason }
 
 const excerpt = (text: string, limit = 200): string => {
   const t = (text ?? '').trim()
@@ -143,9 +146,16 @@ const asStatus = (status: string | undefined): 'pending' | 'streaming' | 'done' 
     ? status
     : 'done'
 
+const AI_FAILURE_REASONS: readonly AiCardFailureReason[] = ['timeout', 'provider_error', 'empty_output', 'invalid_output']
+const aiFailureReason = (error: unknown): AiCardFailureReason => {
+  const reason = (error as { reason?: unknown } | null)?.reason
+  return AI_FAILURE_REASONS.includes(reason as AiCardFailureReason) ? reason as AiCardFailureReason : 'provider_error'
+}
+
 export interface CardServiceDeps {
   port: CardPort
   kv?: KvPort
+  aiComposer?: CardAiComposer
 }
 
 /** 候选确认时的可编辑字段；挖空题面与来源删除在服务层归一校验后落卡。 */
@@ -192,6 +202,8 @@ export interface CardService {
 export function createCardService(deps: CardServiceDeps): CardService {
   const port = deps.port
   const kv = deps.kv
+  const aiComposer = deps.aiComposer
+  const aiCompositions = new Map<string, Promise<CreateOutcome>>()
 
   const eligibility = (
     input: ChatRoundInput,
@@ -217,11 +229,14 @@ export function createCardService(deps: CardServiceDeps): CardService {
   const buildCard = async (
     input: ChatRoundInput,
     targetStatus: CardStatus,
-    now: number
+    now: number,
+    restoreDeleted: boolean,
+    generation: 'manual' | 'ai'
   ): Promise<CreateOutcome> => {
     const extracted = extractSnapshot(input.reply.blocks)
     const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
-    const eligibilityResult = eligibility(input, extracted, classified.kind, targetStatus === 'candidate' ? 'semi-auto' : 'manual')
+    const proposedKind = generation === 'ai' ? 'qa' : classified.kind
+    const eligibilityResult = eligibility(input, extracted, proposedKind, targetStatus === 'candidate' ? 'semi-auto' : generation === 'ai' ? 'auto' : 'manual')
     // 候选 / 自动路径在调用前已按对应模式判定；这里兜底二次校验。
     if (!eligibilityResult.eligible) {
       return { outcome: 'denied', reason: eligibilityResult.reason }
@@ -246,6 +261,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
       branchPath: input.branchPath,
       sourceHash,
       sourceRefs,
+      webSources: collectWebSources(input.reply.blocks),
       capturedAt: now,
     }
     const consistency = checkSourceConsistency(source)
@@ -256,61 +272,119 @@ export function createCardService(deps: CardServiceDeps): CardService {
     const idempotencyKey = buildIdempotencyKey(source)
     const existing = await port.findByIdempotencyKey(idempotencyKey)
     if (existing) {
+      if (generation === 'manual' && restoreDeleted && existing.deletedAt != null) {
+        const restored: FlashCard = {
+          ...existing,
+          status: targetStatus,
+          deletedAt: null,
+          updatedAt: now,
+        }
+        await port.saveCard(restored)
+        return { outcome: 'created', card: restored, mode: 'manual' }
+      }
       return { outcome: 'reused', card: existing }
     }
 
-    let cloze = { slots: [] as { key: string; answer: string; hint: string }[] }
-    if (classified.kind === 'cloze') {
-      const parsed = parseCloze(bg.front, classified.keywords)
-      if (parsed) {
-        cloze = { slots: parsed.slots }
+    const persist = async (): Promise<CreateOutcome> => {
+      let kind = classified.kind
+      let front = bg.front
+      let backText = extracted.backText
+      let backBlocks = extracted.backBlocks
+      let tags = classified.keywords
+      let cloze: FlashCard['cloze'] = { slots: [] }
+
+      if (generation === 'ai') {
+        if (!aiComposer) {
+          return { outcome: 'ai-failed', reason: 'provider_error' }
+        }
+        try {
+          const draft = await aiComposer.compose({
+            question: input.question.content,
+            answer: extracted.backText,
+            priorContext: input.priorContext,
+            blocks: input.reply.blocks,
+          })
+          kind = 'qa'
+          front = draft.front
+          backText = draft.backText
+          backBlocks = [
+            { type: 'text', text: draft.backText },
+            ...extracted.backBlocks.filter((block) => block.type === 'view'),
+          ]
+          tags = draft.tags
+        } catch (error) {
+          return { outcome: 'ai-failed', reason: aiFailureReason(error) }
+        }
+      } else if (kind === 'cloze') {
+        const parsed = parseCloze(front, classified.keywords)
+        if (parsed) {
+          cloze = { slots: parsed.slots }
+        }
       }
-    }
 
-    const groupId = input.mode === 'B' ? null : await resolveChatGroup(port, input, now)
-    const group = groupId ? (await port.listGroups()).find((g) => g.id === groupId) : undefined
-    const seq = group ? group.cardIds.length + 1 : 1
+      const groupId = input.mode === 'B' ? null : await resolveChatGroup(port, input, now)
+      const group = groupId ? (await port.listGroups()).find((g) => g.id === groupId) : undefined
+      const seq = group ? group.cardIds.length + 1 : 1
 
-    const card: FlashCard = {
-      id: createId(),
-      source,
-      groupId,
-      seq,
-      kind: classified.kind,
-      front: bg.front,
-      backText: extracted.backText,
-      backBlocks: extracted.backBlocks,
-      cloze,
-      tags: classified.keywords,
-      snapshot: { front: bg.front, backText: extracted.backText },
-      status: targetStatus,
-      interval: 0,
-      ease: DEFAULT_EASE,
-      due: now,
-      reps: 0,
-      lapses: 0,
-      lastRating: null,
-      history: [],
-      idempotencyKey,
-      createdAt: now,
-      updatedAt: now,
-      deletedAt: null,
-      orphan: false,
-      sourceKind: 'chat',
-      sessionId: input.sessionId,
-      replyMessageId: input.reply.id,
-    }
-    await port.saveCard(card)
-
-    if (group) {
-      const nextGroup: CardGroup = {
-        ...group,
-        cardIds: [...group.cardIds, card.id],
+      const card: FlashCard = {
+        id: createId(),
+        source,
+        groupId,
+        seq,
+        kind,
+        front,
+        backText,
+        backBlocks,
+        cloze,
+        tags,
+        snapshot: { front, backText },
+        status: targetStatus,
+        interval: 0,
+        ease: DEFAULT_EASE,
+        due: now,
+        reps: 0,
+        lapses: 0,
+        lastRating: null,
+        history: [],
+        idempotencyKey,
+        createdAt: now,
         updatedAt: now,
+        deletedAt: null,
+        orphan: false,
+        sourceKind: 'chat',
+        sessionId: input.sessionId,
+        replyMessageId: input.reply.id,
       }
-      await port.saveGroup(nextGroup)
+      await port.saveCard(card)
+
+      if (group) {
+        const nextGroup: CardGroup = {
+          ...group,
+          cardIds: [...group.cardIds, card.id],
+          updatedAt: now,
+        }
+        await port.saveGroup(nextGroup)
+      }
+      const mode = generation === 'manual' ? 'manual' : targetStatus === 'candidate' ? 'semi-auto' : 'auto'
+      return { outcome: 'created', card, mode }
     }
-    return { outcome: 'created', card, mode: targetStatus === 'candidate' ? 'semi-auto' : 'manual' }
+
+    if (generation === 'manual') {
+      return persist()
+    }
+    const pending = aiCompositions.get(idempotencyKey)
+    if (pending) {
+      return pending
+    }
+    const flight = persist()
+    aiCompositions.set(idempotencyKey, flight)
+    try {
+      return await flight
+    } finally {
+      if (aiCompositions.get(idempotencyKey) === flight) {
+        aiCompositions.delete(idempotencyKey)
+      }
+    }
   }
 
   const resolvePolicyFor = (sessionId: string): ResolvedPolicy => {
@@ -328,19 +402,17 @@ export function createCardService(deps: CardServiceDeps): CardService {
       const { capability } = resolvePolicyFor(input.sessionId)
       if (capability.candidate) {
         const extracted = extractSnapshot(input.reply.blocks)
-        const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
-        const gate = eligibility(input, extracted, classified.kind, 'semi-auto')
+        const gate = eligibility(input, extracted, 'qa', 'semi-auto')
         if (gate.eligible) {
-          return buildCard(input, 'candidate', now)
+          return buildCard(input, 'candidate', now, false, 'ai')
         }
         return { outcome: 'denied', reason: gate.reason }
       }
       if (capability.auto) {
         const extracted = extractSnapshot(input.reply.blocks)
-        const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
-        const gate = eligibility(input, extracted, classified.kind, 'auto')
+        const gate = eligibility(input, extracted, 'qa', 'auto')
         if (gate.eligible) {
-          return buildCard(input, 'new', now)
+          return buildCard(input, 'new', now, false, 'ai')
         }
         return { outcome: 'denied', reason: gate.reason }
       }
@@ -352,7 +424,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
       if (!capability.manual) {
         return { outcome: 'denied', reason: 'manual_not_allowed' }
       }
-      return buildCard(input, 'new', Date.now())
+      return buildCard(input, 'new', Date.now(), true, 'manual')
     },
 
     async createManualCards(inputs) {
@@ -364,7 +436,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
           results.push({ outcome: 'denied', reason: 'manual_not_allowed' })
           continue
         }
-        results.push(await buildCard(input, 'new', now))
+        results.push(await buildCard(input, 'new', now, true, 'manual'))
       }
       return results
     },

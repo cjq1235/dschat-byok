@@ -16,6 +16,7 @@ import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } fro
 import { indexedDbSessionPort as sessionPort, reportStorageError } from '../storage/indexedDbSession.js'
 import type { StoredFile } from '../storage/ports.js'
 import type { LearningImportBatch } from '../../learning/ports/cardPort.js'
+import type { CreateOutcome } from '../../learning/services/cardService.js'
 import { browserVisibility } from '../adapters/visibility.js'
 import { browserScheduler, createFrameThrottle, type SchedulerPort } from '../adapters/scheduler.js'
 import {
@@ -42,7 +43,7 @@ import {
   type SessionSummary,
   type UserMessage,
 } from './types.js'
-import { cascadeSessionCards, digestSettledReply } from './learningHook.js'
+import { applyCardAiOutcome, cascadeSessionCards, digestSettledReply } from './learningHook.js'
 
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
@@ -239,6 +240,18 @@ const persist = (sessionId: string) => {
         }
       })
   }
+}
+
+const persistCardAiOutcome = (sessionId: string, replyId: string, outcome: CreateOutcome) => {
+  updateSession(sessionId, (session) => ({
+    ...session,
+    messages: session.messages.map((message) =>
+      message.id === replyId && message.role === 'assistant'
+        ? applyCardAiOutcome(message, outcome)
+        : message
+    ),
+  }))
+  persist(sessionId)
 }
 
 export const retrySaveSessions = () => {
@@ -558,6 +571,24 @@ const removeSessionData = async (id: string): Promise<boolean> => {
 }
 
 export const stopReply = (sessionId: string) => getStreamController(sessionId)?.abort()
+
+export const retryReplyCardAi = async (sessionId: string, replyId: string): Promise<CreateOutcome> => {
+  const session = getSession(sessionId)
+  const replyIndex = session?.messages.findIndex((message) => message.id === replyId) ?? -1
+  const reply = replyIndex >= 0 ? session?.messages[replyIndex] : undefined
+  const question = replyIndex > 0 ? session?.messages[replyIndex - 1] : undefined
+  if (!session || replyIndex < 1 || reply?.role !== 'assistant' || question?.role !== 'user') {
+    throw new Error('round_not_found')
+  }
+  const outcome = await digestSettledReply({
+    sessionId,
+    question,
+    reply,
+    history: session.messages.slice(0, replyIndex - 1),
+  })
+  persistCardAiOutcome(sessionId, replyId, outcome)
+  return outcome
+}
 
 /**
  * 提交指定会话的最新草稿；null 表示新建会话。
@@ -1144,7 +1175,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         question: request.question,
         reply,
         history: request.history,
-      }).catch(reportStorageError('digest settled reply into cards'))
+      })
+        .then((outcome) => persistCardAiOutcome(sessionId, reply.id, outcome))
+        .catch(reportStorageError('digest settled reply into cards'))
     }
   }
 }

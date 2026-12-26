@@ -674,3 +674,31 @@ Windows 的 `pnpm test` / `pnpm build` 默认脚本含 Unix 加载器路径或 `
 - 本轮文档修改与 `docs/handoff.md` 尚未提交；未获得明确授权前不自动 commit / push。
 - 构建使用 WSL Ubuntu + JDK 17 + SDK 34，ADB / UI / CDP 采集使用 Windows。`work/device-validation/` 中脚本和证据是未跟踪的本机辅助材料，含 `/mnt/d/deepchat`、`/opt/android-sdk`、Windows ADB 等路径，不是跨平台默认命令，也不会随当前 Git 提交自动共享。
 - 跨系统通用步骤以 `docs/handoff.md` 和 `README.md` 为准；Windows PowerShell 不直接照搬 Bash 的 `rm`、`NODE_ENV=...` 或 Unix loader 写法。
+
+## 2026-12-27（AI 整理成卡、软删显式恢复、Anki 帮助与 Android R1）
+
+### 产品与修复范围
+- **AI 整理成卡**：半自动与自动策略通过当前活动 Provider，把原始问答、最近可见上下文及本地归一化 HTTP(S) 来源整理为一张自包含 QA；半自动先写 `candidate`，确认后同 ID 转正式卡，自动直接写 `new`。手动卡保留原始问答，AI 调用次数为 0。
+- **失败与身份边界**：AI 输出只接受完整闭合 JSON；30 秒超时，失败零写入、不回退旧原文截取、不跨 Provider、不自动重试，仅提供用户显式重试。AI 重写不改变原始 `sourceHash` / 幂等身份；thinking、签名、密文和工具错误载荷不进入 AI 输入。
+- **软删恢复**：修复软删候选命中幂等键后无法再次成卡，以及内存 / IndexedDB `listCandidates` 过滤不一致；只允许显式手动恢复，保留原卡组、调度与幂等字段，不因自动链路静默复活。
+- **Anki 帮助**：CSV 导出旁新增问号弹窗，说明 UTF-8、逗号分隔、无表头、Front / Back / Tags、AnkiDroid 映射及连续组、SRS、Cloze、Markdown 限制；CSV 契约未改。
+
+### Web 门禁与候选包
+- WSL Node 22：type 退出 0；lint 0 warning / 0 error；**258 通过、0 失败、0 取消、0 跳过**；生产构建与许可证归集成功。
+- 当前本地候选仍为 `com.selfdeep.chat.debug` 9 / 0.2.7，2,451,365 字节，SHA-256 `81247241a9ff6f8e8cfae41a3a3922f6ca40fc7825abf5b5c12580199da950a6`。本次 Web 门禁复验未重新生成或安装 APK，真机结论只对应此哈希。
+
+### Android AI 成卡 R1 已执行项
+- 设备华为 LIO-AN00m，Android 10 / API 29；界面使用真实 ADB 输入，CDP 只读取 IndexedDB、界面文本、网络和异常。
+- 手动独立卡保留原文并保存 3 个本地 fixture 来源；半自动消息通过 Android Enter 真实提交，回复 `done`，生成 1 张非原文截取的 AI 候选，确认后同 ID 转 `new`，重复保存幂等。
+- 自动策略真实回复后生成 1 张正式 AI 卡，并持久化 mode A、`building` 连续组及正确成员 ID；本轮未继续验证封组、整组复习或评分。
+- Anki 帮助弹窗真实打开和关闭；CSV 为 UTF-8、无表头、4 行且每行 3 列。AnkiDroid 找到 4 条、导入 4 条，正反面和 AI Tags 逐张核对；第一行是此前软删验证卡，后三行是自动、半自动、手动卡。
+- 专用 Anki 牌组及本轮两份导出副本已删除，其他既有牌组和预先存在的原 CSV 保留；DeepChat 内 R1 测试会话与卡片保留供复查，未宣称已清理。
+- 脱敏汇总：`work/device-validation/2026-12-26-ai-cards-r1/validation-report.md`；原始证据目录保留在本机，不直接公开提交。
+
+### 未覆盖与证据边界
+- 半自动和自动网络日志均有 2 次 HTTP 200 SSE，随后各有 2 次 `ERR_ABORTED`；以持久化回复和卡片证明应用结果，不声称网络干净完成。
+- 手动来源来自固定 fixture；真实 Web 搜索 / read_url 到 AI 成卡、AI 失败与显式重试的真机故障注入未执行。
+- 自动+B、半自动+A 等交叉组合、mode A 封组与整组复习、真机 CSV 特殊字符转义仍未覆盖；候选评分和默认独立卡 easy 间隔疑点不在本轮修复范围。
+
+### Reins 审核边界
+- 2026-12-27 实测 `reins-cli@latest` 为 0.7.4，无本地旧 Skill 所述 `audit` / `evolve` 命令，因此未手工编造 0–24 分。根目录 doctor 为 3 pass / 4 warn / 0 fail；`web/` 为 2 pass / 3 warn / 1 fail（缺 `web/AGENTS.md`）。真实优先缺口是 CI、确定性 hooks 和根级检查入口，详见 `docs/reference/harness-engineering-review.md`。

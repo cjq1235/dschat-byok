@@ -6,12 +6,24 @@
 
 import { getReplyText } from './reply.js'
 import { getCardService } from '../../learning/storage/serviceRoot.js'
-import type { RoundMessage } from '../../learning/services/cardService.js'
+import type { CreateOutcome, RoundMessage } from '../../learning/services/cardService.js'
 import type { AssistantMessage, Message, UserMessage } from './types.js'
 
 const excerpt = (text: string, limit = 200): string => {
   const t = (text ?? '').trim()
   return t.length > limit ? `${t.slice(0, limit)}…` : t
+}
+
+export function applyCardAiOutcome(reply: AssistantMessage, outcome: CreateOutcome): AssistantMessage {
+  if (outcome.outcome === 'ai-failed') {
+    return { ...reply, cardAiError: outcome.reason }
+  }
+  if (reply.cardAiError === undefined) {
+    return reply
+  }
+  const next = { ...reply }
+  delete next.cardAiError
+  return next
 }
 
 /** 收尾后按策略消化一个回合；门槛不满足、策略关闭时服务层返回 denied，不产生卡片。 */
@@ -21,7 +33,7 @@ export async function digestSettledReply(options: {
   reply: AssistantMessage
   history: Message[]
   mode?: 'A' | 'B'
-}): Promise<void> {
+}): Promise<CreateOutcome> {
   const { sessionId, question, reply, history } = options
   // 卡组形态由会话策略解析（A 连续组 / B 拆分卡），不在聊天侧写死。
   const mode = getCardService().groupModeFor(sessionId)
@@ -43,7 +55,7 @@ export async function digestSettledReply(options: {
     blocks: [],
     status: 'done',
   }
-  await getCardService().digestRound({
+  return getCardService().digestRound({
     sessionId,
     question: questionMessage,
     reply: replyMessage,

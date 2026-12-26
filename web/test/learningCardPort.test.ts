@@ -60,6 +60,13 @@ test('候选列表：只返回 candidate 且未删除', async () => {
   assert.deepEqual(candidates.map((c) => c.id), ['k1'])
 })
 
+test('幂等查询保留软删记录，供 digest 重放去重', async () => {
+  const port = createMemoryCardPort()
+  const card = makeCard({ id: 'soft-deleted', status: 'candidate', deletedAt: 1 })
+  await port.saveCard(card)
+  assert.equal((await port.findByIdempotencyKey(card.idempotencyKey))?.id, card.id)
+})
+
 test('组 / 工作区 / QA 记录读写', async () => {
   const port = createMemoryCardPort()
   const group = makeGroup()

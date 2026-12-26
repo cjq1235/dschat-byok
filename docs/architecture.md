@@ -1,6 +1,6 @@
 # 架构说明（自用 DeepSeek 聊天 App）
 
-> 状态：P0 沙箱闭环已独立复核；真机 WebView、后台冻结续流、origin/CORS 待点验。本文描述组件职责、拓扑、请求链路与持久化；接口明细以 chat-demo 基线与官方 API 文档为准。
+> 状态：本文描述当前组件职责、拓扑、请求链路与持久化；学习域 AI 成卡见 §2.2.1。真机证据按场景记录在 `docs/handoff.md` 与 `docs/device-test-plan.md`，局部通过不代表全应用 P0 完成；接口明细以 chat-demo 基线与官方 API 文档为准。
 
 ## 1. 总体拓扑
 ```text
@@ -53,6 +53,16 @@
 | `uploadExts.ts` | 允许上传的扩展名表 | 纯数据 |
 | `storage/ports.ts` / `storage/memory.ts` | 存储端口接口与内存夹具（Node 单测复用） | 纯接口/夹具 |
 
+### 2.2.1 学习域与 AI 成卡（learning）
+- `learning/ports/cardPort.ts`：卡片、候选、连续组、工作区、来源与存储端口契约；聊天卡和学习卡使用不同来源锚点与幂等键空间。
+- `learning/services/cardService.ts`：手动 / 半自动 / 自动成卡、候选确认、软删恢复、复习和导出编排。手动路径保留原文且不调用 AI；半自动先写候选，自动直接写正式卡。
+- `learning/services/cardEvidence.ts`：从原始回复块归一化问答、引用、搜索与 read_url 来源，只保留 HTTP(S)；签名、密文、thinking 和工具错误载荷不进入 AI 输入。
+- `learning/services/cardAiComposer.ts`：AI 成卡端口、受限提示词和完整 JSON 输出解析；不依赖具体 Provider，不直接发网络。
+- `learning/storage/providerCardAiComposer.ts`：生产适配器，复用 `services/providers` 的活动通道与模型，负责 30 秒超时和错误归一；禁止跨 Provider 回退与自动重试。
+- `learning/storage/serviceRoot.ts`：组合根，向同一个 `CardService` 注入共享 `CardPort` 与 Provider AI 适配器；UI 和聊天生命周期只经此入口取服务，测试可替换端口。
+
+依赖方向为：展示层 / 聊天生命周期 → 学习组合根 → 学习服务 → `CardPort` / `CardAiComposer` 端口。仅 storage / composition-root 适配侧可以连接 `services/providers`；学习纯规则不得反向依赖 Provider、组件或浏览器存储。AI 失败零写入，只允许用户显式重试；AI 重写不改变原始来源哈希与幂等身份。
+
 ### 2.3 协议层（services/api）
 - 目录：`client.ts`（请求构造、Files 上传、错误对象）、`parseEvent.ts`（工具/文本/思考事件归一）、`sse.ts`（SSE 解码）、`errors.ts`（HTTP 状态与失败归类）、`types.ts`（协议类型）、`speech.ts`（ASR 上传、TTS 取流协议）。
 - 职责：请求构造、SSE 归集、工具事件归一（`server_tool_use` / `web_search_tool_result` / `web_fetch_tool_result` / `citations_delta`）、错误归一；不碰页面状态。
@@ -98,7 +108,8 @@
 |---|---|---|
 | API Key、设置、工具开关 | 前端 localStorage（经 `KvPort` 适配） | 应用私有；卸载清除 |
 | 会话、消息、附件原件 | 前端 IndexedDB（经 `SessionPort` 适配） | 应用私有；发送时才上传 API |
-| 历史备份 | ZIP 文件导入/导出 | 覆盖式；导出不含 Key 与非图片附件原件 |
+| 卡片、候选、连续组、学习工作区与问答 | 前端 IndexedDB（经 `CardPort` 适配，DB v12 学习域存储） | 应用私有；AI 成卡只把归一化后的必要输入交给当前 Provider，失败零写入 |
+| 历史备份 | ZIP v4 文件导入/导出（兼容 v3） | 覆盖式；导出不含 Key 与非图片附件原件，学习区段随归档读写 |
 
 ## 5. 外部依赖与边界
 - 模型、检索、抓取、文件解析、语音均为 DeepSeek 线上 API，按其账户额度与单价计费；本工程不提供这些后端能力。

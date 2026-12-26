@@ -246,6 +246,11 @@ export const en = {
   cardsReused: 'This card already exists',
   cardsSaved: 'Saved as a card',
   cardsManualDenied: 'This round cannot become a card',
+  cardsAiFailed: 'AI card creation failed. No card was created.',
+  cardsAiRetry: 'Retry AI card creation',
+  cardsAiRetrying: 'Creating card…',
+  cardsAiRetryFailed: 'The retry could not start. Please try again.',
+  cardsWebSources: 'Web sources',
   cardsSaveTooltip: 'Save as card',
   cardsSelectEntry: 'Select multiple',
   cardsSelectAria: 'Select this reply',
@@ -264,5 +269,13 @@ export const en = {
   cardsKindAria: 'Card type',
   cardsClozeText: 'Cloze prompt (mark blanks with ==word==)',
   cardsRemoveSource: 'Remove source',
+  cardsAnkiHelpAria: 'Anki import help',
+  cardsAnkiHelpTitle: 'Import into AnkiDroid',
+  cardsAnkiHelpFormat:
+    'File format: UTF-8 CSV with comma delimiters and no header. The three columns are Front, Back, and Tags, in that order; separate multiple tags with spaces. Fields containing commas, double quotes, or newlines are quoted and escaped using standard CSV rules.',
+  cardsAnkiHelpSteps:
+    'In AnkiDroid: import the CSV → explicitly select comma as the delimiter → choose or create a deck → select the Basic note type for ordinary Q&A cards → map Front, Back, and Tags → check the preview count, then import.',
+  cardsAnkiHelpLimits:
+    'Note: every card becomes an independent note. Continuous-group relationships, seq, and DeepChat SRS progress are not transferred. Markdown is kept as source text and is not guaranteed to render in Anki; cards are not automatically converted to native Anki Cloze notes.',
   cardsConfirmFail: 'Cloze validation failed: keep at least one blank slot in the prompt',
 } satisfies Record<keyof typeof zh, string>

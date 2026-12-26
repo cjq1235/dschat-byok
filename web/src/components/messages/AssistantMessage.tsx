@@ -9,7 +9,7 @@ import {
 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
-import { continueReply, regenerateReply, useChatStore } from '../../services/chat/store.js'
+import { continueReply, regenerateReply, retryReplyCardAi, useChatStore } from '../../services/chat/store.js'
 import { saveReplyAsCard } from '../../services/chat/learningHook.js'
 import { useMessageSelection } from '../../services/chat/messageSelection.js'
 import { useSessionCapability } from '../../learning/state/cardsStore.js'
@@ -65,6 +65,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const capability = useSessionCapability(sessionId)
   const enterSelect = useMessageSelection((state) => state.enter)
   const [savingCard, setSavingCard] = useState(false)
+  const [retryingCardAi, setRetryingCardAi] = useState(false)
   const onSaveCard = async () => {
     const session = useChatStore.getState().sessionCache[sessionId]
     const messages = session?.messages ?? []
@@ -76,6 +77,16 @@ export const AssistantMessage = memo(function AssistantMessage({
       showToast(t('cardsManualDenied'))
     } finally {
       setSavingCard(false)
+    }
+  }
+  const onRetryCardAi = async () => {
+    setRetryingCardAi(true)
+    try {
+      await retryReplyCardAi(sessionId, message.id)
+    } catch {
+      showToast(t('cardsAiRetryFailed'))
+    } finally {
+      setRetryingCardAi(false)
     }
   }
   // 安全拒绝：已下发的思考与正文按协议丢弃，只显示模板答复。
@@ -153,6 +164,20 @@ export const AssistantMessage = memo(function AssistantMessage({
               </>
             ) : null}
           </span>
+        </div>
+      ) : null}
+      {!streaming && message.cardAiError ? (
+        <div className={clsx(styles.notice, styles.cardAiNotice)} role="alert">
+          <IconWarningOutline16 />
+          <span>{t('cardsAiFailed')}</span>
+          <Button
+            variant="outlined"
+            size="s"
+            disabled={busy || retryingCardAi}
+            onClick={() => void onRetryCardAi()}
+          >
+            {retryingCardAi ? t('cardsAiRetrying') : t('cardsAiRetry')}
+          </Button>
         </div>
       ) : null}
       {!streaming && !refused && view.searchResults.length > 0 ? (

@@ -4,7 +4,7 @@
 自用的 DeepSeek API 聊天客户端：**BYOK（用户自带 Key）、纯静态前端 + WebView 薄壳，无自建后端、无账号体系、无云同步、无计费**。模型对话、联网搜索、链接阅读、文件解析、语音识别/合成均调用 DeepSeek 线上 API；前端只做声明、流式归集、展示与本地留存。
 - 定位：个人自用，不对外分发、不上架商店。
 - 凭据：API Key 仅存本机前端私有存储，不进源码、不进日志、不进截图、不进交付包。
-- 状态：P0/P1 沙箱闭环已复核，P2 壳骨架与 debug APK 已在沙箱绿色 JDK17 出包核验（详见 `docs/progress.md`）；Android WebView 真机表现、后台冻结续流、origin/CORS 仍待真机点验，未宣称通过。
+- 状态：公开 Release 为 v0.2.4；本地 v0.2.7 候选已完成学习卡片集中交互及 AI 成卡 R1 真机验证，Web 单测当前 258 项。全应用 P0、后台冻结续流、完整存储与其他 Android/WebView 组合仍未完成；最新证据与候选哈希以 `docs/handoff.md` 为准。
 ## 2. 仓库结构（规划）
 | 角色 | 路径 | 职责 |
 |---|---|---|
@@ -42,10 +42,10 @@ pnpm test
 pnpm lint
 pnpm format
 
-# 安卓 debug 出包（壳骨架与 debug APK 已在沙箱绿色 JDK17 出包核验；模拟器/真机运行时待验）
+# 安卓 debug 出包（构建可沙箱闭环；真机按场景验收，当前证据见 docs/handoff.md）
 bash shell-android/build-apk.sh
 ```
 - Node 22.12+、pnpm 11；JDK17、Android SDK 34；构建/SDK 命令先 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY`。
 - 纯函数单测只跑 `web/test/`；组件层无 jsdom 环境，不做组件单测（见 TD-001）。
-## 6. 待拍板事项（见 docs/decisions.md）
-技术路线（复用 chat-demo 基线 / 原生重写）、目标平台、产品名与包名、是否需要 OpenAI 兼容通道、语音/附件/历史取舍。
+## 6. 决策入口（见 docs/decisions.md）
+ADR-005 已定稿技术路线、平台、产品名 / 包名、双通道与语音 / 附件 / 历史取舍；学习域当前口径见 ADR-012（AI 整理成卡、软删显式恢复、Anki 导入契约）。新方案仍需先审核，不把历史待拍板清单当作未决状态。
