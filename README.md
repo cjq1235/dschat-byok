@@ -2,7 +2,9 @@
 
 基于 DeepSeek 官方开源 [chat-demo](https://github.com/deepseek-ai/chat-demo) 的 BYOK（Bring Your Own Key）聊天应用。提供纯静态 Web 前端和 Android WebView 薄壳，用户配置自己的 API Key 后，由设备直接请求所选的 API 服务，无需自建后端。
 
-> 当前版本：**v0.2.4**。这是一个独立开源项目，不是 DeepSeek 官方 App；API 可用能力、配额与费用由用户所用服务和账户决定。
+> 当前公开 Release：**v0.2.4**。这是一个独立开源项目，不是 DeepSeek 官方 App；API 可用能力、配额与费用由用户所用服务和账户决定。
+>
+> 维护者交接先读 [当前交接状态](docs/handoff.md)：其中区分公开 Release、本地 v0.2.5 候选、未提交改动、真机证据边界和 Windows / WSL / 其他系统的环境差异。仅看本 README 的功能清单，不代表本地候选已完成真机验收或已经推送。
 
 ## 下载与安装
 
@@ -93,7 +95,7 @@ bash shell-android/build-apk.sh
 
 前端 **216** 项 node:test 单测、类型检查、代码检查与生产构建在沙箱全绿；无头 Chromium 探针覆盖真实 IndexedDB v11→v12 升级、跨域事务回滚与 DOMPurify 净化；390×844（780×1688）截图门禁覆盖聊天、设置、多选、候选、复习、管理、工作区与 SVG 降级等视图。debug 包 `deliver/chat-app-debug.apk` 已在沙箱绿色 JDK17 出包并核对包名、版本、签名与包内前端资产。
 
-这并不代表所有设备和功能均已完成验收。记忆卡片 / 工作区问答的真实模型表现、真机 WebView 升级与渲染、后台或锁屏期间的 SSE 续流、TTS 真机播放、OpenAI 通道真机对话、历史 ZIP 往返及其他 Android/WebView 组合仍需按测试计划在设备上验证；本轮未做真实模型调用。详见 [真机验收方案](docs/device-test-plan.md) 与 [技术债](docs/tech-debt.md)。
+上述是学习功能开发轮次的沙箱结果，不代表所有设备和功能均已完成验收。2026-12-26 的本地 v0.2.5 候选已覆盖安装到一台华为设备，并观察到默认 Anthropic 请求的真实 HTTP 200 / SSE；这只是真机中期证据，不是完整 P0 通过结论。学习工作区交互、旧数据升级、完整多轮与分支、后台或锁屏 SSE、TTS、OpenAI 通道、v4 历史 ZIP 往返及其他 Android/WebView 组合仍需按测试计划验证。最新状态见 [维护者交接](docs/handoff.md)，判据见 [真机验收方案](docs/device-test-plan.md)。
 
 ## 项目结构
 
@@ -106,6 +108,8 @@ work/                构建同步、静态回归、浏览器验证与排障记�
 
 ## 文档
 
+- [维护者交接与当前状态](docs/handoff.md)
+- [进度流水](docs/progress.md)
 - [架构说明](docs/architecture.md)
 - [命名与技术决策](docs/decisions.md)
 - [真机调试经验](docs/device-debugging.md)

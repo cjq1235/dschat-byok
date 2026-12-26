@@ -644,3 +644,33 @@ Windows 的 `pnpm test` / `pnpm build` 默认脚本含 Unix 加载器路径或 `
 
 ### 未闭环 / 待真机项
 - 候选挖空编辑、来源删除的真机交互表现待验；未做真实模型调用、未宣称真机通过、未 push、未读取真实凭据。
+
+---
+
+## 2026-12-26（v0.2.5 候选包冻结与真机 P0 中期交接）
+
+> 当前接手入口为 `docs/handoff.md`。本节只记录已经发生的构建、安装和中期观察，不是完整真机验收报告。
+
+### 本地代码与构建门禁
+- 学习工作区 / 记忆卡片功能已提交到本地 `feat/learning-memory-cards`，提交为 `ec22ff6fe59220d4655372326f438ef33c8f69f6`。
+- WSL Ubuntu 24.04 构建门禁：type 退出 0；lint 0 warning / 0 error；216 项单测通过、0 失败、0 跳过；Web 生产构建成功。
+- Android 静态回归 6 项通过；`:app:assembleDebug` 与 `:app:lintDebug` 均成功。原始输出位于 `work/device-validation/2026-12-26-learning-r1/00-build/`（本地证据目录，未跟踪）。
+- versionCode / versionName 升为 `7 / 0.2.5`；对应 `shell-android/app/build.gradle` 与 `work/verify-android-webview.mjs` 修改在本次记录时尚未提交。
+
+### 唯一候选 APK
+- 文件：`deliver/chat-app-debug.apk`，2,250,930 字节，SHA-256 `6d8a54609c26403fa274f9b2edd867a3ca17ad2468cdcd7185b43715459a1e04`。
+- 包名 `com.selfdeep.chat.debug`；签名证书 SHA-256 为 `a6d944797acaa7c4889b198f397d2a9aa48e53fd4025d01916d826f316b1e554`，与手机既有应用匹配。
+- 权限为 INTERNET、ACCESS_NETWORK_STATE、RECORD_AUDIO、MODIFY_AUDIO_SETTINGS；包内 284 个前端资产与 `web/dist` 一致，许可证清单随包。
+- 候选已冻结，本轮真机验收不再改代码、重打包或替换同名 APK。`deliver/` 被 Git 忽略，APK 需带哈希单独交接。
+
+### 真机已执行与证据边界
+- 华为 LIO-AN00m（Android 10 / API 29）已覆盖安装候选，设备显示 `7 / 0.2.5`；未卸载、未 `pm clear`。
+- 默认 Anthropic 主链已观察真实 POST、HTTP 200 与 `text/event-stream`；日志同时包含主动取消和一次 `ERR_FAILED`，停止、多轮、重生成、分支等仍须按判据完成，不能写成主链全部通过。
+- 安装前完整 ZIP 备份不能确认完成；旧数据 v11→v12、设置与凭据留存仍待逐项验收，不以“能启动”替代数据核验。
+- 学习工作区 / 记忆卡片 P0、存储与安全、窄屏、中英文、后台与锁屏、v4 ZIP 全量往返尚未完成；后台有事件采集不等于场景通过。
+
+### Git 与跨系统交接状态
+- 本地分支未设置 upstream，远端未查到 `feat/learning-memory-cards`；另一位维护者现在仅克隆 GitHub 仓库，不会得到上述本地功能提交和 0.2.5 后续修改。
+- 本轮文档修改与 `docs/handoff.md` 尚未提交；未获得明确授权前不自动 commit / push。
+- 构建使用 WSL Ubuntu + JDK 17 + SDK 34，ADB / UI / CDP 采集使用 Windows。`work/device-validation/` 中脚本和证据是未跟踪的本机辅助材料，含 `/mnt/d/deepchat`、`/opt/android-sdk`、Windows ADB 等路径，不是跨平台默认命令，也不会随当前 Git 提交自动共享。
+- 跨系统通用步骤以 `docs/handoff.md` 和 `README.md` 为准；Windows PowerShell 不直接照搬 Bash 的 `rm`、`NODE_ENV=...` 或 Unix loader 写法。
