@@ -1,0 +1,534 @@
+/**
+ * 卡片领域编排服务：把规则层纯函数 + CardPort 端口组合成可被 UI / 聊天生命周期调用的操作。
+ * 普通聊天卡与学习域卡共用同一 CardPort；本模块不直连 idb / DOM / 网络，端口经工厂注入。
+ *
+ * 成卡口径（对照方案 §6 / §7 / §10）：
+ *  - 门槛、策略、幂等、背景拼装、组归组均复用纯函数规则；
+ *  - 快照在成卡瞬间冻结，后续消息编辑 / 重生成 / 续写不回写；
+ *  - 自动 / 候选仅对启用后新完成回合生效；历史不自动追溯（D7）。
+ */
+
+import { createId } from '../../utils/id.js'
+import type {
+  BlockSnapshot,
+  CardGroup,
+  CardKind,
+  CardSourceRef,
+  CardStatus,
+  FlashCard,
+  GroupMode,
+  Rating,
+  SourceQuote,
+  Strategy,
+} from '../ports/cardPort.js'
+
+import {
+  classify,
+  parseCloze,
+  shouldAppend,
+  DEFAULT_EASE,
+  type ClassifyResult,
+} from './srs.js'
+import { eligibleForCard, type EligibilityMode, type EligibilityResult } from './cardEligibility.js'
+import { buildIdempotencyKey, checkSourceConsistency, hashContent } from './cardIdempotency.js'
+import { localBackgroundFill } from './backgroundFill.js'
+import {
+  evaluateRound,
+  applyRoundResult,
+  scheduleSingle,
+  activeCards,
+  isOversized,
+  sealGroup,
+} from './groupMachine.js'
+import {
+  MODE_B_AUTO_DEFAULT,
+  MAX_GROUP_SIZE,
+  resolvePolicy,
+  type Capability,
+  type GlobalPolicy,
+} from './cardPolicy.js'
+import { readGlobalPolicy, readGroupMode, readOverride } from './policySettings.js'
+import type { KvPort } from '../../services/storage/ports.js'
+import type { CardPort } from '../ports/cardPort.js'
+
+/** 聊天回合快照（纯数据，由聊天层映射，避免学习域反向依赖会话类型）。 */
+export interface RoundBlock {
+  type?: string
+  t?: string
+  text?: string
+  md?: string
+  thinking?: string
+  citations?: unknown[]
+  isTemplate?: boolean
+  kind?: string
+  title?: string
+  alt?: string
+  src?: string
+  svg?: string
+}
+
+export interface RoundMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  blocks: RoundBlock[]
+  status?: string
+  stopReason?: string | null
+}
+
+export interface ChatRoundInput {
+  sessionId: string
+  question: RoundMessage
+  reply: RoundMessage
+  /** 之前可见上下文摘录（最旧→最新）；不拉折叠 / 已切换分支内容。 */
+  priorContext: string[]
+  branchPath: string[]
+  mode: GroupMode
+}
+
+export type CreateOutcome =
+  | { outcome: 'created'; card: FlashCard; mode: EligibilityMode }
+  | { outcome: 'reused'; card: FlashCard }
+  | { outcome: 'denied'; reason: string }
+
+const excerpt = (text: string, limit = 200): string => {
+  const t = (text ?? '').trim()
+  return t.length > limit ? `${t.slice(0, limit)}…` : t
+}
+
+interface ExtractedSnapshot {
+  backText: string
+  backBlocks: BlockSnapshot[]
+  toolOnly: boolean
+}
+
+/** 从回复块提取可复习快照；服务端工具调用 / 结果块不落卡面。 */
+function extractSnapshot(blocks: RoundBlock[]): ExtractedSnapshot {
+  const backBlocks: BlockSnapshot[] = []
+  const textParts: string[] = []
+  let toolOnly = true
+  for (const raw of blocks ?? []) {
+    const kind = raw.type ?? raw.t
+    if (kind === 'thinking') {
+      const thinking = raw.thinking ?? raw.text ?? ''
+      if (thinking.trim()) {
+        backBlocks.push({ type: 'thinking', thinking })
+        toolOnly = false
+      }
+    } else if (kind === 'text') {
+      const text = raw.md ?? raw.text ?? ''
+      if (text.trim()) {
+        toolOnly = false
+        backBlocks.push({ type: 'text', text, citations: raw.citations })
+        textParts.push(text)
+      }
+    } else if (kind === 'view') {
+      backBlocks.push({
+        type: 'view',
+        kind: raw.kind ?? 'draw',
+        title: raw.title,
+        alt: raw.alt,
+        src: raw.src,
+        svg: raw.svg,
+      })
+      toolOnly = false
+    }
+    // ServerToolBlock 等工具运行态块：不进入卡面。
+  }
+  return { backText: textParts.join('\n\n'), backBlocks, toolOnly }
+}
+
+const asStatus = (status: string | undefined): 'pending' | 'streaming' | 'done' | 'stopped' | 'error' =>
+  status === 'streaming' || status === 'stopped' || status === 'error' || status === 'pending'
+    ? status
+    : 'done'
+
+export interface CardServiceDeps {
+  port: CardPort
+  kv?: KvPort
+}
+
+/** 候选确认时的可编辑字段；挖空题面与来源删除在服务层归一校验后落卡。 */
+export interface CandidateEditInput {
+  front?: string
+  backText?: string
+  tags?: string[]
+  kind?: CardKind
+  /** 挖空题面（含 `==词==` 标记）；仅在 kind=cloze 时参与 parseCloze 解析。 */
+  clozeText?: string
+  /** 待删除来源引用在当前 sourceRefs 中的下标。 */
+  removeSourceRefs?: number[]
+}
+
+export interface CardService {
+  /** 按当前策略自动 / 候选消化一个回合；不满足门槛则返回 denied。 */
+  digestRound(input: ChatRoundInput): Promise<CreateOutcome>
+  /** 手动成卡：校验手动许可与门槛后入库。 */
+  createManualCard(input: ChatRoundInput): Promise<CreateOutcome>
+  /** 多选问答批量成卡：逐条独立校验 / 幂等，单条失败不中断其余。 */
+  createManualCards(inputs: ChatRoundInput[]): Promise<CreateOutcome[]>
+  /** 确认候选入库：正反面 / 标签 / 类型 / 挖空 / 来源引用经服务层校验后落卡，快照同步刷新。 */
+  confirmCandidate(cardId: string, edits?: CandidateEditInput): Promise<FlashCard | undefined>
+  /** 丢弃候选（软删）。 */
+  discardCandidate(cardId: string): Promise<void>
+  /** 单卡评分（模式 B 独立卡 / 兜底）。 */
+  gradeSingle(cardId: string, rating: Rating): Promise<FlashCard | undefined>
+  /** 整组评分（模式 A 严格状态机）。 */
+  gradeGroup(groupId: string, ratings: Record<string, Rating>): Promise<{ group: CardGroup; cards: FlashCard[] } | undefined>
+  /** 统计绑定某会话的未删除卡数量。 */
+  countCardsBySession(sessionId: string): Promise<number>
+  /** 会话删除级联：软删普通聊天衍生卡，学习域卡不受影响。 */
+  cascadeSession(sessionId: string): Promise<void>
+  /** 工作区删除级联：软删学习域衍生卡。 */
+  cascadeWorkspace(workspaceId: string): Promise<void>
+  /** clearHistory 选项：includeChatCards 为 true 软删全部普通聊天卡；学习卡与进度保留。 */
+  clearChatCards(includeChatCards: boolean): Promise<void>
+  /** 读取当前全局策略与会话覆盖（供 UI 渲染入口）。 */
+  resolvePolicyFor(sessionId: string): ResolvedPolicy
+  /** 读取会话卡组形态（A 连续组 / B 拆分卡）。 */
+  groupModeFor(sessionId: string): GroupMode
+}
+
+export function createCardService(deps: CardServiceDeps): CardService {
+  const port = deps.port
+  const kv = deps.kv
+
+  const eligibility = (
+    input: ChatRoundInput,
+    extracted: ExtractedSnapshot,
+    kind: string,
+    mode: EligibilityMode
+  ): EligibilityResult =>
+    eligibleForCard(
+      {
+        status: asStatus(input.reply.status),
+        text: extracted.backText,
+        stopReason: input.reply.stopReason,
+        isRefusal: input.reply.stopReason === 'refusal',
+        isTemplate: (input.reply.blocks ?? []).some((b) => b.isTemplate),
+        hasToolOnly: extracted.toolOnly,
+        proposedKind: kind as FlashCard['kind'],
+        groupMode: input.mode,
+        modeBAutoAllowed: MODE_B_AUTO_DEFAULT,
+      },
+      mode
+    )
+
+  const buildCard = async (
+    input: ChatRoundInput,
+    targetStatus: CardStatus,
+    now: number
+  ): Promise<CreateOutcome> => {
+    const extracted = extractSnapshot(input.reply.blocks)
+    const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
+    const eligibilityResult = eligibility(input, extracted, classified.kind, targetStatus === 'candidate' ? 'semi-auto' : 'manual')
+    // 候选 / 自动路径在调用前已按对应模式判定；这里兜底二次校验。
+    if (!eligibilityResult.eligible) {
+      return { outcome: 'denied', reason: eligibilityResult.reason }
+    }
+
+    const bg = localBackgroundFill({
+      question: input.question.content,
+      priorContext: input.priorContext,
+      sourceRefs: [
+        { messageId: input.question.id, role: 'user', excerpt: excerpt(input.question.content) },
+        { messageId: input.reply.id, role: 'assistant', excerpt: excerpt(extracted.backText) },
+      ],
+    })
+
+    const sourceRefs = bg.sourceRefs
+    const sourceHash = hashContent([input.question.content, extracted.backText, input.reply.id])
+    const source: CardSourceRef = {
+      kind: 'chat',
+      sessionId: input.sessionId,
+      questionMessageId: input.question.id,
+      replyMessageId: input.reply.id,
+      branchPath: input.branchPath,
+      sourceHash,
+      sourceRefs,
+      capturedAt: now,
+    }
+    const consistency = checkSourceConsistency(source)
+    if (!consistency.ok) {
+      return { outcome: 'denied', reason: consistency.reason }
+    }
+
+    const idempotencyKey = buildIdempotencyKey(source)
+    const existing = await port.findByIdempotencyKey(idempotencyKey)
+    if (existing) {
+      return { outcome: 'reused', card: existing }
+    }
+
+    let cloze = { slots: [] as { key: string; answer: string; hint: string }[] }
+    if (classified.kind === 'cloze') {
+      const parsed = parseCloze(bg.front, classified.keywords)
+      if (parsed) {
+        cloze = { slots: parsed.slots }
+      }
+    }
+
+    const groupId = input.mode === 'B' ? null : await resolveChatGroup(port, input, now)
+    const group = groupId ? (await port.listGroups()).find((g) => g.id === groupId) : undefined
+    const seq = group ? group.cardIds.length + 1 : 1
+
+    const card: FlashCard = {
+      id: createId(),
+      source,
+      groupId,
+      seq,
+      kind: classified.kind,
+      front: bg.front,
+      backText: extracted.backText,
+      backBlocks: extracted.backBlocks,
+      cloze,
+      tags: classified.keywords,
+      snapshot: { front: bg.front, backText: extracted.backText },
+      status: targetStatus,
+      interval: 0,
+      ease: DEFAULT_EASE,
+      due: now,
+      reps: 0,
+      lapses: 0,
+      lastRating: null,
+      history: [],
+      idempotencyKey,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      orphan: false,
+      sourceKind: 'chat',
+      sessionId: input.sessionId,
+      replyMessageId: input.reply.id,
+    }
+    await port.saveCard(card)
+
+    if (group) {
+      const nextGroup: CardGroup = {
+        ...group,
+        cardIds: [...group.cardIds, card.id],
+        updatedAt: now,
+      }
+      await port.saveGroup(nextGroup)
+    }
+    return { outcome: 'created', card, mode: targetStatus === 'candidate' ? 'semi-auto' : 'manual' }
+  }
+
+  const resolvePolicyFor = (sessionId: string): ResolvedPolicy => {
+    const global = readGlobalPolicy(kv)
+    const override = readOverride('chat', sessionId, kv)
+    const capability = resolvePolicy(global, override)
+    return { global, capability, override }
+  }
+
+  const groupModeFor = (sessionId: string): GroupMode => readGroupMode(sessionId, kv)
+
+  return {
+    async digestRound(input) {
+      const now = Date.now()
+      const { capability } = resolvePolicyFor(input.sessionId)
+      if (capability.candidate) {
+        const extracted = extractSnapshot(input.reply.blocks)
+        const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
+        const gate = eligibility(input, extracted, classified.kind, 'semi-auto')
+        if (gate.eligible) {
+          return buildCard(input, 'candidate', now)
+        }
+        return { outcome: 'denied', reason: gate.reason }
+      }
+      if (capability.auto) {
+        const extracted = extractSnapshot(input.reply.blocks)
+        const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
+        const gate = eligibility(input, extracted, classified.kind, 'auto')
+        if (gate.eligible) {
+          return buildCard(input, 'new', now)
+        }
+        return { outcome: 'denied', reason: gate.reason }
+      }
+      return { outcome: 'denied', reason: 'policy_off' }
+    },
+
+    async createManualCard(input) {
+      const { capability } = resolvePolicyFor(input.sessionId)
+      if (!capability.manual) {
+        return { outcome: 'denied', reason: 'manual_not_allowed' }
+      }
+      return buildCard(input, 'new', Date.now())
+    },
+
+    async createManualCards(inputs) {
+      const now = Date.now()
+      const results: CreateOutcome[] = []
+      for (const input of inputs) {
+        const { capability } = resolvePolicyFor(input.sessionId)
+        if (!capability.manual) {
+          results.push({ outcome: 'denied', reason: 'manual_not_allowed' })
+          continue
+        }
+        results.push(await buildCard(input, 'new', now))
+      }
+      return results
+    },
+
+    async confirmCandidate(cardId, edits) {
+      const current = await port.getCard(cardId)
+      if (!current || current.status !== 'candidate') {
+        return undefined
+      }
+      const e = edits ?? {}
+      let front = e.front && e.front.trim() ? e.front : current.front
+      const backText = e.backText ?? current.backText
+      const tags = e.tags ?? current.tags
+      const kind = e.kind ?? current.kind
+
+      let cloze: FlashCard['cloze'] = { slots: [] }
+      if (kind === 'cloze') {
+        if (e.clozeText != null) {
+          const clozeText = e.clozeText.trim()
+          const parsed = parseCloze(clozeText, tags)
+          // 挖空校验失败（抽不到槽位）不入库，保持候选态交由调用方提示。
+          if (!parsed) {
+            return undefined
+          }
+          cloze = { slots: parsed.slots }
+          front = clozeText
+        } else {
+          // 未编辑挖空题面时沿用既有槽位，不重新解析。
+          cloze = current.cloze
+        }
+      }
+
+      const remove = new Set((e.removeSourceRefs ?? []).filter((n) => Number.isInteger(n)))
+      const sourceRefs = current.source.sourceRefs.filter((_, index) => !remove.has(index))
+      const source: CardSourceRef = { ...current.source, sourceRefs }
+
+      const next: FlashCard = {
+        ...current,
+        front,
+        backText,
+        tags,
+        kind,
+        cloze,
+        source,
+        snapshot: { front, backText },
+        status: 'new',
+        updatedAt: Date.now(),
+      }
+      await port.saveCard(next)
+      return next
+    },
+
+    async discardCandidate(cardId) {
+      await port.deleteCard(cardId)
+    },
+
+    async gradeSingle(cardId, rating) {
+      const current = await port.getCard(cardId)
+      if (!current) {
+        return undefined
+      }
+      const scheduled = scheduleSingle(current, rating, Date.now(), null)
+      await port.saveCard(scheduled)
+      return scheduled
+    },
+
+    async gradeGroup(groupId, ratings) {
+      const groups = await port.listGroups()
+      const group = groups.find((g) => g.id === groupId)
+      if (!group) {
+        return undefined
+      }
+      const cards = await port.cardsByGroup(groupId)
+      const verdict = evaluateRound(group, cards, ratings)
+      const now = Date.now()
+      const { group: nextGroup, updatedCards } = applyRoundResult(group, cards, verdict, ratings, now)
+      await port.saveGroup(nextGroup)
+      for (const card of updatedCards) {
+        await port.saveCard(card)
+      }
+      return { group: nextGroup, cards: updatedCards }
+    },
+
+    async countCardsBySession(sessionId) {
+      const all = await port.listCards({ sourceKind: 'chat' })
+      return all.filter((c) => c.sessionId === sessionId && c.deletedAt == null).length
+    },
+
+    async cascadeSession(sessionId) {
+      await port.deleteCardsBySession(sessionId)
+    },
+
+    async cascadeWorkspace(workspaceId) {
+      await port.deleteCardsByWorkspace(workspaceId)
+    },
+
+    async clearChatCards(includeChatCards) {
+      if (!includeChatCards) {
+        return
+      }
+      const all = await port.listCards({ sourceKind: 'chat' })
+      for (const card of all) {
+        if (card.deletedAt == null) {
+          await port.deleteCard(card.id)
+        }
+      }
+    },
+
+    resolvePolicyFor,
+    groupModeFor,
+  }
+}
+
+/** 模式 A：挂到当前未封口、未超窗、未超上限的连续组；超窗 / 封口 / 超上限后新建组。 */
+async function resolveChatGroup(port: CardPort, input: ChatRoundInput, now: number): Promise<string | null> {
+  const groups = await port.listGroups()
+  const open = groups.find(
+    (g) =>
+      g.sourceKind === 'chat' &&
+      g.sessionId === input.sessionId &&
+      !g.sealed &&
+      g.state === 'building' &&
+      shouldAppend(g, now) &&
+      !isOversized(g.cardIds.length, MAX_GROUP_SIZE)
+  )
+  if (open) {
+    return open.id
+  }
+  // 超窗 / 超上限的旧 building 组封口归档，避免遗留可被误复用的入口，再另起新组。
+  const stale = groups.find(
+    (g) => g.sourceKind === 'chat' && g.sessionId === input.sessionId && !g.sealed && g.state === 'building'
+  )
+  if (stale && (!shouldAppend(stale, now) || isOversized(stale.cardIds.length, MAX_GROUP_SIZE))) {
+    await port.saveGroup(sealGroup(stale, now))
+  }
+  const group: CardGroup = {
+    id: createId(),
+    sourceKind: 'chat',
+    sessionId: input.sessionId,
+    firstAt: now,
+    cardIds: [],
+    mode: 'A',
+    state: 'building',
+    sealed: false,
+    failedRounds: 0,
+    createdAt: now,
+    updatedAt: now,
+  }
+  await port.saveGroup(group)
+  return group.id
+}
+
+export type ResolvedPolicy = { global: GlobalPolicy; capability: Capability; override: Strategy }
+
+/** 供复习队列视图使用：未删除、非候选、非暂停卡。 */
+export function reviewCandidates(cards: FlashCard[]): FlashCard[] {
+  return cards.filter(
+    (c) => c.deletedAt == null && c.status !== 'candidate' && c.status !== 'suspended' && !c.orphan
+  )
+}
+
+/** 组内 active 卡计数（导出 / 诊断用）。 */
+export function groupActiveCount(group: CardGroup, cards: FlashCard[]): number {
+  return activeCards(group, cards).length
+}
+
+export type { ClassifyResult, SourceQuote }

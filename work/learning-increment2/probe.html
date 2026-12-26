@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>learning increment2 browser probe</title>
+  <script src="../../web/node_modules/dompurify/dist/purify.min.js"></script>
+</head>
+<body>
+  <script>
+    // 复刻 web/src/services/chat/db.ts 的 v12 存储与索引定义，验证真实浏览器 IndexedDB 升级路径。
+    const DB_NAME = 'deepchat-probe'
+    const DB_VERSION = 12
+    const CARD_INDEXES = ['sourceKind', 'groupId', 'due', 'status', 'deletedAt', 'orphan', 'replyMessageId', 'workspaceId', 'idempotencyKey']
+    const GROUP_INDEXES = ['sourceKind', 'sealed', 'state', 'workspaceId', 'sessionId']
+    const WS_INDEXES = ['archived', 'deletedAt']
+    const QA_INDEXES = ['workspaceId', 'replyMessageId']
+
+    const openProbeDb = () => new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION)
+      req.onupgradeneeded = (event) => {
+        const db = req.result
+        const ensure = (name, indexes) => {
+          const store = db.objectStoreNames.contains(name)
+            ? event.target.transaction.objectStore(name)
+            : db.createObjectStore(name, { keyPath: 'id' })
+          for (const index of indexes) {
+            if (!store.indexNames.contains(index)) store.createIndex(index, index)
+          }
+        }
+        ensure('cards', CARD_INDEXES)
+        ensure('cardGroups', GROUP_INDEXES)
+        ensure('learningWorkspaces', WS_INDEXES)
+        ensure('learningQas', QA_INDEXES)
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+
+    const put = (db, storeName, value) => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite')
+      tx.objectStore(storeName).put(value)
+      tx.oncomplete = resolve
+      tx.onerror = () => reject(tx.error)
+    })
+
+    const getByIndex = (db, storeName, indexName, key) => new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly')
+      const req = tx.objectStore(storeName).index(indexName).get(key)
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+
+    async function run() {
+      const report = { idb: {}, purify: {}, errors: [] }
+      try {
+        const db = await openProbeDb()
+        const now = Date.now()
+        const card = {
+          id: 'probe-card-1', sourceKind: 'chat', sessionId: 's1', replyMessageId: 'r1',
+          groupId: 'g1', status: 'new', due: now, deletedAt: null, orphan: false,
+          idempotencyKey: 'chat:s1:q1:r1:h1', front: '问题', backText: '回答',
+        }
+        await put(db, 'cards', card)
+        await put(db, 'cardGroups', { id: 'g1', sourceKind: 'chat', sealed: false, state: 'building', sessionId: 's1' })
+        await put(db, 'learningWorkspaces', { id: 'w1', archived: false, deletedAt: null })
+        await put(db, 'learningQas', { id: 'qa1', workspaceId: 'w1', replyMessageId: 'lr1' })
+
+        // 索引回读校验（对应 cardPort 检索路径）。
+        const byKey = await getByIndex(db, 'cards', 'idempotencyKey', 'chat:s1:q1:r1:h1')
+        report.idb.cardByKey = Boolean(byKey && byKey.id === card.id)
+        const byGroup = await getByIndex(db, 'cards', 'groupId', 'g1')
+        report.idb.cardByGroup = Boolean(byGroup)
+        const qaByWs = await getByIndex(db, 'learningQas', 'workspaceId', 'w1')
+        report.idb.qaByWorkspace = Boolean(qaByWs)
+        report.idb.version = db.version
+        report.idb.storeNames = [...db.objectStoreNames]
+      } catch (error) {
+        report.errors.push('idb: ' + (error && error.message ? error.message : String(error)))
+      }
+
+      try {
+        const benign = '<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="3"/></svg>'
+        const malicious = '<svg onload="alert(1)" viewBox="0 0 10 10"><script>alert(2)<\/script><a href="javascript:alert(3)">x<\/a></svg>'
+        const cleanBenign = DOMPurify.sanitize(benign, { USE_PROFILES: { svg: true } })
+        const cleanMalicious = DOMPurify.sanitize(malicious, { USE_PROFILES: { svg: true } })
+        report.purify.benignKept = cleanBenign.includes('<circle')
+        report.purify.scriptRemoved = !cleanMalicious.includes('<script')
+        report.purify.onloadRemoved = !/onload=/.test(cleanMalicious)
+        report.purify.javascriptHrefRemoved = !/javascript:/.test(cleanMalicious)
+      } catch (error) {
+        report.errors.push('purify: ' + (error && error.message ? error.message : String(error)))
+      }
+
+      window.__probe = report
+    }
+
+    run()
+  </script>
+</body>
+</html>

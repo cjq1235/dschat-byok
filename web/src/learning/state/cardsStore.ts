@@ -1,0 +1,219 @@
+/**
+ * 卡片 / 学习工作区 UI 状态仓库。动作经 CardService + CardPort；本模块只做状态聚合与刷新，
+ * 不写门槛 / 调度 / 组状态机规则（均在 services 规则层）。
+ */
+
+import { create } from 'zustand'
+import type { FlashCard, CardGroup, GroupMode, LearningQa, Rating, Strategy } from '../ports/cardPort.js'
+import type { GlobalPolicy } from '../services/cardPolicy.js'
+import { getCardService } from '../storage/serviceRoot.js'
+import { getCardPort } from '../storage/root.js'
+import {
+  readGlobalPolicy,
+  writeGlobalPolicy,
+  readOverride,
+  writeOverride,
+  readGroupMode,
+  writeGroupMode,
+} from '../services/policySettings.js'
+import { resolvePolicy } from '../services/cardPolicy.js'
+import { exportCards, type ExportFormat } from '../services/exportCards.js'
+import { reviewCandidates, type CandidateEditInput } from '../services/cardService.js'
+import { askWorkspaceQuestion, listWorkspaceQas } from '../services/workspaceQa.js'
+
+/** v1 学习工作区单工作区默认标识；学习域自持，与聊天会话无关。 */
+export const DEFAULT_WORKSPACE_ID = 'default-workspace'
+
+export type CardsTab = 'review' | 'candidates' | 'manage' | 'workspace'
+
+interface CardsState {
+  open: boolean
+  tab: CardsTab
+  busy: boolean
+  cards: FlashCard[]
+  groups: CardGroup[]
+  candidates: FlashCard[]
+  policy: ReturnType<typeof readGlobalPolicy>
+  currentSessionId: string | null
+  /** 未删除、非候选、可复习卡 */
+  dueCards: FlashCard[]
+  qas: LearningQa[]
+  workspaceBusy: boolean
+  workspaceError: string
+  openPanel: (tab?: CardsTab, sessionId?: string | null) => void
+  closePanel: () => void
+  setTab: (tab: CardsTab) => void
+  setCurrentSession: (sessionId: string | null) => void
+  load: () => Promise<void>
+  refresh: () => Promise<void>
+  confirmCandidate: (id: string, edits?: CandidateEditInput) => Promise<FlashCard | undefined>
+  discardCandidate: (id: string) => Promise<void>
+  gradeSingle: (id: string, rating: Rating) => Promise<void>
+  gradeGroup: (groupId: string, ratings: Record<string, Rating>) => Promise<void>
+  restoreCard: (id: string) => Promise<void>
+  archiveCard: (id: string) => Promise<void>
+  saveGlobalPolicy: (policy: GlobalPolicy) => void
+  setSessionOverride: (sessionId: string, strategy: Strategy) => void
+  setSessionGroupMode: (sessionId: string, mode: GroupMode) => void
+  sessionGroupMode: (sessionId: string) => GroupMode
+  loadWorkspaceQas: () => Promise<void>
+  askWorkspace: (question: string) => Promise<LearningQa | undefined>
+  exportText: (format: ExportFormat) => Promise<string>
+}
+
+const resolveDue = (cards: FlashCard[], now: number): FlashCard[] =>
+  reviewCandidates(cards)
+    .filter((card) => card.due <= now)
+    .sort((a, b) => a.due - b.due)
+
+export const useCardsStore = create<CardsState>((set, get) => ({
+  open: false,
+  tab: 'review',
+  busy: false,
+  cards: [],
+  groups: [],
+  candidates: [],
+  policy: readGlobalPolicy(),
+  currentSessionId: null,
+  dueCards: [],
+  qas: [],
+  workspaceBusy: false,
+  workspaceError: '',
+
+  openPanel: (tab = 'review', sessionId = null) =>
+    set({ open: true, tab, currentSessionId: sessionId ?? get().currentSessionId }),
+  closePanel: () => set({ open: false }),
+  setTab: (tab) => set({ tab }),
+  setCurrentSession: (sessionId) => set({ currentSessionId: sessionId }),
+
+  load: async () => {
+    await get().refresh()
+  },
+
+  refresh: async () => {
+    set({ busy: true })
+    try {
+      const port = getCardPort()
+      const [cards, groups, candidates, qas] = await Promise.all([
+        port.listCards(),
+        port.listGroups(),
+        port.listCandidates(),
+        listWorkspaceQas(port, DEFAULT_WORKSPACE_ID),
+      ])
+      const policy = readGlobalPolicy()
+      set({
+        cards,
+        groups,
+        candidates,
+        qas,
+        policy,
+        dueCards: resolveDue(cards, Date.now()),
+      })
+    } finally {
+      set({ busy: false })
+    }
+  },
+
+  confirmCandidate: async (id, edits) => {
+    const next = await getCardService().confirmCandidate(id, edits)
+    await get().refresh()
+    return next
+  },
+
+  discardCandidate: async (id) => {
+    await getCardService().discardCandidate(id)
+    await get().refresh()
+  },
+
+  gradeSingle: async (id, rating) => {
+    await getCardService().gradeSingle(id, rating)
+    await get().refresh()
+  },
+
+  gradeGroup: async (groupId, ratings) => {
+    await getCardService().gradeGroup(groupId, ratings)
+    await get().refresh()
+  },
+
+  restoreCard: async (id) => {
+    await getCardPort().restoreCard(id)
+    await get().refresh()
+  },
+
+  archiveCard: async (id) => {
+    await getCardPort().deleteCard(id)
+    await get().refresh()
+  },
+
+  saveGlobalPolicy: (policy) => {
+    writeGlobalPolicy(policy)
+    set({ policy })
+  },
+
+  setSessionOverride: (sessionId, strategy) => {
+    writeOverride('chat', sessionId, strategy)
+  },
+
+  setSessionGroupMode: (sessionId, mode) => {
+    writeGroupMode(sessionId, mode)
+  },
+
+  sessionGroupMode: (sessionId) => readGroupMode(sessionId),
+
+  loadWorkspaceQas: async () => {
+    const qas = await listWorkspaceQas(getCardPort(), DEFAULT_WORKSPACE_ID)
+    set({ qas })
+  },
+
+  askWorkspace: async (question) => {
+    const trimmed = question.trim()
+    if (!trimmed || get().workspaceBusy) {
+      return undefined
+    }
+    set({ workspaceBusy: true, workspaceError: '' })
+    const port = getCardPort()
+    // v1 单工作区：缺省工作区记录不存在时补建，避免 QA 游离于工作区之外。
+    const workspaces = await port.listWorkspaces()
+    if (!workspaces.some((w) => w.id === DEFAULT_WORKSPACE_ID)) {
+      const now = Date.now()
+      await port.saveWorkspace({
+        id: DEFAULT_WORKSPACE_ID,
+        title: '学习工作区',
+        scope: 'general',
+        brief: '',
+        sources: [],
+        starters: [],
+        route: [],
+        preparing: false,
+        createdAt: now,
+        updatedAt: now,
+        archived: false,
+        deletedAt: null,
+      })
+    }
+    try {
+      const qa = await askWorkspaceQuestion(port, DEFAULT_WORKSPACE_ID, trimmed)
+      await get().loadWorkspaceQas()
+      return qa
+    } catch (error) {
+      set({ workspaceError: error instanceof Error ? error.message : String(error) })
+      await get().loadWorkspaceQas()
+      return undefined
+    } finally {
+      set({ workspaceBusy: false })
+    }
+  },
+
+  exportText: async (format) => {
+    const port = getCardPort()
+    const cards = await port.listCards()
+    return exportCards(cards, format)
+  },
+}))
+
+/** 当前会话能力（供消息操作入口 / 会话策略菜单渲染）。 */
+export const useSessionCapability = (sessionId: string) => {
+  const policy = useCardsStore((state) => state.policy)
+  const override = readOverride('chat', sessionId)
+  return resolvePolicy(policy, override)
+}

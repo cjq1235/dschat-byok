@@ -15,6 +15,7 @@ import { activeProvider, streamActiveMessage } from '../providers/index.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import { indexedDbSessionPort as sessionPort, reportStorageError } from '../storage/indexedDbSession.js'
 import type { StoredFile } from '../storage/ports.js'
+import type { LearningImportBatch } from '../../learning/ports/cardPort.js'
 import { browserVisibility } from '../adapters/visibility.js'
 import { browserScheduler, createFrameThrottle, type SchedulerPort } from '../adapters/scheduler.js'
 import {
@@ -41,6 +42,7 @@ import {
   type SessionSummary,
   type UserMessage,
 } from './types.js'
+import { cascadeSessionCards, digestSettledReply } from './learningHook.js'
 
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
@@ -398,10 +400,12 @@ const waitForIdle = (sessionId?: string) =>
   })
 
 /**
- * 替换历史对话：先写入暂存，成功后原子替换旧记录；写入为空即删除全部会话与附件。
- * 期间停止生成并禁止修改会话；失败时清除暂存，保留原有记录。
+ * 替换历史对话：先写入暂存，成功后原子替换旧记录；学习批次与会话记录并入同一事务提交。
+ * 写入为空即删除全部会话与附件。期间停止生成并禁止修改会话；失败时清除暂存，保留原有记录。
  */
-export const replaceHistory = async (write: () => Promise<void>): Promise<number> => {
+export const replaceHistory = async (
+  write: () => Promise<LearningImportBatch | null | undefined>
+): Promise<number> => {
   if (get().importingHistory) {
     throw new Error('History replacement is already in progress')
   }
@@ -419,8 +423,8 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     await sessionPort.clearStaging()
     let summaries: SessionSummary[]
     try {
-      await write()
-      summaries = await sessionPort.commitStaging()
+      const learningBatch = await write()
+      summaries = await sessionPort.commitStaging(learningBatch ?? undefined)
     } catch (error) {
       await sessionPort.clearStaging().catch(reportStorageError('clear unfinished history replacement'))
       throw error
@@ -513,6 +517,8 @@ const removeSessionData = async (id: string): Promise<boolean> => {
       return false
     }
     await sessionPort.deleteSession(id)
+    // 会话删除级联：软删普通聊天衍生卡，学习域卡保留；端口内按来源隔离。
+    await cascadeSessionCards(id)
     if (epoch !== historyEpoch) {
       return true
     }
@@ -1131,5 +1137,14 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
       ),
     }))
     persist(sessionId)
+    // 收尾后按策略消化回合；门槛不满足 / 策略关闭时不产生卡片，聊天链路不受影响。
+    if (reply.status === 'done' || reply.status === 'stopped') {
+      void digestSettledReply({
+        sessionId,
+        question: request.question,
+        reply,
+        history: request.history,
+      }).catch(reportStorageError('digest settled reply into cards'))
+    }
   }
 }

@@ -1,6 +1,7 @@
 import { BackupError, fail } from './errors.js'
 import {
   EXPORT_FORMAT_VERSION,
+  MIN_EXPORT_FORMAT_VERSION,
   type ChatMessage,
   type FileEntry,
   type Fragment,
@@ -226,13 +227,13 @@ const sessionId: Read<string> = (value) => {
   return id && !/[/\\]/.test(id) && id !== '.' && id !== '..' ? id : invalid()
 }
 
-/** 版本号用于校验归档格式兼容性；字段结构由各字段的校验函数保证。 */
+/** 版本号用于校验归档格式兼容性；v3 无学习域分区按空卡片读取，字段结构由各字段校验函数保证。 */
 export const checkManifest = (value: unknown): void => {
   const version = record(value).export_format_version
   if (typeof version === 'number' && version > EXPORT_FORMAT_VERSION) {
     fail('backupNewerVersion')
   }
-  if (version !== EXPORT_FORMAT_VERSION) {
+  if (typeof version !== 'number' || version < MIN_EXPORT_FORMAT_VERSION) {
     fail('backupInvalidVersion')
   }
 }

@@ -1,0 +1,53 @@
+{
+  "idb": {
+    "oldStores": [
+      "files",
+      "filesStaging",
+      "sessionSummaries",
+      "sessions",
+      "sessionsStaging"
+    ],
+    "stores": [
+      "cardGroups",
+      "cards",
+      "files",
+      "filesStaging",
+      "learningQas",
+      "learningWorkspaces",
+      "sessionSummaries",
+      "sessions",
+      "sessionsStaging"
+    ],
+    "cardIdx": [
+      "deletedAt",
+      "due",
+      "groupId",
+      "idempotencyKey",
+      "orphan",
+      "replyMessageId",
+      "sourceKind",
+      "status",
+      "workspaceId"
+    ],
+    "version": 12
+  },
+  "tx": {
+    "counts": {
+      "sessions": 0,
+      "sessionsStaging": 0,
+      "cards": 0,
+      "cardGroups": 0,
+      "learningWorkspaces": 0,
+      "learningQas": 0
+    },
+    "aborted": true
+  },
+  "purify": {
+    "benignKept": true,
+    "scriptRemoved": true,
+    "onloadRemoved": true,
+    "javascriptHrefRemoved": true,
+    "foreignObjectRemoved": true
+  },
+  "errors": []
+}

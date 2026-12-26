@@ -137,3 +137,16 @@
     --search-row-site-logo-color: var(--dsw-alias-interactive-bg-hover);
   }
 }
+
+.selectToggle {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  cursor: pointer;
+}
+
+.selectToggle input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}

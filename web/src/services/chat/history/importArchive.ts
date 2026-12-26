@@ -14,6 +14,18 @@ import {
   skipEntry,
   type ArchiveEntry,
 } from './zipReader.js'
+import { getCardPort } from '../../../learning/storage/root.js'
+import { planLearningArchive } from '../../../learning/services/archiveImport.js'
+import { LEARNING_PATHS } from '../../../learning/services/archiveMapping.js'
+import type { LearningImportBatch } from '../../../learning/ports/cardPort.js'
+
+/** v4 学习域条目路径 → 聚合对象字段名。 */
+const LEARNING_RAW_KEY: Record<string, 'workspaces' | 'qas' | 'groups' | 'cards'> = {
+  [LEARNING_PATHS.workspaces]: 'workspaces',
+  [LEARNING_PATHS.qas]: 'qas',
+  [LEARNING_PATHS.groups]: 'groups',
+  [LEARNING_PATHS.cards]: 'cards',
+}
 
 export type ImportProgressCallback = (processed: number, total: number) => void
 
@@ -83,15 +95,17 @@ export const checkArchiveFormat = async (file: File): Promise<void> => {
   fail('backupUnrecognized')
 }
 
+export type ImportArchiveResult = { learningBatch: LearningImportBatch | null }
+
 /**
  * 按会话读取 JSON 和对应文件，保留归档物理顺序的格式校验。
  * 也支持会话与图片交错排列、index 位于末尾的条目顺序。
- * 写入导入暂存存储；调用方负责先清空暂存，成功后替换正式数据，失败时清理暂存。
+ * 写入导入暂存存储；学习域数据在只读阶段规划为待提交批次，由调用方与会话记录同事务提交。
  */
 export const importArchive = async (
   file: File,
   onProgress?: ImportProgressCallback
-): Promise<void> => {
+): Promise<ImportArchiveResult> => {
   if (!(await isZipFile(file))) {
     fail('backupUnrecognized')
   }
@@ -100,6 +114,7 @@ export const importArchive = async (
   const fileSessions = new Map<string, Set<string>>()
   // 同一图片可能出现在多个会话目录，待写入的原件也参与去重。
   const stored = new Map<string, string>()
+  const learningRaw: Record<string, unknown> = {}
   let manifest = false
   let index: SessionIndexEntry[] | undefined
   let currentSessionId: string | undefined
@@ -169,6 +184,11 @@ export const importArchive = async (
     for (const entry of entries) {
       const { path } = entry
       const sessionId = parseSessionPath(path)
+      const learningKey = LEARNING_RAW_KEY[path]
+      if (learningKey) {
+        learningRaw[learningKey] = await readJson(entry)
+        continue
+      }
       if (!manifest) {
         if (path !== MANIFEST_PATH) {
           fail('backupUnrecognized')
@@ -242,6 +262,17 @@ export const importArchive = async (
     fail('backupIncomplete')
   }
   await flushSessions()
+  // v4 学习域 / 卡片：只读规划 + 校验，同幂等键保留本机复习进度；v3 旧包无此分区则 learningRaw 为空。
+  // 批次不在此直写主存储，交回会话提交事务与会话记录同事务提交，避免跨域半状态。
+  const planned = await planLearningArchive(getCardPort(), learningRaw)
+  const learningBatch: LearningImportBatch | null =
+    planned.batch.cards.length +
+      planned.batch.groups.length +
+      planned.batch.workspaces.length +
+      planned.batch.qas.length >
+    0
+      ? planned.batch
+      : null
   const targetSessions = new Set<string>()
   for (const [id, type] of stored) {
     if (!type) {
@@ -257,4 +288,5 @@ export const importArchive = async (
   if (totalSessions > 0) {
     onProgress?.(imported.size, totalSessions)
   }
+  return { learningBatch }
 }

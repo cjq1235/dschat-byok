@@ -1,11 +1,20 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo } from 'react'
-import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
+import { memo, useState } from 'react'
+import {
+  IconBrowseOutline16,
+  IconCheckOutline16,
+  IconRefreshOutline16,
+  IconWarningOutline16,
+} from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
-import { continueReply, regenerateReply } from '../../services/chat/store.js'
+import { continueReply, regenerateReply, useChatStore } from '../../services/chat/store.js'
+import { saveReplyAsCard } from '../../services/chat/learningHook.js'
+import { useMessageSelection } from '../../services/chat/messageSelection.js'
+import { useSessionCapability } from '../../learning/state/cardsStore.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
+import { showToast } from '../base/toastState.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
@@ -34,6 +43,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   busy,
   versions,
   onSelectVersion,
+  selecting = false,
+  checked = false,
+  onToggleSelect,
 }: {
   sessionId: string
   message: AssistantMessageType
@@ -42,11 +54,30 @@ export const AssistantMessage = memo(function AssistantMessage({
   busy: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
+  selecting?: boolean
+  checked?: boolean
+  onToggleSelect?: () => void
 }) {
   const t = useTranslate()
   const view = useReplyView(message, streaming)
   const panelEntry = useSearchPanel((state) => state.entry)
   const notice = streaming ? null : describeReply(message)
+  const capability = useSessionCapability(sessionId)
+  const enterSelect = useMessageSelection((state) => state.enter)
+  const [savingCard, setSavingCard] = useState(false)
+  const onSaveCard = async () => {
+    const session = useChatStore.getState().sessionCache[sessionId]
+    const messages = session?.messages ?? []
+    setSavingCard(true)
+    try {
+      const result = await saveReplyAsCard(sessionId, message.id, messages)
+      showToast(result.outcome === 'reused' ? t('cardsReused') : t('cardsSaved'))
+    } catch {
+      showToast(t('cardsManualDenied'))
+    } finally {
+      setSavingCard(false)
+    }
+  }
   // 安全拒绝：已下发的思考与正文按协议丢弃，只显示模板答复。
   const refused = message.stopReason === 'refusal'
   const answer = refused ? null : view.answer
@@ -140,11 +171,38 @@ export const AssistantMessage = memo(function AssistantMessage({
       ) : null}
       {streaming ? null : (
         <div className={styles.bottom}>
+          {selecting ? (
+            <label className={styles.selectToggle} aria-label={t('cardsSelectAria')}>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => onToggleSelect?.()}
+              />
+            </label>
+          ) : null}
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
           <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
+            {!selecting && responseText && !refused ? (
+              <IconButton
+                icon={<IconCheckOutline16 />}
+                tooltip={t('cardsSelectEntry')}
+                tooltipPlacement="bottom"
+                disabled={busy}
+                onClick={enterSelect}
+              />
+            ) : null}
             {copyText ? <CopyButton text={copyText} /> : null}
             {responseText && !refused ? (
               <ReadAloudButton messageId={message.id} text={responseText} />
+            ) : null}
+            {capability.manual && responseText && !refused && !selecting ? (
+              <IconButton
+                icon={<IconBrowseOutline16 />}
+                tooltip={t('cardsSaveTooltip')}
+                tooltipPlacement="bottom"
+                disabled={busy || savingCard}
+                onClick={() => void onSaveCard()}
+              />
             ) : null}
             <IconButton
               icon={<IconRefreshOutline16 />}

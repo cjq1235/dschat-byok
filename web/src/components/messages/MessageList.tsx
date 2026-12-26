@@ -6,6 +6,11 @@ import {
   type MessageVersions,
 } from '../../services/chat/branches.js'
 import { selectMessageVersion } from '../../services/chat/store.js'
+import { useMessageSelection } from '../../services/chat/messageSelection.js'
+import { saveRepliesAsCards } from '../../services/chat/learningHook.js'
+import { showToast } from '../base/toastState.js'
+import { Button } from '../base/Button.js'
+import { useTranslate } from '../../i18n/index.js'
 import type { Session } from '../../services/chat/types.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
 import { ErrorBoundary } from '../base/ErrorBoundary.js'
@@ -44,6 +49,12 @@ export const MessageList = ({
   footer: React.ReactNode
 }) => {
   const isMobile = useIsMobile()
+  const t = useTranslate()
+  const selecting = useMessageSelection((state) => state.selecting)
+  const selectedIds = useMessageSelection((state) => state.ids)
+  const exitSelect = useMessageSelection((state) => state.exit)
+  const toggleSelect = useMessageSelection((state) => state.toggle)
+  const clearSelect = useMessageSelection((state) => state.clear)
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef(true)
@@ -115,6 +126,22 @@ export const MessageList = ({
     [session.id, streaming]
   )
 
+  const batchSaveCards = useCallback(async () => {
+    if (selectedIds.length === 0) {
+      showToast(t('cardsSelectEmpty'))
+      return
+    }
+    try {
+      const results = await saveRepliesAsCards(session.id, selectedIds, messages)
+      const created = results.filter((r) => r.outcome === 'created').length
+      showToast(t('cardsBatchSaved', { count: created }))
+    } catch {
+      showToast(t('cardsBatchFailed'))
+    } finally {
+      clearSelect()
+    }
+  }, [selectedIds, session.id, messages, t, clearSelect])
+
   // 跨移动端断点时切换滚动层，并保持输入框及当前阅读位置。
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -147,6 +174,19 @@ export const MessageList = ({
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
         <div ref={isMobile ? scrollRef : undefined} className={styles.scroll}>
           <div ref={contentRef} className={styles.column}>
+            {selecting ? (
+              <div className={styles.selectBar}>
+                <span className={styles.selectCount}>
+                  {t('cardsSelectCount', { count: selectedIds.length })}
+                </span>
+                <Button size="s" variant="primary" disabled={selectedIds.length === 0} onClick={() => void batchSaveCards()}>
+                  {t('cardsBatchSave')}
+                </Button>
+                <Button size="s" variant="outlined" onClick={exitSelect}>
+                  {t('cardsSelectExit')}
+                </Button>
+              </div>
+            ) : null}
             {messages.map((message, index) => (
               <ErrorBoundary key={message.id} level="message">
                 {message.role === 'user' ? (
@@ -169,6 +209,9 @@ export const MessageList = ({
                     busy={streaming}
                     versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                     onSelectVersion={selectVersion}
+                    selecting={selecting}
+                    checked={selectedIds.includes(message.id)}
+                    onToggleSelect={() => toggleSelect(message.id)}
                   />
                 )}
               </ErrorBoundary>

@@ -89,6 +89,7 @@ export function createMemorySessionPort(): SessionPort {
         }
       }
     },
+    // 内存夹具中学习记录由记忆卡端口单独持有；学习写入走 cardPort.commitLearningBatch。
     async commitStaging() {
       sessions.clear()
       files.clear()

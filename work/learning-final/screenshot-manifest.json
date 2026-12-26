@@ -1,0 +1,128 @@
+{
+  "manifest": [
+    {
+      "name": "01-welcome.png",
+      "label": "空会话欢迎页",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "02-review-group.png",
+      "label": "复习：连续组 A 卡组",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "03-candidate-editor.png",
+      "label": "候选卡编辑（类型 / 正反面 / 挖空题面 / 标签 / 来源引用删除）",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "04-manage.png",
+      "label": "管理：正式卡列表（未软删）",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "05-trash.png",
+      "label": "管理：回收站区段（软删记录 + 恢复入口）",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "06-workspace.png",
+      "label": "学习工作区问答列表",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "07-chat-session.png",
+      "label": "普通聊天会话（含 Mermaid 助手回复与操作入口）",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "07b-session-policy.png",
+      "label": "会话策略：策略覆盖 + 连续组/独立卡（模式 A/B）选择",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "08-multi-select.png",
+      "label": "消息区多选：勾选框 + 批量成卡条（已选 1 条）",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "09-settings-policy.png",
+      "label": "全局设置：记忆卡片策略（总开关/自动/手动/默认模式）",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    },
+    {
+      "name": "10-diagram-and-fallback.png",
+      "label": "图卡：良性 SVG 与恶意/未知视图降级占位",
+      "width": 780,
+      "height": 1688,
+      "overflow": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "pageerrors": 0
+    }
+  ],
+  "notes": [],
+  "pageErrors": [],
+  "allDimensions": true
+}

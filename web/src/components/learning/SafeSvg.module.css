@@ -1,0 +1,26 @@
+.canvas {
+  display: flex;
+  width: 100%;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.canvas :global(svg) {
+  max-width: 100%;
+  max-height: 320px;
+  height: auto;
+}
+
+.fallback {
+  display: flex;
+  width: 100%;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--dsw-alias-border-secondary);
+  border-radius: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
