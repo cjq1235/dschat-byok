@@ -6,10 +6,18 @@ import { Select } from '../base/Select.js'
 import { ErrorBoundary } from '../base/ErrorBoundary.js'
 import { useCardsStore, type CardsTab } from '../../learning/state/cardsStore.js'
 import { readOverride } from '../../learning/services/policySettings.js'
-import type { BlockSnapshot, CardKind, FlashCard, Rating, Strategy } from '../../learning/ports/cardPort.js'
+import type {
+  BlockSnapshot,
+  CardKind,
+  FlashCard,
+  Rating,
+  Strategy,
+} from '../../learning/ports/cardPort.js'
 import { showToast } from '../base/toastState.js'
 import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import { SafeSvg } from './SafeSvg.js'
+import { Markdown } from '../markdown/Markdown.js'
+import { formatClozeFront } from '../../learning/services/clozeView.js'
 import styles from './CardsPanel.module.css'
 
 const SESSION_STRATEGIES: { value: Strategy; label: TranslationKey }[] = [
@@ -65,7 +73,10 @@ export const CardsPanel = () => {
             <Select
               ariaLabel={t('cardsPolicyDefaultAria')}
               value={readOverride('chat', currentSessionId)}
-              options={SESSION_STRATEGIES.map((item) => ({ value: item.value, label: t(item.label) }))}
+              options={SESSION_STRATEGIES.map((item) => ({
+                value: item.value,
+                label: t(item.label),
+              }))}
               onChange={(value) => setSessionOverride(currentSessionId, value)}
             />
           ) : null}
@@ -165,7 +176,7 @@ function ReviewView() {
   }
 
   const activeGroup = currentGroup ?? grouped[0]?.[0]
-  const groupCards = activeGroup ? grouped.find(([key]) => key === activeGroup)?.[1] ?? [] : []
+  const groupCards = activeGroup ? (grouped.find(([key]) => key === activeGroup)?.[1] ?? []) : []
   const groupMeta = activeGroup?.startsWith('single:')
     ? undefined
     : groups.find((group) => group.id === activeGroup)
@@ -190,7 +201,9 @@ function ReviewView() {
     <div className={styles.review}>
       <div className={styles.reviewMeta}>
         {t('cardsReviewDue', { count: dueCards.length })}
-        {groupMeta ? ` · ${t('cardsGroupCount', { count: groupMeta.cardIds.length })}` : ` · ${t('cardsSingle')}`}
+        {groupMeta
+          ? ` · ${t('cardsGroupCount', { count: groupMeta.cardIds.length })}`
+          : ` · ${t('cardsSingle')}`}
       </div>
       {groupCards.map((card) => (
         <CardFace key={card.id} card={card} />
@@ -206,19 +219,39 @@ function ReviewView() {
   )
 }
 
+function CardMarkdown({ content, cacheKey }: { content: string; cacheKey: string }) {
+  return (
+    <Markdown
+      className={styles.cardMarkdown}
+      content={content}
+      loading={false}
+      cacheKey={cacheKey}
+      disableLink={false}
+    />
+  )
+}
+
 function CardFace({ card }: { card: FlashCard }) {
   const t = useTranslate()
   const [revealed, setRevealed] = useState(false)
+  const front =
+    card.kind === 'cloze' ? formatClozeFront(card.front, card.cloze.slots, revealed) : card.front
   const svgBlock = card.backBlocks.find(
     (block): block is Extract<BlockSnapshot, { type: 'view' }> =>
       block.type === 'view' && Boolean(block.svg)
   )
   return (
     <div className={styles.face}>
-      <div className={styles.front}>{card.front}</div>
+      <div className={styles.front}>
+        <CardMarkdown content={front} cacheKey={`${card.id}-front-${revealed}`} />
+      </div>
       {revealed ? (
         <>
-          <div className={styles.back}>{card.backText}</div>
+          {card.backText ? (
+            <div className={styles.back}>
+              <CardMarkdown content={card.backText} cacheKey={`${card.id}-back`} />
+            </div>
+          ) : null}
           {svgBlock?.svg ? <SafeSvg svg={svgBlock.svg} alt={card.front} /> : null}
         </>
       ) : (
@@ -265,7 +298,10 @@ function CandidateView() {
 
   const onConfirm = async (card: FlashCard) => {
     const d = draftOf(card)
-    const tags = d.tags.split(',').map((tag) => tag.trim()).filter(Boolean)
+    const tags = d.tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean)
     const next = await confirmCandidate(card.id, {
       front: d.front,
       backText: d.back,
@@ -345,7 +381,11 @@ function CandidateView() {
               <Button size="s" variant="primary" onClick={() => void onConfirm(card)}>
                 {t('cardsConfirm')}
               </Button>
-              <Button size="s" variant="dangerOutlined" onClick={() => void discardCandidate(card.id)}>
+              <Button
+                size="s"
+                variant="dangerOutlined"
+                onClick={() => void discardCandidate(card.id)}
+              >
                 {t('cardsDiscard')}
               </Button>
             </div>
@@ -376,7 +416,9 @@ function ManageView() {
           onArchive={() => void archiveCard(card.id)}
         />
       ))}
-      {trashed.length > 0 ? <div className={styles.sectionTitle}>{t('cardsTrash', { count: trashed.length })}</div> : null}
+      {trashed.length > 0 ? (
+        <div className={styles.sectionTitle}>{t('cardsTrash', { count: trashed.length })}</div>
+      ) : null}
       {trashed.map((card) => (
         <ManageRow
           key={card.id}
@@ -402,8 +444,12 @@ function ManageRow({
   return (
     <div className={styles.row}>
       <div className={styles.manageText}>
-        <div className={styles.front}>{card.front}</div>
-        <div className={styles.sub}>{card.kind} · {t('cardsNextReview', { time: new Date(card.due).toLocaleString() })}</div>
+        <div className={styles.front}>
+          <CardMarkdown content={card.front} cacheKey={`manage-${card.id}-${card.updatedAt}`} />
+        </div>
+        <div className={styles.sub}>
+          {card.kind} · {t('cardsNextReview', { time: new Date(card.due).toLocaleString() })}
+        </div>
       </div>
       <div className={styles.row}>
         {onRestore ? (
@@ -447,20 +493,33 @@ function WorkspaceView() {
           rows={3}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button size="m" variant="outlined" disabled={busy || !draft.trim()} onClick={() => void onSubmit()}>
+        <Button
+          size="m"
+          variant="outlined"
+          disabled={busy || !draft.trim()}
+          onClick={() => void onSubmit()}
+        >
           {busy ? t('cardsWorkspaceGenerating') : t('cardsWorkspaceAsk')}
         </Button>
       </div>
-      {error ? <div className={styles.workspaceError}>{t('cardsWorkspaceError', { message: error })}</div> : null}
+      {error ? (
+        <div className={styles.workspaceError}>{t('cardsWorkspaceError', { message: error })}</div>
+      ) : null}
       {qas.length === 0 ? (
         <div className={styles.empty}>{t('cardsWorkspaceEmpty')}</div>
       ) : (
         <div className={styles.workspaceList}>
           {qas.map((qa) => (
             <div key={qa.id} className={styles.workspaceItem}>
-              <div className={styles.front}>{qa.q}</div>
+              <div className={styles.front}>
+                <CardMarkdown content={qa.q} cacheKey={`${qa.id}-question`} />
+              </div>
               <div className={styles.sub}>{t('cardsWorkspaceStatus', { status: qa.status })}</div>
-              {qa.text ? <div className={styles.backText}>{qa.text}</div> : null}
+              {qa.text ? (
+                <div className={styles.backText}>
+                  <CardMarkdown content={qa.text} cacheKey={`${qa.id}-answer`} />
+                </div>
+              ) : null}
             </div>
           ))}
         </div>
