@@ -1,0 +1,491 @@
+# 进度流水
+
+> 格式：日期 | 完成项 | 阻塞/待验证 | 下一步。
+
+## 2026-12-23
+- 盘点参考工程：vibe-learning desktop（core/app 分层 + 四层验收）、horosa-android（WebView 薄壳 + 最小权限）、deepseek-harness（能力分层命名）、chat-demo（官方 MIT 协议基线）。
+- 新建工程骨架：`web/`、`shell-android/`、`deliver/`、`work/`、`docs/`。
+- 产出方案：AGENTS.md、architecture.md、decisions.md、plan.md、tech-debt.md。
+- 阻塞：技术路线与平台/协议/功能取舍待用户拍板（见 decisions.md）；尚未复制源码、未装依赖、未出包。
+- 下一步：路线确认后进入 P0，复制基线并构建验证。
+
+## 2026-12-24（P0 构建链 + 真实对话闭环，沙箱内）
+- 基线落位：`web/` 复制 chat-demo 源码 170 文件（排除 node_modules/.git/dist）。
+- 依赖：`pnpm install --no-frozen-lockfile` 成功（2m55s，项目内 react 18.3.1 / ts 7.0.2 / rspack 2.0.2 等）。
+- 构建：`pnpm build` 成功（Rspack compiled 10.19s）；`dist/` 4.6M、153 文件，index.html 引用 main 哈希 js/css。
+- 无头真实对话：`work/p0-real-turn.mjs`，本地静态服务托管 dist，注入本机 Key（不落盘产物），390×844，关闭 thinking/search；一轮真实模型回流 76 字，done，`pageerror` 与 console error 均为空。
+- 排查：首轮出现的 404 为浏览器自动请求 `/favicon.ico`（产物未引用），测试脚本返 204 后归零，非产物缺陷。
+- 证据分层：以上仅为沙箱 Chromium 内结论；Android WebView 的 fetch/流/录音/音频播放差异、后台冻结与续流仍待真机点验，未宣称通过。
+- 结论：路线 A（复用 chat-demo React 基线）构建链在沙箱可行；待审核 agent 复核后进入 P1（规则抽纯函数 + 补单测）。
+- 阻塞/待验证：路线 A/B、平台、产品名/包名、OpenAI 兼容线、语音/附件/历史取舍仍待用户拍板；基线无自动化测试，P1 需补。
+
+## 2026-12-24（P1 分层收口 + 纯函数单测 + 探针增强，沙箱内）
+### 完成项
+- **P1-1 文档回填**：`AGENTS.md`/`README.md`/`docs/plan.md` 把「待审核/未落位/未出包」改为 P0 沙箱闭环已复核现状；plan.md P0 四条回填（沙箱已验 ✅，真机/origin 待验 ⚠️）；README/AGENTS 补实际命令 `pnpm dev` / `pnpm build` / `pnpm type` / `pnpm test` / `pnpm lint` / `pnpm format`。
+- **P1-2 路线状态**：`decisions.md` 注明当前按路线 A 落位仅为沙箱内临时验证路径，正式 A/B 取舍仍待用户确认；5 项待拍板保持未决，未替用户定稿。
+- **P1-3 分层收口（遵守 ADR-004，不改产品交互、不换技术栈）**：
+  - 错误对象下沉：`ApiError`/`ApiErrorKind` 从 `api/client.ts` 移到纯模块 `api/errors.ts`，解除 errors↔client 循环，错误规则可在 Node 直接加载；client/speech/readAloud/types/store 改为从 errors 引入。
+  - 存储抽象：新增 `storage/ports.ts`（`KvPort`/`SessionPort` 接口）、`storage/memory.ts`（内存 KV + 内存会话端口夹具）、`storage/localKv.ts`（localStorage 适配）、`storage/indexedDbSession.ts`（idb 适配，委托 `chat/db.ts`）。`settings.ts` 改为经 `KvPort` 读写，不再直接碰 localStorage；`store.ts`/`backup.ts` 会话与附件读写改经 `SessionPort`。
+  - 副作用收口：`adapters/persistence.ts` 承接 `visibilitychange`/`pagehide` 绑定与摘除；`store.ts` 导出 `flushPendingSessions()` 供适配层回调，不再直接 `addEventListener`。
+  - 展示层去直连：`settings/apiKey.ts`（校验通过后再保存编排 + 错误分类透传）、`speech/asr.ts`（ASR 适配编排）；`useApiKeyForm.ts`、`useVoiceInput.ts` 改经领域/适配层，不再直连 `api/client`、`api/speech`。
+- **P2-1 技术债**：`tech-debt.md` 增 TD-004a「后台冻结 / 后台 SSE 续流」真机待验证子项；TD-001 标注纯函数单测部分闭环。
+- **P2-2 探针增强**：`work/p0-real-turn.mjs` 采集 HTTP 状态码、Content-Type、响应字节数、SSE 事件帧数、notice 文案；DIST/settings.json/playwright/chromium/proxy/提问均可环境变量覆盖，DIST 默认相对探针文件解析；探针与证据仍留在 `work/`，不进入 `dist/`。
+- **P2-3 架构文档**：`architecture.md` §2 补全 attachments/settings/location/locationData/uploadExts/markdown/speech 等模块归属，新增适配层小节；第三方许可证（katex/mermaid/prismjs/fflate MIT、idb ISC）随包保留未闭环，登记 TD-009。
+- **P2-4 硬编码登记**：`store.ts` 顶部 `MODEL`/`SYSTEM_PROMPT`/`SAFETY_CHECK` 本轮未改默认值、未做可配置化，登记 TD-010 待评估是否纳入设置项。
+
+### 门禁真实结果（2026-12-24 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（`tsc -p tsconfig.json`） | 退出码 0，无类型报错 |
+| 生产构建 | `pnpm build`（rspack 2.0.2） | 退出码 0，Rspack compiled 10.62s；`dist/` **153 个文件、4.6M** |
+| 纯函数单测 | `pnpm test`（node:test + tsx 加载 TS） | **42 例通过 / 0 失败**（branches 5、errors 6、historySchema 3、parseEvent 5、reply 10、sse 6、storage 3、utils 4） |
+| 真实对话探针 | `node work/p0-real-turn.mjs` | 退出码 0；`OUTCOME=done`；回流 86 字；API 状态 200、`text/event-stream`；克隆流 6789 字节、108 个事件帧；`JS_ERRORS=[]`；notice 无（字节/事件数随本次模型响应波动） |
+| 泄漏扫描 | `sk-` 长串 / `/home/user/` / `.claude` / `settings.json` / `ANTHROPIC_AUTH_TOKEN` 取值 | 源码/docs/work/`dist/` 无真实密钥命中；`.claude`/`settings.json` 仅探针配置名与既有评审文档引用；`dist/` 无绝对路径与密钥 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（附加门禁，非硬要求） |
+
+### 未闭环 / 待真机（沙箱不可替代，未宣称通过）
+- Android WebView 内 fetch/ReadableStream/录音/音频播放与桌面 Chromium 差异（TD-004）；后台冻结、后台 SSE 续流与切回前台是否补齐（TD-004a）；`file://` 与 WebView 自定义 origin 下 CORS、本地存储放行（TD-003）。
+- 第三方 LICENSE 文本未聚合进 `dist/`（TD-009）；模型/系统提示/审核等级是否入设置（TD-010）。
+- 5 项拍板（路线 A/B、平台、产品名/包名、OpenAI 兼容线、语音/附件/历史取舍）仍待用户确认。
+## 2026-12-24（P1 收尾：残余耦合收口 + 清单/错误现场对齐，沙箱内）
+### 完成项
+- **存储端口收口残余**：`services/attachments.ts`、`services/chat/history/importArchive.ts`、`services/chat/history/exportArchive.ts` 不再直连 `chat/db.ts`，一律改经 `SessionPort`（`storage/indexedDbSession.ts` 适配实现）；`chat/db.ts` 现仅作端口适配实现，领域层不再直接 import。`StoredFile` 类型统一收归 `storage/ports.ts`，db.ts 复用端口类型，消除重复定义。`reportStorageError` 由适配层 `indexedDbSession.ts` 导出，store.ts 不再引用 db 模块。
+- **领域层 DOM 读取收口**：`chat/store.ts` 对 `document.visibilityState` 的直接读取改为经新增 `adapters/visibility.ts` 端口（`browserVisibility.isHidden()`），领域规则不直接碰 document；无 document 环境默认不隐藏。
+- **TTS 编排对称收口**：参照 ASR `speech/asr.ts` 抽 `speech/tts.ts`（`synthesizeSpeech` + 复用 `TTS_SAMPLE_RATE`）；`speech/readAloud.ts` 不再直连 `api/speech.ts` 协议层，AudioContext 排程播放副作用仍留在展示/副作用层。
+- **技术债补登**：TD-011（store 内 `requestAnimationFrame` 调度原语尚未抽端口）、TD-012（录音/朗读 AudioContext 为 ADR-004 明确保留在副作用层的浏览器能力，不做纯函数化）。
+- **功能清单逐项核对**（对照 `web/src/components/`、`web/src/services/` 实际接线，未为对齐新增产品功能）：
+
+| 清单功能 | 状态 | 接线位置 |
+|---|---|---|
+| 会话管理（多会话/切换/重命名/删除/分支） | 已接线 | `chat/store.ts`、`components/sider`、`components/session`、`messages/BranchSwitcher.tsx` |
+| 流式回流 | 已接线 | `api/client.ts`（`streamMessage`）、`api/sse.ts`、`chat/reply.ts` |
+| 深度思考 | 已接线 | `settings.thinking` 开关、思考块渲染（`messages/ReplyArea.tsx`、`thinking.markdown.css`） |
+| 联网搜索 | 已接线 | `settings.search` 开关、`web_search` 事件、`components/search/SearchPanel.tsx`、`SourceCard.tsx` |
+| 读链接 | 已接线 | `web_fetch` / `read_link` 工具块（`chat/reply.ts`） |
+| 来源引用 | 已接线 | `citations` 归一、`components/search/CitationLink.tsx` |
+| 附件 | 已接线 | `services/attachments.ts`、`messages/MessageFile.tsx`、`chat/types.ts` |
+| ASR / TTS | 已接线 | `speech/recorder.ts`+`speech/asr.ts`；`speech/readAloud.ts`+`speech/tts.ts` |
+| Markdown / 高亮 / KaTeX / Mermaid | 已接线 | `components/markdown/`（Markdown/CodeBlock/MathFormula/MermaidDiagram/Link） |
+| 主题 / 语言 | 已接线 | `settings.themePreference`、`settings.locale`/`setLocale`、`i18n` |
+| 历史导入导出 | 已接线 | `chat/backup.ts`、`chat/history/`（ZIP 读写）、`settings/SettingsDialog.tsx` data 区 |
+| 图搜结果图片 | 裁剪（TD-002） | `api/types.ts` 仅存 `image_url` 字段，无图片渲染；来源以文字 + 链接呈现 |
+
+- **错误现场 / 勾选对齐**：`plan.md` 回填功能清单 ✅、图搜裁剪点 ✅；错误现场结构化标 ⚠️（探针已采状态码/Content-Type/字节/事件数/notice，响应片段留存仍缺）；`AGENTS.md`/`README.md` 单测命令由原始 `node --import <tsx-loader> --test test/` 改为与 `package.json` 脚本一致的 `pnpm test`，并补 `pnpm lint`。
+- **TD-002 现状复核**：基线现状未变，`image_url` 仍仅存不展示，条目保留有效，无需更新。
+
+### 门禁真实结果（2026-12-24 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（`tsc -p tsconfig.json`） | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（139 文件） |
+| 生产构建 | `pnpm build`（rspack 2.0.2） | 退出码 0，Rspack compiled 9.59s；`dist/` **153 个文件、4.6M** |
+| 纯函数单测 | `pnpm test`（node:test + tsx 加载 TS） | **42 例通过 / 0 失败**（与上轮持平，本轮为分层收口未增删用例；分布：branches 5、errors 6、historySchema 3、parseEvent 5、reply 10、sse 6、storage 3、utils 4） |
+| 真实对话探针 | `node work/p0-real-turn.mjs` | 退出码 0；`OUTCOME=done`；回流 87 字；API 状态 200、`text/event-stream`；6790 字节、108 个事件帧；`JS_ERRORS=[]`；notice 无 |
+| 泄漏扫描 | `sk-` 长串 / `/home/user` / `.claude` / `settings.json` / 令牌取值 | `web/src` 0 命中；`web/dist` 无密钥/绝对路径/配置名命中（CSS/JS 内 `sk-` 为骨架屏类名与 CSS 哈希片段，非 API Key）；`/home/user`/`.claude`/`settings.json` 仅出现在评审文档与本进度流水的扫描描述中 |
+
+### 未闭环 / 待真机（沙箱不可替代，未宣称通过）
+- Android WebView 内 fetch/ReadableStream/录音/音频播放差异（TD-004）；后台冻结、后台 SSE 续流（TD-004a）；`file://` 与 WebView 自定义 origin 下 CORS、本地存储放行（TD-003）。
+- 探针尚未留存响应片段（错误现场结构化剩余项）；第三方 LICENSE 聚合进 `dist/`（TD-009）；模型/系统提示/审核等级是否入设置（TD-010）；rAF 调度端口（TD-011）。
+- 5 项拍板（路线 A/B、平台、产品名/包名、OpenAI 兼容线、语音/附件/历史取舍）仍待用户确认，源码与文档未替其定稿。
+## 2026-12-24（P2 安卓 WebView 薄壳骨架 + 本机绿色 JDK17 出 debug APK）
+### 完成项
+- **壳骨架（壳零业务、无原生桥主路径）**：
+  - `shell-android/settings.gradle` / `build.gradle` / `gradle.properties` / `gradle/wrapper/gradle-wrapper.properties`（Gradle 8.7，AGP 8.5.2，compileSdk 34，minSdk 24）。
+  - `app/build.gradle`：namespace/applicationId 占位 `com.self.chatapp.placeholder`，versionCode 1、versionName `0.1.0-placeholder`；release 签名凭据外置 `deploy/signing.properties`（缺失则未签名，壳内不写口令/密钥）。
+  - `app/src/main/AndroidManifest.xml`：仅 `INTERNET`、`ACCESS_NETWORK_STATE`；不申请保活/唤醒锁/前台服务/通知权限。
+  - `app/src/main/java/com/self/chatapp/placeholder/MainActivity.java`：WebView 容器 + JS/DOM Storage 启用 + 返回键优先历史回退 + onPause/onResume/onDestroy 最薄生命周期；**未注册 `addJavascriptInterface`**，无对话/存储/鉴权/网络转发业务规则。
+  - 占位资源：`res/values/strings.xml`（"ChatApp（占位）"）、`res/values/styles.xml`、`res/drawable/ic_launcher.xml`。
+- **JDK17 绿色目录引导**：`shell-android/tools/ensure-jdk17.sh`（探测已有 JDK17 并校验主版本必须 17，缺失时从 Adoptium 下载解压到 `$JDK17_ROOT`，支持 `--print-home`/`--export`）；复制 gradle wrapper（`gradlew`/`gradlew.bat`/`gradle-wrapper.jar`）；`local.properties` 指向本机 SDK。
+- **前端同步与核验脚本**：`work/sync-web-to-shell.sh`（清旧复制 `web/dist` → `app/src/main/assets/web`，生成 sha256 清单 `work/shell-web-manifest.txt`）；`work/verify-shell-web.mjs`（比对 assets/web 与 web/dist 哈希，输出缺失/多出/不一致，退出码反映一致性）。
+- **出包脚本**：`shell-android/build-apk.sh` 捕获 `ensure-jdk17.sh --print-home` 导出 `JAVA_HOME`/`PATH`，拒绝继承系统 Java11；探测 `ANDROID_HOME`（默认 `/home/user/android-sdk`）；`./gradlew :app:assembleDebug --no-daemon`，产物落 `shell-android/deliver/`。
+- **文档**：新建 `docs/device-environment.md`（JDK17 位置/版本/安装包/引导脚本/系统 Java11 现状、免安装隔离原则、可复现命令、卡壳信号、无 KVM/模拟器边界）；`architecture.md` §2.4 补登 `adapters/visibility.ts`、`speech/tts.ts`；`tech-debt.md` 增 TD-013（JDK17 隔离与出包边界）、TD-014（壳身份占位待拍板）；`plan.md` P2 回填。
+
+### 出包真实结果（2026-12-24 本机绿色 JDK17）
+| 项 | 结果 |
+|---|---|
+| 构建命令 | `shell-android/build-apk.sh`（JDK17 `/home/user/jdk17/jdk-17.0.21.1+2`，AGP 8.5.2，Gradle 8.7） |
+| 构建结论 | **BUILD SUCCESSFUL**，33 tasks；退出码 0 |
+| APK 路径 | `deliver/chat-app-debug.apk` |
+| APK 体积 | 2,072,732 字节（约 2.0 MB） |
+| 包名 / 版本 | `com.self.chatapp.placeholder.debug`，versionCode 1，versionName `0.1.0-placeholder`（占位，待拍板 TD-014） |
+| Manifest 权限 | 仅 `INTERNET`、`ACCESS_NETWORK_STATE`；无 service / 唤醒锁 / 前台服务 / 通知 |
+| 前端哈希核验 | 解包 `assets/web` 153 文件，与 `web/dist` 比对：缺失 0、多出 0、哈希不一致 0 |
+| APK 泄漏扫描 | `sk-` 长串 / `/home/user` / `.claude` / `settings.json` / 令牌取值均 0 命中；`addJavascriptInterface` 0 处 |
+
+### 门禁真实结果（2026-12-24 web 侧复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type` | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint` | 0 warning / 0 error |
+| 生产构建 | `pnpm build` | 退出码 0，Rspack compiled 9.81s；`dist/` **153 个文件、4.6M** |
+| 纯函数单测 | `pnpm test` | **42 例通过 / 0 失败**（分布：branches 5、errors 6、historySchema 3、parseEvent 5、reply 10、sse 6、storage 3、utils 4） |
+| 真实对话探针 | `node work/p0-real-turn.mjs` | 退出码 0；`OUTCOME=done`；回流 73 字；API 200、`text/event-stream`；5856 字节、92 事件帧；`JS_ERRORS=[]`；notice 无 |
+| 泄漏扫描 | 源码/docs/work/dist/壳工程 | `sk-` 长串 0、令牌取值 0；`/home/user` 仅命中本机 SDK/JDK 路径与评审/进度文档描述及 gradle 本地构建缓存（`app/build/`、`.gradle/`，不打包进 APK，APK 内复核 0 命中）；`.claude`/`settings.json` 仅探针按名读取与评审文档引用 |
+
+### 未闭环 / 待外部环境（未宣称已通过）
+- 模拟器/真机安装启动与 WebView 运行时表现：本机无 `/dev/kvm`、无 emulator/avdmanager/docker，不可沙箱闭环；待真机或具备 KVM 的主机/外部设备农场（TD-003/004/004a）。
+- 壳 `applicationId`/产品名/目标平台为占位，待用户拍板（TD-014，decisions.md 待拍板事项）。
+- 前端侧遗留：响应片段留存待补、第三方 LICENSE 聚合（TD-009）、模型/系统提示/审核等级可配置化评估（TD-010）、rAF 调度端口（TD-011）。
+## 2026-12-24（P2 复核遗留小返工 + 依赖方向结构测试加固）
+### 完成项
+- **返工 1：壳代码注释口径回填**。`MainActivity.java`、`shell-android/build.gradle`、`app/build.gradle` 原"JDK11 不可构建 / 未出包待可用环境"旧结论，改为：系统默认 Java11 不继承，经 `tools/ensure-jdk17.sh` 取绿色 Temurin JDK17 隔离，本机已出 debug APK（TD-013 部分闭环）；模拟器/真机运行时仍待外部设备点验（TD-003/004/004a）。
+- **返工 2：入口文档措辞回填**。`AGENTS.md`（状态行 + 出包命令注释）、`README.md`（状态行、目录、出包命令）由"P2 落位后可用/未出包"改为当前现状：壳骨架与 debug APK 已在沙箱绿色 JDK17 出包核验，真机运行时待验；与 `progress.md`/`plan.md` 一致。
+- **返工 3：壳工程整洁度**。新增 `shell-android/.gitignore`，忽略 `app/build/`、`build/`、`.gradle/`、`local.properties`、`deploy/`、`*.keystore/*.jks/*.p12`、`deliver/`；`local.properties` 仅本机 SDK 路径、不入库；签名凭据仍外置不入库。
+- **依赖方向结构测试**：新增 `web/test/structure.test.ts`（沿用 node:test + tsx，不引 jsdom/新框架），静态扫描 import 边，3 条用例：
+  1. 协议层 `services/api/**` 不反向依赖 `services/chat/**`、`components/**`、`app/**`；
+  2. 展示层 `components/**`、`app/**` 不直连 `services/api/**`（只经领域/适配层）；
+  3. 指定纯函数模块不直连 `document`/`window`/`localStorage`/`sessionStorage`/`fetch`/`navigator`。
+  - 扫描规则：兼容 TS/ESM 的 `.js` 后缀相对路径；副作用判定前先剥离字符串字面量与注释，`\b` 词边界匹配，避免把类型字面量 `'document'`、注释里的 `window.open`、局部变量 `fetchResult/window` 误报。
+  - **现有代码越层判定**：扫描未发现真越层（api 无领域/展示/入口反向依赖；components/app 无 api 直连；清单内纯模块无副作用全局直连）。副作用模块（store/backup/db/import-export archive/recorder/readAloud/localKv/indexedDbSession/adapters/clipboard/resizeUploadImage 等）不纳入纯函数清单。
+- **技术债核对**：TD-009（LICENSE 聚合）、TD-010（配置化）、TD-011（rAF 端口）在册；探针响应片段留存原未入册，补登 **TD-015**；TD-001 用例计数更新为 45。
+
+### 门禁真实结果（2026-12-24 复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type` | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint` | 0 warning / 0 error（140 文件） |
+| 生产构建 | `pnpm build` | 退出码 0，Rspack compiled 12.24s；`dist/` **153 个文件、4.6M** |
+| 纯函数 + 结构单测 | `pnpm test` | **45 例通过 / 0 失败**（原 42 例 + 结构测试 3 例；结构用例：协议层反向依赖、展示层直连协议层、纯模块副作用全局） |
+| 前端产物哈希核验 | `node work/verify-shell-web.mjs` | `dist 153 / assets 153`，VERIFY_OK，缺失/多出/不一致均 0 |
+| 真实对话探针 | `node work/p0-real-turn.mjs` | 退出码 0；`OUTCOME=done`；回流 94 字；API 200、`text/event-stream`；7259 字节、116 事件帧；`JS_ERRORS=[]`；notice 无 |
+| 泄漏扫描 | 源码/docs/work/dist/壳工程 | `sk-` 长串 0、令牌取值 0；`.claude`/`settings.json` 仅探针按名读取与评审文档引用；`/home/user` 仅本机 SDK/JDK 默认路径与文档描述；现有 APK 解包复核 0 命中 |
+
+### 未重出 APK 的说明
+本轮未改动前端产品源码与壳业务逻辑、构建配置；壳 `MainActivity.java`/gradle 仅做注释口径回填（不进编译产物），结构测试为静态门禁，不进运行时产物；现有 `deliver/chat-app-debug.apk` 解包后 `assets/web` 153 文件与当前 `web/dist` 哈希比对缺失 0、多出 0、不一致 0，故未重新出包。
+
+### 仍留待办 / 待外部环境
+- 模拟器/真机安装启动与 WebView 运行时表现（TD-003/004/004a）；壳身份占位待拍板（TD-014）。
+- TD-009 LICENSE 聚合、TD-010 配置化评估、TD-011 rAF 端口、TD-015 响应片段留存；本轮均只登记，不实现。
+## 2026-12-24（P3 四层验收门禁：L1 单测 / L2 无头冒烟 / L3 真实回归 / L4 窄屏截图，沙箱内）
+### 复核观察项处理（p3-structure-review O-1/O-2/O-3）
+- **O-1 动态边扫描**：`structure.test.ts` 边扫描已覆盖静态 `import/export ... from` 与字面量字符串的动态 `import()`/`require()`；运行时计算拼接的模块名（变量/表达式）无法静态解析，不纳入，登记 **TD-016**。基线动态加载仅为外部包名（mermaid/katex/prismjs）与 domain→domain 相对路径，无漏检越层。
+- **O-2 非空兜底**：新增「扫描集非空」守卫用例（源码目录变动后结构测试不空转绿灯）；结构测试现 4 例。
+- **O-3 口径对齐**：上轮「未重出 APK 说明」已改为「未改动前端产品源码与壳业务逻辑、构建配置；壳 Java/gradle 仅注释口径回填」，与壳注释/文档一致。
+### L1 单测（`pnpm test`，node:test + tsx，未引 jsdom/新框架）
+- **46 例通过 / 0 失败**，实测分布：branches 5、errors 6、historySchema 3、parseEvent 5、reply 10、sse 6、storage 3、structure 4、utils 4。
+- 结构 4 例：协议层反向依赖、展示层直连协议层、纯函数模块副作用全局、扫描集非空兜底。
+### L2 无头浏览器冒烟（`work/smoke.mjs`，390×844，托管最新 dist，运行时注入 Key 不落盘）
+| 视图 | pageerror | console error | 横向溢出 | 备注 |
+|---|---|---|---|---|
+| home-welcome 首页空态 | 0 | 0 | 否 | 问候语 + 输入框可达 |
+| sidebar-list 侧栏抽屉 | 0 | 0 | 否 | 移动端抽屉开合正常，分组/设置入口可见 |
+| settings-open 设置弹窗 | 0 | 0 | 否 | 弹窗打开，通用/数据分组可见 |
+| settings-closed 弹窗关闭 | 0 | 0 | 否 | 关闭后弹窗已卸载 |
+| chat-thread 对话页 | 0 | 0 | 否 | 真实模型回流 done，助手消息 1 条、86 字 |
+| search-panel 来源/搜索面板 | 0 | 0 | 否 | 基线 `search=false` 未回源，面板不可达（非缺陷） |
+- 容差 2px；`documentElement` 与主要容器（frame/main/content/sider/listWrap/dialog/tabpanel/panel/container）均无超宽容差溢出；无 pageerror、无 console error。**L2 PASS**。
+### L3 真实模型回归（`work/real-regression.mjs`，沙箱 Chromium 内，两轮首问 + 相关追问）
+| 轮次 | 提问 | outcome | 回流字数 | 引用角标 | 来源卡片 | 响应状态 / Content-Type / 字节 / 事件帧 |
+|---|---|---|---|---|---|---|
+| T1 | 用三句话讲清楚什么是内存 | done | 90 | 0 | 0 | 200 / text/event-stream / 6793 字节 / 108 帧 |
+| T2 | 那它和硬盘有什么区别？ | done | 281 | 0 | 0 | 200 / text/event-stream / 16115 字节 / 268 帧 |
+- 两轮均 done、HTTP 200、`text/event-stream`、成块回流文本；pageerror/console error 均 0。
+- **本轮模型未回源，引用/来源角标 0 挂载**（非门禁失败项，字数/帧/字节随当次响应自然波动，如实记录不凑固定值）；真实模型结果仅标注「沙箱 Chromium 内」，不顶替本地夹具，真机 WebView 待验。**L3 PASS（沙箱内，真机待验）**。
+### L4 390×844 窄屏截图回归（`work/shots.mjs`，DSF=2，未压缩 PNG，先清空旧图重新生成）
+| 截图文件 | 视图 | 尺寸 | 溢出结论 |
+|---|---|---|---|
+| `work/shots/home-welcome.png` | 首页空态 | 780×1688 | 无溢出 |
+| `work/shots/sidebar-list.png` | 侧栏会话列表（抽屉） | 780×1688 | 无溢出 |
+| `work/shots/settings-open.png` | 设置弹窗打开态 | 780×1688 | 无溢出 |
+| `work/shots/chat-thread.png` | 对话页（真实模型回流） | 780×1688 | 无溢出 |
+| 来源/搜索面板 | — | — | 基线未回源，面板不可达（非缺陷） |
+- 逐图复核：首页/对话/弹窗/抽屉布局无错位、无横向溢出；无 pageerror、无 console error。**L4 PASS**。
+### 门禁真实结果（2026-12-24 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（tsc） | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（140 文件） |
+| 生产构建 | `pnpm build`（rspack 2.0.2） | 退出码 0，Rspack compiled 11.37s；`dist/` **153 个文件、4,431,955 字节（4.6M）** |
+| 单测 | `pnpm test` | **46 例通过 / 0 失败**（分布见 L1） |
+| 前端产物哈希 | `node work/verify-shell-web.mjs` | `dist 153 / assets 153`，VERIFY_OK，缺失/多出/不一致均 0 |
+| 真实对话探针 | `node work/p0-real-turn.mjs` | 退出码 0；`OUTCOME=done`；回流 72 字；200、`text/event-stream`；5855 字节、92 事件帧；`JS_ERRORS=[]`；notice 无 |
+| 泄漏扫描 | `sk-` 长串 / `/home/user` / `.claude` / `settings.json` / 令牌取值 | `web/dist` 0 命中；源码/docs/work/壳工程无真实密钥；`.claude`/`settings.json` 仅探针按名读取与评审文档引用；`/home/user` 仅文档描述与 gradle 本地构建缓存（不打包进 APK） |
+### 未重出 APK 说明
+本轮仅新增/调整 `work/` 验收脚本与 `web/test/` 静态结构门禁，未改动前端产品源码与壳业务逻辑、构建配置；`dist` 哈希与既有 `deliver/chat-app-debug.apk` 解包 `assets/web` 一致，故沿用现有 APK，未重新出包。
+### 仍留待办 / 待外部环境（沙箱不可替代，未宣称通过）
+- 真机安装启动、WebView 内流式/存储/语音录音播放、后台冻结与续流、`file://`/自定义 origin 下 CORS 与本地存储（TD-003/004/004a）；壳身份占位待拍板（TD-014）。
+- TD-009 LICENSE 聚合、TD-010 配置化评估、TD-011 rAF 端口、TD-015 响应片段留存、TD-016 动态拼接模块名边界；本轮均只登记，不实现。
+## 2026-12-24（P3 复核返工 R-1：L4 脚本可复跑修复 + L1 分组计数对齐，沙箱内）
+### 返工项
+- **R-1 L4 脚本漏导入修复**：`work/shots.mjs` 第 15 行引用 `repoRoot` 但未从 `work/_lib.mjs` 解构导入，实跑抛 `ReferenceError: repoRoot is not defined`、退出码 1，崩在清空旧图之前；已补全 `repoRoot` 导入。同步核对 `smoke.mjs` / `real-regression.mjs` / `shots.mjs` 三脚本对 `_lib.mjs` 导出的引用与导入一致，无其他同类漏导入。
+- **L1 分组计数核对（2026-12-25 修正）**：`pnpm test` 实测为 parseEvent 5、reply 10（本段此前误记为 8/7，已更正），其余 branches 5、errors 6、historySchema 3、sse 6、storage 3、structure 4、utils 4；总数 **46 例通过 / 0 失败**。
+### L4 重跑结果（`node work/shots.mjs`，先清空旧图、基于最新 `dist/` 重生成）
+| 截图文件 | 视图 | 尺寸 | 横向溢出 |
+|---|---|---|---|
+| `work/shots/home-welcome.png` | 首页空态 | 780×1688 | 无 |
+| `work/shots/sidebar-list.png` | 侧栏会话列表（抽屉） | 780×1688 | 无 |
+| `work/shots/settings-open.png` | 设置弹窗打开态 | 780×1688 | 无溢出 |
+| `work/shots/chat-thread.png` | 对话页（真实模型回流） | 780×1688 | 无 |
+| 来源/搜索面板 | — | — | 基线未回源，不可达（非缺陷） |
+- 4 张均为未压缩 PNG（DSF=2，390×844 视口 → 780×1688）；`manifest.json` 已刷新；pageerror 0、console error 0，无超宽容差溢出。**L4_OK: PASS，退出码 0**。
+### 门禁复跑真实结果（2026-12-24）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（tsc） | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（140 文件） |
+| 生产构建 | `pnpm build`（rspack） | 退出码 0，Rspack compiled 10.65s；`dist/` **153 个文件、4,431,955 字节（4.6M）** |
+| 单测 | `pnpm test` | **46 例通过 / 0 失败**（实测分布：branches 5、errors 6、historySchema 3、parseEvent 5、reply 10、sse 6、storage 3、structure 4、utils 4） |
+| 前端产物哈希 | `node work/verify-shell-web.mjs` | `dist 153 / assets 153`，VERIFY_OK，缺失/多出/不一致均 0 |
+| 真实对话探针 | `node work/p0-real-turn.mjs` | 退出码 0；`OUTCOME=done`；回流 80 字；200、`text/event-stream`；6438 字节、102 事件帧；`JS_ERRORS=[]`；notice 无 |
+| 泄漏扫描 | `sk-` 长串 / `/home/user` / `.claude` / `settings.json` / 令牌取值 | `web/dist` 0 命中；`work/` 脚本无硬编码令牌；`.claude`/`settings.json` 仅按名读取与评审文档引用 |
+### 未重出 APK 说明
+本轮仅修复 `work/shots.mjs` 漏导入并对齐文档分组计数，未改动前端产品源码与壳业务逻辑、构建配置；`dist` 哈希与既有 `deliver/chat-app-debug.apk` 解包 `assets/web` 一致，沿用现有 APK，未重新出包。
+
+## 2026-12-25（文档计数修正 R1-1）
+- 复跑 `cd web && pnpm test`：46 例通过 / 0 失败；逐文件核对 `test/*.test.ts` 实测分布为 branches 5、errors 6、historySchema 3、parseEvent 5、reply 10、sse 6、storage 3、structure 4、utils 4。上一轮误将 parseEvent / reply 写成 8 / 7，本次已更正 `plan.md` 与本文件最新状态描述（历史流水行已同步更正）；`tech-debt.md` TD-001 仅记总数 46，无误写。仅改文档计数，未动产品源码、测试代码、APK 与截图。
+
+## 2026-12-25（P4 功能完整性收口，沙箱内）
+### 完成项
+- **功能矩阵**：新建 `docs/feature-matrix.md`，按「界面存在 / 事件已处理 / 服务端已支持 / 端到端验证」四态逐项核对会话管理、消息操作、内容渲染、联网、网页读取、多模态、设置与数据七组；部分实现写明限制（草稿内存态、正文图片链接化、图搜不展示、附件/语音/导入导出未在无头探针触发等）。
+- **基线比对**：`diff -rq` 比对基线 `chat-demo/src` 与 `web/src`，基线源码文件无缺失（仅 P1 新增适配层/端口/编排模块）；逐项 diff P1 收口涉及的改动（错误对象、存储端口、TTS/ASR 编排、可见性适配）确认为纯分层收口，未改变对外行为。**本轮未发现影响日常自用且风险可控的产品缺陷需要修复**，未为对齐新增产品功能；5 项待拍板保持未决。
+- **L1 补强（测试代码，未改业务规则）**：新增 `web/test/view.test.ts` 4 例——来源同 URL 去重与首次出现编号、正文引用角标映射到来源编号、非 http/https 链接不登记、深度搜索/图搜种类归类。单测合计 **50 例**。
+- **技术债更新**：TD-001 计数 46→50；新增 TD-017（草稿仅内存态，是否持久化文本属待拍板取舍）。
+
+### 门禁真实结果（2026-12-25 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（`tsc -p tsconfig.json`） | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（141 文件） |
+| 纯函数单测 | `pnpm test`（node:test + tsx） | **50 例通过 / 0 失败**；分布 branches 5、errors 6、historySchema 3、parseEvent 5、reply 10、sse 6、storage 3、structure 4、utils 4、view 4 |
+| 生产构建 | `pnpm build`（rspack 2.0.2） | 退出码 0，Rspack compiled 9.36s；`dist/` **153 个文件、4,403,283 字节（约 4.2M）** |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 153 / assets 153，`VERIFY_OK`：`assets/web` 与 `web/dist` 哈希一致 |
+| 真实对话探针 | `node work/p0-real-turn.mjs` | 退出码 0；`OUTCOME=done`；回流 72 字；API 状态 200、`text/event-stream`；克隆流 5855 字节、92 事件帧；`JS_ERRORS=[]`；notice 无 |
+| L2 冒烟 | `node work/smoke.mjs` | 6 视图全 PASS；pageerror 0、consoleError 0、无横向溢出；search-panel 基线未回源不可达（非缺陷） |
+| L3 真实回归 | `node work/real-regression.mjs` | T1 106 字 / 200 / 8074B / 130 事件；T2 253 字 / 200 / 12615B / 208 事件；两轮 citations=0、sourceCards=0（模型本轮未回源，如实记录，非缺陷）；`pageerror` 0、`consoleError` 0，`L3_OK: PASS`（沙箱 Chromium 内） |
+| L4 窄屏截图 | `node work/shots.mjs` | 4 张未压缩 PNG（780×1688，DSF=2），无横向溢出；首页/侧栏/设置/对话页人工复核无破损；来源面板基线未回源不可达 |
+| 泄漏扫描 | `sk-` 长串 / 真实令牌 / `/home/user` / `.claude` / `settings.json` | `web/src`、`shell-android`、`dist/`、APK 解包资产均无命中；`work/` 内仅探针脚本按名读取 settings.json；无真实密钥落盘 |
+
+### APK 处置
+- 本轮**未改动前端运行产物与壳配置**（仅新增测试文件与文档），沿用既有 `deliver/chat-app-debug.apk`。
+- 解包既有 APK 核对：`assets/web` 153 文件，逐文件 sha256 与本次 `web/dist` **全部一致**；APK 2,072,732 字节，sha256 `be840813d14fe7653e7c8b9c451dc9af00b8291e753bf31c8ff1b33f829a81b9`。本轮未重新出包。
+
+### 未闭环 / 待真机（沙箱不可替代，未宣称通过）
+- 搜索/来源/角标、附件上传预览、ASR/TTS、导入导出、清空、重命名/删除/编辑/分支/停止/继续等链路本轮未在无头探针触发，端到端挂载待真机或回源场景复核。
+- Android WebView 内 fetch/ReadableStream/录音/音频播放差异（TD-004）；后台冻结与后台 SSE 续流（TD-004a）；`file://` / 自定义 origin 下 CORS 与本地存储放行（TD-003）；模拟器/真机安装启动（TD-013）。
+- 第三方 LICENSE 聚合（TD-009）；模型/系统提示/审核等级入设置（TD-010）；草稿持久化取舍（TD-017）；5 项待拍板仍未替用户定稿。
+
+## 2026-12-25（ADR-005 路线定稿草案，停下待审核）
+- **本轮范围：仅文档，未动代码 / 壳配置 / 产物 / 门禁。** 用户 2026-12-25 授权代为就 5 项技术路线定稿；先交 ADR 草案供审核，审核无异议后再清债与实现。
+- **decisions.md：**
+  - ADR-001 状态更新为"已采纳 A"，路线 B 存档备选；同时注明随 ADR-005 草案提交审核、尚未独立复核通过。
+  - 新增 **ADR-005 草案**：① 技术路线 A 定稿、B 备选；② 平台 Android APK 为主 + 同产物浏览器，不做原生桌面/iOS 壳；③ 产品名 DeepChat / 包名 `com.selfdeep.chat`，debug 保留 `.debug` 后缀；④ 默认 Anthropic 兼容线，可选 OpenAI `/v1/chat/completions` Provider，显式切换、配置隔离、凭据不混用；⑤ 保留 ASR/TTS/附件/历史 ZIP，图搜图片墙条件性补做，正文图片维持链接。
+  - 一致性约束：对齐 ADR-003 直连优先、壳零业务；对齐 ADR-004 单向依赖与规则纯函数化，新增 Provider 不得破坏存储/副作用分层；TD-003/004/004a/013 真机边界不变。
+  - 文末汇总表改为"路线定稿草案（ADR-005，待审核）"。
+- **tech-debt.md：** TD-006 状态 → 待审核（ADR-005 草案）；TD-014 状态 → 待落地（ADR-005 草案待审核），明确壳身份尚未替换；TD-002 缓解项指向 ADR-005 决策 5 条件性补做。
+- **未执行（按工单要求）：** TD-009/010/011/015/017、图搜图片墙、设置项、壳改名、出 APK、真机方案文档、门禁重跑均未做。
+- **当前状态：已停下等待路线审核**，审核通过前不据此改动壳代码或产物。
+
+
+## 2026-12-25（增量 A：壳身份 + Provider 端口 + OpenAI 兼容线 + 设置配置化，完成待审）
+
+> ADR-005 已经独立复核 APPROVE（`docs/review/adr005-review.md`）。本轮只做增量 A；增量 B（TD-009 LICENSE 聚合、TD-011 rAF 端口、TD-015 探针片段、TD-017 草稿持久化、TD-002 图搜图片墙、真机验收方案固化、最终交付出包）未做。
+
+### 落地范围
+- **壳身份替换**：`applicationId`/namespace → `com.selfdeep.chat`，Java 包目录移到 `com/selfdeep/chat/`，`app_name` = DeepChat；versionCode 2、versionName `0.2.0`；图标沿用现有矢量占位。旧 `com/self/chatapp` 空目录已删。包名变更即新应用，旧占位包本地数据不自动迁移。
+- **Provider 端口抽象**：新增 `web/src/services/providers/`（`config.ts` 纯函数 schema/默认/能力声明、`openaiCodec.ts` 纯函数编解码、`openai.ts` 网络编排、`index.ts` 门面）。上层 `chat/store`、reply 归集只消费统一内部 `CreateMessageRequest` / `MessageStreamEvent`。Anthropic 默认线复用现有 `api/client.ts` + `parseEvent.ts`，行为不变。
+- **可选 OpenAI 兼容线**：`/v1/chat/completions`；`choices.delta.content` / `reasoning_content` / `finish_reason` / `usage`（`prompt_tokens`/`completion_tokens`）归一为内部事件；非 2xx、非 SSE、帧内 error 对象归为 ApiError；files/speech/tools 能力关闭，不静默跨通道发附件/语音/联网请求。
+- **凭据隔离**：两通道 Key / 端点 / 模型 / 额外头分别持久化；旧 `chat-demo:api-key` 一次性迁移到 Anthropic 通道键后清除；切换 Provider 仅镜像对应通道 Key，不继承/混用；禁止自动换道、自动换 Key、跨通道重试。
+- **设置配置化（TD-010 部分）**：设置页新增 API 通道、模型（分通道预设）、系统提示（可编辑、可恢复默认）、审核等级、端点、额外请求头；默认值保持现值（deepseek-flash、原系统提示、high）。审核等级仅接线 `high`，其余等级留后续。
+- **语音能力门禁**：ASR/TTS 按通道能力声明在 OpenAI 线禁用，不静默跨通道发语音请求。
+
+### 门禁真实结果（2026-12-25 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type` | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（149 文件） |
+| 纯函数单测 | `pnpm test` | **66 例通过 / 0 失败**；新增 providersCodec 5、providersConfig 6、settingsIsolation 4；structure 新增 Provider 域层方向用例 1（原 4 → 5） |
+| 生产构建 | `pnpm build` | 退出码 0，Rspack compiled 8.92s；`dist/` **153 个文件、4,443,463 字节** |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 153 / assets 153，`VERIFY_OK`：`assets/web` 与 `web/dist` 哈希一致 |
+| 默认线真实探针 | `node work/p0-real-turn.mjs` | `OUTCOME=done`；回流 79 字；API 200、`text/event-stream`；克隆流 6322 字节、100 事件帧；`JS_ERRORS=[]`；notice 无（默认 Anthropic 主路径，未被 OpenAI 线顶替） |
+| 泄漏扫描 | 真实令牌 / `Bearer <长串>` / `.claude` / `settings.json` | `web/src`、`shell-android/app/src`、`dist/`、APK 解包资产均无真实令牌命中；Key 仅运行时从 `~/.claude/settings.json` 读取 |
+
+### OpenAI 线实测核实（2026-12-25，运行时读取本机 Key，未落盘）
+- 端点：`https://api.deepseek.com`，聊天 `/v1/chat/completions`，模型列表 `/v1/models`。
+- 可用模型：`deepseek-flash`、`deepseek-v4-pro`；**不存在** `deepseek-chat` / `deepseek-reasoner`（已据此设定两通道模型预设，未预填不存在的模型名）。
+- 一轮最小流式对话 200 回流文本；用量字段为 `prompt_tokens` / `completion_tokens`。该探针仅核实 OpenAI 线可用，不顶替默认 Anthropic 主路径；未做 OpenAI 线自动 fallback。
+
+### APK 处置
+- 旧占位包已移入 `work/archive/chat-app-debug-placeholder-old.apk`（2,072,732 字节，sha256 `be840813d14fe7653e7c8b9c451dc9af00b8291e753bf31c8ff1b33f829a81b9`），未删除。
+- 重出 debug APK：`deliver/chat-app-debug.apk`（2,265,956 字节，sha256 `1420169bdae254166148397052be6a87e94fffef3eae07e0130dfcfeb89fefc8`）。
+- 解包核验（aapt2 dump badging）：包名 `com.selfdeep.chat.debug`，versionCode `2`，versionName `0.2.0`，应用名 `DeepChat`；权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`assets/web` 153 文件逐文件 sha256 与本次 `web/dist` 一致（缺失 0 / 多出 0 / 不一致 0）。
+
+### 未闭环 / 留增量 B（沙箱不可替代真机，未宣称通过）
+- 图搜图片墙（TD-002）、LICENSE 聚合（TD-009）、rAF/Scheduler 端口（TD-011）、探针响应片段留存（TD-015）、草稿持久化（TD-017）；审核等级多档、OpenAI 线工具执行、自定义 baseUrl 下 Files 上传端点跟随。
+- 真机/WebView：fetch/ReadableStream/存储、录音与音频播放、后台冻结与 SSE 续流、`file://`/自定义 origin CORS、安装启动（TD-003/004/004a/013）仍待外部设备点验。
+- **当前状态：增量 A 已完成，停下等待审核；未执行增量 B 任何事项。**
+
+
+## 2026-12-25（增量 A 返工：M1 附件上传门禁 + L1 搜索开关禁用 + L2 文档回填）
+
+> 复核报告 `docs/review/adr005-impl-a-review.md` 结论 REWORK：主干架构、凭据隔离、门禁、壳身份与 APK 一致性通过；仅 M1（OpenAI 通道附件上传未在入口/发起层阻断）为 FAIL，另含 L1 搜索开关 UI、L2 文档回填低severity项。本轮只修这三项，未扩大范围。
+
+### M1 修复点（附件上传能力门禁与短路）
+- **入口门禁**：`ChatInput.tsx` 附件纸夹按钮随 `files` 能力禁用；`acceptFiles`（按钮选择 / 粘贴 / 拖拽同一漏斗）在不支持通道下直接提示 `attachmentsUnsupportedChannel` 并返回，不进入上传编排。
+- **编排短路**：`services/chat/drafts.ts` `addDraftFiles` / `retryDraftAttachment` 在 `files=false` 通道下直接拒绝/短路，不把附件挂入草稿、不调用 `uploadAttachment`；`services/chat/store.ts` `ensureServerId` 补传路径同样兜底短路，不先向 Anthropic Files 端点发请求再丢弃结果。
+- **能力来源**：复用 `providers/config.ts` `capabilitiesFor(provider)`；`drafts.ts` 仅依赖纯函数 config 与 settings，不引入网络门面。
+- **回归保护**：单测覆盖 Anthropic 通道 `files=true` 仍正常进入上传编排（任务记录 `uploading`），默认线行为不回归。
+
+### L1 修复点（搜索开关随 tools 能力禁用）
+- `ChatInput.tsx` 智能搜索开关在 `tools=false` 通道（OpenAI 兼容线）下禁用，tooltip 提示切回 Anthropic；请求侧此前已由 `serverTools` 裁空工具列表，本轮补齐 UI 一致性，不新增偷发请求路径。
+
+### L2 文档回填
+- `feature-matrix.md` §7 补 API 通道、分通道模型、系统提示、审核等级、分通道端点/额外请求头设置行；§8.2 TD-010 更新为"部分闭环"；§4/§6 补能力门禁说明。
+- `plan.md` 补增量 A 落地段（71 例单测、Provider 端口、壳身份与 APK 状态）；`decisions.md` / `architecture.md` 对齐 Files 边界措辞（入口 + 编排 + 补传短路）；`tech-debt.md` TD-010/TD-014 状态同步。
+
+### 门禁真实结果（2026-12-25 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type` | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（150 文件） |
+| 纯函数单测 | `pnpm test` | **71 例通过 / 0 失败**；新增 `attachmentsGate.test.ts` 5 例（OpenAI 线加入/粘贴/拖拽/补传 0 次编排、Anthropic 线回归） |
+| 生产构建 | `pnpm build` | 退出码 0，Rspack compiled 10.07s；`dist/` **153 个文件、4,444,326 字节** |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 153 / assets 153，`VERIFY_OK`：`assets/web` 与 `web/dist` 哈希一致 |
+| 默认线真实探针 | `node work/p0-real-turn.mjs` | `OUTCOME=done`；回流 94 字；API 200、`text/event-stream`；克隆流 7372 字节、118 事件帧；`JS_ERRORS=[]`；notice 无（默认 Anthropic 主路径，未被 OpenAI 线顶替） |
+| 泄漏扫描 | 真实令牌 / `Bearer <长串>` / `sk-<长串>` / `.claude` / `settings.json` / `/home/user` | `web/src`、`web/dist`、`shell-android/app/src` 均无命中；Key 仅运行时从 `~/.claude/settings.json` 读取 |
+
+### APK 处置（返工后重出）
+- 旧占位包仍归档 `work/archive/chat-app-debug-placeholder-old.apk`（2,072,732 字节，sha256 `be840813d14fe7653e7c8b9c451dc9af00b8291e753bf31c8ff1b33f829a81b9`），未删除、未改动。
+- 重出 debug APK：`deliver/chat-app-debug.apk`（**2,076,732 字节**，sha256 `9619169146b743998ce6a8d67322ead349c26f3087706e2ef21d586abed91dac`）。
+- 解包核验（aapt2 dump badging）：包名 `com.selfdeep.chat.debug`，versionCode `3`，versionName `0.2.1`，应用名 `DeepChat`；权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`assets/web` 153 文件逐文件 sha256 与本次 `web/dist` 一致（缺失 0 / 多出 0 / 不一致 0）。
+
+### 未闭环 / 留增量 B（沿用前序边界，沙箱不可替代真机）
+- 图搜图片墙（TD-002）、LICENSE 聚合（TD-009）、rAF/Scheduler 端口（TD-011）、探针响应片段留存（TD-015）、草稿持久化（TD-017）；审核等级多档、OpenAI 线工具执行、自定义 baseUrl 下 Files 上传端点跟随、自定义模型名自由输入。
+- 真机/WebView：fetch/ReadableStream/存储、录音与音频播放、后台冻结与 SSE 续流、`file://`/自定义 origin CORS、安装启动（TD-003/004/004a/013）仍待外部设备点验。
+- **当前状态：增量 A 返工完成，停下等待再次审核；未执行增量 B 任何事项。**
+
+## 2026-12-25（增量 B：清剩余技术债 + 真机方案固化 + 最终回归出包，沙箱内）
+
+> ADR-005 增量 A 已经第十二轮复核 APPROVE（`docs/review/adr005-impl-a-r1-review.md`）。本轮执行增量 B：TD-009 LICENSE 聚合、TD-011 SchedulerPort、TD-015 探针脱敏片段留存、TD-017 草稿文本持久化、TD-002 图搜图片墙，固化真机验收方案，全量回归并重出 debug APK。真机项一律标待验，方案文档不等于已执行。
+
+### 落地范围
+- **TD-009 LICENSE 聚合**：新增 `work/collect-licenses.mjs`，构建后处理归集直接依赖及可解析传递依赖的 LICENSE 到 `web/dist/licenses/`（`NOTICE.md` + `licenses.json` + 各包许可证文本/SPDX 占位）；挂入 `pnpm build` 后段，经 `sync-web-to-shell.sh` 带入 APK `assets/web/licenses/`；`verify-shell-web.mjs` 增加 NOTICE 与清单随产物分发核验。
+- **TD-011 SchedulerPort**：新增 `web/src/services/adapters/scheduler.ts`——`SchedulerPort` 接口、`browserScheduler`（rAF 优先，无 rAF 退化为 setTimeout 16ms）、`createManualScheduler()` 夹具（pending/flushAll/flush/clear）、`createFrameThrottle` 单帧节流（可见期合并一帧、隐藏期立即 flush）；`chat/store.ts` 增量节流由原生 rAF 改为经端口，不再直连动画帧全局。
+- **TD-015 探针诊断**：新增 `work/diagnostics.mjs`；`p0-real-turn.mjs` 失败/异常时把脱敏（剔除 Authorization/x-api-key/Cookie/set-cookie/proxy-authorization 等敏感头，URL 仅留 origin）、截断（≤4000 字）的响应头与片段落盘 `work/diagnostics/<时间戳>/`；成功路径不写任何响应内容。`_lib.mjs` 注入层同步保留响应片段。
+- **TD-017 草稿持久化**：`drafts.ts` 改为 KvPort 工厂化（`createDraftStore(kv)`），草稿文本按会话键 `chat-demo:draft:<sessionId>`（新对话 `_new`）持久化，刷新/重启惰性恢复；附件 `File` 对象不持久化（重启后需重选）；`ChatInput.tsx` 读取时惰性恢复。
+- **TD-002 图片墙**：`view.ts` 来源登记透传 `image_url`；`SourceCard.tsx` 右侧出 72×72 缩略图（`FallbackImage` 扩展 lazy 加载与 `referrerPolicy=no-referrer`，加载失败回退骨架/空兜底）；点击缩略图打开原站图片链，卡片其余区域打开来源页；不内嵌追踪像素。
+- **真机方案**：新建 `docs/device-test-plan.md`（前置记录、功能任务 F01–F14、后台专项 B1–B5、origin/存储专项、量化阈值与 P0/观察项、失败分级排查流程）。
+
+### 门禁真实结果（2026-12-25 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（tsc） | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error（153 文件） |
+| 纯函数 + 端口夹具单测 | `pnpm test` | **83 例通过 / 0 失败**；分布：attachmentsGate 5、branches 5、draftsPersistence 5、errors 6、historySchema 3、parseEvent 5、providersCodec 5、providersConfig 6、reply 10、scheduler 6、settingsIsolation 4、sse 6、storage 3、structure 5、utils 4、view 5 |
+| 生产构建 | `pnpm build`（rspack 2.0.2 + collect-licenses） | 退出码 0；`dist/` **284 个文件**；`du -sb` 5,133,905 字节（含目录项），纯文件内容合计 **4,572,753 字节**（含 licenses 131 个文件：129 包目录 + NOTICE.md + licenses.json） |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 284 / assets 284，`VERIFY_OK` 哈希一致；`VERIFY_OK` 第三方许可证 NOTICE/清单随产物分发 |
+| 默认线真实探针 | `node work/p0-real-turn.mjs` | `OUTCOME=done`；回流 88 字；API 200、`text/event-stream`；克隆流 7021 字节、112 事件帧；`JS_ERRORS=[]`；notice 无；成功路径未写诊断目录 |
+| L2 无头冒烟 | `node work/smoke.mjs` | 6 视图全 PASS：home-welcome / sidebar-list / settings-open / settings-closed / chat-thread（85 字 done）/ search-panel（基线未回源不可达）；pageerror 0、consoleError 0、无横向溢出 |
+| L4 窄屏截图 | `node work/shots.mjs` | 先清空旧图重出 4 张未压缩 PNG（780×1688，DSF=2）：home-welcome / sidebar-list / settings-open / chat-thread；无横向溢出；pageerror 0、consoleError 0 |
+| 泄漏扫描 | 真实令牌 / `Bearer <长串>` / `sk-<长串>` / `.claude` / `settings.json` / `/home/user` | `web/src`、`web/dist`、`shell-android/app/src`、APK 解包资产均无真实令牌命中；`dist` 内 `sk-` 命中均为 `task-list`/`mask-`/`KeyMask` 类名与 CSS 哈希片段，非 Key；Key 仅运行时从 `~/.claude/settings.json` 读取 |
+
+### OpenAI 线说明
+- 本轮**未保留独立 OpenAI 探针脚本**，`work/` 下无 OpenAI 线探测入口，故本轮未重跑 OpenAI 兼容线；2026-12-25 增量 A 段记录的 OpenAI 线最小流式 200 回流结论仍为当时单次核实，不顶替本轮复测。OpenAI 线 `files/speech/tools=false` 能力门禁在代码与单测中保持生效。
+
+### APK 处置（增量 B 重出）
+- 旧 v3 包已归档保留：`work/archive/chat-app-debug-v3-0.2.1.apk`（2,076,732 字节，sha256 `9619169146b743998ce6a8d67322ead349c26f3087706e2ef21d586abed91dac`）；更早占位包 `work/archive/chat-app-debug-placeholder-old.apk`（2,072,732 字节，`be840813d14fe7653e7c8b9c451dc9af00b8291e753bf31c8ff1b33f829a81b9`）未删未改。
+- 重出 debug APK：`deliver/chat-app-debug.apk`（**2,179,959 字节**，sha256 `36835a0116fc82e13d476817be9d9fcd9459d654e4f704730557049435c44c2b`）。
+- aapt2 badging：包名 `com.selfdeep.chat.debug`，versionCode **4**，versionName `0.2.2`，应用名 `DeepChat`；权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`。
+- 解包核验：`assets/web` 284 文件逐文件 sha256 与本次 `web/dist` 一致（缺失 0 / 多出 0 / 不一致 0）；其中 `licenses/` 131 文件，`NOTICE.md`、`licenses.json` 均在包内。
+
+### 未闭环 / 待真机（沙箱不可替代，未宣称通过）
+- 真机/WebView：fetch/ReadableStream/存储读写与重启留存、录音与音频播放、后台冻结与 SSE 续流（B1–B5）、`file://`/自定义 origin CORS、安装启动（TD-003/004/004a/013）；按 `docs/device-test-plan.md` 执行并回填。
+- 后续可选项：审核等级多档、OpenAI 线工具执行、自定义模型名自由输入、自定义 baseUrl 下 Files 端点跟随；图搜缩略图真机加载效果、草稿刷新恢复端到端链路待真机/回源场景复核。
+- 本轮未引入账号、云同步、推送、计费后端；未自动换 Provider/Key/跨通道重试。
+
+## 2026-12-25（P0 真机白屏专项：错误边界 + 诊断采集 + 兼容降级，沙箱内）
+
+> 真机反馈：v4/0.2.2 包（sha256 `36835a01…`）进入会话发送消息后白屏；沙箱 Chromium 探针 HTTP 200、`JS_ERRORS=[]`、L2 PASS，未在沙箱复现。根因未实锤，本轮先交付兜底、诊断与兼容性改动，结论按「已证实 / 高概率假设 / 仅防御性修复」分层，见 `work/device-white-screen-notes.md`；不写「已修复并真机验证」。
+
+### 落地范围
+- **错误边界（TD-018）**：新增 `components/base/ErrorBoundary.tsx`，根边界包裹整个应用，消息区边界按单条消息包裹；渲染异常兜底为可见提示 + 复制诊断 + 刷新重试，避免整树卸载纯白屏。
+- **诊断采集（TD-019）**：新增 `services/diagnostics/collector.ts`，采集 `window.onerror` / `unhandledrejection` / React 边界错误，请求只留 origin+pathname，错误文本与堆栈经 `sanitizeText` 脱敏（Bearer / `sk-` 长串 / GitHub token 前缀 → `***`），环形缓冲不落盘；新增 `components/settings/DebugPanel.tsx`，设置内开关（默认关闭），弹窗展示脱敏记录并可一键复制。
+- **兼容降级（TD-018/TD-020）**：新增 `services/compat.ts`，启动探测并补齐缺失的 `Object.hasOwn`、`Array.prototype.at`；`rspack.config.ts` 显式 `output.environment`（关闭箭头函数/const/解构/async/for-of/模块/可选链/模板字符串/BigInt 运行时生成），SWC/CSS 目标下调到 `chrome >= 80 / edge >= 80 / safari >= 14 / firefox >= 90`；`node_modules` 依赖包未纳入转译，保留语法以产物普查为准。
+- **测试**：新增 `compat.test.ts`、`diagnostics.test.ts`，`settingsIsolation.test.ts` 补 `debugPanel` 持久化用例；单测 83 → **90 例**。
+
+### 门禁真实结果（2026-12-25 沙箱复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type`（tsc） | 退出码 0，无类型报错 |
+| 代码检查 | `pnpm lint`（oxlint） | 0 warning / 0 error |
+| 纯函数单测 | `pnpm test` | **90 例通过 / 0 失败**（compat 3、diagnostics 3、settingsIsolation 5 含新增 debugPanel 1，其余沿用增量 B 分布） |
+| 生产构建 | `pnpm build`（rspack 2.0.2 + collect-licenses） | 退出码 0；`dist/` **284 个文件**；`du -sb` 5,150,265 字节（含目录项），纯文件内容合计 **4,589,113 字节** |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 284 / assets 284，`VERIFY_OK` 哈希一致；NOTICE / 清单随包 |
+| 默认线真实探针 | `node work/p0-real-turn.mjs` | `OUTCOME=done`；回流 94 字；API 200、`text/event-stream`；克隆流 7,259 字节、116 事件帧；`JS_ERRORS=[]`；notice 无 |
+| L2 无头冒烟 | `node work/smoke.mjs` | 6 视图全 PASS：home-welcome / sidebar-list / settings-open / settings-closed / chat-thread（76 字 done）/ search-panel；pageerror 0、consoleError 0、无横向溢出 |
+| L4 窄屏截图 | `node work/shots.mjs` | 清空旧图重出 4 张 780×1688 PNG（home-welcome / sidebar-list / settings-open / chat-thread）；无溢出；pageerror 0、consoleError 0 |
+| 泄漏扫描 | 真实令牌 / `Bearer <长串>` / `sk-<长串>` / GitHub token 前缀 / PRIVATE KEY | `web/src`、`web/dist`、APK 解包资产均无真实令牌命中；主包内 `gho_/ghp_/github_pat_` 前缀仅为采集器脱敏正则字面量，无尾随 token；Key 仅运行时从 `~/.claude/settings.json` 读取 |
+
+### APK 处置（白屏专项重出 v5）
+- 旧 v4 包归档：`work/archive/chat-app-debug-v4-0.2.2.apk`（2,179,959 字节，sha256 `36835a0116fc82e13d476817be9d9fcd9459d654e4f704730557049435c44c2b`）；更早 v3 / 占位包保留未改。
+- 重出 debug APK：`deliver/chat-app-debug.apk`（**2,184,663 字节**，sha256 `feb7a2194adcf9b46f5fb7621cdb68f9d56a4f5230fd7416ee0a36d2392fbf9b`）。
+- aapt badging：包名 `com.selfdeep.chat.debug`，versionCode **5**，versionName `0.2.3`，应用名 `DeepChat`；权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`assets/web` 284 文件逐文件 sha256 与本次 `web/dist` 一致。
+
+### 未闭环 / 待真机（沙箱不可替代，未宣称通过）
+- 根因 H1（老内核 `Object.hasOwn`/`.at`/`Object.fromEntries` 缺失）、H2（异步 chunk 解析/加载失败）、H3（真机数据形态空值异常）、H4（解析期语法失败，可信度低）需真机 `chrome://inspect` 报错定论；垫片、边界、诊断为防御性兜底，不替代根因修复。
+- 依赖包语法整体降级（TD-020）留后续；真机 WebView 运行时、后台冻结续流、录音播放、origin/CORS、存储留存按 `docs/device-test-plan.md` F01–F15 回填。
+- 覆盖安装保留现有数据；验收前不要卸载，避免本地会话与草稿丢失。
+
+## 2026-12-25（P0 返工：证据对齐 + fromEntries 垫片 + 真实 Chromium 边界/垫片压测 + 壳调试开关，沙箱内）
+
+> 本轮为白屏专项小返工：核对独立诊断后修正证据口径，补齐 `Object.fromEntries` 垫片，用真实 Chromium（非 jsdom）压测错误边界与垫片，并在壳层按 debug 构建开放 WebView 调试。版本仍 v5 / 0.2.3，未递增。
+
+### 落地范围（相对上一版增量）
+- **证据对齐（`work/device-white-screen-notes.md`）**：F1 证伪——本地上游 `chat-demo` 同为 `chrome >= 105`、未设 `output.environment`、`publicPath: 'auto'`，两份配置在降级轴零差异，不能写成「上游已显式关闭项」；补 `Object.fromEntries` 7 处定位（`store.ts:164/224/526/529/532/1129`、`attachments.ts:165`）；F2 lookbehind 仅 1 处且在 vendor 能力探测 try/catch 内、F3 源码与产物均无 `new Worker`/`import.meta`；`publicPath` 为 `auto`（非显式 `./`）。
+- **兼容垫片**：`compat.ts` 补 `Object.fromEntries`（原生不覆盖、幂等）；应用源码无 `structuredClone`/`replaceAll`，vendor 风险继续留 TD-020。
+- **诊断脱敏增强**：`collector.ts` 整段脱敏 `Authorization`/`Cookie` 请求头及其取值，连同 Bearer/`sk-`/GitHub 前缀替换为 `***`；单测覆盖。
+- **真实 Chromium 压测（不经 jsdom，临时产物落 `work/.tmp/`，不进正式 dist）**：
+  - `work/error-boundary-check.mjs`：根边界/消息边界抛错兜底断言、兄弟内容留存、复制诊断含 `react-boundary`/方法名且不含预埋假 Key、Authorization、Cookie、正文、查询串；
+  - `work/compat-sim-check.mjs`：`addInitScript` 先删 `hasOwn`/`at`/`fromEntries`，加载真实 `dist` 后断言垫片补齐且行为正确、欢迎页无未捕获错误。
+- **壳调试入口**：`MainActivity.java` 仅 `BuildConfig.DEBUG` 下 `WebView.setWebContentsDebuggingEnabled(true)`，release 不开；`build.gradle` 开启 `buildFeatures.buildConfig`；不接业务回调、不加原生桥。
+- **测试**：单测 90 → **91 例**（compat 增 fromEntries、diagnostics 增整段 Authorization/Cookie 脱敏）。
+
+### 门禁真实结果（2026-12-25 返工复跑）
+| 门禁 | 命令 | 结果 |
+|---|---|---|
+| 类型检查 | `pnpm type` | 退出码 0 |
+| 代码检查 | `pnpm lint` | 0 warning / 0 error |
+| 纯函数单测 | `pnpm test` | **91 例通过 / 0 失败** |
+| 生产构建 | `pnpm build` | 退出码 0；`dist/` **284 个文件**；`du -sb` 5,150,441 字节（含目录项），纯文件内容合计 **4,589,289 字节** |
+| 壳产物一致性 | `node work/verify-shell-web.mjs` | dist 284 / assets 284，`VERIFY_OK`；NOTICE / 清单随包 |
+| ErrorBoundary 压测 | `node work/error-boundary-check.mjs` | 真实 Chromium 全 PASS：根边界「应用出现错误」非空、消息边界「消息渲染出错」、兄弟内容仍在、剪贴板诊断含 `react-boundary`/方法名、无假凭据/头名/正文/查询串 |
+| 垫片模拟实跑 | `node work/compat-sim-check.mjs` | 真实 Chromium 全 PASS：三方法垫片补齐、行为正确、欢迎页 pageerror=0 |
+| 默认线真实探针 | `node work/p0-real-turn.mjs` | `OUTCOME=done`；API 200、`text/event-stream`；克隆流 6,089 字节、96 事件帧；`JS_ERRORS=[]` |
+| L2 无头冒烟 | `node work/smoke.mjs` | 6 视图全 PASS；pageerror 0、consoleError 0、无横向溢出（chat-thread 104 字 done） |
+| L4 窄屏截图 | `node work/shots.mjs` | 清空旧图重出 4 张 780×1688 PNG；无溢出；pageerror 0、consoleError 0 |
+| 泄漏扫描 | 真实令牌 / Bearer / `sk-<长串>` / GitHub token 前缀 / PRIVATE KEY | `web/src`、`web/dist`、APK 解包资产均无真实令牌命中；Key 仅运行时从 `~/.claude/settings.json` 读取 |
+
+### APK 处置（返工重出 v5 / 0.2.3，旧 v4 归档不动）
+- 重出 debug APK：`deliver/chat-app-debug.apk`（**2,378,960 字节**，sha256 `89ff87a82005eb19e08819b94a00935c87fc8d2aa1e7d8053fd6e0f96cc02fe7`）。
+- aapt badging：包名 `com.selfdeep.chat.debug`，versionCode **5**，versionName `0.2.3`，应用名 `DeepChat`，`application-debuggable`；权限仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`assets/web` 284 文件与本次 `web/dist` 哈希一致；dex 内含 `setWebContentsDebuggingEnabled` 调用。
+
+### 仍未闭环（沙箱不能替代真机）
+- 边界兜底与垫片已在真实 Chromium 压测通过；但 vendor chunk 现代语法整体降级（TD-020）、旧内核语法解析、`file://` 下 `import()` 求值、存储留存、后台冻结续流、录音/播放仍待真机点验。
+- 真机堆栈回填 H1–H4 哪条成立；覆盖安装保留数据，验收前不要卸载。
+
+## 2026-12-25（v0.2.4：真机文件上传与麦克风修复 + 对外发布整理）
+
+### 修复与真机结论
+- **白屏闭环**：CDP 实锤 `Object.hasOwn is not a function`，异常时请求尚未发出；单变量注入后真实 POST 200、消息落屏。v0.2.3 修复后用户确认 DeepSeek 对话恢复，TD-018 本次故障已闭环。
+- **文件选择**：壳层补 `onShowFileChooser`，使用 SAF `ACTION_OPEN_DOCUMENT`、`*/*`、单选/多选与取消回传；用户确认 v0.2.4 probe 图片上传可用。
+- **麦克风**：壳层补系统 `RECORD_AUDIO` 运行时申请与 WebView 纯音频授权。系统权限已授予但音频仍失败时，logcat 实锤还需 `MODIFY_AUDIO_SETTINGS`；补该正常安装权限后音轨 live，用户确认真机真实 ASR 可用。
+- **诊断隔离**：新增 `com.selfdeep.chat.probe` 构建类型，与真实 `com.selfdeep.chat.debug` 共存，避免覆盖真实本地数据。版本升至 versionCode 6 / versionName `0.2.4`。
+- **文档**：README 改为对外下载、配置、隐私、权限、构建与边界说明；命名关系收进 ADR-005；新增 `docs/device-debugging.md`；真机计划与技术债只回填已验证项。
+
+### 门禁与正式 debug APK 核验
+| 项目 | 结果 |
+|---|---|
+| 类型 / lint | `pnpm type` 通过；oxlint 0 warning / 0 error |
+| 前端测试 | Windows 下 `pnpm dlx tsx --test web/test/*.test.ts`：91 通过 / 0 失败 |
+| Android 静态回归 | `node --test work/verify-android-webview.mjs`：6 通过 / 0 失败 |
+| 生产构建 / 资产 | Bash 等价执行 rspack + LICENSE 聚合；dist/assets 各 284 文件，逐文件哈希一致，NOTICE 与 licenses.json 随包 |
+| Android 构建 | `:app:assembleDebug :app:lintDebug` 成功 |
+| 正式 APK | `deliver/deepchat-debug-v0.2.4.apk`，2,187,626 字节，SHA-256 `6179cb7bb55974493ca8862c989c1f90f357432ff3794bff83b97225cb1ba644` |
+| APK 元信息 | `com.selfdeep.chat.debug`，versionCode 6 / versionName `0.2.4`，minSdk 24 / targetSdk 34，DeepChat，debuggable |
+| 权限 | INTERNET、ACCESS_NETWORK_STATE、RECORD_AUDIO、MODIFY_AUDIO_SETTINGS；无相机、存储或后台权限 |
+| APK 内容 | 284 个 `assets/web` 文件与 `web/dist` 全部一致；许可证齐全；API Key/Bearer/私钥模式扫描 0 命中 |
+
+Windows 的 `pnpm test` / `pnpm build` 默认脚本含 Unix 加载器路径或 `NODE_ENV=...` 内联语法；本轮分别使用 tsx CLI 与 Bash 等价命令完成验证，未把 shell 解析失败误记为产品失败。
+
+### 未覆盖边界
+- 真机功能结论来自独立 `.probe` 包；正式 `.debug` APK 已完成静态、元信息、资产与哈希核验，未重复安装执行同一套真机操作。
+- 后台/锁屏 SSE、TTS 真机播放、OpenAI 通道真机对话、历史 ZIP 往返、完整存储重启矩阵及其他设备/WebView 组合仍待验证。

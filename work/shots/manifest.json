@@ -1,0 +1,48 @@
+{
+  "pageErrors": [],
+  "consoleErrors": [],
+  "manifest": [
+    {
+      "file": "home-welcome.png",
+      "view": "首页空态",
+      "width": 780,
+      "height": 1688,
+      "overflow": false,
+      "overflowDetail": [],
+      "note": "问候语 + 输入框"
+    },
+    {
+      "file": "sidebar-list.png",
+      "view": "侧栏会话列表",
+      "width": 780,
+      "height": 1688,
+      "overflow": false,
+      "overflowDetail": [],
+      "note": "移动端抽屉"
+    },
+    {
+      "file": "settings-open.png",
+      "view": "设置弹窗",
+      "width": 780,
+      "height": 1688,
+      "overflow": false,
+      "overflowDetail": [],
+      "note": "打开状态"
+    },
+    {
+      "file": "chat-thread.png",
+      "view": "对话页",
+      "width": 780,
+      "height": 1688,
+      "overflow": false,
+      "overflowDetail": [],
+      "note": "真实模型回流 outcome=done"
+    },
+    {
+      "file": null,
+      "view": "来源/搜索面板",
+      "overflow": false,
+      "note": "基线未回源，面板不可达（非缺陷）"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+plugins {
+    id "com.android.application"
+}
+
+// Release 签名凭据只从工程外 deploy/signing.properties 读取（文件与 keystore 均不入库）；
+// 文件缺失时 release 保持未签名，壳内不写任何口令或密钥。
+def signingPropsFile = rootProject.file('deploy/signing.properties')
+def signingProps = new Properties()
+if (signingPropsFile.exists()) {
+    signingPropsFile.withInputStream { stream -> signingProps.load(stream) }
+}
+
+android {
+    namespace "com.selfdeep.chat"
+    compileSdk 34
+
+    defaultConfig {
+        // 包名按 ADR-005 决策 3 定稿（DeepChat / com.selfdeep.chat）。注意：包名变更即新应用，
+        // 旧占位包的本地 IndexedDB/localStorage 不自动迁移（见 decisions.md ADR-005）。
+        applicationId "com.selfdeep.chat"
+        minSdk 24
+        targetSdk 34
+        versionCode 6
+        versionName "0.2.4"
+    }
+
+    signingConfigs {
+        release {
+            if (signingProps['storeFile']) {
+                storeFile = rootProject.file(signingProps['storeFile'])
+                storePassword = signingProps['storePassword']
+                keyAlias = signingProps['keyAlias']
+                keyPassword = signingProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+        }
+        probe {
+            initWith debug
+            applicationIdSuffix ".probe"
+        }
+        release {
+            minifyEnabled false
+            if (signingProps['storeFile']) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    // AGP 8.5.2 强制 JDK17；系统 Java11 不继承，绿色 JDK17 隔离出包（TD-013 部分闭环）。
+    buildFeatures {
+        buildConfig = true
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}

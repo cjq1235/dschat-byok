@@ -1,0 +1,48 @@
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 1500;
+  padding: 8px 14px;
+  border: 1px solid var(--dsw-alias-border-inverted);
+  border-radius: 16px;
+  font-size: 13px;
+  color: var(--dsw-static-neutral-100);
+  background-color: var(--dsw-alias-toast-bg);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.dialog {
+  max-width: 560px;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--dsw-static-neutral-100);
+  color: var(--dsw-static-neutral-850);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: auto;
+  max-height: 50vh;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
