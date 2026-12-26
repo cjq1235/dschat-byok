@@ -2,18 +2,20 @@
 
 基于 DeepSeek 官方开源 [chat-demo](https://github.com/deepseek-ai/chat-demo) 的 BYOK（Bring Your Own Key）聊天应用。提供纯静态 Web 前端和 Android WebView 薄壳，用户配置自己的 API Key 后，由设备直接请求所选的 API 服务，无需自建后端。
 
-> 当前公开 Release：**v0.2.4**。这是一个独立开源项目，不是 DeepSeek 官方 App；API 可用能力、配额与费用由用户所用服务和账户决定。
+> 当前公开预览 Release：**[v0.2.7-preview](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview)**（versionName 0.2.7）。这是一个独立开源项目，不是 DeepSeek 官方 App；API 可用能力、配额与费用由用户所用服务和账户决定。
 >
-> 维护者交接先读 [当前交接状态](docs/handoff.md)：其中区分公开 Release、本地 v0.2.7 候选、AI 成卡真机证据、未覆盖范围和 Windows / WSL / 其他系统的环境差异。仅看本 README 的功能清单，不代表本地候选已完成全应用真机验收或已经成为公开 Release。
+> 维护者交接先读 [当前交接状态](docs/handoff.md)：其中记录公开预览包、AI 成卡真机证据、未覆盖范围和 Windows / WSL / 其他系统的环境差异。公开预览不代表已完成全应用真机验收。
 
 ## 下载与安装
 
-1. 打开 [GitHub Releases](https://github.com/cjq1235/dschat-byok/releases)，下载 `deepchat-debug-v0.2.4.apk`。
+1. 打开 [v0.2.7-preview Release](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview)，下载 `deepchat-debug-v0.2.7.apk`。
 2. 在 Android 7.0 及以上设备安装；系统提示时允许安装未知来源应用。
 3. 打开 **DeepChat**，进入设置，选择 API 通道并填入自己的 API Key。
 4. 返回对话页即可使用。
 
 当前发布的是 **debug 预发布包**，包名为 `com.selfdeep.chat.debug`，适合试用与真机验证，不等同于正式签名的生产版本。覆盖安装通常可保留本地数据；卸载应用会清除其本地数据，重要会话请先导出备份。
+
+APK 大小为 2,451,365 字节，SHA-256 为 `81247241a9ff6f8e8cfae41a3a3922f6ca40fc7825abf5b5c12580199da950a6`。发布附件已从 GitHub 回下载，并与真机 R1 验收文件逐字节核对一致。
 
 ## 功能
 
@@ -94,7 +96,7 @@ bash shell-android/build-apk.sh
 
 ## 验证范围
 
-本地 v0.2.7 候选最近一次 Web 复验为 **258** 项 `node:test` 单测通过、0 失败，类型检查、代码检查与生产构建成功。无头 Chromium 探针覆盖真实 IndexedDB v11→v12 升级、跨域事务回滚与 DOMPurify 净化；390×844（780×1688）截图门禁覆盖聊天、设置、多选、候选、复习、管理、工作区与 SVG 降级等视图。候选 debug 包已核对包名、版本、包内前端资产与 SHA-256，当前哈希见 [维护者交接](docs/handoff.md)。
+当前 v0.2.7 公开预览包（原真机验收候选）最近一次 Web 复验为 **258** 项 `node:test` 单测通过、0 失败，类型检查、代码检查与生产构建成功。无头 Chromium 探针覆盖真实 IndexedDB v11→v12 升级、跨域事务回滚与 DOMPurify 净化；390×844（780×1688）截图门禁覆盖聊天、设置、多选、候选、复习、管理、工作区与 SVG 降级等视图。候选 debug 包已核对包名、版本、包内前端资产与 SHA-256，当前哈希见 [维护者交接](docs/handoff.md)。
 
 2026-12-27 的 AI 成卡 R1 已在一台华为 Android 10 设备上验证：手动卡保留原文，半自动消息通过真实 Android Enter 提交并生成、确认 AI 候选，自动生成正式卡与连续组 A `building`，Anki 导入帮助可打开关闭，CSV 在 AnkiDroid 中实际找到并导入 4/4。手动卡来源使用本地 fixture；真实 Web 搜索 / read_url 到 AI 成卡、AI 故障注入、策略与卡组交叉组合、mode A 封组和整组复习仍未执行。其他聊天全链路、后台或锁屏 SSE、TTS、OpenAI 通道、v4 历史 ZIP 往返及其他 Android/WebView 组合也不能据此外推为通过。判据见 [真机验收方案](docs/device-test-plan.md)。
 

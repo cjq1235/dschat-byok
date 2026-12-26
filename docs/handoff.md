@@ -1,21 +1,21 @@
 # 维护者交接与当前状态
 
-> 最后核对：2026-12-27（AI 成卡、软删恢复与 Anki 帮助，真机 R1）。
-> 本文件是本地开发与真机回归的当前状态入口；公开 Release 仍为 v0.2.4。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
+> 最后核对：2026-12-27（v0.2.7-preview 发布与附件回下载校验）。
+> 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
 
 ## 1. 一句话结论
 
-本地 v0.2.7 候选已新增半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。当前结论只覆盖第 3、4 节列出的场景，**不代表全应用 P0、所有成卡组合或公开 Release 验收完成**。
+v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview) 分发，包含半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。发布附件已回下载并与真机 R1 文件逐字节核对一致。当前结论只覆盖第 3、4 节列出的场景，**公开预览不代表全应用 P0 或所有成卡组合验收完成**。
 
 ## 2. Git 与交付状态
 
 - 本轮准确提交、合并与推送结果以 `git log`、`git status` 和远端核对为准，不在文档中绑定瞬态分支状态。
 - 本轮源码变更覆盖：软删候选与两套 CardPort 行为一致性修复；手动原文 / 半自动候选 / 自动正式卡的 AI 整理链路；本地证据归一化、AI 失败零写入与用户显式重试；Anki 导入帮助及相应回归测试。
-- 本轮用户授权范围为更新文档、提交当前改动、合并到 `main` 并推送 GitHub；不包含继续开发其他新功能。
-- `work/device-validation/` 是本地证据目录，原始截图、XML、网络日志和导出正文不随源码一并公开提交；`.claude/` 与本地独立探针也不纳入本轮提交。
-- `deliver/` 被 `.gitignore` 排除，APK 不会随 Git 提交传递。交接 APK 时应单独提供文件，并同时核对第 4 节 SHA-256。
+- GitHub Release `v0.2.7-preview` 指向源码提交 `192a61145b806b34ea2a5ea0cdf530e8652092ef`，附件为 `deepchat-debug-v0.2.7.apk`；上传源是已验收的 `deliver/chat-app-debug.apk`，未重新打包。
+- `work/device-validation/` 是本地证据目录，原始截图、XML、网络日志和导出正文不随源码或 Release 一并公开；`.claude/` 与本地独立探针也不纳入提交。
+- `deliver/` 被 `.gitignore` 排除，APK 不随 Git 提交传递，而是通过上述 Release 单独分发；下载后应核对第 4 节 SHA-256。
 
-仅克隆公开仓库不会得到本机 APK 与原始真机证据；共享时必须区分源码提交、脱敏报告和受控原始证据。
+仅克隆公开仓库不会得到原始真机证据；共享时必须区分源码提交、Release APK、脱敏报告和受控原始证据。
 
 > 2026-12-26 更新：本轮已收口——PR1（v0.2.2）、PR2（学习工作区，仅含同事 fork 提交 `ec22ff6`）、PR3（本机后续两个 commit）先后合入 `main`（`bacb548`）。教训：同名分支曾分叉于 `ki0p-ec` fork 与 `origin` 两处，PR 只合入了 fork 侧 head，造成本机提交短暂"缺失"；已通过补 PR 补齐。今后约定：功能分支只推 `origin`，fork 仅用于接收外部 PR。
 
@@ -28,7 +28,7 @@
 | 软删与端口一致性 | 自动化回归通过 | 软删候选仅在显式手动保存时恢复；内存与 IndexedDB `listCandidates` 均过滤软删记录；完整真机恢复组合未在本轮展开 |
 | 前端类型 / lint / 单测 / 构建 | 已完成 | AI 成卡收尾复跑：type 通过；lint 0/0；**258 通过、0 失败**；生产构建成功 |
 | Android 静态 / assemble / lint | 候选包门禁已完成 | 284/284 资产与许可证检查通过；静态 **7 通过、0 失败**；`assembleDebug` / `lintDebug` 成功。lint 为 0 错误、1 个 WebView JavaScript 既有警告，不写成 0 警告 |
-| v0.2.7 候选 APK | 已构建并安装 | 版本、大小和 SHA-256 见第 4 节；覆盖安装未卸载、未清数据 |
+| v0.2.7 公开预览 APK | 已构建、安装并发布 | 原真机候选已上传到 `v0.2.7-preview`；覆盖安装未卸载、未清数据，发布附件回下载后大小、SHA-256 与逐字节比较一致 |
 | Android JSON / Markdown / CSV 导出 | 真机通过 | 前序三种格式真实落盘 Downloads；AI R1 的 CSV 为 4 行、无表头、每行 3 列，均排除回收站卡片 |
 | AnkiDroid 真实导入 | AI R1 通过 | 找到 4 条、导入 4 条，正反面和 Tags 逐张核对；首行是此前软删验证卡，后三行为自动、半自动、手动卡 |
 | AI R1 测试数据清理 | 已核对范围 | 专用 Anki 牌组与两份本轮导出副本已删除；其他用户牌组和预先存在的 CSV 保留，DeepChat 内 R1 会话与卡片保留供复查 |
@@ -37,18 +37,20 @@
 
 原始证据分别位于上述两个本地目录，不直接公开提交。旧目录只代表当时版本，不能与本轮结果合并成“全部通过”。
 
-## 4. 当前 0.2.7 候选 APK
+## 4. 当前 0.2.7 公开预览 APK（原真机候选）
 
-- 本地路径：`deliver/chat-app-debug.apk`。
+- Release：[v0.2.7-preview](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview)。
+- 发布附件：`deepchat-debug-v0.2.7.apk`；本地上传源：`deliver/chat-app-debug.apk`。
 - 包名：`com.selfdeep.chat.debug`。
 - versionCode / versionName：`9 / 0.2.7`。
 - 大小：2,451,365 字节。
 - SHA-256：`81247241a9ff6f8e8cfae41a3a3922f6ca40fc7825abf5b5c12580199da950a6`。
 - 覆盖安装后设备版本：9 / 0.2.7；AI R1 已直接核对上述文件大小与哈希。
+- 发布时已用 `aapt` 复核包名、版本与权限，并用 `apksigner` 验证 Android Debug 签名；GitHub 附件回下载后与原文件逐字节一致。
 - 权限模型：未新增存储权限；Android 文本下载桥仅允许本地页面、白名单文件名与 JSON / Markdown / CSV MIME。
 - 包内 `assets/web`：最终修复构建同步 284 个文件；许可证清单随包。
 
-该 APK 是本轮真机验收候选包。门禁中的 `assembleDebug` 只验证编译，不替换 `deliver/` 中已安装并复验的候选文件；若产品代码或资产发生变化，必须重新同步、打包、核对哈希并复验，不能沿用本结论。
+该 APK 是本轮真机验收候选的原文件，现作为 debug 预览包分发。门禁中的 `assembleDebug` 只验证编译，不替换 `deliver/` 中已安装并复验的候选文件；若产品代码或资产发生变化，必须重新同步、打包、核对哈希并复验，不能沿用本结论。
 
 签名证书指纹不是私钥，可以记录；debug keystore 和口令不能提交到 Git。另一台机器自行生成的新 debug 签名通常不能覆盖升级这台手机上的既有应用。不得为绕过签名而卸载真实应用或清空数据。
 
@@ -88,8 +90,8 @@ Android 构建前确认 `JAVA_HOME` 指向 JDK 17，`ANDROID_HOME` 或 `ANDROID_
 
 ## 6. 接手后的继续顺序
 
-1. 阅读本文件第 1–5 节与 AI R1 的 `work/device-validation/2026-12-26-ai-cards-r1/validation-report.md`，先核对当前候选 APK SHA-256；前序集中交互报告位于 `work/device-validation/2026-12-26-v0.2.7/REPORT.md`。
-2. 区分三类证据：`gate-web.log` / `gate-android.log` 是本地门禁，APK 安装信息是设备状态，截图与 XML 是真实交互证据；不可相互替代。
+1. 阅读本文件第 1–5 节与 AI R1 的 `work/device-validation/2026-12-26-ai-cards-r1/validation-report.md`，先核对 Release 附件或当前候选 APK SHA-256；前序集中交互报告位于 `work/device-validation/2026-12-26-v0.2.7/REPORT.md`。
+2. 区分三类证据：`gate-web.log` / `gate-android.log` 是本地门禁，APK 安装信息是设备状态，截图与 XML 是真实交互证据；Release 上传与回下载校验只证明分发一致，不能替代这些验收证据。
 3. 若产品代码或 Web 资产有变化，重新执行同步、构建、安装和受影响场景的真机复验，不沿用旧哈希或旧截图。
 4. 本轮未覆盖的聊天全链路、v4 ZIP 真机往返、存储安全、窄屏、中英文、后台与锁屏仍需按 `docs/device-test-plan.md` 独立验收。
 5. 回收站永久清空、Anki 原生挖空、SRS 进度迁移和 Markdown 在 Anki 中的渲染均属于另行产品决策，不在本轮自动扩展范围。
@@ -108,8 +110,8 @@ Android 构建前确认 `JAVA_HOME` 指向 JDK 17，`ANDROID_HOME` 或 `ANDROID_
 
 ## 8. 文档口径
 
-- `README.md` 的 v0.2.4 是当前公开 Release，不与本地 0.2.7 候选冲突，并已链接到本交接入口。
-- `docs/progress.md` 是历史流水，最新一条为 2026-12-27 AI 成卡 R1 与 Reins 实测记录；旧条目的 APK 哈希和版本只代表当时，不应覆盖本文件的当前候选信息。
+- `README.md` 的 v0.2.7-preview 是当前公开预览 Release，下载附件名、大小和 SHA-256 已与本文件对齐。
+- `docs/progress.md` 是历史流水，最新一条为 2026-12-27 v0.2.7-preview 分发与回下载校验；旧条目的 APK 哈希和版本只代表当时，不应覆盖本文件的当前发布信息。
 - `docs/plan.md` 是阶段路线图，顶部与当前里程碑已明确状态以本文件为准，不能把历史 ✅ 当作本轮全量验收结论。
 - `docs/device-test-plan.md` 是判据与实测回填；方案存在不等于任务已执行，任一轮局部观察都不等于完整通过。
 - 本文件是当前交接快照。后续每完成一个可验证阶段，应更新第 1、3 节，并保留未通过项和证据边界。

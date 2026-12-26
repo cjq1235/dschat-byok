@@ -702,3 +702,10 @@ Windows 的 `pnpm test` / `pnpm build` 默认脚本含 Unix 加载器路径或 `
 
 ### Reins 审核边界
 - 2026-12-27 实测 `reins-cli@latest` 为 0.7.4，无本地旧 Skill 所述 `audit` / `evolve` 命令，因此未手工编造 0–24 分。根目录 doctor 为 3 pass / 4 warn / 0 fail；`web/` 为 2 pass / 3 warn / 1 fail（缺 `web/AGENTS.md`）。真实优先缺口是 CI、确定性 hooks 和根级检查入口，详见 `docs/reference/harness-engineering-review.md`。
+
+## 2026-12-27（v0.2.7-preview APK 分发与回下载校验）
+- 未重新打包：以 AI 成卡 R1 已安装并验收的 `deliver/chat-app-debug.apk` 原文件上传 GitHub Release `v0.2.7-preview`，附件名 `deepchat-debug-v0.2.7.apk`，目标源码提交 `192a61145b806b34ea2a5ea0cdf530e8652092ef`。
+- 发布前用 `aapt` 复核包名 `com.selfdeep.chat.debug`、versionCode 9 / versionName 0.2.7 与四项既有权限；`apksigner verify --print-certs` 验证 Android Debug 签名。
+- 本地及 GitHub 附件均为 2,451,365 字节，SHA-256 均为 `81247241a9ff6f8e8cfae41a3a3922f6ca40fc7825abf5b5c12580199da950a6`；附件回下载后 `cmp` 逐字节一致，GitHub 资产状态为 `uploaded`，服务端 digest 亦一致。
+- Release 说明保留 R1 覆盖范围、未覆盖组合及 TD-030 / TD-031 未修复边界；公开预览不等于全应用 P0 或正式生产签名版本。
+- README、AGENTS、handoff、plan 与 TD-014 的当前公开版本口径同步到 v0.2.7-preview；历史发布记录和历史评审快照不改写，原始真机证据与本地独立探针未公开提交。
