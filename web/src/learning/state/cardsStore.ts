@@ -52,6 +52,13 @@ interface CardsState {
   gradeGroup: (groupId: string, ratings: Record<string, Rating>) => Promise<void>
   restoreCard: (id: string) => Promise<void>
   archiveCard: (id: string) => Promise<void>
+  /** 仅编辑 front/backText/tags，不动 SRS 调度与来源。 */
+  updateCard: (
+    id: string,
+    patch: Partial<Pick<FlashCard, 'front' | 'backText' | 'tags'>>
+  ) => Promise<void>
+  /** 仅按当前时间重算 dueCards，用于面板停留期间的到期卡自动浮现。 */
+  refreshDue: () => void
   saveGlobalPolicy: (policy: GlobalPolicy) => void
   setSessionOverride: (sessionId: string, strategy: Strategy) => void
   setSessionGroupMode: (sessionId: string, mode: GroupMode) => void
@@ -143,6 +150,32 @@ export const useCardsStore = create<CardsState>((set, get) => ({
   archiveCard: async (id) => {
     await getCardPort().deleteCard(id)
     await get().refresh()
+  },
+
+  updateCard: async (id, patch) => {
+    const port = getCardPort()
+    const existing = await port.getCard(id)
+    if (!existing) {
+      return
+    }
+    const next: FlashCard = {
+      ...existing,
+      ...patch,
+      updatedAt: Date.now(),
+    }
+    await port.saveCard(next)
+    set((state) => {
+      const cards = state.cards.map((c) => (c.id === id ? next : c))
+      return {
+        cards,
+        candidates: state.candidates.map((c) => (c.id === id ? next : c)),
+        dueCards: resolveDue(cards, Date.now()),
+      }
+    })
+  },
+
+  refreshDue: () => {
+    set((state) => ({ dueCards: resolveDue(state.cards, Date.now()) }))
   },
 
   saveGlobalPolicy: (policy) => {

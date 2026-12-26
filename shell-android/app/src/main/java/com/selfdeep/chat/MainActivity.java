@@ -3,10 +3,17 @@ package com.selfdeep.chat;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
@@ -14,7 +21,13 @@ import android.webkit.WebView;
 import android.webkit.WebChromeClient;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import com.selfdeep.chat.BuildConfig;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * 安卓 WebView 薄壳（骨架）。
@@ -22,7 +35,7 @@ import com.selfdeep.chat.BuildConfig;
  * <p>职责边界（ADR-002 / ADR-003）：
  * <ul>
  *   <li>只承载 WebView 容器、生命周期、返回键与最薄加载兜底；对话 / 存储 / 鉴权 / 网络出站
- *       全部留在前端 JS（与桌面同一份产物），原生层不注册原生桥、不写业务规则。</li>
+ *       全部留在前端 JS（与桌面同一份产物），原生层只桥接系统文件选择、文本导出和 Web 权限。</li>
  *   <li>出站请求由 WebView 内 fetch + SSE 直连 API，壳不做代理转发，不引入保活服务。</li>
  * </ul>
  *
@@ -39,6 +52,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingPermissionRequest;
+    private volatile boolean localPage = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,7 +81,20 @@ public class MainActivity extends Activity {
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        // 只桥接系统文件选择和 Web 权限；业务数据仍由前端处理。
+        // 仅本地页面可调用文本导出；文件名与 MIME 白名单防止任意写入。
+        webView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void saveTextFile(String fileName, String mimeType, String content) {
+                if (!localPage || content == null || !isAllowedTextDownload(fileName, mimeType)) {
+                    return;
+                }
+                boolean saved = saveTextDownload(fileName, mimeType, content);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        saved ? "导出已保存" : "导出失败", Toast.LENGTH_SHORT).show());
+            }
+        }, "DeepChatDownload");
+
+        // 只桥接系统文件选择、文本导出和 Web 权限；业务数据仍由前端处理。
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -103,7 +130,13 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                localPage = url != null && url.startsWith("file:///android_asset/web/");
+                super.onPageStarted(view, url, favicon);
+            }
+        });
 
         // 仅 debug 包开启 WebView 调试，保证可 chrome://inspect 抓取 console/堆栈；release 不开启。
         if (BuildConfig.DEBUG) {
@@ -111,6 +144,58 @@ public class MainActivity extends Activity {
         }
 
         webView.loadUrl("file:///android_asset/web/index.html");
+    }
+
+    private boolean isAllowedTextDownload(String fileName, String mimeType) {
+        if (fileName == null || !fileName.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")) {
+            return false;
+        }
+        return "application/json;charset=utf-8".equals(mimeType)
+                || "text/markdown;charset=utf-8".equals(mimeType)
+                || "text/csv;charset=utf-8".equals(mimeType);
+    }
+
+    private boolean saveTextDownload(String fileName, String mimeType, String content) {
+        ContentResolver resolver = getContentResolver();
+        Uri pendingUri = null;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                pendingUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (pendingUri == null) {
+                    return false;
+                }
+                try (OutputStream stream = resolver.openOutputStream(pendingUri, "w")) {
+                    if (stream == null) {
+                        throw new IOException("Unable to open download destination");
+                    }
+                    stream.write(content.getBytes(StandardCharsets.UTF_8));
+                }
+                values.clear();
+                values.put(MediaStore.Downloads.IS_PENDING, 0);
+                if (resolver.update(pendingUri, values, null, null) != 1) {
+                    throw new IOException("Unable to publish download");
+                }
+            } else {
+                File directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                if (directory == null || (!directory.exists() && !directory.mkdirs())) {
+                    return false;
+                }
+                try (OutputStream stream = new FileOutputStream(new File(directory, fileName))) {
+                    stream.write(content.getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            return true;
+        } catch (IOException | SecurityException error) {
+            if (pendingUri != null) {
+                resolver.delete(pendingUri, null, null);
+            }
+            return false;
+        }
     }
 
     private void handlePermissionRequest(PermissionRequest request) {

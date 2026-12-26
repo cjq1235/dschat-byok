@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconCloseOutline16, IconDownloadOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Button } from '../base/Button.js'
@@ -59,6 +59,14 @@ export const CardsPanel = () => {
       void load()
     }
   }, [open, load])
+
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+    const timer = window.setInterval(() => useCardsStore.getState().refreshDue(), 30_000)
+    return () => window.clearInterval(timer)
+  }, [open])
 
   if (!open) {
     return null
@@ -127,11 +135,26 @@ function ExportMenu() {
     setBusy(true)
     try {
       const text = await exportText(format)
-      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
+      const fileName = `cards.${format === 'anki' ? 'csv' : format}`
+      const mimeType = {
+        json: 'application/json;charset=utf-8',
+        markdown: 'text/markdown;charset=utf-8',
+        anki: 'text/csv;charset=utf-8',
+      }[format]
+      const nativeDownload = (window as unknown as {
+        DeepChatDownload?: {
+          saveTextFile: (name: string, type: string, content: string) => void
+        }
+      }).DeepChatDownload
+      if (nativeDownload) {
+        nativeDownload.saveTextFile(fileName, mimeType, text)
+        return
+      }
+      const blob = new Blob([text], { type: mimeType })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = `cards.${format === 'anki' ? 'csv' : format}`
+      link.download = fileName
       link.click()
       URL.revokeObjectURL(url)
     } finally {
@@ -279,6 +302,7 @@ function CandidateView() {
     removed: number[]
   }
   const [editing, setEditing] = useState<Record<string, CandidateDraft>>({})
+  const [preview, setPreview] = useState<Record<string, boolean>>({})
 
   if (candidates.length === 0) {
     return <div className={styles.empty}>{t('cardsCandidateEmpty')}</div>
@@ -295,6 +319,8 @@ function CandidateView() {
     }
   const patch = (card: FlashCard, field: keyof CandidateDraft, value: string | number[]) =>
     setEditing((prev) => ({ ...prev, [card.id]: { ...draftOf(card), [field]: value } }))
+  const togglePreview = (card: FlashCard) =>
+    setPreview((prev) => ({ ...prev, [card.id]: !prev[card.id] }))
 
   const onConfirm = async (card: FlashCard) => {
     const d = draftOf(card)
@@ -319,23 +345,53 @@ function CandidateView() {
     <div className={styles.candidates}>
       {candidates.map((card) => {
         const draft = draftOf(card)
+        const isPreview = Boolean(preview[card.id])
         const visibleRefs = card.source.sourceRefs
           .map((ref, index) => ({ ref, index }))
           .filter(({ index }) => !draft.removed.includes(index))
         return (
           <div key={card.id} className={styles.candidate}>
-            <textarea
-              className={styles.textarea}
-              value={draft.front}
-              onChange={(event) => patch(card, 'front', event.target.value)}
-              aria-label={t('cardsFront')}
-            />
-            <textarea
-              className={styles.textarea}
-              value={draft.back}
-              onChange={(event) => patch(card, 'back', event.target.value)}
-              aria-label={t('cardsBack')}
-            />
+            <div className={styles.candidateActions}>
+              <Button size="s" variant="outlined" onClick={() => togglePreview(card)}>
+                {isPreview ? t('cardsEditMode') : t('cardsPreviewMode')}
+              </Button>
+              <Button size="s" variant="primary" onClick={() => void onConfirm(card)}>
+                {t('cardsConfirm')}
+              </Button>
+              <Button
+                size="s"
+                variant="dangerOutlined"
+                onClick={() => void discardCandidate(card.id)}
+              >
+                {t('cardsDiscard')}
+              </Button>
+            </div>
+            {isPreview ? (
+              <div className={styles.front}>
+                <CardMarkdown content={draft.front} cacheKey={`${card.id}-front-preview`} />
+              </div>
+            ) : (
+              <AutoGrowTextarea
+                className={styles.textarea}
+                value={draft.front}
+                onChange={(value) => patch(card, 'front', value)}
+                aria-label={t('cardsFront')}
+              />
+            )}
+            {isPreview ? (
+              draft.back ? (
+                <div className={styles.back}>
+                  <CardMarkdown content={draft.back} cacheKey={`${card.id}-back-preview`} />
+                </div>
+              ) : null
+            ) : (
+              <AutoGrowTextarea
+                className={styles.textarea}
+                value={draft.back}
+                onChange={(value) => patch(card, 'back', value)}
+                aria-label={t('cardsBack')}
+              />
+            )}
             <Select
               ariaLabel={t('cardsKindAria')}
               value={draft.kind}
@@ -345,11 +401,11 @@ function CandidateView() {
               ]}
               onChange={(value) => patch(card, 'kind', value as CardKind)}
             />
-            {draft.kind === 'cloze' ? (
-              <textarea
+            {draft.kind === 'cloze' && !isPreview ? (
+              <AutoGrowTextarea
                 className={styles.textarea}
                 value={draft.clozeText}
-                onChange={(event) => patch(card, 'clozeText', event.target.value)}
+                onChange={(value) => patch(card, 'clozeText', value)}
                 aria-label={t('cardsClozeText')}
                 placeholder={t('cardsClozeText')}
               />
@@ -377,22 +433,41 @@ function CandidateView() {
                 ))}
               </div>
             ) : null}
-            <div className={styles.row}>
-              <Button size="s" variant="primary" onClick={() => void onConfirm(card)}>
-                {t('cardsConfirm')}
-              </Button>
-              <Button
-                size="s"
-                variant="dangerOutlined"
-                onClick={() => void discardCandidate(card.id)}
-              >
-                {t('cardsDiscard')}
-              </Button>
-            </div>
           </div>
         )
       })}
     </div>
+  )
+}
+
+function AutoGrowTextarea({
+  value,
+  onChange,
+  className,
+  ...rest
+}: {
+  value: string
+  onChange: (value: string) => void
+  className?: string
+} & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'>) {
+  const ref = useRef<HTMLTextAreaElement | null>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) {
+      return
+    }
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [value])
+  return (
+    <textarea
+      ref={ref}
+      className={className}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      rows={3}
+      {...rest}
+    />
   )
 }
 
@@ -441,27 +516,110 @@ function ManageRow({
   onArchive: (() => void) | undefined
 }) {
   const t = useTranslate()
+  const updateCard = useCardsStore((state) => state.updateCard)
+  const [editing, setEditing] = useState(false)
+  const [draftFront, setDraftFront] = useState(card.front)
+  const [draftBack, setDraftBack] = useState(card.backText)
+  const [draftTags, setDraftTags] = useState(card.tags.join(', '))
+  const [preview, setPreview] = useState(false)
+
+  const onSave = async () => {
+    const tags = draftTags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+    await updateCard(card.id, { front: draftFront, backText: draftBack, tags })
+    setEditing(false)
+    setPreview(false)
+  }
+  const onCancel = () => {
+    setDraftFront(card.front)
+    setDraftBack(card.backText)
+    setDraftTags(card.tags.join(', '))
+    setEditing(false)
+    setPreview(false)
+  }
+
   return (
     <div className={styles.row}>
       <div className={styles.manageText}>
-        <div className={styles.front}>
-          <CardMarkdown content={card.front} cacheKey={`manage-${card.id}-${card.updatedAt}`} />
-        </div>
-        <div className={styles.sub}>
-          {card.kind} · {t('cardsNextReview', { time: new Date(card.due).toLocaleString() })}
-        </div>
+        {editing ? (
+          preview ? (
+            <>
+              <div className={styles.front}>
+                <CardMarkdown content={draftFront} cacheKey={`manage-${card.id}-edit-front`} />
+              </div>
+              {draftBack ? (
+                <div className={styles.back}>
+                  <CardMarkdown content={draftBack} cacheKey={`manage-${card.id}-edit-back`} />
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <AutoGrowTextarea
+                className={styles.textarea}
+                value={draftFront}
+                onChange={setDraftFront}
+                aria-label={t('cardsFront')}
+              />
+              <AutoGrowTextarea
+                className={styles.textarea}
+                value={draftBack}
+                onChange={setDraftBack}
+                aria-label={t('cardsBack')}
+              />
+              <input
+                className={styles.tagsInput}
+                value={draftTags}
+                onChange={(event) => setDraftTags(event.target.value)}
+                placeholder={t('cardsTagsPlaceholder')}
+              />
+            </>
+          )
+        ) : (
+          <>
+            <div className={styles.front}>
+              <CardMarkdown content={card.front} cacheKey={`manage-${card.id}-${card.updatedAt}`} />
+            </div>
+            <div className={styles.sub}>
+              {card.kind} · {t('cardsNextReview', { time: new Date(card.due).toLocaleString() })}
+            </div>
+          </>
+        )}
       </div>
       <div className={styles.row}>
-        {onRestore ? (
-          <Button size="s" variant="outlined" onClick={onRestore}>
-            {t('cardsRestore')}
-          </Button>
-        ) : null}
-        {onArchive ? (
-          <Button size="s" variant="dangerOutlined" onClick={onArchive}>
-            {t('cardsArchive')}
-          </Button>
-        ) : null}
+        {editing ? (
+          <>
+            <Button size="s" variant="outlined" onClick={() => setPreview((v) => !v)}>
+              {preview ? t('cardsEditMode') : t('cardsPreviewMode')}
+            </Button>
+            <Button size="s" variant="primary" onClick={() => void onSave()}>
+              {t('cardsSaveEdit')}
+            </Button>
+            <Button size="s" variant="outlined" onClick={onCancel}>
+              {t('cardsCancelEdit')}
+            </Button>
+          </>
+        ) : (
+          <>
+            {!onRestore ? (
+              <Button size="s" variant="outlined" onClick={() => setEditing(true)}>
+                {t('cardsEditMode')}
+              </Button>
+            ) : null}
+            {onRestore ? (
+              <Button size="s" variant="outlined" onClick={onRestore}>
+                {t('cardsRestore')}
+              </Button>
+            ) : null}
+            {onArchive ? (
+              <Button size="s" variant="dangerOutlined" onClick={onArchive}>
+                {t('cardsArchive')}
+              </Button>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   )

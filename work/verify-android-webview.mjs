@@ -7,6 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const activity = readFileSync(`${root}shell-android/app/src/main/java/com/selfdeep/chat/MainActivity.java`, 'utf8')
 const manifest = readFileSync(`${root}shell-android/app/src/main/AndroidManifest.xml`, 'utf8')
 const gradle = readFileSync(`${root}shell-android/app/build.gradle`, 'utf8')
+const cardsPanel = readFileSync(`${root}web/src/components/learning/CardsPanel.tsx`, 'utf8')
 
 test('文件选择经系统 SAF 打开并回传单选、多选或取消结果', () => {
   assert.match(activity, /onShowFileChooser\s*\(/)
@@ -56,8 +57,23 @@ test('权限拒绝、Web 取消和销毁均不会留下悬挂回调', () => {
   assert.match(activity, /filePathCallback\s*=\s*null/)
 })
 
+test('文本导出经本地下载桥写入系统下载目录，浏览器保留 Blob 回退', () => {
+  assert.match(activity, /addJavascriptInterface\s*\([\s\S]*?"DeepChatDownload"\s*\)/)
+  assert.match(activity, /@JavascriptInterface/)
+  assert.match(activity, /file:\/\/\/android_asset\/web\//)
+  assert.match(activity, /MediaStore\.Downloads/)
+  assert.match(activity, /Environment\.DIRECTORY_DOWNLOADS/)
+  assert.match(activity, /getExternalFilesDir\s*\(/)
+  assert.match(cardsPanel, /DeepChatDownload/)
+  assert.match(cardsPanel, /application\/json;charset=utf-8/)
+  assert.match(cardsPanel, /text\/markdown;charset=utf-8/)
+  assert.match(cardsPanel, /text\/csv;charset=utf-8/)
+  assert.match(cardsPanel, /URL\.createObjectURL/)
+  assert.doesNotMatch(manifest, /WRITE_EXTERNAL_STORAGE/)
+})
+
 test('诊断包与真实应用共存，补丁版本升级', () => {
-  assert.match(gradle, /versionCode\s+8\b/)
-  assert.match(gradle, /versionName\s+"0.2.6"/)
+  assert.match(gradle, /versionCode\s+9\b/)
+  assert.match(gradle, /versionName\s+"0.2.7"/)
   assert.match(gradle, /probe\s*\{[\s\S]*?initWith\s+debug[\s\S]*?applicationIdSuffix\s+"\.probe"/)
 })

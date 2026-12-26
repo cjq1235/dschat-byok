@@ -45,23 +45,24 @@ export function toMarkdown(cards: FlashCard[], now: number = Date.now()): string
   return lines.join('\n')
 }
 
-/** Anki CSV：表头 正面 / 背面 / 标签；标签以空格连接。 */
+/** Anki CSV：正面 / 背面 / 标签三列，不输出会被 Anki 当作笔记的表头；标签以空格连接。 */
 export function toAnkiCsv(cards: FlashCard[]): string {
-  const rows: string[][] = [['正面', '背面', '标签']]
+  const rows: string[][] = []
   for (const card of cards) {
     rows.push([card.front, card.backText, (card.tags ?? []).join(' ')])
   }
   return rows.map((row) => row.map(csvCell).join(',')).join('\n')
 }
 
-/** 统一导出入口；按格式返回文本。 */
+/** 统一导出入口；按格式返回文本，回收站卡片不进入用户导出。 */
 export function exportCards(cards: FlashCard[], format: ExportFormat, now: number = Date.now()): string {
+  const activeCards = cards.filter((card) => card.deletedAt == null)
   switch (format) {
     case 'json':
-      return JSON.stringify(toJsonExport(cards, now), null, 2)
+      return JSON.stringify(toJsonExport(activeCards, now), null, 2)
     case 'markdown':
-      return toMarkdown(cards, now)
+      return toMarkdown(activeCards, now)
     case 'anki':
-      return toAnkiCsv(cards)
+      return toAnkiCsv(activeCards)
   }
 }

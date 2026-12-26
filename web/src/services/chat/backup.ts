@@ -64,5 +64,5 @@ export const clearHistory = (includeChatCards = true): Promise<void> =>
     if (includeChatCards) {
       await getCardService().clearChatCards(true)
     }
-    await replaceHistory(async () => {})
+    await replaceHistory(async () => undefined)
   })

@@ -34,13 +34,13 @@ test('toMarkdown：按组分节，组内按 seq 排序', () => {
   assert.ok(md.includes('另组'))
 })
 
-test('toAnkiCsv：表头 正面/背面/标签，标签空格连接', () => {
+test('toAnkiCsv：不输出表头，首行直接是卡片，标签空格连接', () => {
   const card = makeCard({ tags: ['闭包', '作用域'] })
   const csv = toAnkiCsv([card])
-  const [header, row] = csv.split('\n')
-  assert.equal(header, '正面,背面,标签')
-  assert.ok(row.includes('闭包 作用域'))
-  assert.ok(row.includes('什么是闭包？'))
+  assert.equal(csv.split('\n').length, 1)
+  assert.ok(!csv.includes('正面,背面,标签'))
+  assert.ok(csv.includes('闭包 作用域'))
+  assert.ok(csv.includes('什么是闭包？'))
 })
 
 test('exportCards：三种格式返回对应文本，JSON 可解析回结构', () => {
@@ -49,5 +49,21 @@ test('exportCards：三种格式返回对应文本，JSON 可解析回结构', (
   const parsed = JSON.parse(json) as { cards: unknown[] }
   assert.equal(parsed.cards.length, 1)
   assert.ok(exportCards([card], 'markdown').includes('**问：**'))
-  assert.ok(exportCards([card], 'anki').includes('正面,背面,标签'))
+  assert.ok(!exportCards([card], 'anki').includes('正面,背面,标签'))
+})
+
+test('exportCards：三种格式均排除回收站卡片', () => {
+  const active = makeCard({ id: 'active', front: '保留问题', backText: '保留答案' })
+  const deleted = makeCard({
+    id: 'deleted',
+    front: '回收站问题',
+    backText: '回收站答案',
+    deletedAt: 1_700_000_000_001,
+  })
+  for (const format of ['json', 'markdown', 'anki'] as const) {
+    const text = exportCards([active, deleted], format)
+    assert.ok(text.includes('保留问题'), `${format} 应导出有效卡`)
+    assert.ok(!text.includes('回收站问题'), `${format} 不应导出回收站卡`)
+    assert.ok(!text.includes('回收站答案'), `${format} 不应导出回收站卡答案`)
+  }
 })
