@@ -75,7 +75,7 @@ FlashCard[]
   - 内部复用 `buildIdempotencyKey`/`checkSourceConsistency`/`port.saveCard`/调度初始化；**跳过** `extractSnapshot`/`classify`（内容已由用户确认定稿），cloze 仍走 `parseCloze`；
   - **组归属**：mode A 下同一回复的 N 个 draft **共享一次 `resolveChatGroup` 结果**（同组），mode B 各自独立卡；
   - 门槛以 draft 文本非空判定，用户确认即 manual 裁量放行；软删恢复/孤儿标记语义与现有手动卡一致。
-- **幂等键判别（v2 保留，v4 明确序列化）**：`sourceHash = hashContent([question.content, extracted.backText, reply.id, discriminator])`，`hashContent` 接受 `readonly string[]` 故 discriminator 必须先序列化为字符串：`discriminator = `${index}:${fnv1a32(规范化 point)}``（index 为候选数组下标）；`idempotencyDiscriminator` 加在 draft/ChatRoundInput 可选字段，**R4 随 F2 一并落地**。不传时行为与现状一致，手动/半自动/自动零影响。
+- **幂等键判别（v2 保留，v4 明确序列化）**：`sourceHash = hashContent([question.content, extracted.backText, reply.id, discriminator])`，`hashContent` 接受 `readonly string[]` 故 discriminator 必须先序列化为字符串：`discriminator = `${index}:${fnv1a32(规范化 point)}``（index 为候选数组下标）；`idempotencyDiscriminator` 作为可选字段加入 `ConfirmedDraft`；`ChatRoundInput` 同步扩展该字段保持向后兼容（不传时行为与现状一致，手动/半自动/自动零影响）。
 - **部分失败 UX**：批量结果按 `CreateOutcome[]` 逐项回显成功/复用/拒绝/AI 失败，不把批量当原子操作。
 - **分期**：R4 = 候选列表 + 逐项确认 + draft 批量写卡 + 单轮追问；R5 = 合并/拆分/题型切换多轮。
 
