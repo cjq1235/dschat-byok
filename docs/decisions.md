@@ -274,3 +274,29 @@
 - 导出仍为 UTF-8、逗号分隔、无表头，三列依次为 Front / Back / Tags，Tags 以空格分隔；AnkiDroid 使用普通 Basic / 问答题映射，不生成反向卡。
 - 导出旁的问号弹窗说明字段映射、导入步骤和限制：连续组关系、SRS 进度、原生 Cloze 与 Markdown 渲染不随该 CSV 迁移。
 - 真机验收必须完成 AnkiDroid 实际导入并核对记录数、正反面与 Tags；文件下载成功或 CSV 单测不能替代该证据。
+
+---
+
+## ADR-013（2026-12-29：注释治理收敛 β 档定稿与审查稿归档）
+
+> 背景：comment-to-lint 主题累计产出方案 v1（审核否决）、v2–v2.4（未过审）与 9 份审查 / 复核，文档堆叠已达「开工前可能看错」的程度。owner 授权代为技术拍板，收敛为单一最终方案。前置不变：真机 P0 优先于本主题全部任务。
+
+### 决策 1 治理形状定稿 β 档
+- 一次性扫描 → 217 块含资产句清单 → 人工定去向 → 随重构删除；唯一永久件是 ports 契约守门（`@babel/parser` 直连 + 1 个 `node:test` 用例文件）。不引 ESLint 门禁、不建映射表。
+- 理由：方向「裁剪」各审查多数同向；K1 探针经本地实跑坐实（变体 A 配置 214 文件 201 解析 fatal，`errors:0` 为假绿），ESLint 链成本不成立；v2.4 的逐句 ID + 双哈希 + 状态机 + 指令审计器体量与自用定位不符；ports 契约是各来源共同认可、可独立实施的最小交付（实测缺口仅 3 个导出缺 JSDoc）。
+- α（纯一次性、零依赖）被否：放弃 ports 守门这一唯一对读代码者有直接帮助的永久件。γ（裁剪版 ESLint + 块级映射表）被否：4 个新增依赖 / 3 项永久测试税与收益不匹配。
+- D2–D4：清单为一次性工作产物落 `work/comment-scan-probe/out/inventory.md`；T1 / T2 / T4 全做，T3 维持暂缓；接受「顺手删无强制力」，禁止模式不做，仅当多 AI 代理并行改动成为常态时再复议。
+
+### 决策 2 承接项 T1 / T2 / T4 照做，符号以代码为准
+- T1 `csvCell` 私有化（`learning/services/exportCards.ts`，测试改经 `toAnkiCsv`）、T4 错误边界脱敏测试（并入 `web/test/diagnostics.test.ts`；`sanitizeText` 脱敏实现已存在，只补测试）维持 v2.4 原意。
+- T2 订正：v2 稿符号名 `CHAT_MODELS` 在代码库不存在；实际重复点是 `services/providers/config.ts` 的 `ANTHROPIC_MODELS` / `OPENAI_MODELS` 两份字面相同数组，合并为单一事实源、导出签名不变、消费方零改动。
+- 唯一新增依赖：`@babel/parser`（devDependency，锁精确版本）。
+
+### 决策 3 文档效力：最终方案唯一入口，12 份稿子归档
+- 唯一开工入口：`docs/superpowers/plans/2026-12-29-comment-to-lint-final.md`。
+- 归档至 `docs/archive/comment-to-lint/`（只作查证，不作开工依据）：方案 v1、方案 v2.4、v1 审查、v2 审查、Kimi 原审核、Kimi 对抗审查、价值评估、交接就绪度、就绪度对抗审查、同事意见对抗审查、复核的复核、开工导航。
+- 此后凡引用上述文件中的编号结论（0/12、α/β/γ 三档、A1/B1/B2/B6-1、K1–K5 等），以归档目录中的文本为准；新工作不得从这些文件直接开工。
+
+### 决策 4 明确不做（对 v2.4 的废弃清单）
+- ESLint 9 + `@babel/eslint-parser` 门禁链（含 G 变体）；块级 / 句级映射表、持久 ID、双哈希、重关联、注释状态机；`rule:` / `why:` 前缀纪律与禁止模式；CI 工作流（仓库无 CI，证据最小格式 = 命令 + 退出码 + commit）。
+- `docs/handoff.md` / `docs/progress.md` / `docs/tech-debt.md` 对本主题零引用，不新增技术债条目；AGENTS.md 单测计数随 ports 守门用例落地后按实数更新。
