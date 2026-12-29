@@ -1,7 +1,24 @@
 # 维护者交接与当前状态
 
-> 最后核对：2026-12-27（v0.2.7-preview 发布与附件回下载校验）。
+> 最后核对：2026-12-27（v0.2.7-preview 发布与附件回下载校验）；2026-12-29 增补第 0 节（成卡与导出增强交接，文档级增量，未动产品代码）。
 > 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
+
+## 0. 2026-12-29 交接增量：成卡与导出增强（已批准，待实施）
+
+学习域下一阶段四特性（F1 apkg 导出 / F2 对话成卡 / F3 图片成卡 / F4 SVG 插图）方案已定稿并经 owner 拍板，可开工：
+
+- **spec（v4，D1–D17 已拍板）**：`docs/2026-12-29-cards-export-svg-spec.md`
+- **执行计划（工作项到文件行号级；2026-12-29 拍板记录见其 §11）**：`docs/2026-12-29-cards-export-svg-execution-plan.md`
+- **apkg 格式研究（legacy1 / schema 11 探针结论）**：`docs/reference/fsrs-anki-export-research.md`
+- **R3 探针资产**：`work/apkg-probe/`（DDL 与 collection JSON 样本；R3 组装层直接固化其 `ddl.sql`；`gen.mjs` / `inspect.mjs` 可复跑自检）
+- **浏览器探针脚本**：`work/cdp-*.mjs`（send / type / upload / scan / menu，配合已入库的 `work/_lib.mjs`）
+
+执行口径（详见执行计划 §10 / §11）：
+
+- 分支：R1（图片成卡）与 R3（apkg）并行开工，各开独立 feature 分支、**只推 origin**（沿用第 2 节教训）；R2 依赖 R1 的门槛/字段铺垫，R2/R4 串行。
+- 门禁：每增量 `pnpm type && pnpm test && pnpm lint` 全绿 + 无头探针证据（命令与输出）落 `work/`；R3 交付口径 = 无头 + 浏览器路径。
+- 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
+- 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
 
 ## 1. 一句话结论
 
