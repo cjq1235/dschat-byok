@@ -43,6 +43,7 @@ test('模型预设与默认值一致，OpenAI 线不含 deepseek-chat/reasoner',
   const openai = OPENAI_MODELS as readonly string[]
   assert.ok(anthropic.includes('deepseek-flash'))
   assert.ok(openai.includes('deepseek-flash'))
+  assert.equal(ANTHROPIC_MODELS, OPENAI_MODELS)
   assert.ok(!openai.includes('deepseek-chat'))
   assert.ok(!openai.includes('deepseek-reasoner'))
   assert.equal(isAnthropicModel('deepseek-flash'), true)

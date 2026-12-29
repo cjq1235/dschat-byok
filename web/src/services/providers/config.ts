@@ -21,13 +21,15 @@ export type ProviderChannelConfig = {
 export const DEFAULT_ANTHROPIC_BASE_URL = 'https://api.deepseek.com'
 export const DEFAULT_OPENAI_BASE_URL = 'https://api.deepseek.com'
 
+const DEEPSEEK_MODELS = ['deepseek-flash', 'deepseek-v4-pro'] as const
+
 /** Anthropic 兼容线可用模型预设（现有默认 deepseek-flash 不改动）。 */
-export const ANTHROPIC_MODELS = ['deepseek-flash', 'deepseek-v4-pro'] as const
+export const ANTHROPIC_MODELS = DEEPSEEK_MODELS
 /**
  * OpenAI 兼容线可用模型预设（实测 /v1/models 与 Anthropic 线返回同一批模型 id：
  * deepseek-flash、deepseek-v4-pro；不存在 deepseek-chat / deepseek-reasoner）。
  */
-export const OPENAI_MODELS = ['deepseek-flash', 'deepseek-v4-pro'] as const
+export const OPENAI_MODELS = DEEPSEEK_MODELS
 
 export const DEFAULT_ANTHROPIC_MODEL = 'deepseek-flash'
 export const DEFAULT_OPENAI_MODEL = 'deepseek-flash'
