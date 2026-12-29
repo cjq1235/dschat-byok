@@ -13,10 +13,10 @@
 - **R3 探针资产**：`work/apkg-probe/`（DDL 与 collection JSON 样本；R3 组装层直接固化其 `ddl.sql`；`gen.mjs` / `inspect.mjs` 可复跑自检）
 - **浏览器探针脚本**：`work/cdp-*.mjs`（send / type / upload / scan / menu，配合已入库的 `work/_lib.mjs`）
 
-执行口径（详见执行计划 §10 / §11）：
+执行口径（详见执行计划 §10 / §11 与 **§12 固化增补**；2026-12-29 晚实测后增补，冲突处以 §12 为准）：
 
-- 分支：R1（图片成卡）与 R3（apkg）并行开工，各开独立 feature 分支、**只推 origin**（沿用第 2 节教训）；R2 依赖 R1 的门槛/字段铺垫，R2/R4 串行。
-- 门禁：每增量 `pnpm type && pnpm test && pnpm lint` 全绿 + 无头探针证据（命令与输出）落 `work/`；R3 交付口径 = 无头 + 浏览器路径。
+- **最新顺序与推送路径（§12.6）**：按 **R1 → R3 → R2 → R4 → R5 串行**推进（owner 授权由 MainAgent 定顺序）。因 `ki0p-ec` 对上游 `cjq1235/dschat-byok` 仅有 READ 权限，owner 已拍板：**功能分支只推 fork `ki0p-ec/dschat-byok`，再从 fork 向上游 `main` 提 PR**，禁止直推/自行合并上游 main（覆盖下文第 2 节旧「只推 origin」约定）。
+- 门禁：每增量 `pnpm type && pnpm test && pnpm lint` 全绿 + `pnpm build` + 壳同步校验 + 无头探针证据落 `work/`（公开报告须脱敏）；**R3/R5 额外加官方 Anki 内核 `import_anki_package` 导入读回门禁（§12.2）**。注意 R3 的 `col.tags` 必须为 `'{}'`、Cloze 用官方标准 `Text/Back Extra` 模型（不用 probe 的 23 字段 overlapping Cloze），见 §12.1。UI 无头探针用 Playwright 真交互；`work/cdp-*.mjs` 实际硬编码 `kimi.com` 页面，**不是本工程 UI 探针**（§12.3）。沙箱已实测可 `assembleDebug` 出 debug APK 并过 `aapt`/`apksigner`（§12.5），`lintDebug` 因环境拉取证书失败暂标阻塞；每个增量要求独立执行 Agent + 独立审核 Agent 循环把关通过后才提 PR（§12.6）。
 - 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
 - 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
 

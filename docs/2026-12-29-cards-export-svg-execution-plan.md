@@ -203,7 +203,7 @@ const days = Math.max(0, Math.floor((card.due - crtMs) / 86_400_000))
 | 1 | 依赖 | `web/package.json` | `sql.js` 精确锁版本（安装时以 `pnpm` 解析结果回写本计划；当前 npm latest ~1.13.0）；仅此一个新依赖（D2） |
 | 2 | SqlitePort | 新 `web/src/learning/ports/sqlitePort.ts` | 最小接口：`init(): Promise<SqliteDb>`；`SqliteDb = { exec(sql): void; run(sql, params: unknown[]): void }`——assembler 只 import 端口 |
 | 3 | 纯映射层 | 新 `web/src/learning/services/apkg/apkgMapping.ts` | `FlashCard[] → ApkgData{ notes; cards; revlog: []; media: [] }`（R3 只有 new 态：`type=0/queue=0/due=createdAt 序位/ivl=0/factor=2500/reps=0/lapses=0`）；过滤 `deletedAt==null && status!=='candidate'`；qa→Basic、cloze→Anki Cloze（`{{cN::}}` 每槽一卡）；标签降级 `deepchat:group:<id>`（字符归一 §3.3）；脱敏：`card.id/sessionId/messageId` 不进任何列、media 名 `media_<n>.<ext>`；diagram/含图卡按无图导出 + 计数返回（`skippedMediaCount`） |
-| 4 | 组装层 | 新 `web/src/learning/services/apkg/apkgAssembler.ts` | 接收 `SqlitePort` 注入：DDL 常量（固化 `work/apkg-probe/ddl.sql`，**剔除 `sqlite_stat1/stat4` 两行**）→ 建 `collection.anki2` → 写 col 行（`crt=导出时刻秒`、`ver=11`、models/decks/conf/dconf 取 probe 样本常量，Deck id=1）→ notes/cards 插入 → zipWriter 打包（`collection.anki2` + 空 `media` map JSON）→ Blob |
+| 4 | 组装层 | 新 `web/src/learning/services/apkg/apkgAssembler.ts` | 接收 `SqlitePort` 注入：DDL 常量（固化 `work/apkg-probe/ddl.sql`，**剔除 `sqlite_stat1/stat4` 两行**）→ 建 `collection.anki2` → 写 col 行（`crt=导出时刻秒`、`ver=11`、**`col.tags='{}'`**；Basic/Cloze 模型常量按 **§12.1 修正口径**，不再笼统取 probe `models.json` 的 Cloze；Deck id=1；`col.conf.curModel` 必须指向存在的 model id）→ notes/cards 插入 → zipWriter 打包（`collection.anki2` + JSON `media` 文件 `{}`）→ Blob |
 | 5 | 浏览器适配 | 新 `web/src/learning/storage/sqlJsAdapter.ts` | 懒加载 `import('sql.js/dist/sql-wasm.js')`；`locateFile` 显式 URL（rspack asset）；失败抛错走降级提示 |
 | 6 | 构建配置 | `web/rspack.config.ts` | `{ test: /\.wasm$/, type: 'asset/resource' }` + publicPath 核对 |
 | 7 | 导出入口 | `web/src/learning/state/cardsStore.ts`（行 68 旁）+ `CardsPanel.tsx:140` 导出区 | cardsStore 新 action `exportApkg(): Promise<Blob>`（mapping→assembler）；面板加「Anki apkg」按钮；下载实现 = blob anchor（真机延后，§3.1）；导出结果摘要含「N 张卡含图片未带入 apkg」提示；帮助弹窗文案补 apkg 段 + i18n key |
@@ -267,3 +267,81 @@ const days = Math.max(0, Math.floor((card.due - crtMs) / 86_400_000))
 3. **due clamp**（§3.2）：**选 clamp 0**，不保留负数。
 4. **sql-asm 预研**（§2.6）：**不预批**——真机（安卓 11 主流机）撞上 wasm 失败再拿证据批（体积代价 ~2-4MB JS）。
 5. **spec §10 三项**：§10-1 owner 授权按 review 结论把握（D1–D17 摘要已提供过目，可逐条否决）；§10-2 D 复核通过；§10-3 选 R1+R3 并行、R2/R4 串行。**R1/R3 即刻可开工。**
+
+---
+
+## 12. 2026-12-29 晚固化增补：实测参数修正、消费端门禁与执行机制
+
+> 本节由 owner 2026-12-29 晚指示「先把执行计划固化到执行文档」落盘；所有数据均为当晚会话内实测所得，不是推测。
+> 优先级：**本节覆盖 §6、§10、§11-5 以及 `handoff.md` §0/§2 中与本节冲突的旧描述**（冲突处已同步回填注记）。
+
+### 12.1 R3 apkg 两处参数修正（官方 Anki 内核实测证据）
+
+实测环境：本机安装 PyPI 官方后端包 `anki 26.11`（Anki 桌面版所用官方 Rust 内核），提供 `Collection.import_anki_package` / `export_anki_package`。仅作测试消费端核验工具，不进入前端运行时，不违 ADR-002。
+
+1. **`col.tags` 必须写 JSON `'{}'`，严禁空字符串 `''`**
+   - 实测 `work/apkg-probe/gen.mjs` 生成的 `probe.apkg`（`col.tags=''`）交官方导入直接失败：
+     `BackendError: JsonError { info: "EOF while parsing a value at line 1 column 0" }`。
+   - 仅将 `col.tags` 改为 `'{}'` 后重测同一文件，官方导入成功：读回 **2 条 notes / 3 张 cards**。
+2. **Cloze 必须用官方标准模型，不能用 probe 的 overlapping Cloze**
+   - 核查 `work/apkg-probe/models.json`：第二个键 `1634287926890` 实为 **`Cloze (overlapping)`（23 个字段）**，不是标准 Cloze，直接复用会造成字段错位。
+   - 定案常量：
+     - **Basic**：`name='Basic', type=0`，字段 `Front`、`Back`，单模板 `{{Front}}`（`models.json['1634423632009']` 结构可作参考，须含完整模型字段）。
+     - **Cloze**：`name='Cloze', type=1`，字段 `Text`、`Back Extra`，**仅 1 个模板** `qfmt={{cloze:Text}}`、`afmt={{cloze:Text}}<br>\n{{Back Extra}}`；每个槽位生成一张卡，`ord = 槽位编号 - 1`（官方实测：`c1`/`c2` 两槽在同一模板下生成 `ord=0` 与 `ord=1` 两张卡）。
+     - `col.conf` 的 `curModel` 必须指向 `models` 字典中实际存在的模型 id；模型 id、note/card id 在单包内保证不冲突（`mod`/`crt` 按秒或整数约束遵循样本口径，id 本身按毫秒唯一值生成）。
+3. **R3 工作项补充 #0（探针资产修复）**：同步修复 `work/apkg-probe/gen.mjs` 的 `col.tags='{}'`，使其自检产物先过官方导入，防止后续维护者再拿坏样本对照。
+
+### 12.2 新增硬门禁：官方 Anki 后端消费端导入核验（R3 / R5 必过）
+
+apkg 验收在原有「Node 解包 sqlite 核对」之上，**增加官方后端真实导入断言**，命令与结果写入证据摘要：
+
+- 链路：浏览器 / Node 侧 assembler 产出 `.apkg` → Python 探针在临时目录新建 `Collection` → `import_anki_package(ImportAnkiPackageRequest(package_path=..., options=ImportAnkiPackageOptions(with_scheduling=True, with_deck_configs=True)))`。
+- 断言：
+  - 导入无 `BackendError`；
+  - 笔记数、卡数与输入一致（过滤 `deletedAt==null && status!=='candidate'`；Cloze 每有效槽位一卡）；
+  - 逐卡核对 Basic/Cloze 字段内容、正反面（用官方卡面渲染或 note.fields + card.ord 校验）、tags（含归一后的 `deepchat:group:<id>`）；
+  - R3：new 态 `type=0, queue=0`、序位 `due`；R5：四种 queue 的 `due` 规则、`ivl/factor/reps/lapses` 与 `revlog` 列逐张对账（负数 clamp 0 用例必测）；
+  - 脱敏：在导入前直接查 sqlite 全列文本及官方 `col` 各 JSON，断言不出现内部 `card.id / sessionId / messageId`；
+  - 可选加强：官方 `export_anki_package(..., legacy=True)` 再导入新库一次，核对往返不丢。
+- 表述边界：通过此门禁只证明「官方 Anki 后端能正确消费该 legacy1 文件与写入字段」，**不等于 AnkiDroid 实机已验证，也不宣称目标牌组开启 FSRS 后等价于原调度**（沿用 spec 3.1「写入无损、解释有损」）。
+
+### 12.3 UI / 浏览器探针工具修正（覆盖“cdp-*.mjs 基建现成”的旧假设）
+
+- 核实：`work/cdp-send.mjs` 等 `work/cdp-*.mjs` 连接 `127.0.0.1:9222`，**硬编码筛选 `url.includes('kimi.com')` 页面**，是外部网页脚本，不能用来驱动 DeepChat，也不得作为本工程 UI 验收证据。
+- 定案工具：使用环境内已就位的 **Playwright + Chromium**（参考 `work/_lib.mjs`：`PLAYWRIGHT_PATH` 默认 `/opt/vm/preinstall/npm-global/lib/node_modules`、`CHROMIUM_PATH` 默认 `/usr/local/bin/chromium`）：
+  - 本地静态服务托管最新 `web/dist`，视口 `390×844`；
+  - 通过 `page.click / page.fill / page.keyboard.press` 等真实交互事件操作，**禁止用 JS `el.click()` / `Runtime.evaluate` 模拟点击冒充真实交互**；
+  - 读取真实 IndexedDB 与 DOM 状态、下载的 Blob/文件字节，浏览器侧断言行后再交 Node / 官方 Anki 核验；
+  - 截图与日志先存本地受控目录，含私人对话正文的不入公开 Git；公开仓库只提交脱敏后的报告、断言摘要、命令与退出码。
+
+### 12.4 AI 生成类双环门禁（假流关功能 + 真模型回归）
+
+- **功能环（必过、每次 PR）**：脚本假流覆盖流式收集、完整闭合解析、超时/异常时零写入、幂等重入、UI loading/done/failed 状态与重试。不得联网飘结果。
+- **真实模型回归（单独标注）**：运行时 `source ~/.deepseek_env` 取 `DEEPSEEK_API_KEY`，端点 `https://api.deepseek.com`（OpenAI 兼容），模型 `deepseek-flash`（当晚最小请求实测 HTTP 200 正常应答）。Key 只存在内存/运行时环境变量，禁止写进源码、产物、日志或提交。结果标注「真实模型回归（有网络波动）」，不把模型偶发格式失败混同为代码 bug，也不把单次通过当作质量上限证明；生成内容质量由 owner 过目。
+
+### 12.5 沙箱构建链门禁（2026-12-29 实测口径）
+
+1. Web 四门禁在 `web/` 下必须退出码 0：
+   - `pnpm type`（实测基线 0）；`pnpm lint`（实测基线 0 warning / 0 error）；
+   - `pnpm test`（基线 **260 通过 / 0 失败**；各增量交付时须回写最新通过数且 `fail=0`，不得只减不增地删断言）；
+   - `pnpm build`（基线成功）。
+2. 壳同步与静态校验：执行 `bash work/sync-web-to-shell.sh`、`node work/verify-shell-web.mjs`、`node --test work/verify-android-webview.mjs` 全过。
+3. Android 出包（JDK17 绿色目录 `/home/user/jdk17/jdk-17.0.21.1+2`，SDK `/home/user/android-sdk` 34）：
+   - 用 `shell-android/tools/ensure-jdk17.sh` 导出 `JAVA_HOME` 后运行 `./gradlew :app:assembleDebug --no-daemon`（当晚实测 **exit 0**；`aapt` 核对包名 `com.selfdeep.chat.debug`、`apksigner verify` 通过）；
+   - 产物为 `shell-android/app/build/outputs/apk/debug/app-debug.apk`，复制至 `deliver/chat-app-debug.apk`（`deliver/` 已被 `.gitignore` 排除，不进 Git；如覆盖旧基线文件先记录旧哈希）；
+   - 任何代码/资产变化必须重算并记录新大小与 SHA-256，不复用 v0.2.7-preview 哈希。
+   - **`lintDebug` 当前沙箱不可声称通过**：当晚实测拉取 `com.android.tools.lint:lint-gradle:31.5.2` 报 Java SSL `PKIX path building failed`，属工具链/证书缓存阻塞，与产品代码无关；标「环境阻塞待解」，修复后再补。
+
+### 12.6 执行顺序、分支 / PR 与多 Agent 审核闭环（覆盖 §10、§11-5、handoff 旧推送约定）
+
+1. **增量顺序**：`R1 → R3 → R2 → R4 → R5` **串行推进**（owner 已授权 MainAgent 判断增量顺序；目的：避免 R1/R3 同时改 `CardsPanel.tsx` 引发冲突，R1 先铺好 `imageFiles` / `svgContent` 门槛与字段供 R2/R4 使用）。如确需并行预研，只能各自独立 `git worktree`，正式落地仍按上述顺序。每完成一个增量，PR 由 owner 合并后再以最新 `origin/main` 开下一增量；若 owner 未即时合并且需继续，允许叠在已审核通过的前置分支上并在 PR 说明中注明，前置合并后 rebase。
+2. **分支与 PR 路径（owner 已拍板）**：账号 `ki0p-ec` 对上游 `cjq1235/dschat-byok` 权限为 READ（禁止直接推上游 main），对 fork `ki0p-ec/dschat-byok` 为 ADMIN。因此覆盖 handoff 旧句「只推 origin」：**各增量推 fork feature 分支 → 用 gh 向上游 `cjq1235/main` 提 PR → owner 审查合并**。严禁助手自行 merge。保留根目录未跟踪文件 `web/.github/workflows/pages.yml`，不提交、不删除。
+3. **执行与审核严格分离（owner 硬性要求）**：
+   - 每个增量起**独立执行子 Agent**；完成后另起**未参与实现的独立审核子 Agent** 把关。
+   - 审核者必须实跑本计划与第 12 节门禁、对照规格条目号与「不做清单」、核查凭据脱敏与证据真实性（禁止伪造输出/完成状态）。不得用执行者自述替代复跑。
+   - 审核不通过 → 退回原执行子 Agent 按问题清单修改 → 再交独立审核复审，**循环直到审核通过**才允许 commit / push fork / 提 PR。遇需 owner 拍板的规格外取舍，停下上报，不自作主张扩范围。
+
+### 12.7 闭环边界一句话口径
+
+- **本环境可闭环（须给实测证据）**：纯函数单测、类型/lint、Web 生产构建、Playwright 真 DOM/IndexedDB 无头流程（含假流与可选真实模型回流）、官方 Anki 后端导入 `.apkg` 核验字段/标签/调度、壳静态校验、`assembleDebug` 出 APK 与 `aapt`/`apksigner` 核验、fork 推分支与向上游提 PR。
+- **本环境不可闭环（一律标「待真机验证」，不得宣称可用）**：实体手机 WebView 运行时（壳内 `file://` wasm 加载、SVG 实机渲染）、blob 二进制落盘到 Downloads、AnkiDroid 实机导入、ADB 真实触控与 UI 观感、后台冻结/锁屏续流、录音/播放、`lintDebug`（当前环境证书缓存阻塞）。
