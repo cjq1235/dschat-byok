@@ -43,6 +43,7 @@ export interface ClozeSlot {
   hint: string
 }
 
+/** 挖空卡槽位集合；cloze 卡片的可复习空位状态。 */
 export interface ClozeState {
   slots: ClozeSlot[]
 }
@@ -63,6 +64,7 @@ export type BlockSnapshot =
       svg?: string
     }
 
+/** 卡片可溯源的网页来源：引用 / 搜索 / 链接阅读结果的轻量快照。 */
 export interface CardWebSource {
   kind: 'citation' | 'search' | 'read_url'
   url: string
@@ -152,7 +154,7 @@ export interface CardGroup {
   updatedAt: number
 }
 
-/** 学习工作区实体（学习域自持，与聊天 Session 无关）。 */
+/** 学习路径步骤：标题、笔记、引导提问与可选来源。 */
 export interface PathStep {
   title: string
   note: string
@@ -160,6 +162,7 @@ export interface PathStep {
   src?: string
 }
 
+/** 学习工作区实体（学习域自持，与聊天 Session 无关）。 */
 export interface LearningWorkspace {
   id: string
   title: string
