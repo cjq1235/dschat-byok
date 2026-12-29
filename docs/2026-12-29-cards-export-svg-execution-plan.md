@@ -437,6 +437,8 @@ apkg 验收在原有「Node 解包 sqlite 核对」之上，**增加官方后端
 ### 13.7 SVG 循环/超时/审查开关与最大轮次配置（owner 2026-12-29 深夜拍板）
 
 > 本节为最终定案：**覆盖 §13.3 旧固定常量 `SVG_MAX_REVISIONS = 2` 口径与 §5 #4 SVG 任务旧 30s 超时值**；与本节冲突的旧描述一律以本节为准。既有 30s 定案与本参数无关、不动：AI 整理成卡的 `CARD_AI_TIMEOUT_MS = 30_000`（`web/src/learning/services/cardAiComposer.ts`，ADR-012 决策 2），以及 R4 `InteractiveCardComposer` 适配器收口的 30s 超时（§7 #2，尚未落地）。
+>
+> **【超时策略待定补丁（2026-12-29 深夜 owner 指示）】**：**超时递增与预算隔离策略正与 owner 讨论中，参数以随后补充的修订提交为准**。owner 新提出首轮生成超时可考虑 `180s`（SVG 制作约 90s）且后续轮次递增，执行者—审查者循环下的超时机制需重新设计。因此 ④ `svgStageTimeoutSeconds` 固定 `60s` 默认值/范围及③中涉及超时计时与重发的具体参数**暂冻结施工**；R2 超时逻辑在 MainAgent 发来修订定稿并落修订提交前，**禁止按固定 60s 实现**。① 审查循环开关、② 最大循环轮次（`1~20` 默认 `3`）与 `2×N` 总调用硬顶等非超时数值规则不受影响、继续有效。
 
 #### 13.7.1 配置项、持久化落点与快照语义
 
@@ -519,9 +521,11 @@ export function normalizeSvgLoopConfig(raw: unknown): SvgLoopConfig
   - **收口 reason**：因审查不过打回耗尽 → `failed(review_exhausted)`；因超时重置耗尽 → `failed(timeout_budget_exhausted)`。两种情况草稿均不上屏，界面给「重新生成」与「带审查意见继续修」两个显式按钮（口径同 §13.3）。
 - **与 ADR-005 的关系**：默认关 = ADR-005 失败零自动重试；开启超时自动重置 = owner 明确拍板的用户可配置例外，且受上述同一总调用预算硬顶约束，不构成无界自动重试。
 
-**④ `svgStageTimeoutSeconds: number`，整数，范围 `10~300`，默认 `60`，UI 文案「单阶段超时（秒）」**
+**④ `svgStageTimeoutSeconds: number`（原定 `10~300` 默认 `60`，UI 文案「单阶段超时（秒）」）——【超时递增与预算隔离策略正与 owner 讨论中，参数以随后补充的修订提交为准】**
 
-- 生成调用与审查调用**各自独立计时**（不共用累计时钟）；到点触发当前阶段的 `AbortController`。
+> **本节数值（默认 `60`、范围 `10~300` 及固定单阶段超时模型）暂停施工**：owner 正讨论首轮 `180s` 与后续轮次递增方案；`svgStageTimeoutSeconds` 字段是否保留固定单值还是改为按轮递增参数，待随后修订提交定案。以下旧条款仅留作对照，不得直接据此实现 R2 超时逻辑。
+
+- 原案（待修订）：生成调用与审查调用**各自独立计时**（不共用累计时钟）；到点触发当前阶段的 `AbortController`。
 - 归一管线同 ②：`Number(raw)` → 非有限值（`NaN` / `±Infinity` / 不可转数值）回退默认 `60` → `Math.round` 取整 → clamp 到 `[10,300]` 整数。
 - 本参数替代 §5 #4 SVG 任务旧 30s 超时值；AI 整理成卡的 `CARD_AI_TIMEOUT_MS = 30_000`（ADR-012 决策 2）与 R4 `InteractiveCardComposer` 适配器 30s 定案均保持不动。
 

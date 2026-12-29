@@ -9,7 +9,7 @@
 
 - **spec（v4，D1–D17 已拍板）**：`docs/2026-12-29-cards-export-svg-spec.md`
 - **执行计划（工作项到文件行号级；2026-12-29 拍板记录见其 §11）**：`docs/2026-12-29-cards-export-svg-execution-plan.md`
-- **SVG 循环/超时/审查开关配置（执行计划 §13.7，2026-12-29 深夜拍板）**：审查循环开关默认开、最大循环轮次 `1~20` 默认 3、模型调用总硬顶 `2×N`（生成与审查共享计数池）、单阶段超时 `10~300s` 默认 60s（生成/审查独立计时）；UI 分组「SVG 教学图解（后台生成）」挂设置 general 区 `CardsPolicySetting` 之后；配置独立 `SvgLoopConfig` 键走 `policySettings.ts` + `KvPort`，不进归档 v5。
+- **SVG 循环/超时/审查开关配置（执行计划 §13.7，2026-12-29 深夜拍板）**：审查循环开关默认开、最大循环轮次 `1~20` 默认 3、模型调用总硬顶 `2×N`（生成与审查共享计数池）、单阶段超时原定 `10~300s` 默认 60s（**超时递增与预算隔离策略正与 owner 讨论中，参数以随后补充的修订提交为准，R2 禁止按固定 60s 实现**）；UI 分组「SVG 教学图解（后台生成）」挂设置 general 区 `CardsPolicySetting` 之后；配置独立 `SvgLoopConfig` 键走 `policySettings.ts` + `KvPort`，不进归档 v5。
 - **apkg 格式研究（legacy1 / schema 11 探针结论）**：`docs/reference/fsrs-anki-export-research.md`
 - **R3 探针资产**：`work/apkg-probe/`（DDL 与 collection JSON 样本；R3 组装层直接固化其 `ddl.sql`；`gen.mjs` / `inspect.mjs` 可复跑自检）
 - **浏览器探针脚本**：`work/cdp-*.mjs`（send / type / upload / scan / menu，配合已入库的 `work/_lib.mjs`）
