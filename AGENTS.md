@@ -46,6 +46,7 @@ pnpm format
 bash shell-android/build-apk.sh
 ```
 - Node 22.18+、pnpm 11；JDK17、Android SDK 34；构建/SDK 命令先 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY`。
+- 安卓构建统一先执行 `source work/android-build-env.sh`（隔离导出绿色 JDK17 `/home/user/jdk17/jdk-17.0.21.1+2`、SDK `/home/user/android-sdk` 与本地 Java SSL 信任库 `~/.config/dschat-android/cacerts.jks`，避免网关 CA 引起 `lintDebug` PKIX 失败；不修改全局 Java 配置，详见 `docs/device-environment.md` §8）。
   （Node 底线 22.18 由 `@babel/parser@8.1.9` 的 engines 决定：ports 契约单测依赖它，低于 22.18 会触发引擎警告。）
 - 纯函数单测只跑 `web/test/`；组件层无 jsdom 环境，不做组件单测（见 TD-001）。
 ## 6. 决策入口（见 docs/decisions.md）

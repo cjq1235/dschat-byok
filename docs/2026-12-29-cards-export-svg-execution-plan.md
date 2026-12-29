@@ -175,6 +175,8 @@ const days = Math.max(0, Math.floor((card.due - crtMs) / 86_400_000))
 
 ## 5. R2 工作清单：F4 SVG MVP
 
+> **2026-12-29 深夜更新**：R2 已升级为「运行时后台生成者 → 机器审查 + AI 审查者通过才放行上屏」闭环并新增 UI 审美门禁，**本节与 §13 冲突处以 §13 为准**（尤其“生成完即 setSvgIllustration(done)”的旧流程废止）。
+
 | # | 工作项 | 文件 | 内容 |
 |---|---|---|---|
 | 1 | 消息字段 | `services/chat/types.ts`（AssistantMessage）+ chatStore action | `svgIllustration?: { status: 'generating'|'done'|'failed'; svg?: string; generatedAt: number }`；`setSvgIllustration(sessionId, messageId, illustration)` 更新消息 + `saveSession` |
@@ -330,7 +332,7 @@ apkg 验收在原有「Node 解包 sqlite 核对」之上，**增加官方后端
    - 用 `shell-android/tools/ensure-jdk17.sh` 导出 `JAVA_HOME` 后运行 `./gradlew :app:assembleDebug --no-daemon`（当晚实测 **exit 0**；`aapt` 核对包名 `com.selfdeep.chat.debug`、`apksigner verify` 通过）；
    - 产物为 `shell-android/app/build/outputs/apk/debug/app-debug.apk`，复制至 `deliver/chat-app-debug.apk`（`deliver/` 已被 `.gitignore` 排除，不进 Git；如覆盖旧基线文件先记录旧哈希）；
    - 任何代码/资产变化必须重算并记录新大小与 SHA-256，不复用 v0.2.7-preview 哈希。
-   - **`lintDebug` 当前沙箱不可声称通过**：当晚实测拉取 `com.android.tools.lint:lint-gradle:31.5.2` 报 Java SSL `PKIX path building failed`，属工具链/证书缓存阻塞，与产品代码无关；标「环境阻塞待解」，修复后再补。
+   - **`lintDebug` 已修复并实测通过（2026-12-29 深夜更新，推翻当晚早些时候的“环境阻塞”说法）**：根因为网关 CA（`volcengine alb-outbound-gateway CA`）不在 JDK17 默认信任库。已通过 `work/android-build-env.sh` 在项目级导出独立信任库 `~/.config/dschat-android/cacerts.jks`（不改系统 JDK 全局 `cacerts`）解决；在 `env -i` 全新环境实测 `source work/android-build-env.sh` 后 `./gradlew :app:assembleDebug :app:lintDebug` **BUILD SUCCESSFUL（exit 0）**，lint 为 **0 error、1 个既有 Warning**（`SetJavaScriptEnabled`）。详见 `docs/device-environment.md` §8。
 
 ### 12.6 执行顺序、分支 / PR 与多 Agent 审核闭环（覆盖 §10、§11-5、handoff 旧推送约定）
 
@@ -344,4 +346,90 @@ apkg 验收在原有「Node 解包 sqlite 核对」之上，**增加官方后端
 ### 12.7 闭环边界一句话口径
 
 - **本环境可闭环（须给实测证据）**：纯函数单测、类型/lint、Web 生产构建、Playwright 真 DOM/IndexedDB 无头流程（含假流与可选真实模型回流）、官方 Anki 后端导入 `.apkg` 核验字段/标签/调度、壳静态校验、`assembleDebug` 出 APK 与 `aapt`/`apksigner` 核验、fork 推分支与向上游提 PR。
-- **本环境不可闭环（一律标「待真机验证」，不得宣称可用）**：实体手机 WebView 运行时（壳内 `file://` wasm 加载、SVG 实机渲染）、blob 二进制落盘到 Downloads、AnkiDroid 实机导入、ADB 真实触控与 UI 观感、后台冻结/锁屏续流、录音/播放、`lintDebug`（当前环境证书缓存阻塞）。
+- **本环境不可闭环（一律标「待真机验证」，不得宣称可用）**：实体手机 WebView 运行时（壳内 `file://` wasm 加载、SVG 实机渲染）、blob 二进制落盘到 Downloads、AnkiDroid 实机导入、ADB 真实触控与 UI 观感、后台冻结/锁屏续流、录音/播放。（`lintDebug` 证书阻塞已于当晚会后修复，见 §12.5 更新）
+
+---
+
+## 13. 2026-12-29 深夜调整：SVG 教学「运行时后台执行者—审查者」闭环 + 前端审美门禁
+
+> 本节按 owner 最新指示调整 F4（原 §5）：
+> 「软件真正被用的时候出 SVG 教学必须后台发生；执行者做出来必须经审查者检查通过才放行到前端；不通过打回修改再审核；功能做出后 UI 前端审美也要把关。」
+> 优先级：**本节覆盖 §5 中第 2、3、4、5、6、7、8、9 项与“生成完即 setSvgIllustration(done)”的旧口径**。同时区分两套「执行者—审查者」：**研发交付层**（执行 Agent 写码 ↔ 独立审核 Agent 审码/审 UI）与**软件运行时层**（SVG 生成者模型调用 ↔ 机器审查 + AI 审查者模型调用），二者都必须闭环。
+
+### 13.1 运行时状态机与“后台发生”硬边界
+
+- **显式触发，后台独立执行**：仅在用户点击 assistant 消息上的「生成教学图解（SVG）」按钮时启动；任务状态与 `AbortController` 存于**模块级 store**（沿用 §2.3 `svgJobStore` 跨会话/跨组件存活原则），不占聊天消息流、不触发聊天分支重生成、不阻塞用户继续对话。
+- **两阶段后台流水线**：`idle → drafting(生成初稿) → reviewing(机器审查+AI 审查) → revising(带审查意见打回修订) → done(已放行)`；任一路径异常（网络/超时/取消）进入 `failed`。
+- **未通过绝不上屏（fail-closed）**：
+  - 前端组件**只订阅 `svgJobStore` 的状态/轮次进度**与 `chatStore` 中已放行的 `svgIllustration`；草稿 SVG **只存在于后台任务内存**，不写入消息正文、不写入 `backBlocks`、不渲染给 `<SafeSvg>`。
+  - 只有「机器硬审查全过 **且** AI 审查者返回合法 `pass:true`」的最终版 SVG，才允许调用 `setSvgIllustration(sessionId, messageId, { status:'done', svg, generatedAt, reviewMeta })` 持久化并渲染。
+  - 在途草稿仅向界面暴露脱敏进度（如「正在生成草图… / 审查中（第 2 轮）… / 审查未通过，正在修订（第 1/2 次）…」）。
+  - **堵死成卡旁路（对 §5 #6 的补强）**：`learningHook` 给 `RoundMessage.svgContent` 赋值时**必须写成 `reply.svgIllustration?.status === 'done' ? reply.svgIllustration.svg : undefined`**；`generating` / 草稿 / `failed` 一律返回 `undefined`。自动/半自动/手动任何成卡路径都不可能抓到未放行草稿。既有自动/半自动判定规则本身不改。
+
+### 13.2 审查者双层门禁（缺一层都不放行）
+
+#### A. 机器硬审查（纯函数 + 端口注入渲染探测，确定性零模型成本）
+分两层实现，遵守 ADR-004（纯函数不碰 DOM，DOM 原语走端口）与 TD-011：
+1. **纯函数审查 `reviewSvgMarkup(text)`**（Node 单测全过）：
+   - trim 后 `<svg` 开头、`</svg>` 结尾，长度 ≤ 256KB；非完整闭合直接拒绝（沿用 D12，不修补）。
+   - 通过加固后的 `structuralSvgGuard`（沿用 §3.4 清单：实体解码后再匹配、`data:image/svg+xml`、SMIL 四标签、`<style>`、`url(`、`javascript:`、`href="#"`、无空白前缀要求的 `on*` 属性）。
+   - 必须含非空 `viewBox`（4 个数，宽高均 >0，宽高比建议在 `0.5~2.4` 区间以防极端细长不可读）；禁止外部 `<image href="http...">`（内部 data 位图按规则处理或禁）。
+2. **离屏真实渲染审查 `SvgLayoutProbePort`**（浏览器适配层用隐藏 offscreen `<div>`/DOM 渲染实现，Node 单测注入假端口）：
+   - 非空：可见图形/文本元素数 ≥ 2，且整体包围盒面积 ≥ viewBox 面积的 15%（防空白图/单点）。
+   - **手机等效字号可读性**：设最小 `<text>` 字号为 `minFontPx`，估算手机内容宽 `W_mobile ≈ 330px` 时的屏显字号 `minFontPx × (330 / viewBoxWidth)` 必须 **≥ 10px**（建议生成提示词直接约束 `viewBox` 宽 600~760、字号 ≥ 22px）。不达标进 `issues` 给出具体放大字号或收窄 viewBox 建议。
+   - **不越界**：所有 `<text>` 与可见图形 bbox 超出 `viewBox` 容差 > 2px 判不过。
+   - **不叠字**：`<text>` 两两包围盒相交面积超过较小文本框面积 **10%** 判不过（输出是哪两个标签文本重叠，供生成者精准修坐标）。
+   - 内部引用完整：`<use href="#id">` / `url(#id)` 引用的 id 在文档内真实存在。
+
+#### B. AI 审查者（独立模型调用，不与生成者共享自评上下文）
+- **通道纪律（ADR-005）**：默认复用**当前同一 Provider / 模型 / Key**（严禁自动切换通道或模型），但使用**独立的审查者 System Prompt** 和全新消息上下文，输入只含：「用户问题与回复要点摘录 + 当轮 SVG 源码 + 审查评分表 + 上一轮问题清单（如有）」，不带生成者的推理过程，避免自我偏袒。
+- **审查清单（写入 Prompt）**：是否准确表达当前回复的核心机制/几何/逻辑关系；图形元素与文字标注是否一一对应、方向/因果箭头是否画反；教学上是否缺关键步骤或误导性简化；布局层级是否清晰、配色是否克制、是否像随手涂鸦。
+- **输出契约（严格 JSON，零修补）**：
+  `{"pass": boolean, "score": number, "issues": string[], "fixHints": string}`。
+  - 仅接受可 `JSON.parse` 且字段类型匹配的完整对象；额外字段忽略，`pass` 非布尔或 `fixHints` 缺失判审查失败（**fail-closed，绝不默认 pass**）。
+  - 审查模型返回的 `fixHints` 做字符长度截断（如 ≤2000 字符）后再作为修订指令传给生成者。
+
+### 13.3 打回修订循环、轮次上限与失败收口（兼顾用户要求与 ADR-005）
+
+- **审查不通过的打回**：机器审查或 AI 审查任一不过 → 组装修订 Prompt（原始上下文 + 当前被否 SVG + 本轮全部 `issues` 与 `fixHints`）交给生成者重画 → 新版再完整跑「机器硬审查 + AI 审查」，如此循环。
+- **两类“重试”严格分开（不违 ADR-005 失败零自动重试）**：
+  1. **接口/网络失败**（请求超时、HTTP 非 2xx、SSE 中断、审查 JSON 语法坏导致无法解析）→ **零自动重试**，直接 `failed`（记录分类错误码，不含 Key），前端提供手动「重新生成」按钮。
+  2. **内容审查不通过（模型正常产出但质量没过）**→ 允许在同一显式任务内**有界自动修订重审**。
+- **有界上限（保护 API 额度，参数建议待 owner 最终拍板）**：
+  - 配置常量 `SVG_MAX_REVISIONS = 2`（默认：初稿 + 最多 2 次打回修订 = 最多 3 次生成调用、3 次审查，可随时在策略配置改）。
+  - 达到上限仍未通过：置 `status:'failed'`、子状态 `reason='review_exhausted'`，**只展示「多次审查未通过」说明与两个用户显式按钮**——「重新生成」（清空重开）与「带审查意见继续修」（带着最后一轮 `issues` 与未放行草稿在后台续跑新一轮有界预算；未通过前草稿仍不上屏）。用户点按钮属于显式动作，符合 ADR-005「显式用户动作不受限」。
+- **组件卸载 / 会话切换 / App 退出**：组件卸载**不 abort**；切换会话只取消界面订阅；用户主动点「取消」或 App 销毁才 `abort()`，已落库的上一版 `done` 放行图不被清掉（重生成期间保留上一版已审通过图展示，新草稿审核通过后原子替换；首次生成中才显示进度占位）。若 owner 要求「重生成期间也只许看新版」，在 §13 实施评审时以「占位卡 + 不展示旧草稿」处理——默认采用「重生成保留旧已审图，首次生成显示进度」以减少闪烁，届时审核 Agent 核对与 owner 表述一致（owner 原话重点是“审查通过才放行”，不禁止展示上一版已审通过图）。
+
+### 13.4 前端 UI 展示与审美门禁（审核者必须看图把关）
+
+#### 界面展示规格
+- **位置**：assistant 消息气泡正文下方的独立「SVG 教学图解」卡片，不打断正文 Markdown 阅读流；顶部一行简洁头部：图标/标题「教学图解」+ 状态小字（如「已通过审查」）+ 右侧操作（生成中显示「取消」；`done` 显示「重新生成」并二次确认、删除需二次确认沿用 D8）。
+- **样式纪律（修旧教训）**：只引用项目已定义且存在的 CSS 变量（严禁未定义 `dsw-alias` 变量导致透明/塌样式，参考 `9989ab8` 教训）；圆角、边框、字号、按钮高度与同区域按钮一致；深浅主题下文字与背景对比清晰。
+- **SVG 自适应容器**：外层 `width:100%; overflow:hidden; border-radius`；内层 `<svg width="100%" height="auto" preserveAspectRatio="xMidYMid meet">`，外层设 `max-height: 380px`（桌面可放宽），禁止撑出横向滚动（390×844 横向溢出容差 ≤ 2px）；需要看细节可点击卡片调用现有预览能力（无现成预览则保持自适应不引复杂新弹窗，避免超范围）。
+- **状态视觉**：`generating/reviewing/revising` 展示简洁进度卡（骨架/细进度条 + 当前轮次文字），**绝不闪现未审 SVG 轮廓**；`failed` 展示简洁错误占位（区分「网络失败」与「审查未通过」）+ 明确主按钮，不渲染报错 SVG 源码。
+
+#### 审美验收 Checklist（独立审核 Agent 逐项打勾，不合格打回执行者）
+1. **截图矩阵（必须真实 Playwright 截图并由审核者用读图工具查看 PNG）**：`390×844` 手机视口 + `1280×800` 桌面视口；覆盖 ① 首次生成中/审查中、② 修订中、③ 审查通过（放 2~3 个不同真实学科样例，如大气环流/水汽相变、数学几何、物理受力分析）、④ 审查未通过失败占位、⑤ 卡片复习页 `raw-svg` 面。
+2. **版面**：卡片与正文间距清晰、不拥挤；标题/徽标/按钮对齐在同一基线；按钮文案不折行溢出；SVG 四周留白均匀，不顶边、不贴裁切线。
+3. **可读性**：390px 手机下文字清晰可辨（对应 §13.2 等效字号 ≥10px）、线条 stroke 缩放后不断线、不糊成一团；没有明显元素遮挡箭头或文字互叠。
+4. **配色与风格**：配色克制（主色 2~4 种）、箭头与节点层级分明，与 App 现有卡片质感一致，不出现刺眼默认彩虹色或低对比灰字。
+5. **交互细节**：无横向滚动条、无 `pageerror` / console error；点「取消」立即停后台流且界面干净回到可重试状态；重进会话后 `done` 状态从存储恢复且无需重新消耗 API。
+
+### 13.5 R2 工作清单按 §13 调整（替代 §5 中冲突行）
+在 §5 原有端口/store 基础上，新增/调整以下模块边界（执行者实现前按此拆文件）：
+- `web/src/services/chat/svgPrompt.ts`（或拆 `svgGeneratorPrompt.ts` / `svgReviewerPrompt.ts`）：
+  - `buildSvgGeneratePrompt(history, priorDraft?, feedback?): string`（初次生成与打回修订共用，含固定 `viewBox`、最小字号、禁外部资源、教学图解要求与仅输出 `<svg>…</svg>` 契约）；
+  - `buildSvgReviewPrompt(contextText, svg, prevIssues?): string`（独立审查者 System Prompt + 严格 JSON 输出契约）；
+  - `parseSvgIllustration(text)`（沿用原规则：闭合、≤256KB、不修补）与 `parseSvgReviewResult(text)`（严格 JSON、`pass:boolean/score:number/issues:string[]/fixHints:string` 校验）。
+- `web/src/learning/services/svgReview.ts`（纯函数）：`reviewSvgMarkup(text)` 做结构/尺寸/`viewBox`/守卫检查并返回 `{ pass: boolean; issues: string[]; fixHints: string }`（若纯函数之外还需渲染探测，组合器 `evaluateSvgDraft` 在 service 层编排：先纯函数 → 后调用注入的 `SvgLayoutProbePort` → 后调 `reviewSvgWithAi`）。
+- 新端口 `SvgLayoutProbePort`（定义于 `web/src/services/chat/` 或对应 ports 目录）：`probe(svg): Promise<{ pass: boolean; issues: string[] }>`；浏览器实现在适配层做离屏真实渲染与 bbox/字号/引用检测；测试注入假端口，Node 侧不 import DOM。
+- `svgJobStore` 任务流水线改造：
+  `start(sessionId, messageId, mode: 'fresh' | 'continueReview')` → 循环 `generate → reviewMarkup → probeLayout → reviewWithAi` → 全过才 `setSvgIllustration(done)` 写持久化；任一步机器/AI 审查不过且有修订预算 → 带 `issues/fixHints` 进下一轮；接口异常立即 `failed` 不重试；预算耗尽 `failed(review_exhausted)` 等用户显式选择。记录 `attempts` 供 UI 显示当前轮次。
+- `chatStore.setSvgIllustration`：`svgIllustration` 类型追加可选 `reviewMeta?: { attempts: number; score?: number }`（归档 v5 同步增加该可选字段，`toArchive`/`toLocal` 往返单测覆盖；不升 schema 版本以外的额外动作，`MIN_EXPORT_FORMAT_VERSION` 保持 3）。
+- `learningHook`：`svgContent` 只透传 `status==='done'` 的已放行 `svg`（单测断言 `generating` / 内存草稿不会出现在 `svgContent`）。
+
+### 13.6 R2 测试与验收门禁（含独立审核循环）
+- **单测（Node 全绿）**：`reviewSvgMarkup` 全禁用模式（含实体编码、SMIL、`<style>`、`url(`、`on*` 贴引号、`javascript:`）、viewBox 缺失/非法/极端比；`parseSvgReviewResult`（合法 pass/fail、坏 JSON、缺字段、pass 非布尔一律不通过）；流水线状态机（假生成器+假审查器：首轮通过 1 次调用；首轮打回第 2 轮通过→只写最终过审 SVG、中间草稿 0 次写 store；连续不过到上限→`failed(review_exhausted)` 且 `svgIllustration` 无草稿；网络异常第 1 次即停不重试；用户点继续修→预算续跑；取消 abort）；`learningHook` 只传 `done` SVG；归档 v5 带/不带 `reviewMeta` 往返。
+- **Playwright 无头探针**：拦截/注入假流模拟「第 1 轮草稿故意带 `<script>` 或叠字/审查 `pass:false` → 第 2 轮修订后通过」全过程，断言：**第 1 轮草稿从未出现在页面 DOM 中**、轮次状态更新正确、第 2 轮放行后 `<SafeSvg>` 渲染、成卡 `backBlocks` 含该最终 SVG 且不含第 1 轮草稿；DOM 侧断言无 `on*`、无 SMIL、无 `<style>`、无外部 href。DOMPurify `SafeSvg` 第二道防线同步加固（§3.4 `FORBID_TAGS` 增加 SMIL/style）。
+- **真模型回归（本地 Key `deepseek-flash`）**：跑 3 个真实教学问题（大气、数学、物理各一），跑通后台生成→审查（含故意触发的审查意见修订若自然发生）→放行落库，统计首轮通过率/平均轮次/耗时，保存脱敏样例供 owner 看。
+- **独立审核与审美门禁**：执行 Agent 完成后，独立审核 Agent 复跑全部上述门禁 + 构建 + APK 静态门禁（`source work/android-build-env.sh` 后 `assembleDebug` 与 `lintDebug`），并**亲自查看截图矩阵 PNG** 按 §13.4 Checklist 审审美；代码或审美任一项不通过即打回执行者修改复审，循环至全过再提 fork → 上游 PR。
