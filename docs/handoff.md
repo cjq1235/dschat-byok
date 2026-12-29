@@ -1,6 +1,6 @@
 # 维护者交接与当前状态
 
-> 最后核对：2026-12-27（v0.2.7-preview 发布与附件回下载校验）；2026-12-29 增补第 0 节（成卡与导出增强交接，文档级增量，未动产品代码）。
+> 最后核对：2026-12-29（成卡与导出增强交接，文档级增量，未动产品代码；执行计划 §13.7 SVG 循环/超时/审查开关与轮次配置已固化）；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
 > 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
 
 ## 0. 2026-12-29 交接增量：成卡与导出增强（已批准，待实施）
@@ -9,6 +9,7 @@
 
 - **spec（v4，D1–D17 已拍板）**：`docs/2026-12-29-cards-export-svg-spec.md`
 - **执行计划（工作项到文件行号级；2026-12-29 拍板记录见其 §11）**：`docs/2026-12-29-cards-export-svg-execution-plan.md`
+- **SVG 循环/超时/审查开关配置（执行计划 §13.7，2026-12-29 深夜拍板）**：审查循环开关默认开、最大循环轮次 `1~20` 默认 3、模型调用总硬顶 `2×N`（生成与审查共享计数池）、单阶段超时 `10~300s` 默认 60s（生成/审查独立计时）；UI 分组「SVG 教学图解（后台生成）」挂设置 general 区 `CardsPolicySetting` 之后；配置独立 `SvgLoopConfig` 键走 `policySettings.ts` + `KvPort`，不进归档 v5。
 - **apkg 格式研究（legacy1 / schema 11 探针结论）**：`docs/reference/fsrs-anki-export-research.md`
 - **R3 探针资产**：`work/apkg-probe/`（DDL 与 collection JSON 样本；R3 组装层直接固化其 `ddl.sql`；`gen.mjs` / `inspect.mjs` 可复跑自检）
 - **浏览器探针脚本**：`work/cdp-*.mjs`（send / type / upload / scan / menu，配合已入库的 `work/_lib.mjs`）
@@ -16,7 +17,7 @@
 执行口径（详见执行计划 §10 / §11 与 **§12 固化增补**；2026-12-29 晚实测后增补，冲突处以 §12 为准）：
 
 - **最新顺序与推送路径（§12.6）**：按 **R1 → R3 → R2 → R4 → R5 串行**推进（owner 授权由 MainAgent 定顺序）。因 `ki0p-ec` 对上游 `cjq1235/dschat-byok` 仅有 READ 权限，owner 已拍板：**功能分支只推 fork `ki0p-ec/dschat-byok`，再从 fork 向上游 `main` 提 PR**，禁止直推/自行合并上游 main（覆盖下文第 2 节旧「只推 origin」约定）。
-- 门禁：每增量 `pnpm type && pnpm test && pnpm lint` 全绿 + `pnpm build` + 壳同步校验 + 无头探针证据落 `work/`（公开报告须脱敏）；**R3/R5 额外加官方 Anki 内核 `import_anki_package` 导入读回门禁（§12.2）**。注意 R3 的 `col.tags` 必须为 `'{}'`、Cloze 用官方标准 `Text/Back Extra` 模型（不用 probe 的 23 字段 overlapping Cloze），见 §12.1。UI 无头探针用 Playwright 真交互；`work/cdp-*.mjs` 实际硬编码 `kimi.com` 页面，**不是本工程 UI 探针**（§12.3）。沙箱已实测可 `assembleDebug` + `lintDebug` 全绿（0 error / 1 既有 Warning，环境脚本 `source work/android-build-env.sh` 已解决 Java SSL 信任库问题，见执行计划 §12.5 与 `device-environment.md` §8）；每个增量要求独立执行 Agent + 独立审核 Agent 循环把关通过后才提 PR（§12.6）。**F4 SVG 方案已按 owner 要求升级为「运行时后台执行者生成 → 审查者审核通过才放行到前端，不通过打回重画复审」+ 前端 UI 审美门禁（执行计划 §13，覆盖 §5 冲突项）**。
+- 门禁：每增量 `pnpm type && pnpm test && pnpm lint` 全绿 + `pnpm build` + 壳同步校验 + 无头探针证据落 `work/`（公开报告须脱敏）；**R3/R5 额外加官方 Anki 内核 `import_anki_package` 导入读回门禁（§12.2）**。注意 R3 的 `col.tags` 必须为 `'{}'`、Cloze 用官方标准 `Text/Back Extra` 模型（不用 probe 的 23 字段 overlapping Cloze），见 §12.1。UI 无头探针用 Playwright 真交互；`work/cdp-*.mjs` 实际硬编码 `kimi.com` 页面，**不是本工程 UI 探针**（§12.3）。沙箱已实测可 `assembleDebug` + `lintDebug` 全绿（0 error / 1 既有 Warning，环境脚本 `source work/android-build-env.sh` 已解决 Java SSL 信任库问题，见执行计划 §12.5 与 `device-environment.md` §8）；每个增量要求独立执行 Agent + 独立审核 Agent 循环把关通过后才提 PR（§12.6）。**F4 SVG 方案已按 owner 要求升级为「运行时后台执行者生成 → 审查者审核通过才放行到前端，不通过打回重画复审」+ 前端 UI 审美门禁（执行计划 §13，覆盖 §5 冲突项）；循环轮次、超时、审查循环开关与超时重置的可配置参数见 §13.7**。
 - 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
 - 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
 
