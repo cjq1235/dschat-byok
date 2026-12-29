@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  csvCell,
   exportCards,
   toAnkiCsv,
   toJsonExport,
@@ -9,11 +8,13 @@ import {
 } from '../src/learning/services/exportCards.js'
 import { makeCard } from './learningFixtures.js'
 
-test('csvCell：含逗号 / 引号 / 换行加双引号，内部引号翻倍；普通值原样', () => {
-  assert.equal(csvCell('普通'), '普通')
-  assert.equal(csvCell('a,b'), '"a,b"')
-  assert.equal(csvCell('说"你好"'), '"说""你好"""')
-  assert.equal(csvCell('行\n换行'), '"行\n换行"')
+test('toAnkiCsv：字段含逗号 / 引号 / 换行时输出转义后的字面 CSV', () => {
+  const card = makeCard({
+    front: 'a,b',
+    backText: '说"你好"\n行',
+    tags: ['x'],
+  })
+  assert.equal(toAnkiCsv([card]), '"a,b","说""你好""\n行",x')
 })
 
 test('toJsonExport：带导出时间戳与卡片数组', () => {

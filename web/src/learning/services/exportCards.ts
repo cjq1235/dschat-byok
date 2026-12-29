@@ -8,7 +8,7 @@ import type { FlashCard } from '../ports/cardPort.js'
 export type ExportFormat = 'json' | 'markdown' | 'anki'
 
 /** CSV 单元格转义：含逗号 / 引号 / 换行时加双引号，内部引号翻倍。 */
-export function csvCell(value: unknown): string {
+function csvCell(value: unknown): string {
   const s = String(value ?? '')
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
