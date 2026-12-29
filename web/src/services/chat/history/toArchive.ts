@@ -1,7 +1,7 @@
 import type { ServerToolUseBlock } from '../../api/types.js'
 import { getVisibleMessages, normalizeSession } from '../branches.js'
 import { describeReply } from '../describe.js'
-import type { AssistantMessage, Message, ReplyBlock, Session, UserMessage } from '../types.js'
+import type { AssistantMessage, Message, ReplyBlock, Session, SvgIllustration, UserMessage } from '../types.js'
 import { fail } from './errors.js'
 import type {
   ChatMessage,
@@ -10,6 +10,7 @@ import type {
   Fragment,
   SessionFile,
   SessionIndexEntry,
+  SvgIllustrationArchive,
 } from './format.js'
 
 /** 返回图片原件在 ZIP 里的条目名；无原件或非图片附件返回 null，仅导出元数据。 */
@@ -197,6 +198,21 @@ const replyStatus = ({ status, stopReason }: AssistantMessage): ChatMessageStatu
   }
 }
 
+/** 消息级 SVG 图解 → 归档 snake_case 形态（v5）。 */
+const toArchiveSvg = (illustration: SvgIllustration): SvgIllustrationArchive => ({
+  status: illustration.status,
+  ...(illustration.svg ? { svg: illustration.svg } : {}),
+  generated_at: illustration.generatedAt,
+  ...(illustration.reviewMeta
+    ? {
+        review_meta: {
+          attempts: illustration.reviewMeta.attempts,
+          ...(illustration.reviewMeta.score != null ? { score: illustration.reviewMeta.score } : {}),
+        },
+      }
+    : {}),
+})
+
 /** 最近一次请求的输入（含缓存）与输出之和，即这一条结束时的上下文 token。 */
 const contextTokens = ({ usage }: AssistantMessage) =>
   usage
@@ -243,6 +259,7 @@ export const toSessionFile = (original: Session, exportImage: ExportImage): Sess
       parent_id: message.parentId ? (ids.get(message.parentId) ?? null) : null,
     }
     const reply = message.role === 'assistant' ? message : firstReply.get(message.id)
+    const assistant = message.role === 'assistant' ? message : undefined
     return {
       ...tree,
       role: message.role === 'user' ? 'USER' : 'ASSISTANT',
@@ -253,6 +270,7 @@ export const toSessionFile = (original: Session, exportImage: ExportImage): Sess
       inserted_at: iso(message.createdAt),
       fragments:
         message.role === 'user' ? userFragments(message, exportImage) : assistantFragments(message),
+      ...(assistant?.svgIllustration ? { svg_illustration: toArchiveSvg(assistant.svgIllustration) } : {}),
     }
   })
   const current = getVisibleMessages(session).at(-1)

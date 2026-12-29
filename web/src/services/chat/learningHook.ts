@@ -5,6 +5,7 @@
  */
 
 import { getReplyText } from './reply.js'
+import { svgIllustrationContent } from './svgContent.js'
 import { getCardService } from '../../learning/storage/serviceRoot.js'
 import type { CreateOutcome, RoundImageFile, RoundMessage } from '../../learning/services/cardService.js'
 import type { AssistantMessage, Message, UserMessage } from './types.js'
@@ -53,6 +54,7 @@ export async function digestSettledReply(options: {
     blocks: reply.blocks as unknown as RoundMessage['blocks'],
     status: reply.status,
     stopReason: reply.stopReason ?? null,
+    svgContent: svgIllustrationContent(reply.svgIllustration),
   }
   const questionMessage: RoundMessage = {
     id: question.id,
@@ -108,6 +110,7 @@ export async function saveReplyAsCard(
     blocks: reply.blocks as unknown as RoundMessage['blocks'],
     status: reply.status,
     stopReason: reply.stopReason ?? null,
+    svgContent: svgIllustrationContent(reply.svgIllustration),
   }
   const questionMessage: RoundMessage = {
     id: question.id,
@@ -166,6 +169,7 @@ export async function saveRepliesAsCards(
         blocks: reply.blocks as unknown as RoundMessage['blocks'],
         status: reply.status,
         stopReason: reply.stopReason ?? null,
+        svgContent: svgIllustrationContent(reply.svgIllustration),
       },
       priorContext,
       branchPath: [...history.map((message) => message.id), question.id],

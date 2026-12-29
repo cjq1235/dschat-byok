@@ -51,6 +51,20 @@ R3 增量在独立 worktree `wt-r3` 分支 `feat/r3-apkg-new`（基线 `95d821d`
   - R3 只写 new 态（`type=0/queue=0/ivl=0/factor=2500/reps=0/lapses=0`，due=创建时序位 1..N）；learning/review/suspended 队列分形、revlog、media 图片/SVG 入包留 R5。含图卡 / diagram 卡按无图导出并计入 `skippedMediaCount`，不携带媒体名。
   - 映射表与已知取舍见 `docs/review/r3-implementation-notes.md`；未提交 `work/r3-evidence/*.apkg`（二进制留本地），提交的是探针脚本与脱敏 JSON / 摘要。
 
+### 0.3 R2（F4 SVG 教学图解：运行时后台生成者—机器+AI 双层审查—放行上屏 + §13.7 v2 双预算池/递增超时）执行进度与证据边界（2026-12-30）
+
+R2 增量在独立 worktree `wt-r2` 分支 `feat/r2-svg-loop`（基线 `50c296a`，已含 R1/R3 并合入 `docs/solidify-cards-export-plan`）施工，范围严格限于执行计划 §2.1–2.4、§3.4、§5、§12.3–12.7、§13 全部；未做 `git add/commit/push/PR`，未触碰 `chat-app`、`wt-r1`、`wt-r3`。
+
+- **已完成（沙箱内真实运行，命令 + 退出码见 `docs/review/r2-implementation-notes.md` §2）**：
+  - 流水线 / store / 端口 / 提示词解析 / 机器审查 / 布局探测端口 / 配置归一 / 成卡 done-only 透传 / 归档 v5 / 净化加固 / UI 卡片与设置面板 / i18n 成对，落点见 notes §1 表。
+  - Web 门禁：`pnpm type` 0；`pnpm lint` 0 warning / 0 error；`pnpm test` **342 通过 / 0 失败**（基线 335，REWORK +5，第 2 轮再 +2：`url(` blanket 拦截正反例）；`pnpm build` 0（286 产物）。
+  - 壳门禁：`sync-web-to-shell` 286 文件哈希一致；`verify-shell-web.mjs` PASS；`verify-android-webview.mjs` 0 失败；`assembleDebug :app:lintDebug` BUILD SUCCESSFUL，lint **0 error / 1 既有 Warning**（`SetJavaScriptEnabled`）。APK 落 `deliver/chat-app-debug.apk`：**2,880,072 字节，sha256 `edcf92f75acdb14fdb2d906d517414ae5168f6a4ed96bdf376964b8c30584955`**（基于本轮 REWORK 最新源码重出，assets/web 与 web/dist 逐字节一致）。
+  - **假 SSE Playwright 探针已闭环**：`work/r2-svg-probe.mjs` 自起静态 server + 假 OpenAI 流，按 system prompt 区分 generator/reviewer，真实 `page.click` 交互、真实 `setTimeout`/TimerPort 超时，经 `configureTesting` 内部注入口注入小超时（不落盘、不放宽用户区间）；报告 `work/r2-evidence/probe-report.json` **37 项断言全 PASS**（坏稿未进 DOM、SafeSvg 放行、成卡 backBlocks raw-svg、复习可见、归档往返、慢/死流看门狗、审查超时只重审、预算耗尽两按钮、取消保留旧图、重进恢复、DOM 安全、卡片计算底色非透明、宽视口失败占位帧）。截图矩阵落 `work/r2-evidence/shots/`（390×844 / 1280×800，含生成中/审查中/修订中/放行浅色+深色/失败占位/复习 raw-svg/设置默认 4 项 + 高级 8 项同框 + 风险三态，设置态两视口共 6 张；宽视口失败两按钮帧由探针 `shot-failure-actions-1280.png` 佐证）。
+  - **真实模型 `deepseek-flash` 回归如实记录**：脚本 `work/r2-real-model.mjs`（窗口 ≥200s），3 题（大气冷暖锋/气旋、数学相似三角形、物理斜面受力），首轮通过 **1/3**；数学题 done、9.06s、AI 评分 88，脱敏 SVG `real-samples/2-math.svg` + 两视口 + 深色截图落盘。**M1 根因**：上一轮「模型偶发只回 reasoning」为错误归因，真因是 OpenAI 线 `openaiCodec.ts` 丢弃 `thinking` 字段致思考链未关闭；修复后透传 `thinking:{type:'disabled'}`，响应回落 9–19s 量级。大气、物理两题经机器+AI 审查闭环到 `review_rejected_exhausted`，草稿与审查意见留存；无头离屏 getBBox 探测抖动待真机复核，未在生产侧改提示词/通道兜底。明细见 `work/r2-evidence/real-samples/summary.json`。
+- **待真机（不等于真机可用）**：
+  - 待真机：WebView `file://` 下 SVG 渲染/网络/成卡、后台冻结续流、真机叠字与越界核查；沙箱无头探针不能替代真机。
+  - 实现取舍与核对结论（`provider_error` 不扣池/不进超时重发、归档 `svg_illustration` v3/v4 兼容、额外字段读取丢弃）见 `docs/review/r2-implementation-notes.md` §3、§4。
+
 ## 1. 一句话结论
 
 v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview) 分发，包含半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。发布附件已回下载并与真机 R1 文件逐字节核对一致。当前结论只覆盖第 3、4 节列出的场景，**公开预览不代表全应用 P0 或所有成卡组合验收完成**。

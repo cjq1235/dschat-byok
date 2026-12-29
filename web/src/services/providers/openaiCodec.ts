@@ -83,16 +83,23 @@ export function buildOpenaiRequest(
     Accept: 'text/event-stream',
     ...config.extraHeaders,
   }
+  // OpenAI 兼容线：`thinking` 仅在请求体显式携带时透传（DeepSeek OpenAI 兼容端点识别
+  // `thinking:{type:'disabled'}` 以关闭思考链；其他兼容服务通常忽略未知字段）。
+  // `tools` / `safety_check` 为 DeepSeek 扩展能力，本通道按 ADR-005 不跨通道下发。
+  const payload: Record<string, unknown> = {
+    model: config.model,
+    messages: toOpenaiMessages(body),
+    stream: true,
+  }
+  if (body.thinking) {
+    payload.thinking = body.thinking
+  }
   return {
     url,
     init: {
       method: 'POST',
       headers,
-      body: JSON.stringify({
-        model: config.model,
-        messages: toOpenaiMessages(body),
-        stream: true,
-      }),
+      body: JSON.stringify(payload),
     },
   }
 }

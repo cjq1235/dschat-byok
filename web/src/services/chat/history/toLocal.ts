@@ -11,10 +11,11 @@ import type {
   ReplyBlock,
   ReplyStatus,
   Session,
+  SvgIllustration,
   UserMessage,
 } from '../types.js'
 import { fail } from './errors.js'
-import type { ChatMessage, FileEntry, Fragment, SessionFile } from './format.js'
+import type { ChatMessage, FileEntry, Fragment, SessionFile, SvgIllustrationArchive } from './format.js'
 import { sessionFilesDir } from './paths.js'
 
 export type LocalSession = {
@@ -208,6 +209,25 @@ const replyStatus: Record<ChatMessage['status'], ReplyStatus> = {
   WIP: 'stopped',
 }
 
+const toLocalSvg = (archive: SvgIllustrationArchive | undefined): SvgIllustration | undefined => {
+  if (!archive) {
+    return undefined
+  }
+  return {
+    status: archive.status,
+    ...(archive.svg ? { svg: archive.svg } : {}),
+    generatedAt: archive.generated_at,
+    ...(archive.review_meta
+      ? {
+          reviewMeta: {
+            attempts: archive.review_meta.attempts,
+            ...(archive.review_meta.score != null ? { score: archive.review_meta.score } : {}),
+          },
+        }
+      : {}),
+  }
+}
+
 const toAssistant = (message: ChatMessage): AssistantMessage => {
   const id = String(message.id)
   const blocks = toBlocks(message.fragments, id)
@@ -228,6 +248,7 @@ const toAssistant = (message: ChatMessage): AssistantMessage => {
           (block) => block.type !== 'thinking' && (block.type !== 'text' || block.isTemplate)
         )
       : blocks,
+    ...(message.svg_illustration ? { svgIllustration: toLocalSvg(message.svg_illustration) } : {}),
   }
 }
 

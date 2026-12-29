@@ -41,6 +41,7 @@ import {
   type Message,
   type Session,
   type SessionSummary,
+  type SvgIllustration,
   type UserMessage,
 } from './types.js'
 import { applyCardAiOutcome, cascadeSessionCards, digestSettledReply } from './learningHook.js'
@@ -251,6 +252,42 @@ const persistCardAiOutcome = (sessionId: string, replyId: string, outcome: Creat
         ? applyCardAiOutcome(message, outcome)
         : message
     ),
+  }))
+  persist(sessionId)
+}
+
+/**
+ * 写入消息级 SVG 图解（F4）。仅 `done` 放行版带 svg；在途 / 失败态由调用方控制不写草稿 svg。
+ * 更新会话内该消息字段并走既有 saveSession 持久化。
+ */
+export const setSvgIllustration = (
+  sessionId: string,
+  messageId: string,
+  illustration: SvgIllustration
+): void => {
+  updateSession(sessionId, (session) => ({
+    ...session,
+    messages: session.messages.map((message) =>
+      message.id === messageId && message.role === 'assistant'
+        ? { ...message, svgIllustration: illustration }
+        : message
+    ),
+  }))
+  persist(sessionId)
+}
+
+/** 删除已放行图解：移除消息级 svgIllustration 字段并持久化。 */
+export const clearSvgIllustration = (sessionId: string, messageId: string): void => {
+  updateSession(sessionId, (session) => ({
+    ...session,
+    messages: session.messages.map((message) => {
+      if (message.id !== messageId || message.role !== 'assistant') {
+        return message
+      }
+      const next = { ...message }
+      delete next.svgIllustration
+      return next
+    }),
   }))
   persist(sessionId)
 }

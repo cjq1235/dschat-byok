@@ -12,6 +12,8 @@ import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply, retryReplyCardAi, useChatStore } from '../../services/chat/store.js'
 import { saveReplyAsCard } from '../../services/chat/learningHook.js'
 import { useMessageSelection } from '../../services/chat/messageSelection.js'
+import { svgJobs } from '../../services/chat/svgJobStore.js'
+import { SvgIllustrationCard, SvgIllustrationEntryButton } from '../learning/SvgIllustrationCard.js'
 import { useSessionCapability } from '../../learning/state/cardsStore.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { showToast } from '../base/toastState.js'
@@ -96,6 +98,16 @@ export const AssistantMessage = memo(function AssistantMessage({
     .filter(Boolean)
     .join('\n\n')
   const copyText = responseText || notice?.text
+  const session = useChatStore.getState().sessionCache[sessionId]
+  const parentMessage = session?.messages.find((item) => String(item.id) === message.parentId)
+  const questionContent = parentMessage?.role === 'user' ? parentMessage.content : ''
+  const onGenerateSvg = () => {
+    svgJobs.start(sessionId, message.id, 'fresh', {
+      question: questionContent,
+      answer: responseText.slice(0, 500),
+      priorContext: [],
+    })
+  }
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
   return (
@@ -194,6 +206,16 @@ export const AssistantMessage = memo(function AssistantMessage({
           </span>
         </div>
       ) : null}
+      {!streaming && !refused ? (
+        <SvgIllustrationCard
+          sessionId={sessionId}
+          messageId={message.id}
+          message={message}
+          questionContent={questionContent}
+          answer={responseText}
+          disabled={busy}
+        />
+      ) : null}
       {streaming ? null : (
         <div className={styles.bottom}>
           {selecting ? (
@@ -228,6 +250,9 @@ export const AssistantMessage = memo(function AssistantMessage({
                 disabled={busy || savingCard}
                 onClick={() => void onSaveCard()}
               />
+            ) : null}
+            {responseText && !refused && !selecting ? (
+              <SvgIllustrationEntryButton disabled={busy} onClick={onGenerateSvg} />
             ) : null}
             <IconButton
               icon={<IconRefreshOutline16 />}

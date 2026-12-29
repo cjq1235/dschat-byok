@@ -116,8 +116,9 @@ interface ExtractedSnapshot {
   toolOnly: boolean
 }
 
-/** 从回复块提取可复习快照；服务端工具调用 / 结果块不落卡面。 */
-function extractSnapshot(blocks: RoundBlock[]): ExtractedSnapshot {
+/** 从回复块提取可复习快照；服务端工具调用 / 结果块不落卡面。
+ *  `svgContent` 为消息级已放行 SVG（F4）：命中时追加 `raw-svg` 视图块，不进正文文本。 */
+function extractSnapshot(blocks: RoundBlock[], svgContent?: string): ExtractedSnapshot {
   const backBlocks: BlockSnapshot[] = []
   const textParts: string[] = []
   let toolOnly = true
@@ -148,6 +149,10 @@ function extractSnapshot(blocks: RoundBlock[]): ExtractedSnapshot {
       toolOnly = false
     }
     // ServerToolBlock 等工具运行态块：不进入卡面。
+  }
+  if (svgContent && svgContent.trim()) {
+    backBlocks.push({ type: 'view', kind: 'raw-svg', svg: svgContent })
+    toolOnly = false
   }
   return { backText: textParts.join('\n\n'), backBlocks, toolOnly }
 }
@@ -261,7 +266,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
         images.push({ fileId: ref.fileId, name: ref.name, mime: ref.mime })
       }
     }
-    const extracted = extractSnapshot(input.reply.blocks)
+    const extracted = extractSnapshot(input.reply.blocks, input.reply.svgContent)
     const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
     const proposedKind = generation === 'ai' ? 'qa' : classified.kind
     const eligibilityResult = eligibility(input, extracted, proposedKind, targetStatus === 'candidate' ? 'semi-auto' : generation === 'ai' ? 'auto' : 'manual')
@@ -430,7 +435,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
       const now = Date.now()
       const { capability } = resolvePolicyFor(input.sessionId)
       if (capability.candidate) {
-        const extracted = extractSnapshot(input.reply.blocks)
+        const extracted = extractSnapshot(input.reply.blocks, input.reply.svgContent)
         const gate = eligibility(input, extracted, 'qa', 'semi-auto')
         if (gate.eligible) {
           return buildCard(input, 'candidate', now, false, 'ai')
@@ -438,7 +443,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
         return { outcome: 'denied', reason: gate.reason }
       }
       if (capability.auto) {
-        const extracted = extractSnapshot(input.reply.blocks)
+        const extracted = extractSnapshot(input.reply.blocks, input.reply.svgContent)
         const gate = eligibility(input, extracted, 'qa', 'auto')
         if (gate.eligible) {
           return buildCard(input, 'new', now, false, 'ai')

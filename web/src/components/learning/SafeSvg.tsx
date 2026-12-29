@@ -12,8 +12,24 @@ import styles from './SafeSvg.module.css'
 
 const PURIFY_CONFIG: Config = {
   USE_PROFILES: { svg: true },
-  FORBID_TAGS: ['script', 'foreignObject', 'iframe', 'object', 'embed', 'link', 'meta'],
-  FORBID_ATTR: ['onload', 'onclick', 'onerror', 'onmouseover', 'href', 'style'],
+  // SMIL 全族 + style 元素一刀切（§3.4）；script / foreignObject / iframe 等保留既有禁令。
+  FORBID_TAGS: [
+    'script',
+    'foreignObject',
+    'iframe',
+    'object',
+    'embed',
+    'link',
+    'meta',
+    'animate',
+    'set',
+    'animateMotion',
+    'animateTransform',
+    'style',
+  ],
+  // 不枚举 on*：DOMPurify 默认移除全部 on* 事件属性与 javascript: URI。
+  // 保留内部 `<use href="#id">` / `xlink:href="#id">` 可用；外链 / 伪协议由第一道安全守卫拦截。
+  FORBID_ATTR: ['style'],
   KEEP_CONTENT: true,
 }
 

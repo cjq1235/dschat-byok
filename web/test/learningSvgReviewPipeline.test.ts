@@ -1,0 +1,441 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { defaultSvgLoopConfig, normalizeSvgLoopConfig, type SvgLoopConfig } from '../src/learning/services/cardPolicy.js'
+import type { SvgLayoutProbeResult, SvgLayoutProbePort } from '../src/learning/ports/svgLayoutProbe.js'
+import type { TimerPort } from '../src/services/adapters/timer.js'
+import { createSvgPipeline, type SvgPipelineContext } from '../src/services/chat/svgPipeline.js'
+import type { SvgJob } from '../src/services/chat/svgJobTypes.js'
+import type { SvgGeneratorPort, SvgReviewerPort } from '../src/services/chat/svgPorts.js'
+import type { SvgReviewResult } from '../src/services/chat/svgPrompt.js'
+
+const GOOD_SVG =
+  '<svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="200" height="120" fill="#3b82f6"/><text x="20" y="60" font-size="24">教学图解</text></svg>'
+const SCRIPT_SVG =
+  '<svg viewBox="0 0 600 400"><script>alert(1)</script><text x="20" y="60" font-size="24">x</text></svg>'
+const EXTERNAL_IMAGE_SVG =
+  '<svg viewBox="0 0 600 400"><image href="https://example.com/a.png" x="10" y="10" width="100" height="100"/></svg>'
+
+const context: SvgPipelineContext = { question: '测试问题', answer: '测试要点', priorContext: [] }
+
+const testConfig = (over: Partial<SvgLoopConfig> = {}): SvgLoopConfig =>
+  normalizeSvgLoopConfig({
+    ...defaultSvgLoopConfig(),
+    genBaseTimeoutSec: 30,
+    genTimeoutStepSec: 10,
+    genMaxTimeoutSec: 60,
+    reviewBaseTimeoutSec: 20,
+    reviewTimeoutStepSec: 10,
+    reviewMaxTimeoutSec: 40,
+    svgStreamStallTimeoutSec: 15,
+    ...over,
+  })
+
+const createManualTimer = () => {
+  let nowMs = 0
+  let handle = 1
+  const pending = new Map<number, { fn: () => void; at: number }>()
+  const timers = {
+    now: () => nowMs,
+    setTimeout: (fn: () => void, ms: number) => {
+      const h = handle++
+      pending.set(h, { fn, at: nowMs + ms })
+      return h
+    },
+    clearTimeout: (h: number) => {
+      pending.delete(h)
+    },
+    advance: (ms: number) => {
+      const target = nowMs + ms
+      for (;;) {
+        let earliest: number | null = null
+        for (const t of pending.values()) {
+          if (earliest === null || t.at < earliest) {
+            earliest = t.at
+          }
+        }
+        if (earliest === null || earliest > target) {
+          break
+        }
+        nowMs = earliest
+        for (const [h, t] of pending) {
+          if (t.at === earliest) {
+            pending.delete(h)
+            t.fn()
+            break
+          }
+        }
+      }
+      nowMs = target
+    },
+  }
+  return timers
+}
+
+const tick = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+
+const waitAbort = (signal: AbortSignal) =>
+  new Promise<void>((_resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error('aborted'))
+      return
+    }
+    signal.addEventListener('abort', () => reject(new Error('aborted')))
+  })
+
+interface GenStep {
+  svg?: string
+  throw?: unknown
+  hang?: boolean
+}
+
+const makeGenerator = (steps: GenStep[]) => {
+  const state = { calls: 0 }
+  const port: SvgGeneratorPort = {
+    async generate(_input, _draft, _feedback, signal, onActivity) {
+      const step = steps[Math.min(state.calls, steps.length - 1)]
+      state.calls += 1
+      onActivity()
+      if (step.hang) {
+        await waitAbort(signal)
+      }
+      if (step.throw) {
+        throw step.throw
+      }
+      return step.svg ?? ''
+    },
+  }
+  return { state, port }
+}
+
+interface ReviewStep {
+  result: SvgReviewResult | null
+  hang?: boolean
+}
+
+const makeReviewer = (steps: ReviewStep[]) => {
+  const state = { calls: 0 }
+  const port: SvgReviewerPort = {
+    async review(_ctx, _svg, _prev, signal, onActivity) {
+      const step = steps[Math.min(state.calls, steps.length - 1)]
+      state.calls += 1
+      onActivity()
+      if (step.hang) {
+        await waitAbort(signal)
+      }
+      return step.result
+    },
+  }
+  return { state, port }
+}
+
+const makeProbe = (pass = true, issues: string[] = []): SvgLayoutProbePort => ({
+  async probe(): Promise<SvgLayoutProbeResult> {
+    return { pass, issues }
+  },
+})
+
+const makeJob = (
+  config: SvgLoopConfig,
+  timer: ReturnType<typeof createManualTimer>,
+  mode: 'fresh' | 'continueReview' = 'fresh',
+  draft?: string
+): SvgJob => ({
+  sessionId: 's',
+  messageId: 'm',
+  mode,
+  status: 'generating',
+  configSnapshot: { ...config },
+  startedAt: timer.now(),
+  genAttempt: 1,
+  reviewAttemptForCurrentDraft: 1,
+  reviewPoolLeft: config.svgMaxLoopRounds,
+  timeoutPoolLeft: config.svgMaxTimeoutResetsTotal,
+  timeoutResetsUsed: 0,
+  stageLabel: 'generating',
+  controller: new AbortController(),
+  timedOut: false,
+  hasPriorDone: false,
+  draft,
+})
+
+interface Settle {
+  doneSvg: string | null
+  reason: string | null
+  reviewAttempts: number
+}
+
+const runPipeline = async (
+  job: SvgJob,
+  timer: TimerPort,
+  generator: SvgGeneratorPort,
+  reviewer: SvgReviewerPort,
+  probe: SvgLayoutProbePort
+) => {
+  const settle: Settle = { doneSvg: null, reason: null, reviewAttempts: 0 }
+  await createSvgPipeline({
+    timer,
+    generator,
+    reviewer,
+    probe,
+    onDone: (j, svg) => {
+      settle.doneSvg = svg
+      settle.reviewAttempts = j.reviewMeta?.attempts ?? 0
+    },
+    onFailed: (_j, reason) => {
+      settle.reason = reason
+    },
+  }).run(job, context)
+  return settle
+}
+
+test('首轮通过：1 次生成 + 1 次审查，仅放行最终版落库', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, null)
+  assert.equal(settle.doneSvg, GOOD_SVG)
+  assert.equal(generator.state.calls, 1)
+  assert.equal(reviewer.state.calls, 1)
+  assert.equal(settle.reviewAttempts, 1)
+})
+
+test('机器审查打回第 1 轮脚本 SVG，第 2 轮放行；草稿不上屏', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: SCRIPT_SVG }, { svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 88, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, null)
+  assert.equal(settle.doneSvg, GOOD_SVG)
+  assert.equal(settle.doneSvg.includes('<script'), false)
+  assert.equal(generator.state.calls, 2)
+  assert.equal(reviewer.state.calls, 1)
+  assert.equal(job.reviewPoolLeft, 2)
+})
+
+test('AI 审查打回第 1 轮，第 2 轮通过；审查池扣减、超时池不动', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }, { svg: GOOD_SVG }])
+  const reviewer = makeReviewer([
+    { result: { pass: false, score: 40, issues: ['箭头方向反了'], fixHints: '调整箭头' } },
+    { result: { pass: true, score: 92, issues: [], fixHints: '' } },
+  ])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, null)
+  assert.equal(settle.doneSvg, GOOD_SVG)
+  assert.equal(generator.state.calls, 2)
+  assert.equal(reviewer.state.calls, 2)
+  assert.equal(job.reviewPoolLeft, 2)
+  assert.equal(job.timeoutPoolLeft, 4)
+})
+
+test('svgMaxLoopRounds=1：审 1 次不过即停，不打回重画', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }, { svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: false, score: 30, issues: ['误导'], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgMaxLoopRounds: 1 }), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'review_rejected_exhausted')
+  assert.equal(generator.state.calls, 1)
+  assert.equal(reviewer.state.calls, 1)
+})
+
+test('svgMaxTimeoutResetsTotal=0：开关开也不自动重发，生成侧超时 stage_timeout', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ hang: true }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgMaxTimeoutResetsTotal: 0 }), timer)
+  const settlePromise = runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  await tick()
+  timer.advance(60_000)
+  await tick()
+  const settle = await settlePromise
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'stage_timeout')
+  assert.equal(generator.state.calls, 1)
+  assert.equal(reviewer.state.calls, 0)
+})
+
+test('墙钟到点：remaining<=0 转 timeout_total', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer)
+  job.startedAt = timer.now() - 999_999
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'timeout_total')
+  assert.equal(generator.state.calls, 0)
+})
+
+test('审查超时只重审不重画：generator 次数不变、草稿引用不变、reviewer 递增', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([
+    { result: null, hang: true },
+    { result: { pass: true, score: 85, issues: [], fixHints: '' } },
+  ])
+  const job = makeJob(testConfig(), timer)
+  const settlePromise = runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  await tick()
+  timer.advance(20_000) // 首轮审查超时重审
+  await tick()
+  const settle = await settlePromise
+  assert.equal(settle.reason, null)
+  assert.equal(settle.doneSvg, GOOD_SVG)
+  assert.equal(generator.state.calls, 1)
+  assert.equal(reviewer.state.calls, 2)
+  assert.equal(job.draft, GOOD_SVG)
+  assert.equal(job.timeoutResetsUsed, 1)
+})
+
+test('审查超时耗尽：review_timeout_exhausted，草稿不上屏不写库', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: null, hang: true }, { result: null, hang: true }])
+  const job = makeJob(testConfig({ svgMaxTimeoutResetsTotal: 1 }), timer)
+  const settlePromise = runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  await tick()
+  timer.advance(20_000)
+  await tick()
+  timer.advance(20_000)
+  await tick()
+  const settle = await settlePromise
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'review_timeout_exhausted')
+  assert.equal(generator.state.calls, 1)
+  assert.equal(reviewer.state.calls, 2)
+})
+
+test('只重试审查（continueReview）：只调 reviewer，不调 generator', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 80, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer, 'continueReview', GOOD_SVG)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, null)
+  assert.equal(settle.doneSvg, GOOD_SVG)
+  assert.equal(generator.state.calls, 0)
+  assert.equal(reviewer.state.calls, 1)
+})
+
+test('关闭审查循环：不调 reviewer / probe，恶意外链 image 被安全底线拦截', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: EXTERNAL_IMAGE_SVG }, { svg: EXTERNAL_IMAGE_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgReviewLoopEnabled: false, svgMaxLoopRounds: 1 }), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.doneSvg, null)
+  assert.equal(reviewer.state.calls, 0)
+  assert.equal(settle.reason, 'review_rejected_exhausted')
+})
+
+test('关闭审查循环：干净 SVG 仅安全过滤放行，标记 filterOnly', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgReviewLoopEnabled: false }), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, null)
+  assert.equal(settle.doneSvg, GOOD_SVG)
+  assert.equal(reviewer.state.calls, 0)
+  assert.equal(settle.reviewAttempts, 0)
+})
+
+test('关闭超时重置：任何超时零自动重发，generator / reviewer 次数均为 1', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ hang: true }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgTimeoutResetEnabled: false }), timer)
+  const settlePromise = runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  await tick()
+  timer.advance(60_000)
+  await tick()
+  const settle = await settlePromise
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'stage_timeout')
+  assert.equal(generator.state.calls, 1)
+  assert.equal(reviewer.state.calls, 0)
+})
+
+test('非超时错误：HTTP 500 零自动重试、不扣池', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ throw: new Error('HTTP 500') }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'provider_error')
+  assert.equal(generator.state.calls, 1)
+  assert.equal(job.timeoutPoolLeft, 4)
+  assert.equal(job.reviewPoolLeft, 3)
+})
+
+test('审查坏 JSON（null）：零自动重试，provider_error', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: null }])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'provider_error')
+  assert.equal(reviewer.state.calls, 1)
+})
+
+test('运行中改设置不影响在途任务快照', async () => {
+  const timer = createManualTimer()
+  const live = testConfig()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(live, timer)
+  live.svgMaxLoopRounds = 1
+  live.genMaxTimeoutSec = 1
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, null)
+  assert.equal(job.configSnapshot.svgMaxLoopRounds, 3)
+  assert.equal(job.configSnapshot.genMaxTimeoutSec, 60)
+})
+
+test('慢流持续活动不触发看门狗；静默超间隔才判卡死', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ hang: true }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgTimeoutResetEnabled: false }), timer)
+  const settlePromise = runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  await tick()
+  timer.advance(10_000) // 持续活动内，未到看门狗
+  await tick()
+  timer.advance(20_000) // 静默超过 15s 看门狗
+  await tick()
+  const settle = await settlePromise
+  assert.equal(settle.reason, 'stage_timeout')
+  assert.equal(generator.state.calls, 1)
+})
+
+test('看门狗：周期喂活动多次重置，停止喂活动后超 stall 才触发', async () => {
+  const timer = createManualTimer()
+  let feed: () => void = () => {}
+  const generator: SvgGeneratorPort = {
+    async generate(_input, _draft, _feedback, signal, onActivity) {
+      feed = onActivity
+      await waitAbort(signal)
+      return GOOD_SVG
+    },
+  }
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgTimeoutResetEnabled: false }), timer)
+  const settlePromise = runPipeline(job, timer, generator, reviewer.port, makeProbe())
+  await tick()
+  // 每 5s 喂一次活动（间隔 < 15s stall），推进假时钟多次均不触发看门狗。
+  feed(); timer.advance(5_000); await tick()
+  feed(); timer.advance(5_000); await tick()
+  feed(); timer.advance(5_000); await tick()
+  // 停止喂活动：静默超过 15s 看门狗才触发。
+  timer.advance(16_000); await tick()
+  const settle = await settlePromise
+  assert.equal(settle.reason, 'stage_timeout')
+})

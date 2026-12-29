@@ -22,7 +22,8 @@ import {
 export async function* streamOpenai(
   config: ProviderChannelConfig,
   body: CreateMessageRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onActivity?: () => void
 ): AsyncGenerator<MessageStreamEvent> {
   const { url, init } = buildOpenaiRequest(config, body)
   let response: Response
@@ -47,7 +48,7 @@ export async function* streamOpenai(
     throw new ApiError('protocol', 'OpenAI provider returned a non-stream response')
   }
   const state = initialDecodeState()
-  for await (const { data } of readServerSentEvents(response.body, signal)) {
+  for await (const { data } of readServerSentEvents(response.body, signal, onActivity)) {
     if (data === '[DONE]') {
       if (!state.emittedStop) {
         yield { type: 'message_stop' }

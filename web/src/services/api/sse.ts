@@ -104,7 +104,8 @@ export class ServerSentEventDecoder {
  */
 export async function* readServerSentEvents(
   stream: ReadableStream<Uint8Array>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onActivity?: () => void
 ): AsyncGenerator<ServerSentEvent> {
   const reader = stream.getReader()
   const onAbort = () => {
@@ -124,6 +125,8 @@ export async function* readServerSentEvents(
         yield* decoder.end()
         return
       }
+      // 每读到一个非 done chunk 即喂活动回调（看门狗据此重置计时）；可选参数，向后兼容。
+      onActivity?.()
       yield* decoder.push(textDecoder.decode(value, { stream: true }))
     }
   } finally {
