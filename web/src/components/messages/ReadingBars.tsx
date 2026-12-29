@@ -1,12 +1,7 @@
 /**
  * 朗读按钮 loading / playing 两态的动画竖条（4 根，SVG 绘制，随 mode 换动画与颜色）。
- *
- * playing 波形通过 SMIL 同步改变 rect 的 height 与 y，保持圆角形状和竖直居中。
- * 两个高度极值之间使用 ease-in-out 插值；prefers-reduced-motion 启用时显示静态帧。
- *
- * SVG 在两种状态间保持挂载，使 SMIL 时间轴连续运行，涵盖 Chromium 的容器启动延迟。
- * 挂载时调用 unpauseAnimations()，确保 WebKit 中的动画时间轴启动。
- * 入场相位取决于容器当前时间，相邻竖条的相位差由 begin 决定。
+ * playing 波形用 SMIL 同步改变 height 与 y，reduced-motion 显示静态帧；
+ * WebKit/iOS 兼容细节见 docs/architecture.md §6。
  */
 
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -35,7 +30,6 @@ export function ReadingBars({ mode }: { mode: 'loading' | 'playing' }) {
 
   const svgRef = useRef<SVGSVGElement>(null)
   useEffect(() => {
-    // 显式启动 SMIL 时间轴，支持容器初始处于暂停状态的 WebKit。
     svgRef.current?.unpauseAnimations()
   }, [])
 
@@ -105,7 +99,6 @@ function usePrefersReducedMotion() {
   useEffect(() => {
     const queryList = window.matchMedia(REDUCED_MOTION_QUERY)
     const listener = ({ matches }: { matches: boolean }) => setReduced(matches)
-    // addListener 支持 iOS 12 的 MediaQueryList。
     queryList.addListener(listener)
     return () => queryList.removeListener(listener)
   }, [])

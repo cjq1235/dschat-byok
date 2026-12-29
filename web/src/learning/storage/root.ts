@@ -1,6 +1,6 @@
 /**
- * 卡片 / 学习域存储组合根：普通聊天卡与学习域卡共用同一 CardPort 实例，不复制第二套 Provider。
- * 浏览器默认落到 IndexedDB v12 适配；Node 单测经 __setCardPortForTest 注入内存夹具。
+ * 卡片 / 学习域存储组合根：普通聊天卡与学习域卡共用同一 CardPort 实例（ADR-009 决策1）；
+ * 浏览器默认 IndexedDB 适配，Node 单测经 __setCardPortForTest 注入内存夹具。
  */
 
 import type { CardPort } from '../ports/cardPort.js'

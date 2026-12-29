@@ -28,7 +28,7 @@ const syncPageBackground = () => {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', backgroundColor)
 }
 
-/** 同步页面主题、根画布背景和支持 theme-color 的浏览器栏。 */
+/** 应用主题；根画布与浏览器栏同步见 docs/architecture.md §6。 */
 const applyTheme = (theme: Theme) => {
   const body = document.body
   // 主题切换帧禁用过渡，使页面颜色同步更新
@@ -41,7 +41,7 @@ const applyTheme = (theme: Theme) => {
     body.removeAttribute('data-ds-dark-theme')
   }
   document.documentElement.style.colorScheme = theme
-  // 首次背景色同步在样式表加载完成后执行，适配 WebKit 的 defer 脚本执行顺序。
+  // 首次背景色同步等样式表加载完成（WebKit defer 顺序，见 docs/architecture.md §6）。
   if (document.readyState === 'complete') {
     syncPageBackground()
   }

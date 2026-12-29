@@ -41,7 +41,7 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
-  /** 调试诊断面板开关（默认关）：仅控制可见性，错误采集在边界/全局监听内始终进行。 */
+  /** 调试诊断面板开关（默认关）；采集边界见 docs/architecture.md §2.2.2。 */
   debugPanel: boolean
 }
 const KEYS = {
@@ -68,14 +68,10 @@ const KEYS = {
   debugPanel: 'chat-demo:debug-panel',
 } as const
 
-/** 位置选择模式跟随浏览器语言，与应用内选择的界面语言无关。 */
 export const isChineseBrowser = (): boolean =>
   (typeof navigator === 'undefined' ? 'zh' : navigator.language).toLowerCase().startsWith('zh')
 
-/**
- * 按 KV 端口构建设置 store；不直接引用 localStorage。
- * 默认用浏览器 localKv；测试可注入内存 KvPort 复跑同一套初始化与写入规则。
- */
+/** 按 KV 端口构建设置 store；注入规则见 docs/architecture.md §2.2.2。 */
 export function createSettingsStore(kv: KvPort) {
   const read = (key: string): string | null => kv.getItem(key)
   const write = (key: string, value: string | null) => {
@@ -298,7 +294,6 @@ export function createSettingsStore(kv: KvPort) {
   }
 }
 
-/** 浏览器默认实例：KV 端口绑定 localStorage。 */
 const browserSettings = createSettingsStore(localKv)
 
 export const useSettings = browserSettings.useSettings

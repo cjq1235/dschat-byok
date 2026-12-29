@@ -13,10 +13,9 @@ const { addDraftFiles, clearAllDrafts, getDraft, retryDraftAttachment, useDrafts
 const { cancelUpload, useUploads } = attachments
 
 /**
- * M1 能力门禁单测：OpenAI 兼容线 files=false 时，附件入口与编排必须在发起 Files 请求前短路。
- *
- * 可观察的编排接缝：uploadAttachment 是唯一向 useUploads.tasks 写入 uploading 任务记录的地方；
- * 因此任务记录为空即证明上传编排 0 次调用，未进入 enqueueUpload → uploadFile（Files 请求未触发）。
+ * M1 能力门禁：OpenAI 兼容线 files=false 时，附件入口与编排必须在发起 Files 请求前短路。
+ * 可观察接缝：uploadAttachment 是唯一向 useUploads.tasks 写入 uploading 任务记录的地方，
+ * 任务记录为空即证明上传编排 0 次调用（能力门禁见 docs/feature-matrix.md §6）。
  */
 
 const sessionId = 'gate-test-session'

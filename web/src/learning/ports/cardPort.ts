@@ -1,10 +1,5 @@
 /**
- * 全局记忆卡片 / 学习工作域端口与实体模型（ADR-004 单向依赖）。
- *
- * 领域编排只依赖本接口；浏览器 IndexedDB 适配与内存夹具分别实现。
- * 来源锚点二分，不可混淆：
- *  - 普通聊天卡（kind='chat'）引用真实 Session/Message ID；
- *  - 学习域卡（kind='learning'）引用学习域自持的 QA 版本记录 ID，不依赖聊天消息存活。
+ * 全局记忆卡片 / 学习工作域端口与实体模型（ADR-004/008）；来源锚点二分与幂等键规则见 docs/decisions.md。
  */
 
 /** 来源锚点二分：普通聊天 / 学习工作区。 */
@@ -180,7 +175,7 @@ export interface LearningWorkspace {
   deletedAt: number | null
 }
 
-/** 学习域问答版本记录：每条 LearningQa 即一个不可变版本记录。 */
+/** 学习域问答版本记录：每条 LearningQa 即一个不可变版本记录（锚点规则见 docs/decisions.md ADR-008 决策1）。 */
 export interface LearningQa {
   id: string
   workspaceId: string

@@ -6,11 +6,7 @@ import { IconCloseFill14, IconRefreshOutline16 } from '../base/icons.js'
 import { FileIcon } from './FileIcon.js'
 import styles from './FileCard.module.css'
 
-/**
- * 文档文件卡片：图标 + 文件名 + 「扩展名 大小」或状态文案。
- * 输入框内失败时描边和说明标红；可重试时显示刷新图标，不可重试时常显红色删除按钮。
- * 消息里的不可重试文件保留普通边框和状态说明。
- */
+/** 文档文件卡片：图标 + 文件名 + 「扩展名 大小」或状态文案；失败态展示规则见 docs/architecture.md §2.1。 */
 export const FileCard = ({
   name,
   size,
@@ -36,7 +32,6 @@ export const FileCard = ({
     icon = <span className={styles.spinner} />
     description = t('uploadFileStatusUploading')
   } else if (status === 'error') {
-    // 不可重试（过大、格式不支持）时保留文件图标并显示原因
     if (onRetry) {
       icon = <IconRefreshOutline16 />
     }

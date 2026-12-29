@@ -1,10 +1,6 @@
 /**
- * 旧版 WebView 运行时垫片（TD-004 兼容兜底）。
- *
- * 背景：minSdk 24 对应 Android 7.0，系统 WebView 内核可能明显滞后于桌面 Chromium。
- * 部分 ES2022 运行时方法（Object.hasOwn、Array.prototype.at、Object.fromEntries）
- * 是方法而非语法，SWC 转译不会自动补；这里在启动时探测并补齐缺失项，仅做最小垫片，
- * 不改业务逻辑。
+ * 旧版 WebView 运行时垫片（TD-004 兼容兜底）；背景、安装约束与构建基线见 docs/architecture.md §6。
+ * 仅补充应用源码实际用到的方法，不改业务逻辑、不引入第三方 polyfill。
  */
 
 /** 与 Object.hasOwn 等价的纯函数（不依赖内核是否实现该方法），便于单测与降级路径使用。 */

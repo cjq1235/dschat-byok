@@ -52,7 +52,7 @@ const FILE_RETRY_LIMIT = 2
 /** 退避基数，第 n 次重试等待 2^n 倍；连续失败达到上限就放弃，把原始报错展示出来 */
 const FILE_RETRY_BASE_DELAY = 1000
 
-/** 阅读链接始终开启（仅工具能力可用的通道），智能搜索开关控制是否另行声明搜索工具（含边想边搜）。 */
+// 工具声明规则见 docs/architecture.md §2.2.2。
 const serverTools = (
   search: boolean,
   toolsEnabled: boolean
@@ -125,7 +125,7 @@ const pendingFiles = new Map<string, StoredFile[]>()
 const deletingSessions = new Set<string>()
 const deletionTasks = new Set<Promise<boolean>>()
 const streamFlushes = new Map<string, () => void>()
-/** 节流刷新调度端口（TD-011）；默认浏览器 rAF，单测可替换为手动调度夹具。 */
+/** 节流刷新调度端口（TD-011）。 */
 let scheduler: SchedulerPort = browserScheduler
 
 /** 仅单测使用：替换调度端口并返回还原函数。 */
@@ -260,7 +260,7 @@ export const retrySaveSessions = () => {
   }
 }
 
-/** 离开前先合并尚未绘制的增量；隐藏期间浏览器可能暂停动画帧。DOM 事件绑定见 adapters/persistence.ts。 */
+/** 离开前合并未绘制增量；事件绑定见 adapters/persistence.ts。 */
 export const flushPendingSessions = () => {
   if (get().importingHistory) {
     return
@@ -371,7 +371,6 @@ const ensureSessionLoaded = (id: string): Promise<void> => {
         throw new Error(`Session ${id} is missing from local storage`)
       }
       const settled = settleInterrupted(normalizeSession(stored))
-      // 读取期间可能已在列表重命名，保留最新元数据，不能让旧读取覆盖它。
       const session = sameSummary(settled, summary) ? settled : { ...settled, ...summary }
       touchSession(id)
       set((state) => ({ sessionCache: { ...state.sessionCache, [id]: session } }))
@@ -412,10 +411,7 @@ const waitForIdle = (sessionId?: string) =>
     })
   })
 
-/**
- * 替换历史对话：先写入暂存，成功后原子替换旧记录；学习批次与会话记录并入同一事务提交。
- * 写入为空即删除全部会话与附件。期间停止生成并禁止修改会话；失败时清除暂存，保留原有记录。
- */
+/** 替换历史对话：暂存→原子替换，规则见 docs/architecture.md §2.2.2。 */
 export const replaceHistory = async (
   write: () => Promise<LearningImportBatch | null | undefined>
 ): Promise<number> => {
@@ -853,7 +849,7 @@ const ensureServerId = async (apiKey: string, file: FileAttachment): Promise<str
   return uploadAttachment(apiKey, file.id, blob, file.name, file.isImage)
 }
 
-/** 用会话里的最新消息替换请求快照：重传前会重置附件的 serverId，快照必须跟着更新 */
+// 快照必须用会话最新消息刷新：重传前 serverId 会被重置（规则见 docs/architecture.md §2.2.2）。
 const refreshRequest = (sessionId: string, request: Request): Request => {
   const session = getSession(sessionId)
   if (!session) {

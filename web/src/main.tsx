@@ -9,7 +9,6 @@ import { DebugPanel } from './components/settings/DebugPanel.js'
 import './app/theme.css'
 import './app/global.css'
 
-// 旧版 WebView 缺失的运行时方法先补齐，再启动应用。
 installCompatPolyfills()
 // 全局错误与请求采集（脱敏）；采集器不影响默认关闭时的业务行为。
 attachGlobalListeners()

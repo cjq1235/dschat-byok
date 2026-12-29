@@ -1,11 +1,6 @@
 /**
- * 模式 A 连续卡组严格状态机（方案 §8.1–8.5 / D2）。纯函数。
- *
- * 一轮判定：组内任一 active 卡 again / hard / 未答 → 整组 failed；
- * 全部 active 卡评分 ≥ good 才 passed。失败整组重排、置顶重学，禁止单卡悄悄推进；
- * 孤儿 / 缺失 / 暂停 / 软删卡排除出计数，但缺卡时组不得自动 passed。
- *
- * 状态迁移：building → reviewing → passed / failed → reviewing；suspended / archived 为终态侧分支。
+ * 模式 A 连续卡组严格状态机（方案 §8.1–8.5 / D2）。纯函数；判定与迁移规则见
+ * docs/architecture.md §2.2.1 与 docs/decisions.md ADR-008 决策6 / ADR-010。
  */
 
 import type {
@@ -58,7 +53,7 @@ export function shouldSeal(group: CardGroup, now: number): boolean {
   return !group.sealed && now - group.firstAt > WINDOW_MS
 }
 
-/** 状态迁移合法性；非法迁移返回 false（调用方不得落库）。 */
+/** 状态迁移合法性；非法迁移返回 false（调用方不得落库）。规则见 docs/architecture.md §2.2.1。 */
 export function canTransition(from: GroupState, to: GroupState): boolean {
   switch (from) {
     case 'building':
@@ -77,8 +72,7 @@ export function canTransition(from: GroupState, to: GroupState): boolean {
 }
 
 /**
- * 一轮组判定。ratings 缺项视为未答。
- * 缺卡（missingIds 非空）时即使全好也不允许自动 passed（note 标注，调用方需先补齐 / 处理孤儿）。
+ * 一轮组判定。ratings 缺项视为未答；缺卡时不允许自动 passed（规则见 docs/architecture.md §2.2.1）。
  */
 export function evaluateRound(
   group: CardGroup,

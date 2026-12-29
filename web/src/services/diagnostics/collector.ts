@@ -156,10 +156,7 @@ export const formatDiagnostics = (): string => {
   return lines.join('\n')
 }
 
-/**
- * 挂载全局错误与请求采集。幂等；非浏览器环境直接返回。
- * 包裹 fetch 只记录 URL，不修改请求/响应内容。
- */
+/** 挂载全局错误与请求采集（幂等；采集边界见 docs/architecture.md §2.2.2）。 */
 export const attachGlobalListeners = (): void => {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
     return

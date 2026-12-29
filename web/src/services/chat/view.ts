@@ -236,7 +236,6 @@ export const buildReplyView = (reply: AssistantMessage, streaming: boolean): Rep
   }
 
   reply.blocks.forEach((block, index) => {
-    // 模板统一由 describeReply 展示，不能混入模型正文或工具步骤前的说明文字。
     if (block.type === 'text' && block.isTemplate) {
       return
     }

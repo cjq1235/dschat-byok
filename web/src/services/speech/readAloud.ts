@@ -73,10 +73,7 @@ export const describeReadAloudError = (error: unknown): TranslationMessage | str
   }
 }
 
-/**
- * 开始朗读一条回复的正文；同一条正在朗读时调用等于停止。
- * 必须在点击事件中同步调用：AudioContext 需要用户手势才能出声。
- */
+/** 切换朗读一条回复；手势与通道约束见 docs/architecture.md §6。 */
 export const toggleReadAloud = (
   messageId: string,
   text: string,

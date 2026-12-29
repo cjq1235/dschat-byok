@@ -1,9 +1,7 @@
 import * as db from '../chat/db.js'
 import type { SessionPort } from './ports.js'
 /**
- * IndexedDB 适配：把 db.ts 的 idb 读写收拢成 SessionPort 接口。
- * 领域编排（store.ts / attachments / history 导入导出）面向 SessionPort 调用；
- * 具体浏览器存储绑定由这里完成。db.ts 仅作端口适配实现。
+ * IndexedDB 适配：把 db.ts 的 idb 读写收拢成 SessionPort 接口；分层见 docs/architecture.md §2.4。
  */
 export const indexedDbSessionPort: SessionPort = {
   loadSessionSummaries: db.loadSessionSummaries,

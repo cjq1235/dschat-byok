@@ -1,7 +1,5 @@
 /**
- * 裸 SVG 安全前置守卫（纯函数，可在 Node 单测运行）。
- * 这是 DOMPurify 运行时净化之外的结构性兜底：显式拒绝脚本、事件属性、伪协议与外来嵌入。
- * 真正的标签 / 属性白名单净化由浏览器侧 SafeSvg 组件内 DOMPurify 完成，本模块不替代净化器。
+ * 裸 SVG 安全前置守卫（纯函数，可在 Node 单测运行）；双层防线选型见 docs/decisions.md ADR-009 决策3。
  */
 
 const FORBID_PATTERNS: RegExp[] = [

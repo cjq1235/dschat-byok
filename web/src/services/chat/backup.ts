@@ -55,10 +55,7 @@ export const importHistory = (file: File, onProgress?: ImportProgressCallback): 
     })
   })
 
-/**
- * 确认删除后调用：以空历史原子替换全部本地会话与附件，保留 API Key 和其他设置。
- * includeChatCards 为 true 时同时软删普通聊天衍生卡；学习工作区卡与复习进度始终保留。
- */
+/** 确认删除后调用：原子替换全部本地会话与附件，保留 API Key 和其他设置；规则见 docs/architecture.md §2.2.2。 */
 export const clearHistory = (includeChatCards = true): Promise<void> =>
   enqueueBackup(async () => {
     if (includeChatCards) {

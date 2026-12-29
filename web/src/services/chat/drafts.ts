@@ -29,19 +29,13 @@ export const EMPTY_DRAFT: Draft = { text: '', attachments: [] }
 const KEY_PREFIX = 'chat-demo:draft:'
 const draftKey = (sessionId: string | null): string => KEY_PREFIX + (sessionId ?? '_new')
 
-/**
- * 草稿文本序列化（TD-017）：文本本身可直接入库，这里保留收口函数便于后续加转义/版本号。
- * 附件 File 对象不可序列化，不持久化；刷新/重启后附件需重新选择。
- */
+/** 草稿文本序列化收口（TD-017）；附件不持久化，规则见 docs/architecture.md §2.2.2。 */
 export const serializeDraftText = (text: string): string => text
 export const deserializeDraftText = (raw: string | null): string => raw ?? ''
 
 export type DraftStore = ReturnType<typeof createDraftStore>
 
-/**
- * 按 KV 端口构造草稿 store：草稿文本按会话键持久化，刷新/重启后惰性恢复；附件仅存内存。
- * 浏览器默认实例绑定 localKv；单测可注入内存 KvPort 复跑写入与恢复规则。
- */
+/** 按 KV 端口构建草稿 store；持久化规则见 docs/architecture.md §2.2.2。 */
 export function createDraftStore(kv: KvPort) {
   /** 草稿只保存在本次页面内存 + KV 文本中，独立于会话详情缓存；null 是新对话的草稿。 */
   const useDrafts = create<{ drafts: Map<string | null, Draft> }>(() => ({
@@ -223,7 +217,6 @@ export function createDraftStore(kv: KvPort) {
   }
 }
 
-/** 浏览器默认实例：KV 端口绑定 localStorage。 */
 const browserDrafts = createDraftStore(localKv)
 
 export const useDrafts = browserDrafts.useDrafts

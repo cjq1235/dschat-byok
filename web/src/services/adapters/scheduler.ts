@@ -1,7 +1,5 @@
 /**
- * 调度端口（TD-011）：把浏览器动画帧 / 定时器原语收口到适配层，领域编排（chat/store）只依赖端口接口，
- * 不直接调用 `requestAnimationFrame` / `cancelAnimationFrame`。浏览器实现走 rAF；Node 夹具用手动调度，
- * 便于在无头环境复现节流刷新的排程与 flush 时机，不引入 jsdom。
+ * 调度端口（TD-011）：浏览器动画帧 / 定时器原语收口到适配层；实现与夹具见 docs/architecture.md §2.4。
  */
 
 /** 节流刷新调度端口。句柄为不透明数值，由具体实现解释。 */
@@ -12,7 +10,7 @@ export interface SchedulerPort {
   cancel(handle: number): void
 }
 
-/** 浏览器实现：优先 rAF；无 rAF 环境（SSR / 极旧环境）退化为 setTimeout 约一帧。 */
+/** 浏览器实现：rAF 优先，无 rAF 环境退化为 setTimeout 约一帧。 */
 export const browserScheduler: SchedulerPort = {
   schedule: (callback) => {
     if (typeof requestAnimationFrame === 'function') {
@@ -87,7 +85,7 @@ export interface FrameThrottle {
   cancel(): void
 }
 
-/** 基于调度端口构造单帧节流器；端口可替换为浏览器 rAF 或 Node 手动夹具。 */
+/** 基于调度端口构造单帧节流器。 */
 export function createFrameThrottle(scheduler: SchedulerPort): FrameThrottle {
   let frame = 0
   const run = (flush: () => void) => {

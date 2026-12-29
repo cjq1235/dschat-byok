@@ -10,10 +10,7 @@ import {
   type SessionIndexEntry,
 } from './format.js'
 
-/**
- * 按格式定义校验，返回只含已定义字段的新对象：容器与元数据严格校验，无法解析的内容片段丢弃。
- * 可空字段必须显式为 null；可选字段允许缺省，存在时严格校验。
- */
+// 校验规则（严格容器/元数据、丢弃不可解析片段、null/缺省口径）见 docs/architecture.md §4。
 
 type Read<T> = (value: unknown) => T
 
@@ -221,7 +218,7 @@ const message: Read<ChatMessage> = (value) => {
   }
 }
 
-/** 会话 ID 用于拼接条目名，不能含路径分隔符 */
+/** 会话 ID 拼接条目名，拒绝路径分隔符（规则见 docs/architecture.md §4）。 */
 const sessionId: Read<string> = (value) => {
   const id = string(value)
   return id && !/[/\\]/.test(id) && id !== '.' && id !== '..' ? id : invalid()

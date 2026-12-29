@@ -156,7 +156,6 @@ export const useAnchoredPosition = <T extends HTMLElement, F extends HTMLElement
     })
   }, [align, alignOffset, applyPosition, floatingRef, getAnchor, maxHeight, minSpace, offset, side])
 
-  // 打开时与内容变化时同步测量，必须在绘制前完成
   useLayoutEffect(() => {
     if (open) {
       update()

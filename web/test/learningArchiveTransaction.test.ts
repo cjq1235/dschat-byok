@@ -16,7 +16,6 @@ const failingCommitPort = (inner: CardPort): CardPort => ({
 
 test('R2：提交中途失败整体回滚，本机零新增 / 零改动', async () => {
   const inner = createMemoryCardPort()
-  // 本机既有一张卡，导入不得破坏它。
   await inner.saveCard(makeCard({ id: 'local-1', ease: 2.1, reps: 5, interval: 1234 }))
   const port = failingCommitPort(inner)
 

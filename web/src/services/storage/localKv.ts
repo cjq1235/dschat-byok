@@ -22,7 +22,7 @@ const write = (key: string, value: string | null): void => {
       storage?.setItem(key, value)
     }
   } catch {
-    // 存储不可用时只在内存中生效
+    // 存储不可用时只在内存中生效（见 docs/architecture.md §2.4）
   }
 }
 

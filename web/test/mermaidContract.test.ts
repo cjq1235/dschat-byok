@@ -5,8 +5,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
- * Mermaid 普通聊天链路静态契约（方案 §12.1 / R5）。不引入 jsdom、不伪造组件单测；
- * 只锁：围栏大小写不敏感触发、懒加载、strict 安全级别、串行队列、图片标签转义、
+ * Mermaid 普通聊天链路静态契约（方案 §12.1 / R5）：不引入 jsdom、不伪造组件单测；
+ * 锁定围栏大小写不敏感触发、懒加载、strict 安全级别、串行队列、图片标签转义、
  * 唯一 SVG 注入点、用户消息纯文本不渲染 Markdown。学习域不重复实现 Mermaid 链路。
  */
 

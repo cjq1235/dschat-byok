@@ -15,7 +15,7 @@ const invalid = (): never => {
   throw new Error('Invalid history archive entry')
 }
 
-/** 与读取端保持相同路径规则，成品必须能再次导入。 */
+/** 条目路径规则与读取端一致，成品必须能再次导入（见 docs/architecture.md §4）。 */
 const entryName = (name: string) => {
   const normalized = name.normalize('NFC')
   if (
@@ -38,7 +38,7 @@ const entryName = (name: string) => {
   return { name: normalized, byteLength: bytes.length }
 }
 
-/** STORE 流式写入；成品必须能再次导入。 */
+/** STORE 流式写入归档；路径与往返规则见 docs/architecture.md §4。 */
 export const writeArchive = async (entries: { name: string; blob: Blob }[]): Promise<Blob> => {
   if (entries.length >= ZIP64_COUNT) {
     throw new ArchiveLimitError()

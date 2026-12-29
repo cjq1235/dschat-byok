@@ -1,11 +1,6 @@
 /**
  * Provider 门面：按当前活动通道把请求路由到 Anthropic 兼容线或 OpenAI 兼容线。
- * 上层（chat/store、reply 归集）只消费统一内部请求与内部事件，不感知协议差异。
- *
- * 约束（ADR-005 决策 4 / ADR-004 分层）：
- * - 通道由用户在设置里显式选择；禁止自动切换、自动换 Key、跨通道重试或回退；
- * - 各通道 Key / baseUrl / 额外请求头隔离存储，互不继承或混用；
- * - 能力边界（Files / 语音 / 工具）随通道声明，调用方据此裁剪请求，不静默跨通道发请求。
+ * 通道约束（ADR-005 决策 4）与能力边界见 docs/architecture.md §2.3.1。
  */
 import { streamMessage, verifyApiKey, type AnthropicEndpointOptions } from '../api/client.js'
 import type { CreateMessageRequest, MessageStreamEvent } from '../api/types.js'

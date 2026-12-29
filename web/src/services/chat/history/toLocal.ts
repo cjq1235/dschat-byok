@@ -231,10 +231,7 @@ const toAssistant = (message: ChatMessage): AssistantMessage => {
   }
 }
 
-/**
- * 按 id 排序还原消息树：父消息的 id 必须更小、角色交替、根为提问。
- * current_message_id 到根的路径为当前分支；其余节点默认选中 id 最大的子消息。
- */
+/** 还原消息树；分支与 current_message_id 规则见 docs/architecture.md §4。 */
 const buildTree = (file: SessionFile): Pick<Session, 'messages' | 'rootMessageId'> => {
   const sorted = [...file.messages].sort((a, b) => a.id - b.id)
   const byId = new Map<number, Message>()
@@ -295,7 +292,6 @@ export const toLocalSession = (file: SessionFile): LocalSession => {
         if (path === undefined) {
           continue
         }
-        // 图片只能在本会话目录下，同一条目不能对应不同文件。
         if (
           !path.startsWith(sessionFilesDir(file.id)) ||
           (images.get(path) ?? entry.id) !== entry.id

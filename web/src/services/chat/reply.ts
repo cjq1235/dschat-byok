@@ -65,10 +65,7 @@ const updateBlock = (
   return { ...reply, blocks }
 }
 
-/**
- * 把一个流式事件合并进回复：只追加可识别的内容块，用本次请求的临时索引映射处理增量。
- * 跳过的块不占位；续写直接追加到已有内容之后，message_delta 更新结束原因与累计用量。
- */
+/** 把一个流式事件合并进回复；归集规则见 docs/architecture.md §2.2.2。 */
 export const applyEvent = (
   reply: AssistantMessage,
   event: MessageStreamEvent,
@@ -84,7 +81,6 @@ export const applyEvent = (
       blockIndexes.delete(event.index)
       const block = toReplyBlock(event.content_block, now)
       if (!block) {
-        // 客户端工具内容不保存；未完成的工具往返也不能作为续写前缀。
         return event.content_block.type === 'tool_use' ? { ...next, prefix: false } : next
       }
       blockIndexes.set(event.index, next.blocks.length)
@@ -136,10 +132,7 @@ export const applyEvent = (
   }
 }
 
-/**
- * 回复结束：未结束的思考块以当前时间收尾。
- * 安全拒绝（stop_reason: refusal）时已下发的思考与正文不能撤回，按协议要求由客户端丢弃，只保留工具块。
- */
+/** 回复结束收尾；refusal 丢弃规则见 docs/architecture.md §2.2.2。 */
 export const settleReply = (
   reply: AssistantMessage,
   status: Extract<ReplyStatus, 'done' | 'stopped' | 'error'>,
@@ -163,12 +156,7 @@ export const settleReply = (
 export const getReplyText = (reply: AssistantMessage) =>
   reply.blocks.map((block) => (block.type === 'text' ? block.text : '')).join('')
 
-/**
- * 只有正常达到输出上限或被停止的回复可续写，报错回复不能续写。
- * 末条限制由调用方判断，拒绝和客户端工具调用不能续写。
- * 本轮含服务端工具调用或结果（含 READ_LINK 和孤立结果块）的回复不能续写。
- * 服务端模板提示不能作为续写前缀。
- */
+/** 续写判定；规则见 docs/architecture.md §2.2.2。 */
 export const canContinueReply = (reply: AssistantMessage): boolean => {
   if (
     !reply.prefix ||
@@ -212,14 +200,7 @@ const toUserParam = ({ content, files }: UserMessage): MessageParam => {
       }
 }
 
-/**
- * assistant 的内容块按历史与续写场景转换：
- * - 历史思考及其签名不回传；开启思考时续写只保留本轮非空白思考及其签名；
- * - 文本块去掉 citations（服务端忽略）。相邻文本直接拼接，被思考或工具隔开的文本用空行连接；
- *   省略历史思考后仍保留其前后正文的空行；
- * - 工具调用和结果只保留 kind 为 read_link 的块，其他历史工具块不回传；
- * - 阅读链接结果原样回传，保留 signature：服务端解密后将页面拼回该轮提问末尾；
- */
+// 历史回传转换规则见 docs/architecture.md §2.2.2。
 const toAssistantParam = (
   { blocks }: AssistantMessage,
   prefix = false,

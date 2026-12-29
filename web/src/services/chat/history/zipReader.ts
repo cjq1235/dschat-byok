@@ -91,7 +91,7 @@ const readBytes = async (file: File, start: number, length: number) => {
   return bytes.subarray(0, length)
 }
 
-/** ZIP64、分卷与加密文件不属于导出格式，一律拒绝。 */
+/** 归档拒绝规则（ZIP64/分卷/加密等）见 docs/architecture.md §4。 */
 const checkExtra = (bytes: Uint8Array) => {
   const view = viewOf(bytes)
   let offset = 0
@@ -191,7 +191,6 @@ const readDirectory = async (file: File): Promise<Directory> => {
     const extraLength = view.getUint16(30, true)
     const next = cursor + 46 + nameLength + extraLength + view.getUint16(32, true)
     const entryOffset = view.getUint32(42, true)
-    // 只允许 deflate 选项、data descriptor 与 UTF-8 标志。
     if (
       flags & ~0x80e ||
       (method !== 0 && method !== 8) ||
@@ -207,7 +206,6 @@ const readDirectory = async (file: File): Promise<Directory> => {
     }
     const name = await readBytes(file, offset + cursor + 46, nameLength)
     const path = decodePath(name, flags)
-    // 目录和同名文件也不能互相覆盖。
     const identity = path.endsWith('/') ? path.slice(0, -1) : path
     if (paths.has(identity) || (path.endsWith('/') && entrySize !== 0)) {
       invalid()

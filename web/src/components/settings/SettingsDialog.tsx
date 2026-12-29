@@ -202,7 +202,6 @@ const useHistoryDelete = () => {
     deleting.current = true
     setBusy(true)
     try {
-      // 学习工作区卡与复习进度始终保留；普通聊天衍生卡按勾选软删。
       await clearHistory(includeChatCards)
       setOpened(false)
       showToast({ key: 'historyDeleted' })

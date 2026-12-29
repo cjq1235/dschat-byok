@@ -24,7 +24,6 @@ test('installCompatPolyfills 幂等且不覆盖原生实现', () => {
   assert.equal(Array.prototype.at, nativeAt)
   assert.equal(Object.fromEntries, nativeFromEntries)
 
-  // 模拟内核缺失：删除后重装应补齐。
   // @ts-expect-error 测试构造：临时移除原生方法
   delete Object.hasOwn
   // @ts-expect-error 测试构造：临时移除原生方法

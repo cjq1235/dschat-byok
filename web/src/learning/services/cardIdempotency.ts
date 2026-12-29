@@ -50,7 +50,7 @@ export function buildIdempotencyKey(source: CardSourceRef): string {
 
 export type SourceConsistency = { ok: true } | { ok: false; reason: string }
 
-/** 校验来源锚点与 kind 一致，禁止聊天标识与学习域标识混用。 */
+/** 校验来源锚点与 kind 一致，禁止聊天标识与学习域标识混用（规则见 docs/decisions.md ADR-008 决策1）。 */
 export function checkSourceConsistency(source: CardSourceRef): SourceConsistency {
   if (source.kind === 'chat') {
     if (!source.sessionId) {return { ok: false, reason: 'chat 来源缺少 sessionId' }}

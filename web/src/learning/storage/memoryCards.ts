@@ -1,6 +1,6 @@
 /**
- * 记忆卡片 / 学习域内存夹具：不访问 IndexedDB / localStorage / DOM，供 Node 单测直接复用。
- * 行为对齐浏览器适配：按 id 隔离；删除为软删，可恢复。
+ * 记忆卡片 / 学习域内存夹具：不访问 IndexedDB / localStorage / DOM，供 Node 单测直接复用；
+ * 行为对齐浏览器适配（见 docs/architecture.md §2.4）。
  */
 
 import type {

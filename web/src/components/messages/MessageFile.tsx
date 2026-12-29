@@ -20,10 +20,8 @@ const useUploadState = (file: FileAttachment) =>
   })
 
 /**
- * 消息里的附件：
- * - 图片：纯图片显示 120×120 缩略图，与文件混排时为 64×64；上传中显示 loading 蒙层，
- *   上传失败显示品牌色描边 + 中心重试图标（可重试）或 photo-error 图标（不可重试）。
- * - 文件：显示文件卡片。
+ * 消息里的附件：图片显示缩略图（纯图 120×120、混排 64×64），文件显示文件卡片；
+ * 上传失败展示规则见 docs/architecture.md §2.1。
  */
 export const MessageFile = ({
   file,
@@ -73,7 +71,6 @@ export const MessageFile = ({
         <span className={styles.reason}>{errorText}</span>
       ) : null
 
-    // 上传失败不可重试：保留缩略图，底部渐变显示原因
     if (failed && !retry) {
       return (
         <div

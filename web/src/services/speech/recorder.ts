@@ -1,8 +1,5 @@
 /**
- * 录音并编码为 ASR 接受的 WAV（单声道、16-bit PCM、16kHz）。
- *
- * AudioContext 以 16kHz 创建，浏览器负责重采样；ScriptProcessorNode 采集 PCM 样本。
- * 录音处理在页面内完成。
+ * 录音并编码为 ASR 接受的 WAV（单声道、16-bit PCM、16kHz）；采集链路与平台怪癖见 docs/architecture.md §6。
  */
 export const SAMPLE_RATE = 16000
 /** ASR 单次时长上限 120 秒 */
@@ -38,7 +35,6 @@ export const startRecording = async (onLimit: () => void): Promise<Recording> =>
     if (processor) {
       processor.onaudioprocess = null
     }
-    // 初始化可能只完成了一部分；单个节点断开失败也不能阻止麦克风释放。
     for (const node of [processor, analyser, source]) {
       try {
         node?.disconnect()
@@ -56,7 +52,6 @@ export const startRecording = async (onLimit: () => void): Promise<Recording> =>
     context = new AudioContext({ sampleRate: SAMPLE_RATE })
     source = context.createMediaStreamSource(stream)
     processor = context.createScriptProcessor(BUFFER_SIZE, 1, 1)
-    // 频谱分析用：串在录音链路中间（原样透传），WebKit 不会处理未连到输出的分析节点
     analyser = context.createAnalyser()
     analyser.fftSize = 512
     analyser.smoothingTimeConstant = 0.2
@@ -78,7 +73,6 @@ export const startRecording = async (onLimit: () => void): Promise<Recording> =>
     analyser.connect(processor)
     // ScriptProcessorNode 只有连到输出才会持续回调；输出缓冲保持静音
     processor.connect(context.destination)
-    // 在 await getUserMedia 之后创建，iOS 上可能处于 suspended
     if (context.state === 'suspended') {
       void context.resume().catch(() => {})
     }

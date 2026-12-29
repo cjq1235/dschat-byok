@@ -1,8 +1,7 @@
 import type { Session, SessionSummary } from '../chat/types.js'
 import type { KvPort, SessionPort } from './ports.js'
 /**
- * 内存夹具实现：不访问 localStorage / IndexedDB / DOM，供 Node 单测直接复用。
- * 行为对齐浏览器适配：会话与附件按 id 隔离；暂存区在 commit 时整体替换正式数据。
+ * 内存夹具实现：不访问 localStorage / IndexedDB / DOM，供 Node 单测直接复用；对齐规则见 docs/architecture.md §2.4。
  */
 export function createMemoryKv(): KvPort {
   const map = new Map<string, string>()

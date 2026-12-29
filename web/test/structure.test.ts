@@ -6,18 +6,10 @@ import { fileURLToPath } from 'node:url'
 
 /**
  * 依赖方向结构测试（对照 docs/reference/harness-engineering-review.md §2.1）。
- * 纯静态扫描源码 import 边，把分层约定固化成机械门禁；不引入 jsdom / 新测试框架。
- *
- * 断言：
- *  1. 协议层 services/api/** 不得反向依赖领域层 services/chat/**、展示层 components/**、入口 app/**；
- *  2. 展示层 components/** / app/** 不得直连协议层 services/api/**（只经领域/适配层）；
- *  3. 指定纯函数模块源码不得出现 document / window / localStorage / sessionStorage / fetch / navigator 直连。
- *
- * 已知边界：动态 import() / require() 的相对路径已纳入边扫描；运行时计算拼接的模块名（变量/表达式）
- * 无法静态解析，不纳入（见 TD-016）。
- *
- * 修复指引：断言报错会给出违规文件与边；越层时按既有端口/适配层收口（领域编排面向端口，
- * 副作用收口到 adapters/、storage/、speech/ 与展示层），不要为通过测试删除有效断言。
+ * 纯静态扫描源码 import 边，把分层约定（docs/architecture.md §2）固化成机械门禁；不引入 jsdom / 新测试框架。
+ * 断言：协议层不反向依赖领域/展示层，展示层不直连协议层，指定纯函数模块不得出现
+ * document / window / localStorage / sessionStorage / fetch / navigator 直连。
+ * 已知边界：运行时拼接的模块名无法静态解析（TD-016）；修复按端口/适配层收口，不删有效断言。
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url))

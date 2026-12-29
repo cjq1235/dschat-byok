@@ -1,12 +1,5 @@
 /**
- * 成卡门槛判定（对照方案 §6.1 明细表）。纯函数：输入归一化回合快照，输出是否可成卡 + 原因码。
- *
- * 口径（以明细表为准，N2）：
- *  - `done` 且正文非空、非 refusal、非纯模板、含可教学内容：auto / semi-auto / manual 均可成卡；
- *  - `stopped` 且有正文：仅 manual 可成卡（用户明知未完成），auto / 候选不收；
- *  - `error` / `pending` / `streaming` / `refusal` / 仅工具块 / 纯模板 / 空正文：任何方式都不可成卡。
- *
- * 注意：当前 `ReplyStatus` 枚举无 `incomplete`，本模块不虚构该状态。
+ * 成卡门槛判定（方案 §6.1 明细表）；口径表见 docs/architecture.md §2.2.1。
  */
 
 import type { CardKind, GroupMode } from '../ports/cardPort.js'

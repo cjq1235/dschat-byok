@@ -53,7 +53,6 @@ export const resizeUploadImage = async (file: File, signal?: AbortSignal): Promi
       )
     })
     throwIfAborted(signal)
-    // 浏览器可能回退到 PNG，上传文件的后缀以实际编码为准。
     const extension = blob.type === 'image/jpeg' ? 'jpg' : blob.type.slice('image/'.length)
     const name = file.name.replace(/\.[^.]*$/, '') + '.' + extension
     return new File([blob], name, { type: blob.type, lastModified: file.lastModified })

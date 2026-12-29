@@ -59,11 +59,9 @@ export const useMobileViewport = (enabled: boolean) => {
       frame.style.removeProperty('--app-viewport-top')
     }
     const update = () => {
-      // 双指缩放由浏览器处理，保持当前布局尺寸。
       if (viewport && viewport.scale !== 1) {
         return
       }
-      // 失焦后直接恢复 CSS 的全高布局，不等 Safari 收键盘后的 resize。
       if (!document.activeElement?.matches(inputSelector)) {
         reset()
         return
@@ -79,7 +77,6 @@ export const useMobileViewport = (enabled: boolean) => {
       animationFrame = requestAnimationFrame(update)
     }
     const schedule = () => {
-      // 先同步跟上键盘动画，下一帧再校准 Safari 延迟更新的视口读数。
       update()
       scheduleFrame()
     }

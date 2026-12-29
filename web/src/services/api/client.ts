@@ -12,7 +12,7 @@ import type {
 /** 构建期 API 地址，默认 https://api.deepseek.com；本地开发支持开发服务器代理 */
 export const API_ORIGIN = __API_ORIGIN__
 /** Anthropic 兼容接口的前缀 */
-/** 引用 Files API 上传的图片、调用 Anthropic 兼容 Files API 时必须携带 */
+/** Files API 必备 beta 头；上传字段顺序等规则见 docs/architecture.md §2.3。 */
 const FILES_BETA = 'files-api-2025-04-14'
 
 /** 通道连接参数：baseUrl 缺省走构建期注入的 API_ORIGIN；extraHeaders 按通道隔离透传。 */
@@ -86,8 +86,7 @@ export const verifyApiKey = async (
 }
 
 /**
- * POST /anthropic/v1/files 上传附件（不设过期时间，会话里的历史附件一直可用）。
- * purpose 为 null 时不传该字段（图片）；purpose 必须排在 file 之前。
+ * POST /anthropic/v1/files 上传附件；purpose/purpose 顺序与有效期规则见 docs/architecture.md §2.3。
  */
 export const uploadFile = async (
   apiKey: string,
