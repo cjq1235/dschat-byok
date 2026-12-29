@@ -1,0 +1,48 @@
+{
+  "tsFiles": 214,
+  "tsx": 52,
+  "parseErrors": 0,
+  "commentNodes": 1041,
+  "commentLines": 1646,
+  "commentStyle": {
+    "line": 280,
+    "jsdoc": 755,
+    "block": 6
+  },
+  "commentKind": {
+    "const": 220,
+    "statement": 154,
+    "export const": 193,
+    "export ClassDeclaration": 4,
+    "property": 172,
+    "type": 12,
+    "trailing": 5,
+    "export function": 89,
+    "}": 10,
+    "file-header": 46,
+    "export type": 64,
+    "export interface": 24,
+    "interface": 28,
+    "function": 7,
+    "|": 5,
+    "method": 3,
+    "export-list": 1,
+    ";": 3,
+    "export CallExpression": 1
+  },
+  "jsxCommentNodes": 3,
+  "sentences": 1719,
+  "sentenceLabel": {
+    "descriptive": 1462,
+    "rationale": 149,
+    "quirk": 44,
+    "normative": 56,
+    "section": 3,
+    "directive": 5
+  },
+  "cssFiles": 41,
+  "cssCommentFiles": 5,
+  "cssCommentBlocks": 11,
+  "cssCommentLines": 14,
+  "htmlComments": 0
+}
