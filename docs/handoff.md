@@ -1,6 +1,6 @@
 # 维护者交接与当前状态
 
-> 最后核对：2026-12-29（成卡与导出增强交接，文档级增量，未动产品代码；执行计划 §13.7 SVG 循环/超时/审查开关与轮次配置已固化）；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
+> 最后核对：2026-12-29（成卡与导出增强交接，文档级增量，未动产品代码；执行计划 §13.7 v2 SVG 循环/双预算池/递增超时配置已定稿）；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
 > 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
 
 ## 0. 2026-12-29 交接增量：成卡与导出增强（已批准，待实施）
@@ -9,7 +9,7 @@
 
 - **spec（v4，D1–D17 已拍板）**：`docs/2026-12-29-cards-export-svg-spec.md`
 - **执行计划（工作项到文件行号级；2026-12-29 拍板记录见其 §11）**：`docs/2026-12-29-cards-export-svg-execution-plan.md`
-- **SVG 循环/超时/审查开关配置（执行计划 §13.7，2026-12-29 深夜拍板）**：审查循环开关默认开、最大循环轮次 `1~20` 默认 3、模型调用总硬顶 `2×N`（生成与审查共享计数池）、单阶段超时 `10~300s` 默认 60s（生成/审查独立计时）；UI 分组「SVG 教学图解（后台生成）」挂设置 general 区 `CardsPolicySetting` 之后；配置独立 `SvgLoopConfig` 键走 `policySettings.ts` + `KvPort`，不进归档 v5。
+- **SVG 循环/双预算池/递增超时配置（执行计划 §13.7 v2，2026-12-29 定稿拍板）**：审查循环开关 `svgReviewLoopEnabled` 默认 true；超时重置开关 `svgTimeoutResetEnabled` 默认 true；最大审查轮次 `svgMaxLoopRounds` 整数 1–10 默认 3（**仅机器/AI 审查判不过打回扣减，超时重发不扣**）；超时重置池 `svgMaxTimeoutResetsTotal` 整数 0–10 默认 4（生成/审查超时自动重发共享，0 即不自动重发）；全局墙钟 `svgMaxTotalDurationSec` 整数 300–3600 默认 900s；生成超时 `180 + 60×(n−1)` 封顶 600s；审查超时 `120 + 30×(k−1)` 封顶 240s（同草稿递增，草稿重画重置 1）；流静默看门狗 `svgStreamStallTimeoutSec` 默认 60s、范围 15–120；**审查超时只重审不重画**（草稿保留内存、不重新生成 SVG、不持久化草稿）；任务启动取一次快照 `SvgJob.configSnapshot`，运行中改设置只影响下次任务；配置独立 `SvgLoopConfig` 键走 `policySettings.ts` + `KvPort`，不进归档 v5。失败 reason code：`stage_timeout` / `timeout_total` / `review_rejected_exhausted` / `review_timeout_exhausted` / `aborted`（映射见执行计划 §13.7.5）。
 - **apkg 格式研究（legacy1 / schema 11 探针结论）**：`docs/reference/fsrs-anki-export-research.md`
 - **R3 探针资产**：`work/apkg-probe/`（DDL 与 collection JSON 样本；R3 组装层直接固化其 `ddl.sql`；`gen.mjs` / `inspect.mjs` 可复跑自检）
 - **浏览器探针脚本**：`work/cdp-*.mjs`（send / type / upload / scan / menu，配合已入库的 `work/_lib.mjs`）
