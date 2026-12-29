@@ -1,8 +1,10 @@
 # 学习域成卡与导出增强 Spec（2026-12-29）
 
-> 状态：**v3 草案，待 owner 终审后开工**。本文档是 F1–F4 四项功能的唯一开工依据。
+> 状态：**v4 草案，待 owner 终审后开工**。本文档是 F1–F4 四项功能的唯一开工依据。
+> v4 变更：第二轮对抗性复审——`parseCardAiOutput` 拒绝数组，F2 须新写数组解析器；`createDraftCards` 补签名/来源锚点/组归属设计；导出过滤与 `activeCards` 语义对齐说明；discriminator 序列化规则；svgSanitize 加固清单修正（xlink:href 不全禁、补 SMIL/CSS/javascript: 向量）；RoundMessage 字段 R1 一次到位消除分期矛盾；F2 JSON 契约细化。
 > v3 变更：吸收 4 路独立对抗性审查（子代理复核 `web/src` 现状）——apkg due 队列感知映射与导出过滤/脱敏、F2 改 draft 级入库（`createManualCards` 结构性不适用）、图片信息改走 `RoundMessage` 可选字段、归档格式升 v5、`extractSnapshot` 扩展确认为必做、svgSanitize/DOMPurify 加固清单、streaming 中禁用打勾、F2 token 成本与 SVG 累计存储风险补录。
 > v2 变更：吸收自评审（`docs/2026-12-29-cards-export-svg-spec-review.md`）——F2 幂等键判别、媒体门槛字段统一、svgJob 会话切换语义、apkg media 失败口径、wasm locateFile 风险、SVG 体积上限、批量部分失败 UX。
+> 复审甄别说明：第二轮代理将"代码尚未实现"误报为规格错误（归档 v5、createDraftCards、svgSanitize 加固本就是 R2–R4 交付物，规格职责是定义契约而非断言现状）；有效发现已全部吸收，误报不改规格。
 > 前置不变：真机 P0 优先于本 spec 全部任务；每增量独立门禁（`pnpm type/test/lint` 全绿 + 无头探针），真机项单列待验，沙箱结果不顶替。
 > 调研底稿：`docs/reference/fsrs-anki-export-research.md`（apkg/FSRS）、`work/apkg-probe/`（gen.mjs 已自检通过）。
 
@@ -46,7 +48,7 @@ FlashCard[]
 
 - **DDL 固化**：`work/apkg-probe/ddl.sql` 固化为源码常量；`sqlite_stat1/stat4` 为 SQLite 内部统计表，不能手建——固化时**直接剔除** ddl.sql 中这两条 CREATE TABLE 行（探针 `gen.mjs` 已按 `name NOT LIKE 'sqlite_stat%'` 过滤，源码常量化沿用同口径）。
 - **media 失败口径**：`images[]` 卡在 R3–R4 窗口（media 未接入前）导出时**按无图导出并在结果摘要中计数提示**（"N 张卡含图片未带入 apkg"），不静默丢、不阻塞整包；R5 接入 media 后失效附件同样降级为占位说明，不中断导出。
-- **导出范围与脱敏**：默认仅导出 `deletedAt=null` 且 `status≠'candidate'` 的卡（未确认候选与软删卡不出包）；`orphan` 卡照常导出（卡面内容仍自洽）。apkg 不落 deepchat 内部 ID（`card.id`/`sessionId`/`messageId` 不进 note/card/revlog 任何列）；`deepchat:*` 调度降级标签是唯一有意保留的内部信息。media 文件名规范化为 `media_<n>.<ext>`，不带原始文件名/路径。
+- **导出范围与脱敏**：导出过滤 = `deletedAt==null && status!=='candidate'`（与 `activeCards` 的差异是有意的：activeCards 服务"评分激活"语义含 candidate、排除 suspended/orphan；导出服务"内容归档"语义——candidate 未确认不出包，**suspended/orphan 照常导出**，suspended 按 queue=-1 写、orphan 不加额外标记）。apkg 不落 deepchat 内部 ID（`card.id`/`sessionId`/`messageId` 不进 note/card/revlog 任何列）；`deepchat:*` 调度降级标签是唯一有意保留的内部信息。media 文件名规范化为 `media_<n>.<ext>`，不带原始文件名/路径。`col.crt` 由 assembler 写入固定值（导出时刻），due 天数转换以此为基准。
 - **三卡型映射**：qa→Basic；cloze→Anki Cloze（`{{cN::}}`，每槽一卡）；diagram→SVG 经 media 打包（必须过 `svgSanitize` 结构守卫）。组关系/模式 A 状态机/96h 封口/日上限**降级为标签**（`deepchat:group:<id>` 前缀），不承诺迁移。
 - **调度字段**（R5 增量，v3 修正 due 语义）：`status→type+queue`（new 0/0、learning 1/1、review 2/2、suspended -1）、`interval→ivl`（天）、`ease→factor(×1000)`、`reps/lapses` 直译。**`due` 按 queue 分形写入**（v1/v2 的"review 卡 epoch ms"是错的——Anki legacy `cards.due` 语义按队列不同）：new 卡 `due` = 导出序位（按 createdAt 排序的 ordinal）；learning 卡 `due` = epoch ms（DeepChat `due` 字段直译）；review 卡 `due` = `floor((card.due - col.crt) / 86400000)`（自 collection 创建日起的天数）；suspended 卡保留原 queue=-1 与转换后 due。revlog：`ease` = rating 映射 1–4（again/hard/good/easy）、`usn=-1`（无同步）、`type` 按评分时卡状态映射（learning→0、review→1、其余→1 兜底）、`ivl/lastIvl` 取 history 对应行 interval、`factor` 同 ease×1000。**写入无损、解释有损**：目标牌组若启用 FSRS 会重解释 SM-2 字段，真机验证前一切表述限"字段写入无损"，不宣称等价。
 
@@ -66,15 +68,20 @@ FlashCard[]
 
 - **端口**：**新派生 `InteractiveCardComposer` 端口**（v3 明确：不改 `CardAiComposer` 既有 `compose→AiCardDraft` 单卡契约），返回 `InteractiveCardDraft[]`；生产适配器复用 `streamActiveMessage` AsyncGenerator 的 for-await 收集范式（同 `providerCardAiComposer`/`workspaceQa` 现有用法，可抽 `collectStreamText` 助手）；上下文沿用 CardAiComposer 口径——`PROMPT_MAX_CHARS=14k` 总截断 + priorContext 每条 200 字符摘录。
 - **零写入**：确认前候选**纯内存态**（面板关闭即弃），确认才写卡——ADR-012 决策 2 自然成立。注意术语：「对话候选」是面板内存态，**不同于** ADR-012 的持久化 `status='candidate'` 候选卡。TD-030（未确认候选污染组评分）由内存态规避；已确认卡与现有手动卡同等待遇，TD-030 本身另案修，不在本 spec 范围。
-- **契约**：30s 超时；只接受完整闭合 JSON，拒绝修补（沿用 `parseCardAiOutput`）。候选数上限 **12 条**（超出截断并注明，防长回复爆炸式候选撑爆面板与 token）。
-- **入库路径修正（v3，评审 blocker 级）**：`createManualCards(ChatRoundInput[])` **不能**直接承载候选——`ChatRoundInput` 只描述来源回合，`buildCard` 从 question/reply 重新 `extractSnapshot`/`classify` 产出 front/back，N 个候选会产出同一张卡。改为服务层新增 **draft 级入库方法**（如 `createDraftCards`）：入参为确认后的 `{front, backText, kind, tags, clozeText?, quote}[]` + 共享同一 chat `source` 锚点（sessionId/questionMessageId/replyMessageId/branchPath/sourceRefs）；内部复用幂等键构造、`port.saveCard`、调度初始化与快照落库，**跳过回合抽取**（内容已由用户确认定稿）。门槛以 draft 文本非空判定，用户确认即 manual 裁量放行；软删恢复/孤儿标记语义与现有手动卡一致。
-- **幂等键判别（v2 保留，v3 明确公式与排期）**：`sourceHash = hashContent([question.content, extracted.backText, reply.id, discriminator])`——不加判别时同回复多候选键全同、除第一张外全 `reused`。`discriminator` 取 draft 稳定标识（候选数组下标 + 规范化 point 文本哈希）；`ChatRoundInput` 与 draft 入参均加可选 `idempotencyDiscriminator`，**R4 随 F2 一并落地**（R1–R3 不引入，保持最小面）。不传时行为与现状一致，手动/半自动/自动零影响。
+- **契约**：30s 超时；只接受**顶层 JSON 数组**（无 wrapper），每项恰含 `{point, suggestedKind, draftFront, draftBack, quote}` 五字段，多余字段容忍、缺字段判该项 invalid；非数组/闭合失败整体拒绝、不修补。**新写 `parseInteractiveCardOutput`**——`parseCardAiOutput` 显式拒绝数组（`Array.isArray` 即 invalid），不可复用（v4 修正）。候选数上限 **12 条**（解析后截断并注明）。
+- **入库路径修正（v3，评审 blocker 级；v4 补设计）**：`createManualCards(ChatRoundInput[])` **不能**直接承载候选——`ChatRoundInput` 只描述来源回合，`buildCard` 从 question/reply 重新 `extractSnapshot`/`classify` 产出 front/back，N 个候选会产出同一张卡。改为服务层新增 **draft 级入库方法** `createDraftCards(drafts: ConfirmedDraft[], source: ChatSourceAnchor)`：
+  - `ConfirmedDraft = { front; backText; kind; tags?; clozeText?; quote?; idempotencyDiscriminator }`；
+  - `ChatSourceAnchor` = 现有 `CardSourceRef` 所需锚点（sessionId/questionMessageId/replyMessageId/branchPath/capturedAt），sourceRefs 由 question/reply 摘录 + 各 draft 的 `quote` 构造，webSources 沿用 `collectWebSources(reply.blocks)`；
+  - 内部复用 `buildIdempotencyKey`/`checkSourceConsistency`/`port.saveCard`/调度初始化；**跳过** `extractSnapshot`/`classify`（内容已由用户确认定稿），cloze 仍走 `parseCloze`；
+  - **组归属**：mode A 下同一回复的 N 个 draft **共享一次 `resolveChatGroup` 结果**（同组），mode B 各自独立卡；
+  - 门槛以 draft 文本非空判定，用户确认即 manual 裁量放行；软删恢复/孤儿标记语义与现有手动卡一致。
+- **幂等键判别（v2 保留，v4 明确序列化）**：`sourceHash = hashContent([question.content, extracted.backText, reply.id, discriminator])`，`hashContent` 接受 `readonly string[]` 故 discriminator 必须先序列化为字符串：`discriminator = `${index}:${fnv1a32(规范化 point)}``（index 为候选数组下标）；`idempotencyDiscriminator` 加在 draft/ChatRoundInput 可选字段，**R4 随 F2 一并落地**。不传时行为与现状一致，手动/半自动/自动零影响。
 - **部分失败 UX**：批量结果按 `CreateOutcome[]` 逐项回显成功/复用/拒绝/AI 失败，不把批量当原子操作。
 - **分期**：R4 = 候选列表 + 逐项确认 + draft 批量写卡 + 单轮追问；R5 = 合并/拆分/题型切换多轮。
 
 ### 3.3 F3 图片成卡
 
-**门槛修复（R1）**：`EligibilityInput` 加 `hasImageContent: boolean`（§3.4 加 `hasSvgContent`）；`empty_text` 判定放宽为 `!text.trim() && !hasImageContent && !hasSvgContent`。**数据流修正（v3）**：图片**不在 reply.blocks**——用户图片是消息级 `FileAttachment[]`（question 侧），assistant 回复块只有 thinking/text/server_tool。`RoundMessage`/`ChatRoundInput` 增加可选 `imageCount`/`hasImages` 与 `svgContent?: string`（learningHook 组装 input 时从消息附件与 `svgIllustration` 填充，字段可选、签名向后兼容）；`cardService` 组 `EligibilityInput` 时读入。手动模式本就用户裁量，天然放行。
+**门槛修复（R1）**：`EligibilityInput` 加 `hasImageContent: boolean`/`hasSvgContent: boolean`（布尔旗标）；`empty_text` 判定放宽为 `!text.trim() && !hasImageContent && !hasSvgContent`。**数据流（v4 修正字段归属与排期）**：图片**不在 reply.blocks**——用户图片是消息级 `FileAttachment[]`（question 侧 `UserMessage.files`），assistant 回复块只有 thinking/text/server_tool；reply 侧 SVG 走 `svgIllustration`（R2 才产生）。`RoundMessage`/`ChatRoundInput` 在 **R1 一次性**加齐可选字段 `imageCount?: number`、`hasImages?: boolean`、`svgContent?: string`（learningHook 组装 input 时填充——`imageCount`/`hasImages` 来自 `question.files` 的 `isImage` 计数，`svgContent` 取 `reply.svgIllustration.svg`，R1 时恒 undefined 无影响）；`cardService` 组 `EligibilityInput` 时读入。手动模式本就用户裁量，天然放行。R6 vision 若引入 reply 侧图片，届时另行定义 `AssistantMessage` 图片载体，不在本 spec。
 
 **存图（D5，已拍板，方案 A 引用式）**：`FlashCard` 加可选 `images: { fileId; name; mime }[]`，指向 IndexedDB 附件原件（与"附件原件在 IndexedDB"架构同构，卡片不复制数据）。`files` 对象存储仅存 `{id, blob}`，name/mime 存于消息 `FileAttachment`——故三元组是**成卡时快照**（兼供 apkg media 命名），fileId 仍指原件。成卡时校验附件存在，失效显示占位。apkg 导出时经 media 通道带出（F1 已预留）。不选内嵌 base64 快照（DB 体积永久膨胀）。**引用计数（R1 必须项）**：会话删除级联清理附件时必须把卡片 `images[].fileId` 计入引用，否则删会话会误清仍被卡引用的图。
 
@@ -109,7 +116,10 @@ FlashCard[]
 
 **生成与渲染**：复用 Provider 门面 `streamActiveMessage`（AsyncGenerator）的 for-await 收集范式——同 `providerCardAiComposer`/`workspaceQa` 现有用法，可抽 `collectStreamText` 助手；30s 超时。解析：trim 后必须 `<svg` 开头、`</svg>` 结尾，否则 failed、不修补（ADR-012 口径）。结果过 `svgSanitize` 结构守卫；渲染走 `SafeSvg`（DOMPurify 二次净化）；拒绝/失败统一静态降级占位（管线全现成）。
 
-**净化加固（v3，R2 门禁项）**：现有 `svgSanitize` 正则可被 XML 实体编码（`&lt;script&gt;`）、`data:image/svg+xml`、`xlink:href`、未列入的 `on*` 事件族绕过。R2 必须扩充：实体解码后再检、补 `data:image/svg+xml` 与 `xlink:href`、事件族改 `on\w+` 全量匹配；`SafeSvg` 的 DOMPurify `FORBID_ATTR` 同步补 `xlink:href` 及遗漏事件。加固后仍以"渲染侧 DOMPurify 为最终防线"表述，不宣称首道守卫完备。
+**净化加固（v4 修正清单，R2 门禁项）**：现有 `svgSanitize` 正则可被 XML 实体编码（`&lt;script&gt;`）、`data:image/svg+xml`、SMIL 动画向量、`href="javascript:"` 绕过；`SafeSvg` 的 DOMPurify `FORBID_ATTR` 是白名单式枚举、`on*` 事件族列不全。R2 必须扩充（v4 修正：**不全禁 `xlink:href`**——会误伤 `<use xlink:href="#id">` 内部引用，DOMPurify 已做 URI 校验；改为仅禁外部/javascript 协议的 xlink:href）：
+- `svgSanitize`：先做 XML 实体解码再匹配；补 `data:image/svg+xml`、`<animate`/`<set`（SMIL）、`href\s*=\s*["']\s*javascript:`、CSS `url(`；`on\w+` 事件族改无前置空格全量匹配（现正则要求 `on` 前有空格可被绕过）；
+- `SafeSvg` DOMPurify：`FORBID_ATTR` 由枚举改 `on*` 前缀规则或补全事件族；`xlink:href` 不整体禁，依赖 DOMPurify URI 校验 + svgSanitize 协议检查双保险；
+- 加固后仍以"渲染侧 DOMPurify 为最终防线"表述，不宣称首道守卫完备。
 
 **成卡（D9，已拍板）**：手动成卡先行，AI 自动成卡带 SVG 放 R5。
 - 门槛：`hasSvgContent`（消息带 SVG 即放行），与 F3 同修法——`EligibilityInput` 统一为 `hasImageContent`/`hasSvgContent` 两个独立布尔，由 `RoundMessage.svgContent`/`imageCount` 经 `cardService` 读入（见 §3.3）。
@@ -126,7 +136,7 @@ FlashCard[]
 |---|---|---|
 | IndexedDB 消息 | `svgIllustration` 可选字段 | 对象存储无 schema 约束、新字段不建索引 → 不动 DB 版本；旧数据无字段 = 无插图 |
 | IndexedDB 卡片 | `images[]` 可选字段 | 同上：普通字段不建索引，不动 DB 版本；旧卡无字段 = 无图 |
-| 归档 ZIP | **升 v5**：消息 schema 加 `svgIllustration` 可选字段 | `toArchive`/`toLocal`/`format.ts`/`schema.ts` 是**严格字段映射**而非"忽略未知字段"——不显式加字段往返即丢（v3 修正 v2 的错误假设）。v4 旧包可读（字段缺省按无插图）；卡片 `images[]` 不进聊天归档，经 apkg media 带出 |
+| 归档 ZIP | **新增 v5**：消息 schema 加 `svgIllustration` 可选字段 | `toArchive`/`toLocal`/`format.ts`/`schema.ts` 是**严格字段映射**而非"忽略未知字段"——不显式加字段往返即丢。v5 为 R2 新交付物（`EXPORT_FORMAT_VERSION` 4→5 + `MIN/MAX` 兼容窗口定义 + 双向映射 + 校验），v4 旧包可读（字段缺省按无插图）；卡片 `images[]` 不进聊天归档，经 apkg media 带出 |
 | apkg | legacy1 schema 11 | 全客户端可导入；写入端固定 DDL |
 | CSV | 不变 | ADR-012 决策 4 |
 
@@ -144,7 +154,7 @@ FlashCard[]
 | R1 缺陷修复 | F3 门槛（`RoundMessage` 可选 `imageCount`/`hasImages` + `EligibilityInput.hasImageContent`）+ `images[]` + 引用计数（会话级联）+ 复习渲染 | 单测 + 无头端到端 |
 | R2 SVG MVP | F4 任务编排 + 消息字段 + 归档 **v5** 往返 + `extractSnapshot` 扩展（已核实必做）+ svgSanitize/DOMPurify 加固 + 聊天渲染 + 门槛 + 手动成卡带 SVG | 纯函数单测（prompt 拼装/契约解析/净化新模式）+ 无头端到端（打勾→生成→渲染→成卡→复习→归档往返） |
 | R3 apkg MVP | F1 mapping + assembler + 懒加载（rspack `.wasm` 规则 + `locateFile` 显式 URL）+ 管理页导出入口（new 态、qa+cloze、无 media）+ 导出过滤（candidate/软删）+ due 队列感知映射 + media 命名规范化 | Node 解包核验 zip/SQLite 结构（含 due 各 queue 抽查）+ 无头下载核验 |
-| R4 对话成卡 MVP | F2 `InteractiveCardComposer` + 候选列表 + 逐项确认 + `createDraftCards` + `idempotencyDiscriminator` + 单轮追问 | 端口夹具 + 幂等互异单测 + 无头端到端 |
+| R4 对话成卡 MVP | F2 `InteractiveCardComposer` + `parseInteractiveCardOutput`（数组契约）+ 候选列表 + 逐项确认 + `createDraftCards`（含组归属/来源锚点设计）+ `idempotencyDiscriminator` + 单轮追问 | 端口夹具 + 幂等互异单测 + 无头端到端 |
 | R5 增强 | F1 调度字段全量 + diagram media；F4 AI 成卡带 SVG；F2 合并/拆分/多轮 | 各带无头探针 |
 | R6 评估 | vision 看图（F3）；模型主动建议出图（F4）；F1 legacy2 | 需 owner 逐项批准 |
 
@@ -186,7 +196,8 @@ FlashCard[]
 | D13 | F2 入库路径（v3 新增） | draft 级 `createDraftCards` 替代复用 `createManualCards`（后者从回合重抽取，结构性不适用）；复用幂等/端口/调度 |
 | D14 | 归档格式（v3 修正） | 升 v5 显式加 `svgIllustration` 往返；v2"读取器忽略未知字段"假设错误 |
 | D15 | apkg due 映射（v3 修正） | 按 queue 分形：new=序位、learning=epoch ms、review=自 col.crt 天数；v1/v2"review 卡 epoch ms"错误 |
-| D16 | 图片/SVG 信息通道（v3 修正） | `RoundMessage`/`ChatRoundInput` 加可选 `imageCount`/`hasImages`/`svgContent`，learningHook 填充；图片不在 reply.blocks |
+| D16 | 图片/SVG 信息通道（v3 修正，v4 明确排期） | `RoundMessage`/`ChatRoundInput` 加可选 `imageCount`/`hasImages`/`svgContent`，R1 一次到位、learningHook 填充；图片不在 reply.blocks |
+| D17 | F2 解析与入库细化（v4 新增） | 数组契约须新写 `parseInteractiveCardOutput`（`parseCardAiOutput` 拒数组）；`createDraftCards` 显式签名 + 同组归属 + discriminator 序列化 `${index}:${fnv(point)}` |
 
 ## 10. 待 owner 确认
 
