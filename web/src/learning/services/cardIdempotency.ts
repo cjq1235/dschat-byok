@@ -21,6 +21,11 @@ export function fnv1a32(text: string): string {
   return (hash >>> 0).toString(16).padStart(8, '0')
 }
 
+/** 规范化指纹输入：trim、折叠连续空白为单空格、小写；保证同一文本多次派生稳定指纹。 */
+export function normalizeFingerprintText(text: string): string {
+  return (text ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
 /** 内容指纹：归一化各部分后拼接取哈希，顺序固定。 */
 export function hashContent(parts: readonly string[]): string {
   const normalized = parts.map((p) => (p ?? '').trim()).join('\n')

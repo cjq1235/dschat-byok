@@ -32,6 +32,9 @@ work/r3-evidence/*.apkg
 work/r2-evidence/*.zip
 # R2 未放行模型草稿 SVG（仅本地供查证，不作放行样例提交）
 work/r2-evidence/real-samples/*-draft.svg
+# R4 探针临时二进制残留（脱敏 JSON / 截图报告保留入库）
+work/r4-evidence/*.zip
+work/r4-evidence/*.apk
 # 环境变量（保留示例文件）
 # 杂项
 *.log

@@ -21,6 +21,21 @@
 - 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
 - 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
 
+### 0.4 R4（F2 对话成卡 interactive MVP）执行进度与证据边界（2026-12-30）
+
+R4 增量在独立 worktree `wt-r4` 分支 `feat/r4-interactive-cards`（基线 `1d9f079`，叠 R1/R2/R3）施工，范围严格限于执行计划 §7 #1–#7 + spec §3.2（F2 对话成卡；不做合并/拆分/换题型、不改 CardAiComposer 契约、不动半自动/自动判定规则/CSV 契约/visualRegistry/VIEW_KINDS/R2 SVG 参数/壳 `saveBinaryFile`，不加 npm 依赖，不写 jsdom 组件测试；确认成卡前不写持久化 `status='candidate'` 卡）。
+
+- **已完成（无头 + 单测 + 门禁，均沙箱内真实运行）**：
+  - 前端单测 **361 通过 / 0 失败**（基线 342，新增 19 例 `web/test/learningInteractiveCard.test.ts`：解析器全口径、适配器流收集/超时/四分类/截断/followUp、draft 入库互异键/复用/非法 cloze/组 seq/一致性拒绝/降级/软删恢复/不传判别串哈希回归）；`pnpm type`、`pnpm lint`（0 warning / 0 error，244 文件）、`pnpm build` 退出码 0。
+  - Playwright 无头假流探针 `work/r4-interactive-probe.mjs`：**24 项断言全部 PASS，0 error**（确认前零写库/零建组、4 候选渲染、编辑稿保留未走抽取、模式 A 一组 seq `[1,2,3]`、重入 reused 不增卡、追问携带 point/instruction、坏稿手动重试恢复、超时零自动重发请求计数恰 1、两视口无溢出/无 pageerror/console error）；报告与截图 `work/r4-evidence/`。
+  - 真实模型回归 `work/r4-real-model.mjs`（deepseek-flash，OpenAI 兼容，`thinking:{type:'disabled'}`，凭据仅进程环境变量注入不落盘/不入截图/git）：浏览器真实 UI 端到端 9 候选一次解析成功、2027ms，确认 3 项全部 `已新建`（卡数 0→3）；脱敏 JSON 与统计 `work/r4-evidence/real-model/summary.json`，截图 `work/r4-evidence/shots/real-r4-*`。首轮模型曾用下划线占位 cloze 被 `cloze_invalid` 拒绝，提示词增补 `==词==` 槽位规则后复跑通过。
+  - 壳门禁：sync → `verify-shell-web.mjs` 哈希一致（286 文件）→ `verify-android-webview.mjs` 7/7 PASS → `assembleDebug :app:lintDebug` BUILD SUCCESSFUL（0 error / 1 既有 Warning `SetJavaScriptEnabled`）；APK 落 `deliver/chat-app-debug.apk`（2,634,480 B，sha256 `3990dacb314f67b09a3e663ccfee572da6e8340d732c6a7181089143102ad778`）。
+- **边界与待真机项**：
+  - diagram 草稿 R4 无 SVG 入参，安全降级 `qa`；图卡 SVG/插图入面留后续；cloze 仅认既有 `==词==` 标记，下划线占位项 `cloze_invalid` 拒绝（不产坏卡）。
+  - 追问为单轮、每候选一次；合并/拆分/换题型留 R5。
+  - 真机待验：WebView 长连接/后台冻结续流、`thinking` 透传与流式渲染、弹窗小屏滚动/焦点/软键盘遮挡、确认后复习/管理页展示与组归属；沙箱无头探针不能替代真机。
+  - 详细口径、取舍与文件清单见 `docs/review/r4-implementation-notes.md`。
+
 ### 0.1 R1（F3 图片成卡）执行进度与证据边界（2026-12-29）
 
 R1 增量在独立 worktree `wt-r1` 分支 `feat/r1-card-images` 施工，实现范围严格限于执行计划 §4 #1–#12（F3 图片成卡；不碰 CSV 契约、半自动/自动判定规则、visualRegistry/VIEW_KINDS、运行时依赖、PNG 转换、jsdom 组件测试、壳 `saveBinaryFile` 桥）。

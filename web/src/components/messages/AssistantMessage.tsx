@@ -4,6 +4,7 @@ import { memo, useState } from 'react'
 import {
   IconBrowseOutline16,
   IconCheckOutline16,
+  IconDataOutline16,
   IconRefreshOutline16,
   IconWarningOutline16,
 } from '../base/icons.js'
@@ -14,6 +15,7 @@ import { saveReplyAsCard } from '../../services/chat/learningHook.js'
 import { useMessageSelection } from '../../services/chat/messageSelection.js'
 import { svgJobs } from '../../services/chat/svgJobStore.js'
 import { SvgIllustrationCard, SvgIllustrationEntryButton } from '../learning/SvgIllustrationCard.js'
+import { InteractiveCardPanel } from '../learning/InteractiveCardPanel.js'
 import { useSessionCapability } from '../../learning/state/cardsStore.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { showToast } from '../base/toastState.js'
@@ -68,6 +70,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const enterSelect = useMessageSelection((state) => state.enter)
   const [savingCard, setSavingCard] = useState(false)
   const [retryingCardAi, setRetryingCardAi] = useState(false)
+  const [interactiveOpen, setInteractiveOpen] = useState(false)
   const onSaveCard = async () => {
     const session = useChatStore.getState().sessionCache[sessionId]
     const messages = session?.messages ?? []
@@ -216,6 +219,13 @@ export const AssistantMessage = memo(function AssistantMessage({
           disabled={busy}
         />
       ) : null}
+      {interactiveOpen ? (
+        <InteractiveCardPanel
+          sessionId={sessionId}
+          replyMessageId={message.id}
+          onClose={() => setInteractiveOpen(false)}
+        />
+      ) : null}
       {streaming ? null : (
         <div className={styles.bottom}>
           {selecting ? (
@@ -249,6 +259,15 @@ export const AssistantMessage = memo(function AssistantMessage({
                 tooltipPlacement="bottom"
                 disabled={busy || savingCard}
                 onClick={() => void onSaveCard()}
+              />
+            ) : null}
+            {capability.manual && responseText && !refused && !selecting ? (
+              <IconButton
+                icon={<IconDataOutline16 />}
+                tooltip={t('cardsInteractiveEntry')}
+                tooltipPlacement="bottom"
+                disabled={busy}
+                onClick={() => setInteractiveOpen(true)}
               />
             ) : null}
             {responseText && !refused && !selecting ? (

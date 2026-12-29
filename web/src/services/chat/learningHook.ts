@@ -7,7 +7,15 @@
 import { getReplyText } from './reply.js'
 import { svgIllustrationContent } from './svgContent.js'
 import { getCardService } from '../../learning/storage/serviceRoot.js'
-import type { CreateOutcome, RoundImageFile, RoundMessage } from '../../learning/services/cardService.js'
+import { collectWebSources } from '../../learning/services/cardEvidence.js'
+import type {
+  ChatSourceAnchor,
+  CreateOutcome,
+  RoundBlock,
+  RoundImageFile,
+  RoundMessage,
+} from '../../learning/services/cardService.js'
+import type { GroupMode } from '../../learning/ports/cardPort.js'
 import type { AssistantMessage, Message, UserMessage } from './types.js'
 
 const excerpt = (text: string, limit = 200): string => {
@@ -129,6 +137,50 @@ export async function saveReplyAsCard(
     mode: getCardService().groupModeFor(sessionId),
   })
   return { outcome: outcome.outcome }
+}
+
+/**
+ * R4 对话成卡：定位回复所属回合，组装分析入参与入库来源锚点（纯映射，不读 store，避免环依赖）。
+ * 复用现有消息映射口径（priorContext / branchPath / 摘录 / webSources），不写业务规则。
+ * 定位不到回合（`replyIdx < 1` 或相邻消息角色不符）返回 null，由调用方提示。
+ */
+export function buildInteractiveContext(
+  messages: Message[],
+  sessionId: string,
+  replyId: string,
+  mode: GroupMode
+): { analysis: { replyContent: string; priorContext: string[] }; anchor: ChatSourceAnchor } | null {
+  const replyIdx = messages.findIndex((message) => message.id === replyId)
+  if (replyIdx < 1) {
+    return null
+  }
+  const reply = messages[replyIdx]
+  const question = messages[replyIdx - 1]
+  if (question.role !== 'user' || reply.role !== 'assistant') {
+    return null
+  }
+  const history = messages.slice(0, replyIdx - 1)
+  const priorContext = history.map((message) =>
+    message.role === 'user' ? excerpt(message.content) : excerpt(getReplyText(message))
+  )
+  const replyBlocks = reply.blocks as unknown as RoundBlock[]
+  return {
+    analysis: {
+      replyContent: getReplyText(reply),
+      priorContext,
+    },
+    anchor: {
+      sessionId,
+      questionMessageId: question.id,
+      replyMessageId: reply.id,
+      questionExcerpt: excerpt(question.content),
+      replyExcerpt: excerpt(getReplyText(reply)),
+      branchPath: [...history.map((message) => message.id), question.id],
+      capturedAt: Date.now(),
+      webSources: collectWebSources(replyBlocks),
+      mode,
+    },
+  }
 }
 
 /** 会话内多选问答批量成卡：逐条独立映射，服务层逐条校验 / 幂等。 */

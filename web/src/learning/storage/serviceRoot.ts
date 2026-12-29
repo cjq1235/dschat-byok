@@ -5,10 +5,13 @@
 
 import { createCardService, type CardService } from '../services/cardService.js'
 import { createProviderCardAiComposer } from './providerCardAiComposer.js'
+import { createProviderInteractiveComposer, configureTestingInteractiveComposer } from './providerInteractiveComposer.js'
+import type { InteractiveCardComposer } from '../ports/interactiveComposer.js'
 import { getCardPort } from './root.js'
 import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 
 let service: CardService | null = null
+let interactiveComposer: InteractiveCardComposer | null = null
 
 export function getCardService(): CardService {
   if (!service) {
@@ -22,7 +25,27 @@ export function getCardService(): CardService {
   return service
 }
 
-/** 单测替换端口后调用，清除缓存服务实例。 */
+/** 对话成卡（R4）Composer 单例：复用活动 Provider，不在组件层自建通道。 */
+export function getInteractiveComposer(): InteractiveCardComposer {
+  if (!interactiveComposer) {
+    interactiveComposer = createProviderInteractiveComposer()
+  }
+  return interactiveComposer
+}
+
+/** 测试缝：重置 Composer 单例与超时覆写（单测 / 探针用，生产不调用）。 */
 export function __resetCardServiceForTest(): void {
   service = null
+  interactiveComposer = null
+  configureTestingInteractiveComposer({ timeoutMs: undefined })
+}
+
+// 无头探针访问入口（内部测试接缝，不进入生产业务逻辑）。
+// 仅当 URL 带 `?r4E2e=1` 时才挂出，生产普通加载不暴露注入口。
+const exposeR4TestSeam =
+  typeof window !== 'undefined' && window.location.search.includes('r4E2e=1')
+if (exposeR4TestSeam) {
+  ;(window as unknown as Record<string, unknown>).__interactiveComposerTest = {
+    configureTesting: configureTestingInteractiveComposer,
+  }
 }

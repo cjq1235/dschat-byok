@@ -1,0 +1,134 @@
+{
+  "checks": [
+    {
+      "name": "① 确认前 IDB 无卡片 / 无组（零写入）",
+      "ok": true,
+      "detail": "{\"cardCount\":0,\"groupCount\":0,\"cards\":[],\"fronts\":[],\"groupIds\":[],\"groupCardIds\":[]}"
+    },
+    {
+      "name": "① 候选渲染 4 项",
+      "ok": true,
+      "detail": "count=4"
+    },
+    {
+      "name": "① 候选渲染后仍未写 IDB",
+      "ok": true,
+      "detail": "{\"cardCount\":0,\"groupCount\":0,\"cards\":[],\"fronts\":[],\"groupIds\":[],\"groupCardIds\":[]}"
+    },
+    {
+      "name": "① 确认后入库 3 张",
+      "ok": true,
+      "detail": "{\"cardCount\":3,\"groupCount\":1,\"cards\":[{\"id\":\"562f5746-b140-43ef-bcbf-abf9845198a6\",\"front\":\"什么是气团？\",\"seq\":1,\"groupId\":\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"},{\"id\":\"da24b350-a900-4626-99c8-5f72c2030aae\",\"front\":\"什么是气团（修订版）？\",\"seq\":2,\"groupId\":\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"},{\"id\":\"da7af6c7-5b5a-4c4e-9781-33c038bb6590\",\"front\":\"冷气团主动向==暖气团==移动形成==冷锋==。\",\"seq\":3,\"groupId\":\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"}],\"fronts\":[\"什么是气团？\",\"什么是气团（修订版）？\",\"冷气团主动向==暖气团==移动形成==冷锋==。\"],\"groupIds\":[\"f59c903d-ac46-4668-8f68-e73addc3d5a1\",\"f59c903d-ac46-4668-8f68-e73addc3d5a1\",\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"],\"groupCardIds\":[[\"562f5746-b140-43ef-bcbf-abf9845198a6\",\"da24b350-a900-4626-99c8-5f72c2030aae\",\"da7af6c7-5b5a-4c4e-9781-33c038bb6590\"]]}"
+    },
+    {
+      "name": "① 正面保留编辑稿（未走回合抽取覆盖）",
+      "ok": true,
+      "detail": "[\"什么是气团？\",\"什么是气团（修订版）？\",\"冷气团主动向==暖气团==移动形成==冷锋==。\"]"
+    },
+    {
+      "name": "① 模式 A 共享一个组、cardIds 3 个",
+      "ok": true,
+      "detail": "{\"cardCount\":3,\"groupCount\":1,\"cards\":[{\"id\":\"562f5746-b140-43ef-bcbf-abf9845198a6\",\"front\":\"什么是气团？\",\"seq\":1,\"groupId\":\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"},{\"id\":\"da24b350-a900-4626-99c8-5f72c2030aae\",\"front\":\"什么是气团（修订版）？\",\"seq\":2,\"groupId\":\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"},{\"id\":\"da7af6c7-5b5a-4c4e-9781-33c038bb6590\",\"front\":\"冷气团主动向==暖气团==移动形成==冷锋==。\",\"seq\":3,\"groupId\":\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"}],\"fronts\":[\"什么是气团？\",\"什么是气团（修订版）？\",\"冷气团主动向==暖气团==移动形成==冷锋==。\"],\"groupIds\":[\"f59c903d-ac46-4668-8f68-e73addc3d5a1\",\"f59c903d-ac46-4668-8f68-e73addc3d5a1\",\"f59c903d-ac46-4668-8f68-e73addc3d5a1\"],\"groupCardIds\":[[\"562f5746-b140-43ef-bcbf-abf9845198a6\",\"da24b350-a900-4626-99c8-5f72c2030aae\",\"da7af6c7-5b5a-4c4e-9781-33c038bb6590\"]]}"
+    },
+    {
+      "name": "① 组内 seq 依次递增 1/2/3",
+      "ok": true,
+      "detail": "[1,2,3]"
+    },
+    {
+      "name": "① 复习页可见新建卡片",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "① 窄视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "① 窄视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "① 窄视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "② 首轮确认入库 4 张",
+      "ok": true,
+      "detail": "{\"cardCount\":4,\"groupCount\":0,\"cards\":[{\"id\":\"199ae3bf-ea19-449e-9f64-04a043b3ff27\",\"front\":\"什么是气团？\",\"seq\":1,\"groupId\":null},{\"id\":\"6f96fc98-c6f2-477c-a296-ceaa80fc7c22\",\"front\":\"暖气团主动向==冷气团==移动形成==暖锋==。\",\"seq\":1,\"groupId\":null},{\"id\":\"9696db22-9ba7-441e-a62e-f03c4fa83278\",\"front\":\"冷气团和暖气团有什么差异？\",\"seq\":1,\"groupId\":null},{\"id\":\"ea1edfea-0265-47c1-8ec7-2edb6c9df849\",\"front\":\"冷气团主动向==暖气团==移动形成==冷锋==。\",\"seq\":1,\"groupId\":null}],\"fronts\":[\"什么是气团？\",\"暖气团主动向==冷气团==移动形成==暖锋==。\",\"冷气团和暖气团有什么差异？\",\"冷气团主动向==暖气团==移动形成==冷锋==。\"],\"groupIds\":[null,null,null,null],\"groupCardIds\":[]}"
+    },
+    {
+      "name": "② 重入复用：卡片数不增",
+      "ok": true,
+      "detail": "{\"cardCount\":4,\"groupCount\":0,\"cards\":[{\"id\":\"199ae3bf-ea19-449e-9f64-04a043b3ff27\",\"front\":\"什么是气团？\",\"seq\":1,\"groupId\":null},{\"id\":\"6f96fc98-c6f2-477c-a296-ceaa80fc7c22\",\"front\":\"暖气团主动向==冷气团==移动形成==暖锋==。\",\"seq\":1,\"groupId\":null},{\"id\":\"9696db22-9ba7-441e-a62e-f03c4fa83278\",\"front\":\"冷气团和暖气团有什么差异？\",\"seq\":1,\"groupId\":null},{\"id\":\"ea1edfea-0265-47c1-8ec7-2edb6c9df849\",\"front\":\"冷气团主动向==暖气团==移动形成==冷锋==。\",\"seq\":1,\"groupId\":null}],\"fronts\":[\"什么是气团？\",\"暖气团主动向==冷气团==移动形成==暖锋==。\",\"冷气团和暖气团有什么差异？\",\"冷气团主动向==暖气团==移动形成==冷锋==。\"],\"groupIds\":[null,null,null,null],\"groupCardIds\":[]}"
+    },
+    {
+      "name": "② 结果回显 reused 徽章",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "③ 追问请求携带 point/instruction",
+      "ok": true,
+      "detail": "{\"point\":\"气团定义\",\"instruction\":\"拆成更细的填空题\"}"
+    },
+    {
+      "name": "③ 追问子项未确认即零写入",
+      "ok": true,
+      "detail": "{\"cardCount\":0,\"groupCount\":0,\"cards\":[],\"fronts\":[],\"groupIds\":[],\"groupCardIds\":[]}"
+    },
+    {
+      "name": "④ 坏稿错误态零写入",
+      "ok": true,
+      "detail": "{\"cardCount\":0,\"groupCount\":0,\"cards\":[],\"fronts\":[],\"groupIds\":[],\"groupCardIds\":[]}"
+    },
+    {
+      "name": "④ 手动重试后合法数组恢复渲染",
+      "ok": true,
+      "detail": "requests=2"
+    },
+    {
+      "name": "⑤ 超时类错误提示",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "⑤ 零自动重发：请求计数恰为 1",
+      "ok": true,
+      "detail": "requests=1"
+    },
+    {
+      "name": "⑤ 超时后零写入",
+      "ok": true,
+      "detail": "{\"cardCount\":0,\"groupCount\":0,\"cards\":[],\"fronts\":[],\"groupIds\":[],\"groupCardIds\":[]}"
+    },
+    {
+      "name": "⑥ 宽视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑥ 宽视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑥ 宽视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "screenshots": [
+    "shot1-loading-390.png",
+    "shot1-candidates-edited-390.png",
+    "shot1-review-new-cards-390.png",
+    "shot3-followup-390.png",
+    "shot4-error-retry-390.png",
+    "shot5-timeout-390.png",
+    "shot6-candidates-1280.png"
+  ],
+  "errors": []
+}
