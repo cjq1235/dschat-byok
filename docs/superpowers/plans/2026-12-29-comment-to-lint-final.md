@@ -1,6 +1,6 @@
 # 注释治理最终方案（comment-to-lint，定稿 2026-12-29）
 
-> 状态：**定稿**。本文件是本主题**唯一有效**的开工入口。
+> 状态：**定稿，已执行完毕**（2026-12-29，收尾证据见 §8）。本文件是本主题**唯一有效**的入口。
 > owner 授权代为技术拍板（原话：「技术性的选择我无法选择，你帮我选，出一个最终方案」）。
 > v1 / v2–v2.4 与全部审查稿已转为历史材料，归档于 `docs/archive/comment-to-lint/`，决策史与作废索引见 `docs/decisions.md` ADR-013。**开工只读本文件。**
 > 前置不变：真机 P0 优先于本方案全部任务（8 份审查一致），本方案排在其后。
@@ -74,7 +74,7 @@
 ## 6. 停止条件（命中即停，问 owner）
 
 1. 需要改动任务卡之外的生产代码（JSDoc 增补除外）。
-2. 扫描重跑后含资产句块数与 217 偏差 >10%（说明代码已漂移，清单口径要重拍）。
+2. 扫描重跑后含资产句块数与 217 偏差 >10%（说明代码已漂移，清单口径要重拍）。**仅适用于清单生成前与处置执行期间**；处置完成后 88 块已迁删，对照基线切换为 §8 的处置后复扫数，再与 217 比较必然误触发，不命中本条件。
 3. `@babel/parser` 解析任一 `ports/*.ts` 失败。
 4. T2 落地时发现消费方必须改 import（导出签名被破坏）。
 5. 需要新增第 2 个依赖。
@@ -84,3 +84,12 @@
 - 本文件为唯一开工入口；决策史与作废索引：`docs/decisions.md` ADR-013。
 - 历史材料 12 份归档于 `docs/archive/comment-to-lint/`（10 份审查 + 方案 v1 / v2.4），只作查证，不作开工依据。
 - `docs/handoff.md` / `docs/progress.md` / `docs/tech-debt.md` 对本主题零引用（2026-12-29 grep 实测），无需同步；本主题不新增技术债条目（β 无永久流程件，ports 守门用例随测试套件存续）。
+
+## 8. 收尾记录（2026-12-29 执行完毕，对抗审查后补验）
+
+- 落地 commit：T1 `2dfa386`、T2 `dd881b7`、T4 `4aa62fa`、阶段 B `4b9f768`、阶段 C `de6964b`；归档与清单留档 `a90b32e` / `e1c0489`。
+- 四门禁 WSL 重跑（Ubuntu 24.04，Node 22.24.0 / pnpm 11.29.1，先 `unset` 代理）：`pnpm type` 退出 0；`pnpm test` 退出 0（260 pass / 0 fail）；`pnpm lint` 退出 0（0 warnings / 0 errors，215 文件）；`pnpm build` 退出 0（rspack 编译成功）。
+- 计数口径：清单记的 259 例为阶段 B 时点实数（T4 的 +1 用例当时未同步进 AGENTS.md）；portsContract +1 后 AGENTS.md 由 258 追平为 260，无缺失用例。
+- 变异验证：删除 `cardPort.ts` 中 `Rating` 的 JSDoc 后单跑 `portsContract.test.ts` 变红，报错精确到 `cardPort.ts: export Rating`；随即 `git checkout` 恢复，工作区无残留。
+- 处置后复扫（`node work/comment-scan-probe/scan-comments.mjs`）：总句数 1719→1609；quirk+normative 资产句 100→26，残留为清单「保留说明」点名保留原文的 `format.ts` / `attachments.ts` / `compat.ts` / `client.ts` 几处；`cardPort.ts` 顶层导出 20/20 带 JSDoc。**此后任何复扫以本组数字为对照基线，不再与 217 比较。**
+- 防漂移边界：ports 守门之外的注释资产无自动报警，是 ADR-013 D4 的有意取舍；未来如需核对，以上一条的处置后基线人工复扫比对，不增设自动门禁（§5 负面清单不变）。
