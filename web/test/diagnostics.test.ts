@@ -4,6 +4,7 @@ import {
   sanitizeUrl,
   recordError,
   recordRequest,
+  reportBoundaryError,
   formatDiagnostics,
   clearDiagnostics,
   getDiagnosticErrors,
@@ -48,6 +49,34 @@ test('整段 Authorization/Cookie 头被脱敏，不残留头名或取值', () =
   assert.ok(!text.includes('Cookie'), '诊断不得残留 Cookie 头名')
   assert.ok(!text.includes('gho_fake1234567890abcdef'), '诊断不得残留令牌值')
   assert.ok(!text.includes('secret-body-9f2'), '诊断不得残留正文片段')
+})
+
+test('reportBoundaryError：message/stack/componentStack 中的凭据片段脱敏为 ***', () => {
+  clearDiagnostics()
+  const secret = 'sk-boundary-1234567890abcdef'
+  const cookie = 'session=boundary-cookie-secret'
+  const skLong = `sk-${'x'.repeat(20)}`
+  const error = new Error(
+    `failed Authorization: Bearer ${secret}; Cookie: ${cookie}; token ${skLong}`
+  )
+  error.stack = `Error: ${secret}\n at Authorization: Bearer ${secret}\nCookie: ${cookie}\n${skLong}`
+  reportBoundaryError(
+    error,
+    `at Boundary Authorization: Bearer ${secret} Cookie: ${cookie} ${skLong}`
+  )
+
+  const entry = getDiagnosticErrors().at(-1)
+  assert.ok(entry)
+  assert.equal(entry.kind, 'react-boundary')
+  for (const text of [entry.message, entry.stack ?? '', entry.componentStack ?? '']) {
+    assert.ok(text.includes('***'), '脱敏结果应保留 *** 占位')
+    assert.ok(!text.includes(secret), '不得残留 sk 密钥')
+    assert.ok(!text.includes(cookie), '不得残留 Cookie 值')
+    assert.ok(!text.includes(skLong), '不得残留 sk- 长串')
+    assert.ok(!text.includes('Authorization'), '不得残留 Authorization 头名')
+    assert.ok(!text.includes('Cookie'), '不得残留 Cookie 头名')
+    assert.ok(!text.includes('Bearer'), '不得残留 Bearer 关键字')
+  }
 })
 
 test('clearDiagnostics 清空错误与请求记录', () => {
