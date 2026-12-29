@@ -26,6 +26,8 @@ shell-android/app/src/main/assets/web/
 work/archive/
 work/diagnostics/
 work/shell-web-manifest.txt
+# R3 临时 apkg 二进制（脱敏 expect JSON 与报告保留入库）
+work/r3-evidence/*.apkg
 # 环境变量（保留示例文件）
 # 杂项
 *.log

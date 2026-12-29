@@ -1,0 +1,77 @@
+{
+  "checks": [
+    {
+      "name": "管理页出现 Anki 包按钮且已启用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "浏览器下载 .apkg 成功",
+      "ok": true,
+      "detail": "deepchat-cards-20261229.apkg"
+    },
+    {
+      "name": "导出摘要显示卡片/笔记数量",
+      "ok": true,
+      "detail": "已导出 4 张卡（3 条笔记） · 1 张卡含图片未带入 apkg"
+    },
+    {
+      "name": "含图卡提示未带入 apkg",
+      "ok": true,
+      "detail": "已导出 4 张卡（3 条笔记） · 1 张卡含图片未带入 apkg"
+    },
+    {
+      "name": "帮助弹窗含 apkg 说明",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "窄视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "窄视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "窄视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "宽视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "宽视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "WASM 失败时 Anki 按钮禁用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WASM 失败显式提示可见",
+      "ok": true,
+      "detail": "当前环境不支持 Anki 包导出（缺少 WebAssembly 或引擎加载失败）"
+    },
+    {
+      "name": "WASM 失败无白屏 pageerror",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "screenshots": [
+    "shot1-manage-export-390.png",
+    "shot2-export-summary-390.png",
+    "shot3-help-apkg-390.png",
+    "shot4-manage-export-1280.png",
+    "shot5-wasm-fallback-390.png"
+  ],
+  "errors": []
+}

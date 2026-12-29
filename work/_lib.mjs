@@ -25,6 +25,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.png': 'image/png',
+  '.wasm': 'application/wasm',
 }
 
 export function readApiKey(settingsPath = DEFAULT_SETTINGS) {

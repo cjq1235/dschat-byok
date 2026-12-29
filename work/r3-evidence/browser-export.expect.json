@@ -1,0 +1,11 @@
+{
+  "notesCount": 3,
+  "cardsCount": 4,
+  "leakTokens": ["card-secret-b1","card-secret-b2","card-secret-b3","card-secret-b4","card-secret-b5","session-secret-b9","q-secret-b9","r-secret-b9","f-secret-b1"],
+  "cards": [
+    {"ord": 0, "type": 0, "queue": 0, "due": 1, "fields": ["什么是蒸发？", "液态变为气态。"], "tags": ["基础", "deepchat:group:g:x"]},
+    {"ord": 0, "type": 0, "queue": 0, "due": 2, "fields": ["SM-2 中 {{c1::again}} 会 {{c2::重置间隔}} 并增加 lapses", "again 评分拉低难度"], "tags": ["deepchat:group:g2"]},
+    {"ord": 1, "type": 0, "queue": 0, "due": 2, "fields": ["SM-2 中 {{c1::again}} 会 {{c2::重置间隔}} 并增加 lapses", "again 评分拉低难度"], "tags": ["deepchat:group:g2"]},
+    {"ord": 0, "type": 0, "queue": 0, "due": 3, "fields": ["带图卡", "背面答案"], "tags": []}
+  ]
+}

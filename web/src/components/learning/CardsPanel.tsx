@@ -139,8 +139,19 @@ export const CardsPanel = () => {
 function ExportMenu() {
   const t = useTranslate()
   const exportText = useCardsStore((state) => state.exportText)
+  const apkgSupported = useCardsStore((state) => state.apkgSupported)
+  const apkgBusy = useCardsStore((state) => state.apkgBusy)
+  const apkgSummary = useCardsStore((state) => state.apkgSummary)
+  const apkgError = useCardsStore((state) => state.apkgError)
+  const probeApkgSupport = useCardsStore((state) => state.probeApkgSupport)
+  const exportApkg = useCardsStore((state) => state.exportApkg)
   const [busy, setBusy] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+
+  useEffect(() => {
+    void probeApkgSupport()
+  }, [probeApkgSupport])
+
   const onExport = async (format: 'json' | 'markdown' | 'anki') => {
     setBusy(true)
     try {
@@ -171,6 +182,24 @@ function ExportMenu() {
       setBusy(false)
     }
   }
+
+  const onExportApkg = async () => {
+    const blob = await exportApkg()
+    if (!blob) {
+      return
+    }
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `deepchat-cards-${stamp}.apkg`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const apkgDisabled = apkgBusy || apkgSupported === false || apkgSupported === null
   return (
     <>
       <div className={styles.export}>
@@ -184,12 +213,31 @@ function ExportMenu() {
         <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('anki')}>
           Anki CSV
         </Button>
+        <Button
+          size="s"
+          variant="outlined"
+          disabled={apkgDisabled}
+          onClick={() => void onExportApkg()}
+        >
+          {t('cardsApkgButton')}
+        </Button>
         <IconButton
           icon={<IconHelpOutline16 />}
           aria-label={t('cardsAnkiHelpAria')}
           onClick={() => setHelpOpen(true)}
         />
       </div>
+      {apkgSupported === false ? <div className={styles.exportHint}>{t('cardsApkgUnavailable')}</div> : null}
+      {apkgSupported === null && !apkgBusy ? <div className={styles.exportHint}>{t('cardsApkgProbing')}</div> : null}
+      {apkgSummary ? (
+        <div className={styles.exportHint}>
+          {t('cardsApkgSummary', { cards: apkgSummary.cardsCount, notes: apkgSummary.notesCount })}
+          {apkgSummary.skippedMediaCount > 0
+            ? ` · ${t('cardsApkgSkippedMedia', { count: apkgSummary.skippedMediaCount })}`
+            : ''}
+        </div>
+      ) : null}
+      {apkgError ? <div className={styles.exportHint}>{t('cardsApkgError', { message: apkgError })}</div> : null}
       {helpOpen ? (
         <Modal
           title={t('cardsAnkiHelpTitle')}
@@ -201,6 +249,7 @@ function ExportMenu() {
           <p>{t('cardsAnkiHelpFormat')}</p>
           <p>{t('cardsAnkiHelpSteps')}</p>
           <p>{t('cardsAnkiHelpLimits')}</p>
+          <p>{t('cardsApkgHelpNote')}</p>
         </Modal>
       ) : null}
     </>

@@ -277,5 +277,13 @@ export const en = {
     'In AnkiDroid: import the CSV → explicitly select comma as the delimiter → choose or create a deck → select the Basic note type for ordinary Q&A cards → map Front, Back, and Tags → check the preview count, then import.',
   cardsAnkiHelpLimits:
     'Note: every card becomes an independent note. Continuous-group relationships, seq, and DeepChat SRS progress are not transferred. Markdown is kept as source text and is not guaranteed to render in Anki; cards are not automatically converted to native Anki Cloze notes.',
+  cardsApkgButton: 'Anki package (.apkg)',
+  cardsApkgProbing: 'Checking Anki export…',
+  cardsApkgUnavailable: 'Anki package export is unavailable in this environment (WebAssembly missing or engine failed to load)',
+  cardsApkgSummary: 'Exported {cards} cards ({notes} notes)',
+  cardsApkgSkippedMedia: '{count} cards with images were not included in the apkg',
+  cardsApkgError: 'Anki package export failed: {message}',
+  cardsApkgHelpNote:
+    'Anki package (.apkg): a notes pack imported directly into Anki / AnkiDroid. Q&A cards use Basic; cloze cards use the native Cloze type. Card images are not included in this version, and group relationships plus SRS progress are not transferred.',
   cardsConfirmFail: 'Cloze validation failed: keep at least one blank slot in the prompt',
 } satisfies Record<keyof typeof zh, string>

@@ -35,6 +35,22 @@ R1 增量在独立 worktree `wt-r1` 分支 `feat/r1-card-images` 施工，实现
   - 真机项一律待验证：真机 WebView 图片 blob 读取与渲染、删会话后图片持久化、壳内往返导入后的图片显示；沙箱无头探针不能替代真机。
   - 详细文件:条目号映射与已知取舍见 `docs/review/r1-implementation-notes.md`。
 
+### 0.2 R3（F1 apkg 导出 new 态 MVP）执行进度与证据边界（2026-12-29）
+
+R3 增量在独立 worktree `wt-r3` 分支 `feat/r3-apkg-new`（基线 `95d821d`，叠在已审核 R1 分支上）施工，范围严格限于执行计划 §6 #1–#8 + §12.1 #0（apkg new 态导出；不做 R2/R4/R5：不做多队列调度、不做 revlog、不做 media 打包、不做 SVG/图片入包）。
+
+- **已完成（沙箱内真实运行，命令 + 退出码见 §0 汇报）**：
+  - 依赖：`sql.js@1.17.0 --save-exact` 为唯一新增运行时依赖；未装 `@types/sql.js` / jszip / genanki，TS 缺包由本地最小 `.d.ts` 声明。
+  - 端口 / 纯映射 / 组装 / 适配 / 构建：`ports/sqlitePort.ts`（`exec/run/export/close`）、`services/apkg/apkgMapping.ts`、`apkgAssembler.ts`、`apkgHash.ts`、`storage/sqlJsAdapter.ts`（懒加载 `sql-wasm-browser.js` + wasm asset 显式 URL）；`rspack.config.ts` 加 `.wasm` asset/resource。
+  - 门禁：前端单测 **284 通过 / 0 失败**（基线 271；R3 首轮 +11：映射过滤/Basic/Cloze 多槽 ord/标签归一/脱敏/媒体计数；组装 DDL 无 sqlite_stat、`col.tags='{}'`、模型与 curModel 校验、notes 先于 cards、new 态调度字段、zip 条目与 `media={}`；REWORK 第 1 轮 +2：M1 due 序位按 createdAt 稳定排序、M2 Cloze 答案 `$` 特殊替换模式改函数返回值）；`pnpm type`、`pnpm lint`（0 warning / 0 error）、`pnpm build` 退出码 0。
+  - **官方 Anki 后端导入门禁（§12.2）双产物均 PASS**：`work/apkg-probe/verify_import.py`（stdlib + `anki==26.11`，`import_anki_package` + `with_scheduling/with_deck_configs=True`）。Node 真 sql.js 组装产物 `work/r3-evidence/node-export.apkg`：notes=3 / cards=4，7 个内部标识 token 全列文本 + col JSON 扫描无泄漏；浏览器 Playwright 下载产物 `work/r3-evidence/browser-export.apkg`：notes=3 / cards=4，9 个 token 无泄漏。逐卡核对 ord / type=0 / queue=0 / due 序位 / 字段 / 标签均通过。
+  - Playwright 无头探针 `work/r3-apkg-probe.mjs`：管理页 Anki 包按钮 → 真实点击捕获下载 → 摘要「4 张卡（3 条笔记）· 1 张卡含图片未带入 apkg」→ 帮助弹窗 apkg 说明可见；390×844 与 1280×800 无横向溢出、无 pageerror / console error；WASM 不可用（注入禁用 `WebAssembly`）时按钮禁用 + 显式「不支持 Anki 包导出」提示，无白屏。报告与截图 `work/r3-evidence/`。
+  - 壳门禁：`sync-web-to-shell.sh` → `verify-shell-web.mjs`（286 文件哈希一致）→ `verify-android-webview.mjs` 7 例通过 → `assembleDebug :app:lintDebug` BUILD SUCCESSFUL（0 error / 1 既有 Warning `SetJavaScriptEnabled`）。APK 落 `deliver/chat-app-debug.apk`：**2,855,278 字节，sha256 `c8b685df46e4851858b715243e15a4b7a5b6e7fdbd1d26a347b63d84f787ba65`**；APK 内已打包 `sql-wasm-browser.68ea142d.wasm`（688,280 B）资产，286 个 `assets/web/` 条目与 `web/dist` 逐字节一致。
+- **边界与待真机项（不等于实机可用）**：
+  - 本门禁为官方后端消费端导入核验 + 无头 Chromium 探针，**不等于 AnkiDroid 实机导入验证**；壳内 `file://` 下 wasm 加载、blob 落 Downloads、WebView 下载回调均整体延后待真机（§3.1 / §9）。
+  - R3 只写 new 态（`type=0/queue=0/ivl=0/factor=2500/reps=0/lapses=0`，due=创建时序位 1..N）；learning/review/suspended 队列分形、revlog、media 图片/SVG 入包留 R5。含图卡 / diagram 卡按无图导出并计入 `skippedMediaCount`，不携带媒体名。
+  - 映射表与已知取舍见 `docs/review/r3-implementation-notes.md`；未提交 `work/r3-evidence/*.apkg`（二进制留本地），提交的是探针脚本与脱敏 JSON / 摘要。
+
 ## 1. 一句话结论
 
 v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview) 分发，包含半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。发布附件已回下载并与真机 R1 文件逐字节核对一致。当前结论只覆盖第 3、4 节列出的场景，**公开预览不代表全应用 P0 或所有成卡组合验收完成**。

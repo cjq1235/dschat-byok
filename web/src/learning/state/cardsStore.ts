@@ -20,6 +20,9 @@ import { resolvePolicy } from '../services/cardPolicy.js'
 import { exportCards, type ExportFormat } from '../services/exportCards.js'
 import { reviewCandidates, type CandidateEditInput } from '../services/cardService.js'
 import { askWorkspaceQuestion, listWorkspaceQas } from '../services/workspaceQa.js'
+import { mapCardsToApkg } from '../services/apkg/apkgMapping.js'
+import { buildApkg, type ApkgBuildSummary } from '../services/apkg/apkgAssembler.js'
+import { createSqlJsPort, probeSqlWasm } from '../storage/sqlJsAdapter.js'
 
 /** v1 学习工作区单工作区默认标识；学习域自持，与聊天会话无关。 */
 export const DEFAULT_WORKSPACE_ID = 'default-workspace'
@@ -66,6 +69,14 @@ interface CardsState {
   loadWorkspaceQas: () => Promise<void>
   askWorkspace: (question: string) => Promise<LearningQa | undefined>
   exportText: (format: ExportFormat) => Promise<string>
+  /** WASM/sql.js 能力探测结果：null=未探测，true=支持，false=不可用。 */
+  apkgSupported: boolean | null
+  apkgBusy: boolean
+  apkgSummary: ApkgBuildSummary | null
+  apkgError: string
+  probeApkgSupport: () => Promise<void>
+  /** 组装 .apkg 并返回 Blob；失败返回 null 并把错误记入 apkgError。 */
+  exportApkg: () => Promise<Blob | null>
 }
 
 const resolveDue = (cards: FlashCard[], now: number): FlashCard[] =>
@@ -86,6 +97,10 @@ export const useCardsStore = create<CardsState>((set, get) => ({
   qas: [],
   workspaceBusy: false,
   workspaceError: '',
+  apkgSupported: null,
+  apkgBusy: false,
+  apkgSummary: null,
+  apkgError: '',
 
   openPanel: (tab = 'review', sessionId = null) =>
     set({ open: true, tab, currentSessionId: sessionId ?? get().currentSessionId }),
@@ -241,6 +256,28 @@ export const useCardsStore = create<CardsState>((set, get) => ({
     const port = getCardPort()
     const cards = await port.listCards()
     return exportCards(cards, format)
+  },
+
+  probeApkgSupport: async () => {
+    const supported = await probeSqlWasm()
+    set({ apkgSupported: supported })
+  },
+
+  exportApkg: async () => {
+    set({ apkgBusy: true, apkgError: '', apkgSummary: null })
+    try {
+      const port = getCardPort()
+      const cards = await port.listCards()
+      const { notes, skippedMediaCount } = mapCardsToApkg(cards)
+      const { blob, summary } = await buildApkg(notes, skippedMediaCount, { sqlite: createSqlJsPort() })
+      set({ apkgSummary: summary })
+      return blob
+    } catch (error) {
+      set({ apkgError: error instanceof Error ? error.message : String(error), apkgSummary: null })
+      return null
+    } finally {
+      set({ apkgBusy: false })
+    }
   },
 }))
 

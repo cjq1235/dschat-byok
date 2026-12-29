@@ -268,5 +268,13 @@ export const zh = {
     'AnkiDroid 操作：导入 CSV → 将分隔符显式设为逗号 → 选择或新建牌组 → 笔记类型选 Basic（普通问答题）→ 映射 Front、Back、Tags → 核对预览条数后导入。',
   cardsAnkiHelpLimits:
     '注意：每张卡会成为一条独立笔记；连续组关系、seq 和 DeepChat 复习进度不会迁移。Markdown 仅作为源文本，不保证 Anki 渲染；挖空卡也不会自动转换为 Anki 原生 Cloze。',
+  cardsApkgButton: 'Anki 包 (.apkg)',
+  cardsApkgProbing: '正在检测 Anki 导出能力…',
+  cardsApkgUnavailable: '当前环境不支持 Anki 包导出（缺少 WebAssembly 或引擎加载失败）',
+  cardsApkgSummary: '已导出 {cards} 张卡（{notes} 条笔记）',
+  cardsApkgSkippedMedia: '{count} 张卡含图片未带入 apkg',
+  cardsApkgError: 'Anki 包导出失败：{message}',
+  cardsApkgHelpNote:
+    'Anki 包（.apkg）：可直接导入 Anki / AnkiDroid 的笔记包，问答卡为 Basic，挖空卡为原生 Cloze；当前版本不携带卡片图片，连续组关系与复习进度不迁移。',
   cardsConfirmFail: '挖空校验未通过：题面需至少保留一个可挖空槽位',
 } as const

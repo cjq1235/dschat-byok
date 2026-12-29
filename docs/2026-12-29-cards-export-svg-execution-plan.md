@@ -202,11 +202,11 @@ const days = Math.max(0, Math.floor((card.due - crtMs) / 86_400_000))
 
 | # | 工作项 | 文件 | 内容 |
 |---|---|---|---|
-| 1 | 依赖 | `web/package.json` | `sql.js` 精确锁版本（安装时以 `pnpm` 解析结果回写本计划；当前 npm latest ~1.13.0）；仅此一个新依赖（D2） |
-| 2 | SqlitePort | 新 `web/src/learning/ports/sqlitePort.ts` | 最小接口：`init(): Promise<SqliteDb>`；`SqliteDb = { exec(sql): void; run(sql, params: unknown[]): void }`——assembler 只 import 端口 |
+| 1 | 依赖 | `web/package.json` | `sql.js` 精确锁版本 **已锁 `1.17.0`（`--save-exact`，实测 `pnpm view sql.js version`=1.17.0）**；仅此一个新运行时依赖（D2），不装 `@types/sql.js` / jszip / genanki |
+| 2 | SqlitePort | 新 `web/src/learning/ports/sqlitePort.ts` | 最小接口：`init(): Promise<SqliteDb>`；`SqliteDb = { exec(sql): SqliteExecResult[]; run(sql, params?): void; export(): Uint8Array; close(): void }`（补 `export()` 取 SQLite 字节、`close()` 释放 wasm 内存）——assembler 只 import 端口，不 import sql.js 包 |
 | 3 | 纯映射层 | 新 `web/src/learning/services/apkg/apkgMapping.ts` | `FlashCard[] → ApkgData{ notes; cards; revlog: []; media: [] }`（R3 只有 new 态：`type=0/queue=0/due=createdAt 序位/ivl=0/factor=2500/reps=0/lapses=0`）；过滤 `deletedAt==null && status!=='candidate'`；qa→Basic、cloze→Anki Cloze（`{{cN::}}` 每槽一卡）；标签降级 `deepchat:group:<id>`（字符归一 §3.3）；脱敏：`card.id/sessionId/messageId` 不进任何列、media 名 `media_<n>.<ext>`；diagram/含图卡按无图导出 + 计数返回（`skippedMediaCount`） |
 | 4 | 组装层 | 新 `web/src/learning/services/apkg/apkgAssembler.ts` | 接收 `SqlitePort` 注入：DDL 常量（固化 `work/apkg-probe/ddl.sql`，**剔除 `sqlite_stat1/stat4` 两行**）→ 建 `collection.anki2` → 写 col 行（`crt=导出时刻秒`、`ver=11`、**`col.tags='{}'`**；Basic/Cloze 模型常量按 **§12.1 修正口径**，不再笼统取 probe `models.json` 的 Cloze；Deck id=1；`col.conf.curModel` 必须指向存在的 model id）→ notes/cards 插入 → zipWriter 打包（`collection.anki2` + JSON `media` 文件 `{}`）→ Blob |
-| 5 | 浏览器适配 | 新 `web/src/learning/storage/sqlJsAdapter.ts` | 懒加载 `import('sql.js/dist/sql-wasm.js')`；`locateFile` 显式 URL（rspack asset）；失败抛错走降级提示 |
+| 5 | 浏览器适配 | 新 `web/src/learning/storage/sqlJsAdapter.ts` | 懒加载 `import('sql.js/dist/sql-wasm-browser.js')`（浏览器构建，不引 `node:crypto/fs`）；`locateFile` 返回 rspack asset/resource 产出的 wasm 显式 URL（`sql-wasm-browser.wasm`）；失败抛错走降级提示 |
 | 6 | 构建配置 | `web/rspack.config.ts` | `{ test: /\.wasm$/, type: 'asset/resource' }` + publicPath 核对 |
 | 7 | 导出入口 | `web/src/learning/state/cardsStore.ts`（行 68 旁）+ `CardsPanel.tsx:140` 导出区 | cardsStore 新 action `exportApkg(): Promise<Blob>`（mapping→assembler）；面板加「Anki apkg」按钮；下载实现 = blob anchor（真机延后，§3.1）；导出结果摘要含「N 张卡含图片未带入 apkg」提示；帮助弹窗文案补 apkg 段 + i18n key |
 | 8 | 能力探测 | 同面板入口 | WASM 探测失败 → 按钮禁用 + 显式提示（TD-018 口径：不白屏不静默） |

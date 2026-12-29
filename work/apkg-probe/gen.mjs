@@ -41,10 +41,12 @@ const db = new SQL.Database()
 db.run(ddl)
 db.run('DELETE FROM notes'); db.run('DELETE FROM cards'); db.run('DELETE FROM revlog'); db.run('DELETE FROM graves')
 
-// col 行
-const conf = refRow[colIdx.conf]
+// col 行（N5：curModel 指向重建后真实存在的 Basic 模型，消除样例遗留 dangling 引用）
+const confRaw = JSON.parse(refRow[colIdx.conf])
+confRaw.curModel = basicModel.id
+const conf = JSON.stringify(confRaw)
 db.run('INSERT INTO col (id,crt,mod,scm,ver,dty,usn,ls,conf,models,decks,dconf,tags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-  [now, now, now, now, 11, 0, 0, now, conf, JSON.stringify(models), JSON.stringify(decks), dconf, ''])
+  [now, now, now, now, 11, 0, 0, now, conf, JSON.stringify(models), JSON.stringify(decks), dconf, '{}'])
 
 const notes = [
   { mid: basicModel.id, flds: fld(['DeepChat 探针：什么是 BYOK？', 'Bring Your Own Key，用户自带 API Key']), sfld: 'DeepChat 探针：什么是 BYOK？', tags: 'deepchat probe' },
