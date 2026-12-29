@@ -1,6 +1,7 @@
 # 学习域成卡与导出增强 Spec（2026-12-29）
 
-> 状态：**草案，待 owner 终审后开工**。本文档是 F1–F4 四项功能的唯一开工依据。
+> 状态：**v2 草案，待 owner 终审后开工**。本文档是 F1–F4 四项功能的唯一开工依据。
+> v2 变更：吸收自评审（`docs/2026-12-29-cards-export-svg-spec-review.md`）——F2 幂等键判别、媒体门槛字段统一与推导位置、svgJob 会话切换语义、apkg media 失败口径、wasm locateFile 风险、SVG 体积上限、批量部分失败 UX。
 > 前置不变：真机 P0 优先于本 spec 全部任务；每增量独立门禁（`pnpm type/test/lint` 全绿 + 无头探针），真机项单列待验，沙箱结果不顶替。
 > 调研底稿：`docs/reference/fsrs-anki-export-research.md`（apkg/FSRS）、`work/apkg-probe/`（gen.mjs 已自检通过）。
 
@@ -43,6 +44,7 @@ FlashCard[]
 ```
 
 - **DDL 固化**：`work/apkg-probe/ddl.sql` 固化为源码常量；`sqlite_stat1/stat4` 为 SQLite 内部统计表，不能手建，须过滤（探针踩坑已记录）。
+- **media 失败口径**：`images[]` 卡在 R3–R4 窗口（media 未接入前）导出时**按无图导出并在结果摘要中计数提示**（"N 张卡含图片未带入 apkg"），不静默丢、不阻塞整包；R5 接入 media 后失效附件同样降级为占位说明，不中断导出。
 - **三卡型映射**：qa→Basic；cloze→Anki Cloze（`{{cN::}}`，每槽一卡）；diagram→SVG 经 media 打包（必须过 `svgSanitize` 结构守卫）。组关系/模式 A 状态机/96h 封口/日上限**降级为标签**（`deepchat:group:<id>` 前缀），不承诺迁移。
 - **调度字段**（R5 增量）：`status→type+queue`（new 0/0、learning 1/1、review 2/2、suspended -1）、`interval→ivl`、`ease→factor(×1000)`、`due`（review 卡 epoch ms）、`reps/lapses` 直译、`history→revlog` 行。**写入无损、解释有损**：目标牌组若启用 FSRS 会重解释 SM-2 字段，真机验证前一切表述限"字段写入无损"，不宣称等价。
 
@@ -62,12 +64,14 @@ FlashCard[]
 
 - **端口**：`CardAiComposer` 加 `composeInteractive`，或派生 `InteractiveCardComposer` 端口；生产适配器复用 `streamActiveMessage` Provider 门面与 `workspaceQa` 的 LearningQa 版本记录先例；上下文拼装复用 `learningHook` 的 priorContext 机制。
 - **零写入**：确认前候选**纯内存态**（面板关闭即弃），确认才写卡——ADR-012 决策 2 自然成立，且避开 TD-030（候选卡污染组评分）雷区。
-- **契约**：30s 超时；只接受完整闭合 JSON，拒绝修补（沿用 `parseCardAiOutput`）。
+- **契约**：30s 超时；只接受完整闭合 JSON，拒绝修补（沿用 `parseCardAiOutput`）。候选数上限 **12 条**（超出截断并注明，防长回复爆炸式候选撑爆面板与 token）。
+- **幂等键判别（v2 新增，必须项）**：`buildIdempotencyKey` 由 `sessionId+questionMessageId+replyMessageId+sourceHash` 构成，而 `sourceHash` 只含 `question.content + extracted.backText + reply.id`——同一回复的多个候选**哈希完全相同**，批量 `createManualCards` 会全部命中同一键、除第一张外全返回 `reused`。修法：`ChatRoundInput` 增加可选 `idempotencyDiscriminator`（取候选 point 的稳定标识，如数组下标+规范化 point 文本哈希），`cardService` 将其混入 `sourceHash` 输入；不传时行为与现状一致（手动/半自动/自动零影响）。
+- **部分失败 UX**：`createManualCards` 已是逐条独立校验、单条失败不中断其余；面板须按 `CreateOutcome[]` 逐项回显成功/复用/拒绝/AI 失败，不把批量当原子操作。
 - **分期**：R4 = 候选列表 + 逐项确认 + 批量写卡 + 单轮追问；R5 = 合并/拆分/题型切换多轮。
 
 ### 3.3 F3 图片成卡
 
-**门槛修复（R1）**：`EligibilityInput` 加 `hasImageContent: boolean`；`empty_text` 判定放宽为 `!text.trim() && !hasImageContent`；`learningHook` 把回合图片块计数传入。手动模式本就用户裁量，天然放行。
+**门槛修复（R1）**：`EligibilityInput` 加 `hasImageContent: boolean`；`empty_text` 判定放宽为 `!text.trim() && !hasImageContent`；图片块计数**由 `cardService.eligibility()` 从 `input.reply.blocks` 直接推导**（与既有 `isTemplate`/`hasToolOnly` 同款做法），`learningHook` 与 `ChatRoundInput` 均不改动。手动模式本就用户裁量，天然放行。
 
 **存图（D5，已拍板，方案 A 引用式）**：`FlashCard` 加可选 `images: { fileId; name; mime }[]`，指向 IndexedDB 附件原件（与"附件原件在 IndexedDB"架构同构，卡片不复制数据）。成卡时校验附件存在，失效显示占位。apkg 导出时经 media 通道带出（F1 已预留）。不选内嵌 base64 快照（DB 体积永久膨胀）。
 
@@ -85,6 +89,8 @@ FlashCard[]
 取消：生成中再点 = abort；已完成删除需二次确认（D8）
 ```
 
+**会话切换语义（v2 新增）**：svgJob 绑定 `(sessionId, messageId)`。切换会话/工作区**不中断**在途任务（结果仍写回原消息，回到该会话可见）；组件卸载不等于 abort，只有用户显式取消或 App 销毁才终止。面板/页面重进时按 `svgIllustration.status` 恢复展示态（generating 显示进行中占位，done 显示 SVG，failed 显示失败占位）。
+
 **挂点（D7，已拍板）**：消息级附属字段 `svgIllustration?: { status: 'generating'|'done'|'failed'; svg?: string; generatedAt: number }`。**不扩展 ReplyBlock**（动块结构牵 reply 归集/describe/归档 schema）。渲染：`MessageItem` 正文下方多渲染 SafeSvg 卡片区。
 
 **上下文拼装（D6，已拍板：点击瞬间快照，不随后续消息漂移；分支切换按可见分支重算）**：`buildSvgPrompt(history, svgs)` 纯函数——
@@ -100,7 +106,8 @@ FlashCard[]
 **生成与渲染**：复用 Provider 门面 `streamActiveMessage` 完整收集（await 到流结束拼接，零新增协议代码）；30s 超时。解析：trim 后必须 `<svg` 开头、`</svg>` 结尾，否则 failed、不修补（ADR-012 口径）。结果过 `svgSanitize` 结构守卫；渲染走 `SafeSvg`（DOMPurify 二次净化）；拒绝/失败统一静态降级占位（管线全现成）。
 
 **成卡（D9，已拍板）**：手动成卡先行，AI 自动成卡带 SVG 放 R5。
-- 门槛：`hasVisualContent`（消息带 SVG 即放行），与 F3 同修法。
+- 门槛：`hasSvgContent`（消息带 SVG 即放行），与 F3 同修法——`EligibilityInput` 统一为 `hasImageContent`/`hasSvgContent` 两个独立布尔，均由 `cardService.eligibility()` 从 `reply.blocks` 推导（见 §3.3）。
+- **体积上限（v2 新增）**：`svgIllustration.svg` 单条 ≤ **256KB**（字符数），超限判 failed 不写库，防单条消息撑爆 IndexedDB 记录与归档 ZIP。
 - 快照：`RoundBlock.svg` 字段已存在，核实 `extractSnapshot` 对 svg 块的识别，未处理则补（R2 唯一可能动学习域管线之处）。
 - 卡片形态：SVG 作为 `backBlocks` 的 `{type:'view', kind:'raw-svg', svg}` 进卡；**不动 13 类 visualRegistry**（自由 SVG 非结构化视图）；卡型分类不变，SVG 与图片同层的卡面富媒体。
 - 复习渲染：`CardsPanel.tsx` 渲染 backBlocks 时 view 块接 SafeSvg（R2）。
@@ -138,14 +145,15 @@ FlashCard[]
 
 ## 7. 测试矩阵（按功能 × 层）
 
-- **纯函数单测**：`buildSvgPrompt`（截断/注入/无图分支）；SVG 契约解析（拒绝修补）；`apkgMapping`（三卡型、调度字段、标签降级、回收站过滤）；F2 候选 JSON 解析。
-- **端口夹具**：svgJob 状态机（done/failed/abort/并发）；SqlitePort 注入；InteractiveCardComposer 超时/错误路径。
+- **纯函数单测**：`buildSvgPrompt`（截断/注入/无图分支）；SVG 契约解析（拒绝修补/256KB 上限）；`apkgMapping`（三卡型、调度字段、标签降级、回收站过滤、含图卡无 media 降级计数）；F2 候选 JSON 解析（含 12 条上限）；`idempotencyDiscriminator` 混入后同回复多候选键互异、不传时与现状一致。
+- **端口夹具**：svgJob 状态机（done/failed/abort/并发/会话切换不丢任务）；SqlitePort 注入；InteractiveCardComposer 超时/错误路径。
 - **无头 Chromium**：F4 全链路端到端；F1 下载→解包核验；F2 面板交互。
 - **真机待验（不顶替）**：AnkiDroid apkg 导入（记录数/正反面/标签，对齐 ADR-012 决策 4 证据标准）；调度字段解释；老 WebView wasm 能力（sql.js）与 SVG 渲染（SMIL/defer 坑先例）；vision 模型真实链路。
 
 ## 8. 风险与缓解
 
 1. **老 WebView WASM 不支持**（R3，高）：minSdk 24 部分设备 WebView 过老。导出入口能力探测，不可用显式降级提示，不白屏不静默失败（TD-018 同源教训）。
+2. **sql.js wasm 定位在壳内资产基址下失效**（R3，高）：WebView 加载基址非标准 http（assets/壳内 scheme），`sql.js` 的 `locateFile` 默认按脚本相对路径找 wasm，rspack asset publicPath 在壳内的表现必须无头验证；预案是 wasm 作为独立 asset 显式注入可解析 URL，解析失败走风险 1 的降级提示。
 2. **生成质量参差**（F4，中）：版式崩坏无害但不美观——提示词版式约束 + 用户重新生成；不做自动重试。
 3. **消息 schema 兼容**（F4，中）：附属字段方案已把侵入降到最低；归档往返进无头探针。
 4. **调度字段语义**（F1，中）：FSRS 重解释，表述限"写入无损"，真机验证前不宣称等价。
