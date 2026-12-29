@@ -1,0 +1,99 @@
+{
+  "checks": [
+    {
+      "name": "消息图片渲染（naturalWidth>0）",
+      "ok": true,
+      "detail": "naturalWidth=160"
+    },
+    {
+      "name": "手动成卡：卡片快照带 f1 图片引用",
+      "ok": true,
+      "detail": "[{\"id\":\"3c673b33-dcfb-400c-8fc8-13e061bf2366\",\"deletedAt\":null,\"images\":[{\"fileId\":\"f1\",\"name\":\"probe-blue.png\",\"mime\":\"image/png\"}]}]"
+    },
+    {
+      "name": "复习 CardFace 图片渲染（正面, naturalWidth>0）",
+      "ok": true,
+      "detail": "naturalWidth=160"
+    },
+    {
+      "name": "历史 ZIP 导出下载成功",
+      "ok": true,
+      "detail": "deepseek_data-2026-12-29.zip"
+    },
+    {
+      "name": "导入替换后会话记录恢复",
+      "ok": true,
+      "detail": "[\"sess-a\",\"sess-b\"]"
+    },
+    {
+      "name": "导入往返后复习图片仍可渲染",
+      "ok": true,
+      "detail": "naturalWidth=160"
+    },
+    {
+      "name": "删会话 A 后 f1 原件保留（引用计数 preserve）",
+      "ok": true,
+      "detail": "[\"f1\",\"f2\"]"
+    },
+    {
+      "name": "删会话 A 后卡记录与图片引用保留（级联软删 deletedAt 已置位）",
+      "ok": true,
+      "detail": "[{\"id\":\"3c673b33-dcfb-400c-8fc8-13e061bf2366\",\"deletedAt\":1798557759245,\"images\":[{\"fileId\":\"f1\",\"name\":\"probe-blue.png\",\"mime\":\"image/png\"}]}]"
+    },
+    {
+      "name": "对照：非引用图 f2 随会话清理",
+      "ok": true,
+      "detail": "[\"f1\"]"
+    },
+    {
+      "name": "对照：f1 仍在",
+      "ok": true,
+      "detail": "[\"f1\"]"
+    },
+    {
+      "name": "窄视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "窄视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "窄视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "宽视口复习 CardFace 图片渲染",
+      "ok": true,
+      "detail": "naturalWidth=160"
+    },
+    {
+      "name": "宽视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "宽视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "宽视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "screenshots": [
+    "shot1-chat-message-390.png",
+    "shot2-review-front-390.png",
+    "shot3-review-back-390.png",
+    "shot4-after-import-390.png",
+    "shot5-after-session-delete-390.png",
+    "shot6-chat-message-1280.png",
+    "shot7-review-front-1280.png"
+  ],
+  "errors": []
+}

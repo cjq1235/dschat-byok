@@ -19,6 +19,10 @@ export interface EligibilityInput {
   isTemplate?: boolean
   /** 仅含工具调用 / 结果块，无可复习文本。 */
   hasToolOnly?: boolean
+  /** 问题侧携带图片附件（F3：纯图消息不应被空正文门槛拒绝）。 */
+  hasImageContent?: boolean
+  /** 回复侧携带已放行 SVG 教学图解（F4：R2 接入，R1 恒 false）。 */
+  hasSvgContent?: boolean
   /** 候选分型（D4：模式 B auto 不收挖空卡）。 */
   proposedKind?: CardKind
   /** 卡组形态；缺省按 A。 */
@@ -67,7 +71,7 @@ export function eligibleForCard(input: EligibilityInput, mode: EligibilityMode):
   if (input.status === 'pending' || input.status === 'streaming') {return deny('inflight')}
   if (input.isRefusal || input.stopReason === 'refusal') {return deny('refusal')}
   if (input.isTemplate) {return deny('template')}
-  if (!input.text.trim()) {return deny('empty_text')}
+  if (!input.text.trim() && !input.hasImageContent && !input.hasSvgContent) {return deny('empty_text')}
   if (input.hasToolOnly) {return deny('tool_only')}
 
   if (input.status === 'stopped') {

@@ -21,6 +21,20 @@
 - 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
 - 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
 
+### 0.1 R1（F3 图片成卡）执行进度与证据边界（2026-12-29）
+
+R1 增量在独立 worktree `wt-r1` 分支 `feat/r1-card-images` 施工，实现范围严格限于执行计划 §4 #1–#12（F3 图片成卡；不碰 CSV 契约、半自动/自动判定规则、visualRegistry/VIEW_KINDS、运行时依赖、PNG 转换、jsdom 组件测试、壳 `saveBinaryFile` 桥）。
+
+- **已完成（无头 + 单测 + 门禁，均沙箱内真实运行）**：
+  - 前端单测 271 通过 / 0 失败（基线 260，新增 11 例：门槛纯图/纯 SVG/混合、图片快照存在/失效跳过、`listImageFileIds` 含软删、preserve 集内存夹具）；`pnpm type`、`pnpm lint`（0 warning / 0 error）、`pnpm build` 退出码 0。
+  - Playwright 无头探针（真实 Chromium IndexedDB + 真实 UI 点击/上传/导入）：图片消息渲染 → 手动成卡 → 复习 CardFace 图片 `<img>` naturalWidth>0 → ZIP 导出下载 / 导入替换往返后图片仍渲染 → 删会话保留被卡引用原图（f1），非引用图（f2）随会话清理；390×844 与 1280×800 两视口无横向溢出、无 pageerror / console error。脚本 `work/r1-image-probe.mjs`，报告与截图 `work/r1-evidence/`。
+  - 壳门禁：`sync-web-to-shell.sh` → `verify-shell-web.mjs` 哈希一致 → `verify-android-webview.mjs` 7 例通过 → `assembleDebug :app:lintDebug` BUILD SUCCESSFUL（0 error / 1 既有 Warning `SetJavaScriptEnabled`）；APK 落 `deliver/chat-app-debug.apk`（deliver/ 已 gitignore，不进 Git）。
+- **边界与待真机项**：
+  - R1 reply 侧 `svgContent` 恒 undefined（R2 再接 `svgIllustration` 状态机；本轮未提前实现）。
+  - 删会话既有级联将聊天衍生卡软删（行为不变，R1 未改）：复习页隐藏软删卡；探针已核验卡记录、图片引用与原图 blob 均保留（可回收站恢复），未覆盖回收站恢复链路 UI。
+  - 真机项一律待验证：真机 WebView 图片 blob 读取与渲染、删会话后图片持久化、壳内往返导入后的图片显示；沙箱无头探针不能替代真机。
+  - 详细文件:条目号映射与已知取舍见 `docs/review/r1-implementation-notes.md`。
+
 ## 1. 一句话结论
 
 v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview) 分发，包含半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。发布附件已回下载并与真机 R1 文件逐字节核对一致。当前结论只覆盖第 3、4 节列出的场景，**公开预览不代表全应用 P0 或所有成卡组合验收完成**。

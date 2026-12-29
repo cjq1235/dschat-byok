@@ -6,12 +6,18 @@
 import { createCardService, type CardService } from '../services/cardService.js'
 import { createProviderCardAiComposer } from './providerCardAiComposer.js'
 import { getCardPort } from './root.js'
+import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 
 let service: CardService | null = null
 
 export function getCardService(): CardService {
   if (!service) {
-    service = createCardService({ port: getCardPort(), aiComposer: createProviderCardAiComposer() })
+    service = createCardService({
+      port: getCardPort(),
+      aiComposer: createProviderCardAiComposer(),
+      // F3：经会话端口校验附件原件仍存在，失效图片不进卡片快照。
+      loadImageRef: async (fileId) => Boolean(await indexedDbSessionPort.loadFile(fileId)),
+    })
   }
   return service
 }

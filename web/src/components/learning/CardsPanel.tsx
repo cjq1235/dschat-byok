@@ -25,6 +25,7 @@ import { SafeSvg } from './SafeSvg.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { formatClozeFront } from '../../learning/services/clozeView.js'
 import { filterSafeWebSources } from '../../learning/services/cardEvidence.js'
+import { loadStoredFile } from '../../services/chat/store.js'
 import styles from './CardsPanel.module.css'
 
 const SESSION_STRATEGIES: { value: Strategy; label: TranslationKey }[] = [
@@ -304,9 +305,43 @@ function CardWebSources({ sources }: { sources: readonly CardWebSource[] | undef
   )
 }
 
+/** F3：加载卡片快照图片原件并生成 blob URL；卸载 / 换卡时回收，生命周期同 useFileView。 */
+function useCardImages(images: FlashCard['images']) {
+  const [entries, setEntries] = useState<{ fileId: string; name: string; url: string | null }[]>([])
+  useEffect(() => {
+    let active = true
+    const refs = images ?? []
+    const pending = refs.map(async (img) => {
+      const blob = await loadStoredFile(img.fileId).catch(() => undefined)
+      if (!active) {
+        return { fileId: img.fileId, name: img.name, url: null }
+      }
+      const url = blob ? URL.createObjectURL(blob) : null
+      return { fileId: img.fileId, name: img.name, url }
+    })
+    void Promise.all(pending).then((results) => {
+      if (active) {
+        setEntries(results)
+      }
+    })
+    return () => {
+      active = false
+      void Promise.all(pending).then((results) => {
+        for (const result of results) {
+          if (result.url?.startsWith('blob:')) {
+            URL.revokeObjectURL(result.url)
+          }
+        }
+      })
+    }
+  }, [images])
+  return entries
+}
+
 function CardFace({ card }: { card: FlashCard }) {
   const t = useTranslate()
   const [revealed, setRevealed] = useState(false)
+  const imageEntries = useCardImages(card.images)
   const front =
     card.kind === 'cloze' ? formatClozeFront(card.front, card.cloze.slots, revealed) : card.front
   const svgBlock = card.backBlocks.find(
@@ -318,6 +353,17 @@ function CardFace({ card }: { card: FlashCard }) {
       <div className={styles.front}>
         <CardMarkdown content={front} cacheKey={`${card.id}-front-${revealed}`} />
       </div>
+      {imageEntries.length > 0 ? (
+        <div className={styles.cardImages}>
+          {imageEntries.map((entry) =>
+            entry.url ? (
+              <img key={entry.fileId} src={entry.url} alt={entry.name} className={styles.cardImage} />
+            ) : (
+              <div key={entry.fileId} className={styles.cardImagePlaceholder} />
+            )
+          )}
+        </div>
+      ) : null}
       {revealed ? (
         <>
           {card.backText ? (

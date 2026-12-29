@@ -6,13 +6,19 @@
 
 import { getReplyText } from './reply.js'
 import { getCardService } from '../../learning/storage/serviceRoot.js'
-import type { CreateOutcome, RoundMessage } from '../../learning/services/cardService.js'
+import type { CreateOutcome, RoundImageFile, RoundMessage } from '../../learning/services/cardService.js'
 import type { AssistantMessage, Message, UserMessage } from './types.js'
 
 const excerpt = (text: string, limit = 200): string => {
   const t = (text ?? '').trim()
   return t.length > limit ? `${t.slice(0, limit)}…` : t
 }
+
+/** 问题侧图片附件 → 成卡快照三元组（F3）；非图片附件不进入卡片引用。 */
+const imageFilesOf = (question: UserMessage): RoundImageFile[] =>
+  question.files
+    .filter((file) => file.isImage)
+    .map((file) => ({ fileId: file.id, name: file.name, mime: file.mimeType }))
 
 export function applyCardAiOutcome(reply: AssistantMessage, outcome: CreateOutcome): AssistantMessage {
   if (outcome.outcome === 'ai-failed') {
@@ -54,6 +60,7 @@ export async function digestSettledReply(options: {
     content: question.content,
     blocks: [],
     status: 'done',
+    imageFiles: imageFilesOf(question),
   }
   return getCardService().digestRound({
     sessionId,
@@ -108,6 +115,7 @@ export async function saveReplyAsCard(
     content: question.content,
     blocks: [],
     status: 'done',
+    imageFiles: imageFilesOf(question),
   }
   const outcome = await getCardService().createManualCard({
     sessionId,
@@ -149,6 +157,7 @@ export async function saveRepliesAsCards(
         content: question.content,
         blocks: [],
         status: 'done' as const,
+        imageFiles: imageFilesOf(question),
       },
       reply: {
         id: reply.id,

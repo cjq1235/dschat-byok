@@ -69,6 +69,13 @@ export interface RoundBlock {
   svg?: string
 }
 
+/** 问题侧图片附件三元组快照（F3）；fileId 指向会话附件原件。 */
+export interface RoundImageFile {
+  fileId: string
+  name: string
+  mime: string
+}
+
 export interface RoundMessage {
   id: string
   role: 'user' | 'assistant'
@@ -76,6 +83,10 @@ export interface RoundMessage {
   blocks: RoundBlock[]
   status?: string
   stopReason?: string | null
+  /** 问题侧图片附件（F3）；由聊天层从 `UserMessage.files` 的图片项构造。 */
+  imageFiles?: RoundImageFile[]
+  /** 回复侧已放行 SVG 图解（F4）；R2 接入，R1 恒 undefined。 */
+  svgContent?: string
 }
 
 export interface ChatRoundInput {
@@ -156,6 +167,11 @@ export interface CardServiceDeps {
   port: CardPort
   kv?: KvPort
   aiComposer?: CardAiComposer
+  /**
+   * 图片原件存在性校验（F3）：返回 false 的失效附件在成卡快照时跳过、不阻塞成卡。
+   * 缺省时不做存在性校验（单测夹具与兼容默认），沿用入参快照。
+   */
+  loadImageRef?: (fileId: string) => Promise<boolean>
 }
 
 /** 候选确认时的可编辑字段；挖空题面与来源删除在服务层归一校验后落卡。 */
@@ -197,6 +213,8 @@ export interface CardService {
   resolvePolicyFor(sessionId: string): ResolvedPolicy
   /** 读取会话卡组形态（A 连续组 / B 拆分卡）。 */
   groupModeFor(sessionId: string): GroupMode
+  /** 收集全卡（含软删）引用的附件 fileId 集合；供删会话 / 历史导入替换做引用计数保留。 */
+  referencedImageFileIds(): Promise<ReadonlySet<string>>
 }
 
 export function createCardService(deps: CardServiceDeps): CardService {
@@ -219,6 +237,8 @@ export function createCardService(deps: CardServiceDeps): CardService {
         isRefusal: input.reply.stopReason === 'refusal',
         isTemplate: (input.reply.blocks ?? []).some((b) => b.isTemplate),
         hasToolOnly: extracted.toolOnly,
+        hasImageContent: (input.question.imageFiles?.length ?? 0) > 0,
+        hasSvgContent: Boolean(input.reply.svgContent),
         proposedKind: kind as FlashCard['kind'],
         groupMode: input.mode,
         modeBAutoAllowed: MODE_B_AUTO_DEFAULT,
@@ -233,6 +253,14 @@ export function createCardService(deps: CardServiceDeps): CardService {
     restoreDeleted: boolean,
     generation: 'manual' | 'ai'
   ): Promise<CreateOutcome> => {
+    // F3：问题侧图片快照；失效原件（校验返回 false）跳过，不阻塞成卡。
+    const images: FlashCard['images'] = []
+    for (const ref of input.question.imageFiles ?? []) {
+      const exists = deps.loadImageRef ? await deps.loadImageRef(ref.fileId) : true
+      if (exists) {
+        images.push({ fileId: ref.fileId, name: ref.name, mime: ref.mime })
+      }
+    }
     const extracted = extractSnapshot(input.reply.blocks)
     const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
     const proposedKind = generation === 'ai' ? 'qa' : classified.kind
@@ -354,6 +382,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
         sourceKind: 'chat',
         sessionId: input.sessionId,
         replyMessageId: input.reply.id,
+        images,
       }
       await port.saveCard(card)
 
@@ -547,6 +576,9 @@ export function createCardService(deps: CardServiceDeps): CardService {
 
     resolvePolicyFor,
     groupModeFor,
+    async referencedImageFileIds() {
+      return port.listImageFileIds()
+    },
   }
 }
 

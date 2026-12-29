@@ -48,6 +48,13 @@ export interface ClozeState {
   slots: ClozeSlot[]
 }
 
+/** 卡片快照的图片引用（F3，方案 D5 引用式）：fileId 指向会话附件原件，卡片不复制二进制。 */
+export interface CardImageRef {
+  fileId: string
+  name: string
+  mime: string
+}
+
 /**
  * 卡片背面块快照。服务端工具调用 / 结果块不落卡面；
  * 文本 / 思考 / 视图块在成卡时冻结为可复习快照。
@@ -133,6 +140,9 @@ export interface FlashCard {
   workspaceId?: string
   sessionId?: string
   replyMessageId?: string
+
+  /** 成卡时快照的问题侧图片引用（F3）；旧卡无此字段 = 无图。 */
+  images?: CardImageRef[]
 }
 
 /** 卡组实体（模式 A 连续卡组 / 模式 B 小子组均可挂组）。 */
@@ -244,4 +254,7 @@ export interface CardPort {
 
   /** 导入批次原子提交：内部以单个可回滚事务写入四类记录；失败时整体回滚到提交前状态。 */
   commitLearningBatch(batch: LearningImportBatch): Promise<void>
+
+  /** 扫全卡（含软删——软删可恢复，保守保留其图片引用）收集被引用的附件 fileId 集合。 */
+  listImageFileIds(): Promise<ReadonlySet<string>>
 }

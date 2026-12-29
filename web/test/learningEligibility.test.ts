@@ -52,6 +52,26 @@ test('D4：模式 B 挖空卡不自动成卡；显式放开或 qa/diagram 可自
   assert.equal(eligibleForCard({ ...clozeB, proposedKind: 'diagram' }, 'auto').eligible, true)
 })
 
+test('F3：纯图 / 纯 SVG / 图文混合不被 empty_text 拒绝', () => {
+  const imageOnly: EligibilityInput = { ...base, text: '   ', hasImageContent: true }
+  assert.equal(eligibleForCard(imageOnly, 'manual').eligible, true)
+  assert.equal(eligibleForCard(imageOnly, 'auto').reason, 'ok')
+
+  const svgOnly: EligibilityInput = { ...base, text: '', hasSvgContent: true }
+  assert.equal(eligibleForCard(svgOnly, 'manual').eligible, true)
+
+  const mixed: EligibilityInput = { ...base, text: '', hasImageContent: true, hasSvgContent: true }
+  assert.equal(eligibleForCard(mixed, 'manual').eligible, true)
+})
+
+test('F3：无旗标回归不变；图片旗标不绕过工具块 / 进行中门槛', () => {
+  assert.equal(eligibleForCard({ ...base, text: '   ' }, 'manual').reason, 'empty_text')
+  const toolOnly: EligibilityInput = { ...base, text: '', hasToolOnly: true, hasImageContent: true }
+  assert.equal(eligibleForCard(toolOnly, 'manual').reason, 'tool_only')
+  const streaming: EligibilityInput = { ...base, status: 'streaming', hasImageContent: true }
+  assert.equal(eligibleForCard(streaming, 'manual').reason, 'inflight')
+})
+
 test('原因码有人读提示文案', () => {
   assert.ok(eligibilityMessage('stopped_not_complete').length > 0)
   assert.ok(eligibilityMessage('ok').length > 0)

@@ -166,6 +166,18 @@ export function createIndexedDbCardPort(): CardPort {
       return (await indexGetAll('cards', 'replyMessageId', replyMessageId)) as FlashCard[]
     },
 
+    async listImageFileIds() {
+      const db = await getSharedDB()
+      const all = (await db.getAll('cards')) as FlashCard[]
+      const ids = new Set<string>()
+      for (const card of all) {
+        for (const img of card.images ?? []) {
+          ids.add(img.fileId)
+        }
+      }
+      return ids
+    },
+
     async commitLearningBatch(batch: LearningImportBatch) {
       const db = await getSharedDB()
       const tx = db.transaction(['cards', 'cardGroups', 'learningWorkspaces', 'learningQas'], 'readwrite')
