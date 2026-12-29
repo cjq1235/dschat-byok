@@ -37,6 +37,8 @@ v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/rele
 
 原始证据分别位于上述两个本地目录，不直接公开提交。旧目录只代表当时版本，不能与本轮结果合并成“全部通过”。
 
+两个本地独立探针不随仓库公开；其用途、运行命令、历史结果与证据边界统一登记在[学习卡片本地审计探针索引](review/learning-cards-local-probes.md)。成卡 / 调度探针对应 TD-030 / TD-031，软删浏览器探针只支撑无头 IndexedDB 证据，均不扩展本轮真机通过范围。
+
 ## 4. 当前 0.2.7 公开预览 APK（原真机候选）
 
 - Release：[v0.2.7-preview](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview)。

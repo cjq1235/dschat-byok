@@ -709,3 +709,8 @@ Windows 的 `pnpm test` / `pnpm build` 默认脚本含 Unix 加载器路径或 `
 - 本地及 GitHub 附件均为 2,451,365 字节，SHA-256 均为 `81247241a9ff6f8e8cfae41a3a3922f6ca40fc7825abf5b5c12580199da950a6`；附件回下载后 `cmp` 逐字节一致，GitHub 资产状态为 `uploaded`，服务端 digest 亦一致。
 - Release 说明保留 R1 覆盖范围、未覆盖组合及 TD-030 / TD-031 未修复边界；公开预览不等于全应用 P0 或正式生产签名版本。
 - README、AGENTS、handoff、plan 与 TD-014 的当前公开版本口径同步到 v0.2.7-preview；历史发布记录和历史评审快照不改写，原始真机证据与本地独立探针未公开提交。
+
+## 2026-12-27（学习卡片本地探针脱敏索引）
+- 新增 `docs/review/learning-cards-local-probes.md`，集中登记成卡 / 调度内存探针与软删候选 IndexedDB 浏览器探针的本地路径、用途、运行命令、历史结果和证据边界；原始探针继续保持本地未跟踪，不随索引公开。
+- 修正 `cards-flow-audit-probe.mts` 头部运行命令的文件扩展名；TD-021 / TD-030 / TD-031 与 handoff 增加双向可追溯入口，历史评审快照不改写。
+- 本轮只做文档登记，未重跑探针、未形成新产品验证证据；TD-030 / TD-031 仍为待修复，软删与 IndexedDB 的真机组合边界不变。
