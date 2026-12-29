@@ -246,6 +246,20 @@ test('适配器：提示词总长度 ≤14k，priorContext 每条裁到 200 字�
   }
 })
 
+test('适配器：多轮追问历史 history 进入 payload，旧调用不传 history 不报错', async () => {
+  const input: InteractiveComposerInput = {
+    replyContent: '答',
+    priorContext: [],
+    followUp: { point: '闭包定义', instruction: '再细化', history: ['第 1 轮追问：拆成填空；要点：闭包定义'] },
+  }
+  const payload = JSON.parse(buildInteractivePrompt(input).user)
+  assert.deepEqual(payload.followUp.history, ['第 1 轮追问：拆成填空；要点：闭包定义'])
+
+  const legacy: InteractiveComposerInput = { replyContent: '答', priorContext: [], followUp: { point: 'x', instruction: 'y' } }
+  const legacyPayload = JSON.parse(buildInteractivePrompt(legacy).user)
+  assert.equal(legacyPayload.followUp.history, undefined)
+})
+
 // —— createDraftCards：入库 / 幂等 / 组归属 / 校验 ——
 
 const NOW = 1_700_000_000_000

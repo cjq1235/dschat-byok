@@ -232,8 +232,11 @@ function ExportMenu() {
       {apkgSummary ? (
         <div className={styles.exportHint}>
           {t('cardsApkgSummary', { cards: apkgSummary.cardsCount, notes: apkgSummary.notesCount })}
-          {apkgSummary.skippedMediaCount > 0
-            ? ` · ${t('cardsApkgSkippedMedia', { count: apkgSummary.skippedMediaCount })}`
+          {apkgSummary.mediaRequestsCount > 0
+            ? ` · ${t('cardsApkgMediaIncluded', { count: apkgSummary.mediaCount })}`
+            : ''}
+          {apkgSummary.degradedCount > 0
+            ? ` · ${t('cardsApkgMediaDegraded', { count: apkgSummary.degradedCount })}`
             : ''}
         </div>
       ) : null}

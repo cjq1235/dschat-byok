@@ -48,6 +48,11 @@ export interface InteractiveFollowUp {
   point: string
   /** 用户一句追问指令（如「拆成更细的填空题」）。 */
   instruction: string
+  /**
+   * 多轮追问的历史上下文（旧 → 新，每轮一条「指令 + 要点」）。
+   * 首轮追问不传；向后兼容：旧调用不传该字段不影响行为。
+   */
+  history?: string[]
 }
 
 /** 对话成卡分析入参（不可信数据，仅作为整理证据）。 */

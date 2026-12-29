@@ -1,18 +1,19 @@
 /**
- * apkg 组装层（spec §3.1 / 执行计划 §6 #4、§12.1）。
+ * apkg 组装层（spec §3.1 / 执行计划 §8 #1、#2、§12.1）。
  *
  * 接收注入的 `SqlitePort`（不 import sql.js 包）：建 `collection.anki2` → 写 col 行
  * （`tags='{}'`、Basic + 官方标准 Cloze 模型、`curModel` 指向存在的模型、默认牌组）→
- * 参数化插入 notes / cards → 导出字节 → 自写 `zipWriter` 打包 `collection.anki2` + `media={}`。
+ * 参数化插入 notes / cards / revlog → 导出字节 → 自写 `zipWriter` 打包
+ * `collection.anki2` + `media` 清单 + 数字编号媒体条目。
  *
- * R3 只写 new 态：`type=0, queue=0, ivl=0, factor=2500, reps=0, lapses=0`，
- * `due`=笔记创建时序位（1..N）。调度分形、revlog、media 通道留 R5。
+ * R5：四队列调度字段、revlog 行、真实 media 入包；媒体去重与 Blob 解析在 store 收口。
  */
 
 import type { SqlitePort } from '../../ports/sqlitePort.js'
 import { writeArchive } from '../../../services/chat/history/zipWriter.js'
 import { csumOf, guidOf } from './apkgHash.js'
 import type { ApkgNoteInput } from './apkgMapping.js'
+import type { ApkgAsset } from './apkgMedia.js'
 
 /** 默认牌组 id（与 col.decks / dconf 一致）。 */
 export const DECK_ID = 1
@@ -197,7 +198,20 @@ export interface ApkgAssembleDeps {
 export interface ApkgBuildSummary {
   notesCount: number
   cardsCount: number
-  skippedMediaCount: number
+  /** 实际入包的媒体资产数（去重后）。 */
+  mediaCount: number
+  /** 未能入包的媒体降级条数（坏 SVG / 失效图片）。 */
+  degradedCount: number
+  /** 规划出的媒体请求总条数（= 入包 + 降级）。 */
+  mediaRequestsCount: number
+}
+
+export interface ApkgBuildInput {
+  notes: readonly ApkgNoteInput[]
+  /** 去重后实际打包的媒体资产（fileName 已规范化为 `media_<n>.<ext>`）。 */
+  assets: readonly ApkgAsset[]
+  degradedCount: number
+  mediaRequestsCount: number
 }
 
 export interface ApkgBuildResult {
@@ -205,12 +219,12 @@ export interface ApkgBuildResult {
   summary: ApkgBuildSummary
 }
 
-/** 组装 .apkg（legacy1）。notes 顺序即 due 序位；卡片数 = 各笔记槽位数之和。 */
+/** 组装 .apkg（legacy1）。notes 顺序即 new 卡 due 序位；卡片数 = 各笔记槽位数之和。 */
 export async function buildApkg(
-  notes: readonly ApkgNoteInput[],
-  skippedMediaCount: number,
+  input: ApkgBuildInput,
   deps: ApkgAssembleDeps
 ): Promise<ApkgBuildResult> {
+  const { notes, assets, degradedCount, mediaRequestsCount } = input
   const nowMs = deps.nowMs ?? Date.now()
   const nowSec = Math.floor(nowMs / 1000)
   const db = await deps.sqlite.init()
@@ -289,13 +303,57 @@ export async function buildApkg(
           '',
         ]
       )
-      // R3 new 态：每个 cloze 槽位一张卡；qa/diagram 一张 ord=0。
+
+      // 记录该笔记首卡 id（revlog cid 关联到首卡；同笔记多卡共享同一历史）。
+      let firstCardId = 0
+      const sched = note.scheduling
       note.clozeSlotOrds.forEach((ord, cardIndex) => {
         const cardId = seed + noteIndex * 1000 + cardIndex + 1
+        if (cardIndex === 0) {
+          firstCardId = cardId
+        }
         cardCount += 1
         db.run(
           'INSERT INTO cards (id,nid,did,ord,mod,usn,type,queue,due,ivl,factor,reps,lapses,left,odue,odid,flags,data) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-          [cardId, noteId, DECK_ID, ord, nowSec, 0, 0, 0, noteIndex + 1, 0, 2500, 0, 0, 0, 0, 0, 0, '']
+          [
+            cardId,
+            noteId,
+            DECK_ID,
+            ord,
+            nowSec,
+            0,
+            sched.type,
+            sched.queue,
+            sched.due,
+            sched.ivl,
+            sched.factor,
+            sched.reps,
+            sched.lapses,
+            sched.left,
+            0,
+            0,
+            0,
+            '',
+          ]
+        )
+      })
+
+      // revlog：每条 history 一行；cid 关联首卡，did=DECK_ID，usn=-1，time=0。
+      note.revlog.forEach((entry, revIndex) => {
+        const revlogId = seed + noteIndex * 10_000 + revIndex + 1
+        db.run(
+          'INSERT INTO revlog (id,cid,usn,ease,ivl,lastIvl,factor,time,type) VALUES (?,?,?,?,?,?,?,?,?)',
+          [
+            revlogId,
+            firstCardId,
+            -1,
+            entry.ease,
+            entry.ivl,
+            entry.lastIvl,
+            entry.factor,
+            0,
+            entry.type,
+          ]
         )
       })
     })
@@ -303,15 +361,31 @@ export async function buildApkg(
     const bytes = db.export()
     const bytesBuffer = bytes.slice().buffer as ArrayBuffer
     const dbBlob = new Blob([bytesBuffer], { type: 'application/octet-stream' })
-    const mediaBlob = new Blob([JSON.stringify({})], { type: 'application/json' })
-    const blob = await writeArchive([
+
+    // legacy1 media：manifest JSON 映射数字条目名 → 规范化文件名；条目本身以数字名存储。
+    const manifest: Record<string, string> = {}
+    const archiveEntries: { name: string; blob: Blob }[] = [
       { name: 'collection.anki2', blob: dbBlob },
-      { name: 'media', blob: mediaBlob },
-    ])
+    ]
+    assets.forEach((asset, index) => {
+      const entryName = String(index)
+      manifest[entryName] = asset.fileName
+      archiveEntries.push({ name: entryName, blob: asset.blob })
+    })
+    const mediaBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' })
+    archiveEntries.push({ name: 'media', blob: mediaBlob })
+
+    const blob = await writeArchive(archiveEntries)
 
     return {
       blob,
-      summary: { notesCount: notes.length, cardsCount: cardCount, skippedMediaCount },
+      summary: {
+        notesCount: notes.length,
+        cardsCount: cardCount,
+        mediaCount: assets.length,
+        degradedCount,
+        mediaRequestsCount,
+      },
     }
   } finally {
     db.close()

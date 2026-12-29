@@ -1,0 +1,183 @@
+{
+  "checks": [
+    {
+      "name": "A 管理页 Anki 包按钮已启用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A 浏览器下载 .apkg 成功",
+      "ok": true,
+      "detail": "54144 bytes"
+    },
+    {
+      "name": "A 导出摘要显示卡/笔记数",
+      "ok": true,
+      "detail": "已导出 10 张卡（10 条笔记） · 2 个图片 / SVG 已随包导出 · 2 个媒体未能读取，已降级为占位说明"
+    },
+    {
+      "name": "A 坏 SVG / 失效图计入降级提示",
+      "ok": true,
+      "detail": "已导出 10 张卡（10 条笔记） · 2 个图片 / SVG 已随包导出 · 2 个媒体未能读取，已降级为占位说明"
+    },
+    {
+      "name": "A 帮助弹窗含 apkg 说明",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A 窄视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "A 窄视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "A 窄视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "A 官方 import_anki_package 导入通过",
+      "ok": true,
+      "detail": "media: media 清单合法，2 个媒体\nrevlog: revlog 2 行，ease/usn/cid 已核验\ndueCheck: is:due=['学习卡：什么是气团？', '逾期复习：暖锋定义？'] 已核对\nPASS: notes=10 cards=10 leakTokens=4 已核验\n\n"
+    },
+    {
+      "name": "A PNG 媒体字节与种子一致",
+      "ok": true,
+      "detail": "media=media_0.png,media_1.svg"
+    },
+    {
+      "name": "A 合法 SVG 入包且文本一致",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A 坏 SVG 未入包（降级占位）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B 初始候选 ≥4 项",
+      "ok": true,
+      "detail": "count=4"
+    },
+    {
+      "name": "B 确认前 IDB 零写入",
+      "ok": true,
+      "detail": "{\"cardCount\":0}"
+    },
+    {
+      "name": "B 合并按钮可用（≥2 勾选）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B 合并后候选减少（2 → 1 合并项，其余保留）",
+      "ok": true,
+      "detail": "before=4 after=3"
+    },
+    {
+      "name": "B 拆分确认在 ≥2 非空行时可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B 拆分后候选净增 1（1 → 2 子项）",
+      "ok": true,
+      "detail": "before=3 after=4"
+    },
+    {
+      "name": "B cloze 槽位预览显示 ≥1",
+      "ok": true,
+      "detail": "挖空槽位 2 个"
+    },
+    {
+      "name": "B 第 1 轮追问返回子项",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B 第 2 轮请求 body 携带第 1 轮指令/要点历史",
+      "ok": true,
+      "detail": "[\"第 1 轮追问：先拆成填空题；要点：冷锋过境天气\"]"
+    },
+    {
+      "name": "B 确认前仍零写入",
+      "ok": true,
+      "detail": "{\"cardCount\":0}"
+    },
+    {
+      "name": "B 确认后落库卡数与合法项一致",
+      "ok": true,
+      "detail": "[\"气团的==温度==和==湿度==较均匀\",\"要点一：气团定义\",\"冷暖锋交汇形成什么？\"]"
+    },
+    {
+      "name": "B 合并/拆分修订稿原样落库（未被重抽）",
+      "ok": true,
+      "detail": "[\"气团的==温度==和==湿度==较均匀\",\"要点一：气团定义\",\"冷暖锋交汇形成什么？\"]"
+    },
+    {
+      "name": "B 非法 cloze（无 ==词==）未产卡",
+      "ok": true,
+      "detail": "[\"气团的==温度==和==湿度==较均匀\",\"要点一：气团定义\",\"冷暖锋交汇形成什么？\"]"
+    },
+    {
+      "name": "B 窄视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B 窄视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B 窄视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B 宽视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B 宽视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B 宽视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "B N3 追问失败内联报错可见",
+      "ok": true,
+      "detail": "inline=1 候选=4"
+    },
+    {
+      "name": "B 报错后候选列表仍在（其他候选可勾选）",
+      "ok": true,
+      "detail": "count=4"
+    }
+  ],
+  "screenshots": [
+    "shot-a-manage-summary-390.png",
+    "shot-a-help-390.png",
+    "shot-b-merged-390.png",
+    "shot-b-split-390.png",
+    "shot-b-cloze-390.png",
+    "shot-b-followup-round2-390.png",
+    "shot-b-panel-1280.png",
+    "shot-b-split-1280.png",
+    "shot-b-cloze-1280.png",
+    "shot-b-followup-1280.png",
+    "shot-b-n3-inline-error-390.png"
+  ],
+  "errors": []
+}

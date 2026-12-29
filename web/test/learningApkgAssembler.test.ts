@@ -34,25 +34,48 @@ function fakePort() {
   return { calls, port }
 }
 
-const QA_NOTE: ApkgNoteInput = {
-  modelKind: 'qa',
-  fields: ['正面问题', '背面答案'],
-  sfld: '正面问题',
-  tags: ['deepchat:group:g1'],
-  clozeSlotOrds: [0],
+const NEW_SCHEDULING = {
+  type: 0,
+  queue: 0,
+  due: 1,
+  ivl: 0,
+  factor: 2500,
+  reps: 0,
+  lapses: 0,
+  left: 0,
 }
 
-const CLOZE_NOTE: ApkgNoteInput = {
-  modelKind: 'cloze',
-  fields: ['{{c1::甲}} 与 {{c2::乙}}', '补充说明'],
-  sfld: '甲 与 乙',
-  tags: [],
-  clozeSlotOrds: [0, 1],
+function qaNote(over: Partial<ApkgNoteInput> = {}): ApkgNoteInput {
+  return {
+    modelKind: 'qa',
+    fields: ['正面问题', '背面答案'],
+    sfld: '正面问题',
+    tags: ['deepchat:group:g1'],
+    clozeSlotOrds: [0],
+    scheduling: { ...NEW_SCHEDULING },
+    revlog: [],
+    media: [],
+    ...over,
+  }
+}
+
+function clozeNote(over: Partial<ApkgNoteInput> = {}): ApkgNoteInput {
+  return {
+    modelKind: 'cloze',
+    fields: ['{{c1::甲}} 与 {{c2::乙}}', '补充说明'],
+    sfld: '甲 与 乙',
+    tags: [],
+    clozeSlotOrds: [0, 1],
+    scheduling: { ...NEW_SCHEDULING, due: 2 },
+    revlog: [],
+    media: [],
+    ...over,
+  }
 }
 
 test('组装：DDL 不含 sqlite_stat 内部统计表', async () => {
   const { calls, port } = fakePort()
-  await buildApkg([QA_NOTE], 0, { sqlite: port, nowMs: 1_700_000_000_000 })
+  await buildApkg({ notes: [qaNote()], assets: [], degradedCount: 0, mediaRequestsCount: 0 }, { sqlite: port, nowMs: 1_700_000_000_000 })
   const ddl = calls.find((c) => c.sql.includes('CREATE TABLE col'))
   assert.ok(ddl, '应执行建表 DDL')
   assert.ok(!ddl.sql.includes('sqlite_stat'))
@@ -60,7 +83,10 @@ test('组装：DDL 不含 sqlite_stat 内部统计表', async () => {
 
 test('组装：col 行 tags 为 {}，models/decks/conf 可解析且 curModel 指向存在的模型', async () => {
   const { calls, port } = fakePort()
-  await buildApkg([QA_NOTE, CLOZE_NOTE], 1, { sqlite: port, nowMs: 1_700_000_000_000 })
+  await buildApkg(
+    { notes: [qaNote(), clozeNote()], assets: [], degradedCount: 0, mediaRequestsCount: 0 },
+    { sqlite: port, nowMs: 1_700_000_000_000 }
+  )
   const colCall = calls.find((c) => c.sql.includes('INSERT INTO col'))
   assert.ok(colCall)
   const params = colCall.params
@@ -85,9 +111,12 @@ test('组装：col 行 tags 为 {}，models/decks/conf 可解析且 curModel 指
   assert.ok(cloze.tmpls[0].afmt.includes('{{Back Extra}}'))
 })
 
-test('组装：notes 先于 cards 写入；R3 new 态调度字段正确，due 按序位', async () => {
+test('组装：notes 先于 cards 写入；new 态调度字段正确，due 按序位', async () => {
   const { calls, port } = fakePort()
-  await buildApkg([QA_NOTE, CLOZE_NOTE], 0, { sqlite: port, nowMs: 1_700_000_000_000 })
+  await buildApkg(
+    { notes: [qaNote(), clozeNote()], assets: [], degradedCount: 0, mediaRequestsCount: 0 },
+    { sqlite: port, nowMs: 1_700_000_000_000 }
+  )
   const firstNote = calls.findIndex((c) => c.sql.includes('INSERT INTO notes'))
   const firstCard = calls.findIndex((c) => c.sql.includes('INSERT INTO cards'))
   assert.ok(firstNote >= 0)
@@ -110,12 +139,15 @@ test('组装：notes 先于 cards 写入；R3 new 态调度字段正确，due �
   assert.equal(cardCalls[2].params[8], 2)
 })
 
-test('组装：摘要计数准确，zip 含 collection.anki2 与 media={}', async () => {
+test('组装：摘要计数准确，zip 含 collection.anki2 与 media 清单', async () => {
   const { port } = fakePort()
-  const result = await buildApkg([QA_NOTE, CLOZE_NOTE], 1, { sqlite: port, nowMs: 1_700_000_000_000 })
+  const result = await buildApkg(
+    { notes: [qaNote(), clozeNote()], assets: [], degradedCount: 0, mediaRequestsCount: 0 },
+    { sqlite: port, nowMs: 1_700_000_000_000 }
+  )
   assert.equal(result.summary.notesCount, 2)
   assert.equal(result.summary.cardsCount, 3)
-  assert.equal(result.summary.skippedMediaCount, 1)
+  assert.equal(result.summary.mediaCount, 0)
 
   const buf = new Uint8Array(await result.blob.arrayBuffer())
   const zip = unzipSync(buf)

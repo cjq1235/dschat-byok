@@ -1,18 +1,24 @@
 /**
- * apkg 纯映射层（ADR-004 / spec §3.1 / 执行计划 §6 #3、§12.1）。
+ * apkg 纯映射层（ADR-004 / spec §3.1 / 执行计划 §8 #1、#2、§12.1）。
  *
  * `FlashCard[]` → 组装层可消费的 ApkgNoteInput[]。本模块不碰 DOM / 存储 / 引擎，
- * 不直接读 `Date.now()`：序位、时间基准由调用方/组装层传入。
+ * 不直接读 `Date.now()`：序位、时间基准由调用方传入。
  *
- * R3 口径（new 态 MVP）：
- * - 过滤 `deletedAt == null && status !== 'candidate'`（suspended / orphan 照常导出，调度分形留 R5）；
- * - 全部按 new 态写入：`type=0, queue=0, ivl=0, factor=2500, reps=0, lapses=0`，`due`=创建时序位；
+ * R5 口径：
+ * - 过滤 `deletedAt == null && status !== 'candidate'`（suspended / orphan 照常导出，orphan 不加额外标记）；
+ * - 四队列调度 + revlog 映射见 `apkgSchedule.ts`；媒体规划见 `apkgMedia.ts`；
  * - qa / diagram → Basic（Front/Back）；cloze → 官方标准 Cloze（Text/Back Extra，每槽一卡）；
- * - 含图卡（`images[]` 非空 / diagram 卡 / backBlocks 含 view 图）R3 按无图导出，计入 `skippedMediaCount`；
  * - 脱敏：`card.id / sessionId / messageId` 不进任何字段或标签；标签仅保留用户标签与 `deepchat:group:<id>`。
  */
 
 import type { FlashCard } from '../../ports/cardPort.js'
+import {
+  mapCardScheduling,
+  mapRevlogEntries,
+  type CardScheduling,
+  type RevlogEntry,
+} from './apkgSchedule.js'
+import { planCardMedia, type ApkgMediaRequest } from './apkgMedia.js'
 
 /** 模型类型：与组装层 col.models 常量对应。 */
 export type ApkgModelKind = 'qa' | 'cloze'
@@ -28,12 +34,18 @@ export interface ApkgNoteInput {
   tags: string[]
   /** cloze 槽位序号（0 基）；qa/diagram 恒为 `[0]`，每个槽位在组装层生成一张卡。 */
   clozeSlotOrds: number[]
+  /** 四队列调度字段（该笔记下所有卡共享）。 */
+  scheduling: CardScheduling
+  /** history 映射出的 revlog 行（cid / did / id 由组装层回填）。 */
+  revlog: RevlogEntry[]
+  /** 媒体请求（图片 / SVG）；Blob 解析与去重收口在 store / 组装层。 */
+  media: ApkgMediaRequest[]
 }
 
-/** 映射结果：笔记 + 被跳过的媒体计数（R3 无 media 通道）。 */
+/** 映射结果：笔记 + 已规划媒体请求条数（实际入包数 / 降级数由组装层统计）。 */
 export interface ApkgMappingResult {
   notes: ApkgNoteInput[]
-  skippedMediaCount: number
+  mediaRequestsCount: number
 }
 
 /** 组 id 合法字符；其余字符一律归一为 `_`（§3.3，仅用于 `deepchat:group:<id>`）。 */
@@ -75,17 +87,6 @@ function stripHtml(text: string): string {
     .trim()
 }
 
-/** 卡片是否携带 R3 未带出的媒体（图片 / diagram 视图块）。 */
-function hasSkippableMedia(card: FlashCard): boolean {
-  if ((card.images ?? []).length > 0) {
-    return true
-  }
-  if (card.kind === 'diagram') {
-    return true
-  }
-  return card.backBlocks.some((block) => block.type === 'view' && Boolean(block.svg || block.src))
-}
-
 /**
  * 将 `==answer==` 显式标记转为 Anki `{{cN::answer}}`。
  * 返回 Cloze Text 与实际命中的槽位序号（0 基）；未在题面命中的槽位不生成卡。
@@ -119,30 +120,29 @@ function buildClozeText(
 }
 
 /**
- * 映射入口。`cards` 为全量卡片（含候选/软删），过滤与媒体计数在此完成。
+ * 映射入口。`cards` 为全量卡片（含候选 / 软删），过滤与媒体计数在此完成。
  * 纯函数：除入参外不读任何外部状态。
  *
- * R3 调度口径（N8，显式取舍）：eligible 集合内的 suspended / orphan / 已学过卡，
- * R3 一律统一写成 new 态（`type=0, queue=0`，由组装层落盘）；四队列分形、
- * suspended `queue=-1`、revlog 与复习进度迁移留 R5，本轮不实现。
+ * @param cards 全量卡片
+ * @param crtMs 与组装层 `col.crt` 相同的毫秒基准（review 相对偏移用；缺省取 Date.now() 仅供单测兜底）
  */
-export function mapCardsToApkg(cards: readonly FlashCard[]): ApkgMappingResult {
+export function mapCardsToApkg(cards: readonly FlashCard[], crtMs: number = Date.now()): ApkgMappingResult {
   const notes: ApkgNoteInput[] = []
-  let skippedMediaCount = 0
+  let mediaRequestsCount = 0
 
-  // M1：过滤后先按 `createdAt` 升序做稳定排序，再依次分配 noteIndex / due 序位；
-  // IDB `getAll()` 按随机 UUID 主键顺序返回，与成卡时序无关，不能依赖入参顺序。
+  // M1：过滤后先按 `createdAt` 升序稳定排序（同 createdAt 用 id 兜底防随机抖动），
+  // 再依次分配 noteIndex / due 序位；IDB `getAll()` 按随机 UUID 主键顺序返回，与成卡时序无关。
   const eligible = [...cards]
     .filter((card) => card.deletedAt == null && card.status !== 'candidate')
-    .sort((a, b) => a.createdAt - b.createdAt)
+    .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
 
-  for (const card of eligible) {
+  eligible.forEach((card, ordinal) => {
     const tags = collectTags(card)
     const sfld = stripHtml(card.front)
-
-    if (hasSkippableMedia(card)) {
-      skippedMediaCount += 1
-    }
+    const scheduling = mapCardScheduling(card, ordinal, crtMs)
+    const revlog = mapRevlogEntries(card)
+    const media = planCardMedia(card)
+    mediaRequestsCount += media.length
 
     if (card.kind === 'cloze') {
       const { text, ords } = buildClozeText(card.front, card.cloze.slots)
@@ -154,8 +154,11 @@ export function mapCardsToApkg(cards: readonly FlashCard[]): ApkgMappingResult {
           sfld,
           tags,
           clozeSlotOrds: [0],
+          scheduling,
+          revlog,
+          media,
         })
-        continue
+        return
       }
       notes.push({
         modelKind: 'cloze',
@@ -163,8 +166,11 @@ export function mapCardsToApkg(cards: readonly FlashCard[]): ApkgMappingResult {
         sfld,
         tags,
         clozeSlotOrds: ords,
+        scheduling,
+        revlog,
+        media,
       })
-      continue
+      return
     }
 
     // qa / diagram 均落 Basic。
@@ -174,8 +180,11 @@ export function mapCardsToApkg(cards: readonly FlashCard[]): ApkgMappingResult {
       sfld,
       tags,
       clozeSlotOrds: [0],
+      scheduling,
+      revlog,
+      media,
     })
-  }
+  })
 
-  return { notes, skippedMediaCount }
+  return { notes, mediaRequestsCount }
 }

@@ -35,6 +35,12 @@ work/r2-evidence/real-samples/*-draft.svg
 # R4 探针临时二进制残留（脱敏 JSON / 截图报告保留入库）
 work/r4-evidence/*.zip
 work/r4-evidence/*.apk
+# R5 探针临时 apkg 二进制（脱敏 expect JSON / 导入汇总 / 截图报告保留入库）
+work/r5-evidence/*.apkg
+work/apkg-probe/*.apkg
+# Python 字节码缓存
+__pycache__/
+**/__pycache__/
 # 环境变量（保留示例文件）
 # 杂项
 *.log

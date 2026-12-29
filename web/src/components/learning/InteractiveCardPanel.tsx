@@ -1,8 +1,9 @@
 /**
- * 对话成卡（R4 / F2）面板：AI 分析回复 → 候选知识点逐项确认 / 编辑 / 丢弃 / 单轮追问 → 定稿批量入库。
+ * 对话成卡（R4 / F2，R5 增强）面板：AI 分析回复 → 候选知识点逐项确认 / 编辑 / 丢弃 /
+ * 合并 / 拆分 / 换题型 / 多轮追问 → 定稿批量入库。
  *
- * 零写入纪律（ADR-012 决策 2 / spec §3.2）：确认前所有候选（含追问子项）只存组件本地 state，
- * 不调 `port.saveCard`、不写 IndexedDB 候选卡、不建空组；关闭 / 取消即全部丢弃。
+ * 零写入（ADR-012 决策 2 / spec §3.2）：确认前所有候选（含追问 / 拆分子项）只存组件本地
+ * state，不调 `port.saveCard`、不写 IndexedDB 候选卡、不建空组；关闭 / 取消即全部丢弃。
  * 注意术语：面板内「对话候选」是内存态，不同于持久化 `status='candidate'` 候选卡。
  */
 
@@ -23,6 +24,16 @@ import {
 } from '../../learning/ports/interactiveComposer.js'
 import { useCardsStore } from '../../learning/state/cardsStore.js'
 import { createId } from '../../utils/id.js'
+import {
+  FOLLOW_UP_ROUND_LIMIT,
+  appendFollowUpTurn,
+  followUpContextLines,
+  mergeCandidates,
+  previewClozeSlots,
+  splitCandidate,
+  switchKind,
+  type FollowUpTurn,
+} from '../../learning/services/interactiveCandidateOps.js'
 import styles from './InteractiveCardPanel.module.css'
 
 interface LocalCandidate {
@@ -36,17 +47,13 @@ interface LocalCandidate {
   discarded: boolean
   children: LocalCandidate[]
   followUpOpen: boolean
-  followUpDone: boolean
+  followUpHistory: FollowUpTurn[]
   followUpBusy: boolean
   followUpInstruction?: string
   followUpError?: string
+  splitOpen: boolean
+  splitText: string
   outcome?: CreateOutcome
-}
-
-const KIND_LABEL_KEY: Record<CardKind, TranslationKey> = {
-  qa: 'cardsKindQa',
-  cloze: 'cardsKindCloze',
-  diagram: 'cardsKindDiagram',
 }
 
 const REASON_KEY: Record<InteractiveFailureReason, TranslationKey> = {
@@ -56,7 +63,7 @@ const REASON_KEY: Record<InteractiveFailureReason, TranslationKey> = {
   invalid_output: 'cardsInteractiveReasonInvalid',
 }
 
-const toLocal = (point: string, kind: CardKind, front: string, back: string, quote: string): LocalCandidate => ({
+const freshChild = (point: string, kind: CardKind, front: string, back: string, quote: string): LocalCandidate => ({
   id: createId(),
   point,
   suggestedKind: kind,
@@ -67,14 +74,19 @@ const toLocal = (point: string, kind: CardKind, front: string, back: string, quo
   discarded: false,
   children: [],
   followUpOpen: false,
-  followUpDone: false,
+  followUpHistory: [],
   followUpBusy: false,
+  splitOpen: false,
+  splitText: '',
 })
+
+const toLocal = (point: string, kind: CardKind, front: string, back: string, quote: string): LocalCandidate =>
+  freshChild(point, kind, front, back, quote)
 
 /** 展平：顶层候选 + 追问子项，保持顺序（用于草稿入库与结果回显）。 */
 function flatten(list: LocalCandidate[]): LocalCandidate[] {
   const out: LocalCandidate[] = []
-  for (const item of list) {
+ for (const item of list) {
     out.push(item)
     out.push(...flatten(item.children))
   }
@@ -87,6 +99,17 @@ function patchCandidate(list: LocalCandidate[], id: string, patch: Partial<Local
       return { ...item, ...patch }
     }
     return { ...item, children: patchCandidate(item.children, id, patch) }
+  })
+}
+
+/** 丢弃父项时级联取消其全部子项勾选（N5）。 */
+function cascadeUncheck(list: LocalCandidate[], id: string): LocalCandidate[] {
+  return list.map((item) => {
+    if (item.id === id) {
+      const children = item.children.map((child) => ({ ...child, selected: false, children: child.children }))
+      return { ...item, selected: false, discarded: true, children }
+    }
+    return { ...item, children: cascadeUncheck(item.children, id) }
   })
 }
 
@@ -124,7 +147,7 @@ export function InteractiveCardPanel({
     setPhase('error')
   }
 
-  const runAnalyze = async (followUp?: InteractiveFollowUp) => {
+  const runAnalyze = async (followUp?: InteractiveFollowUp & { id?: string }) => {
     if (busyRef.current) {
       return
     }
@@ -140,10 +163,19 @@ export function InteractiveCardPanel({
       const list = await getInteractiveComposer().analyze({ ...ctx.analysis, followUp })
       const mapped = list.map((item) => toLocal(item.point, item.suggestedKind, item.draftFront, item.draftBack, item.quote))
       if (followUp) {
+        const summary = list.map((item) => item.point).join('；')
+        const turn: FollowUpTurn = { instruction: followUp.instruction, summary }
         setCandidates((prev) =>
           prev.map((item) =>
-            item.point === followUp.point
-              ? { ...item, children: mapped, followUpOpen: false, followUpDone: true, followUpBusy: false, followUpError: undefined }
+            item.id === followUp.id || item.point === followUp.point
+              ? {
+                  ...item,
+                  children: mapped,
+                  followUpOpen: false,
+                  followUpBusy: false,
+                  followUpError: undefined,
+                  followUpHistory: appendFollowUpTurn(item.followUpHistory, turn),
+                }
               : item
           )
         )
@@ -152,15 +184,24 @@ export function InteractiveCardPanel({
       }
       setPhase('ready')
     } catch (error) {
-      fail(error)
-      if (followUp) {
+      if (followUp && followUp.id) {
+        // N3：追问失败只在该候选卡片内联报错，候选列表保留、其他候选仍可勾选确认。
+        const reason =
+          error instanceof InteractiveComposeError ? error.reason : 'provider_error'
+        const detail = error instanceof Error ? error.message : String(error)
         setCandidates((prev) =>
           prev.map((item) =>
-            item.point === followUp.point
-              ? { ...item, followUpBusy: false, followUpError: t('cardsInteractiveFollowUpFailed') }
+            item.id === followUp.id || item.point === followUp.point
+              ? {
+                  ...item,
+                  followUpBusy: false,
+                  followUpError: `${t('cardsInteractiveFollowUpFailed')}${detail && detail !== reason ? `（${detail}）` : ''}`,
+                }
               : item
           )
         )
+      } else {
+        fail(error)
       }
     } finally {
       busyRef.current = false
@@ -184,13 +225,62 @@ export function InteractiveCardPanel({
   const patch = (id: string, patch: Partial<LocalCandidate>) =>
     setCandidates((prev) => patchCandidate(prev, id, patch))
 
+  const topLevelSelected = () => candidates.filter((c) => c.selected && !c.discarded)
+  const topLevelIds = topLevelSelected().map((c) => c.id)
+
+  // —— R5 合并：勾选 ≥2 项才可执行；合并项原位保留可编辑文本框。 ——
+  const canMerge = topLevelSelected().length >= 2
+  const applyMerge = () => {
+    if (!canMerge) {
+      return
+    }
+    const ids = topLevelIds
+    setCandidates((prev) => mergeCandidates(prev, ids) as LocalCandidate[])
+  }
+
+  // —— R5 拆分：≥2 非空行才确认；原位替换为 N 个子候选，继承 quote / 题型。 ——
+  const applySplit = (id: string) => {
+    const target = flatten(candidates).find((item) => item.id === id)
+    if (!target) {
+      return
+    }
+    const parts = target.splitText.split(/\n/).map((line) => line.trim()).filter(Boolean)
+    if (parts.length < 2) {
+      return
+    }
+    setCandidates((prev) => {
+      const replaced = splitCandidate(prev, id, parts)
+      return replaced.map((c) => ({
+        ...c,
+        children: [],
+        followUpOpen: false,
+        followUpHistory: [],
+        followUpBusy: false,
+        splitOpen: false,
+        splitText: '',
+      }))
+    })
+  }
+
+  const applySwitchKind = (id: string, kind: CardKind) => {
+    const target = flatten(candidates).find((item) => item.id === id)
+    if (!target) {
+      return
+    }
+    setCandidates((prev) => patchCandidate(prev, id, switchKind(target, kind)))
+  }
+
   const submitFollowUp = async (id: string, instruction: string) => {
     const target = flatten(candidates).find((item) => item.id === id)
     if (!target || !instruction.trim() || target.followUpBusy) {
       return
     }
+    if (target.followUpHistory.length >= FOLLOW_UP_ROUND_LIMIT) {
+      patch(id, { followUpError: t('cardsInteractiveFollowUpLimit', { count: FOLLOW_UP_ROUND_LIMIT }) })
+      return
+    }
     patch(id, { followUpBusy: true, followUpError: undefined })
-    await runAnalyze({ point: target.point, instruction: instruction.trim() })
+    await runAnalyze({ id, point: target.point, instruction: instruction.trim(), history: followUpContextLines(target.followUpHistory) })
   }
 
   const selectedCount = flatten(candidates).filter((c) => c.selected && !c.discarded).length
@@ -213,7 +303,6 @@ export function InteractiveCardPanel({
         kind: c.suggestedKind,
         ...(c.quote.trim() ? { quote: c.quote.trim() } : {}),
         ...(c.suggestedKind === 'cloze' ? { clozeText: front } : {}),
-        // 幂等判别：下标 + 规范化正面指纹，保证同回复多候选键互异、同候选重入复用。
         idempotencyDiscriminator: `${index}:${fnv1a32(normalizeFingerprintText(front))}`,
       }
     })
@@ -222,9 +311,7 @@ export function InteractiveCardPanel({
       const byOrder = new Map<LocalCandidate, CreateOutcome>()
       selected.forEach((c, index) => byOrder.set(c, outcomes[index]))
       setCandidates((prev) =>
-        prev.map((item) =>
-          mapOutcomes(item, byOrder)
-        )
+        prev.map((item) => mapOutcomes(item, byOrder))
       )
       await useCardsStore.getState().refresh()
     } catch {
@@ -245,10 +332,32 @@ export function InteractiveCardPanel({
     if (outcome.outcome === 'reused') {
       return t('cardsInteractiveOutcomeReused')
     }
-    if (outcome.outcome === 'denied') {
-      return t('cardsInteractiveOutcomeDenied', { reason: outcome.reason })
-    }
     return t('cardsInteractiveOutcomeDenied', { reason: outcome.reason })
+  }
+
+  const renderKindSelect = (item: LocalCandidate) => (
+    <select
+      className={styles.kindSelect}
+      value={item.suggestedKind}
+      aria-label={t('cardsKindAria')}
+      onChange={(event) => applySwitchKind(item.id, event.target.value as CardKind)}
+    >
+      <option value="qa">{t('cardsKindQa')}</option>
+      <option value="cloze">{t('cardsKindCloze')}</option>
+      {item.suggestedKind === 'diagram' ? <option value="diagram">{t('cardsKindDiagram')}</option> : null}
+    </select>
+  )
+
+  const renderClozeHint = (item: LocalCandidate) => {
+    if (item.suggestedKind !== 'cloze') {
+      return null
+    }
+    const slots = previewClozeSlots(item.draftFront)
+    return slots > 0 ? (
+      <div className={styles.clozeHint}>{t('cardsInteractiveClozeSlots', { count: slots })}</div>
+    ) : (
+      <div className={styles.clozeHintMissing}>{t('cardsInteractiveClozeMissing')}</div>
+    )
   }
 
   const renderCandidate = (item: LocalCandidate, depth: number) => (
@@ -263,7 +372,7 @@ export function InteractiveCardPanel({
           />
           <span className={styles.point}>{item.point}</span>
         </label>
-        <span className={styles.kindTag}>{t(KIND_LABEL_KEY[item.suggestedKind])}</span>
+        {renderKindSelect(item)}
       </div>
       {!item.discarded ? (
         <>
@@ -274,6 +383,7 @@ export function InteractiveCardPanel({
             onChange={(event) => patch(item.id, { draftFront: event.target.value })}
             aria-label={t('cardsFront')}
           />
+          {renderClozeHint(item)}
           <label className={styles.fieldLabel}>{t('cardsBack')}</label>
           <textarea
             className={styles.backInput}
@@ -287,23 +397,62 @@ export function InteractiveCardPanel({
             <Button
               variant="outlined"
               size="s"
-              onClick={() => patch(item.id, { discarded: true, selected: false })}
+              onClick={() => setCandidates((prev) => cascadeUncheck(prev, item.id))}
             >
               {t('cardsDiscard')}
             </Button>
-            {!item.followUpDone ? (
+            {depth === 0 ? (
+              <Button
+                variant="outlined"
+                size="s"
+                onClick={() => patch(item.id, { splitOpen: !item.splitOpen })}
+              >
+                {t('cardsInteractiveSplit')}
+              </Button>
+            ) : null}
+            {item.followUpHistory.length < FOLLOW_UP_ROUND_LIMIT ? (
               <Button
                 variant="outlined"
                 size="s"
                 disabled={item.followUpBusy}
                 onClick={() => patch(item.id, { followUpOpen: !item.followUpOpen })}
               >
-                {t('cardsInteractiveFollowUp')}
+                {item.followUpHistory.length > 0 ? t('cardsInteractiveFollowUpContinue') : t('cardsInteractiveFollowUp')}
               </Button>
             ) : (
-              <span className={styles.followUpDone}>{t('cardsInteractiveFollowUpDone')}</span>
+              <span className={styles.followUpDone}>{t('cardsInteractiveFollowUpLimit', { count: FOLLOW_UP_ROUND_LIMIT })}</span>
             )}
           </div>
+
+          {item.followUpHistory.length > 0 ? (
+            <div className={styles.followUpRound}>{t('cardsInteractiveFollowUpRound', { count: item.followUpHistory.length })}</div>
+          ) : null}
+
+          {item.splitOpen ? (
+            <div className={styles.splitBox}>
+              <textarea
+                className={styles.splitInput}
+                rows={3}
+                placeholder={t('cardsInteractiveSplitPlaceholder')}
+                value={item.splitText}
+                onChange={(event) => patch(item.id, { splitText: event.target.value })}
+              />
+              <div className={styles.followUpActions}>
+                <Button
+                  variant="primary"
+                  size="s"
+                  disabled={item.splitText.split(/\n/).map((l) => l.trim()).filter(Boolean).length < 2}
+                  onClick={() => applySplit(item.id)}
+                >
+                  {t('cardsInteractiveSplitConfirm')}
+                </Button>
+                <Button variant="outlined" size="s" onClick={() => patch(item.id, { splitOpen: false })}>
+                  {t('cardsCancelEdit')}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
           {item.followUpOpen ? (
             <div className={styles.followUpBox}>
               <textarea
@@ -371,7 +520,14 @@ export function InteractiveCardPanel({
       ) : candidates.length === 0 ? (
         <div className={styles.errorBox}>{t('cardsInteractiveErrorEmpty')}</div>
       ) : (
-        <div className={styles.list}>{candidates.map((item) => renderCandidate(item, 0))}</div>
+        <>
+          <div className={styles.toolBar}>
+            <Button variant="outlined" size="s" disabled={!canMerge} onClick={applyMerge}>
+              {t('cardsInteractiveMerge')}
+            </Button>
+          </div>
+          <div className={styles.list}>{candidates.map((item) => renderCandidate(item, 0))}</div>
+        </>
       )}
     </Modal>
   )

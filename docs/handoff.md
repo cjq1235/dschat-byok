@@ -36,6 +36,20 @@ R4 增量在独立 worktree `wt-r4` 分支 `feat/r4-interactive-cards`（基线 
   - 真机待验：WebView 长连接/后台冻结续流、`thinking` 透传与流式渲染、弹窗小屏滚动/焦点/软键盘遮挡、确认后复习/管理页展示与组归属；沙箱无头探针不能替代真机。
   - 详细口径、取舍与文件清单见 `docs/review/r4-implementation-notes.md`。
 
+### 0.5 R5（F1 apkg 增强收口）交付摘要（2026-12-30，沙箱门禁全绿，待独立审核）
+
+R5 增量在独立 worktree `wt-r5` 分支 `feat/r5-enhancements`（基线 `940c01c`，叠 R1/R2/R3/R4）施工。范围：① 四队列调度 + revlog 映射；② media 完整入包（R1 图片 + 合法 SVG，坏 SVG / 失效附件降级占位，去重）；③ AI 成卡 raw-svg 回归 + 官方 Anki 26.11 导入核验；④ R4 面板合并/拆分/换题型/多轮追问。
+
+- **Web 门禁全绿**：`pnpm type` 0 error、`pnpm lint` 0 warning/0 error（251 文件）、`pnpm test` **390 通过 / 0 失败**（基线 361，R5 累计 29 例：17 apkg R5 + 8 ops + 3 service SVG + 1 composer history）、`pnpm build` 退出 0。
+- **两份官方导入对账均通过**：Node fixture（notes=6 cards=6 media=2 revlog=3，11 个脱敏 token 零出现，媒体字节级比对通过）；浏览器管理页真实点击下载的 `browser-export.apkg`（notes=10 cards=10 media=2 revlog=2，4 个脱敏 token 零泄漏，PNG/SVG 字节比对一致，坏 SVG 未入包降级），均经 `import_anki_package(with_scheduling=True, with_deck_configs=True)` 核验。**dueCheck 官方 `is:due` 实证**：逾期 5 天复习卡今日到期（clamp 0）、未来 10 天复习卡未进今日到期集合；Node 与浏览器两份包结论一致。汇总 `work/r5-evidence/anki-import-summary.json`、`work/r5-evidence/browser-anki-import-summary.json`。
+- **规则层与单测**：四队列 type/queue/due/ivl/factor/reps/lapses、revlog ease/usn/type/ivl/lastIvl/cid、媒体 MIME 白名单 / 守卫过滤 / 去重 / 降级 / 字段回指均有 Node 单测；service 级 SVG 透传（done 才入 raw-svg、非 done 不带、入媒体回填 `<img src>`）3 例；`verify_import.py` 升级 media 契约 + revlog 核验，无媒体时仍兼容 `{}`；R3 旧组装脚本 `build-r3-apkg.mjs` sql.js 改相对脚本位置解析后 exit 0，R3/R4 旧探针回归全绿。
+- **④ 面板已接线**：合并（≥2 勾选可用）/ 拆分（≥2 非空行，原位 N 子候选）/ qa↔cloze 切换与槽位预览 / 多轮追问（上限 8 轮，历史指令要点回灌 `followUp.history`）/ N3 失败内联报错 / N5 父项丢弃级联取消子项勾选；确认仍走 `createDraftCards`，确认前 IndexedDB 零写入，合并/拆分/手改稿原样落库。i18n zh/en 成对 9 键，CSS 仅复用 theme 已有变量。
+- **Playwright 假流探针**：`work/r5-enhancements-probe.mjs`，**33 项断言全过、`errors:[]`**；11 张两视口截图落 `work/r5-evidence/shots/`（390×844 ×7、1280×800 ×4），经 Read 逐张目检无重叠/截断/溢出。断言：初始 4 候选、确认前零写入、合并 2→1、拆分 1→2、cloze 槽位 2 个、第 2 轮请求携带第 1 轮历史、N3 内联报错且候选=4、确认后落库 3 张合法卡、非法 cloze 未产卡、修订稿未被重抽。N3 分支已收紧：断言前页面若已关闭/上下文断开，对应 check 记 FAIL 并非零退出，不兜底记 true。
+- **壳 / APK 门禁全绿**：`sync-web-to-shell.sh` 286 文件同步；`verify-shell-web.mjs` assets/web 与 dist 哈希一致；`verify-android-webview.mjs` **7/7 PASS**；`./gradlew :app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL，**0 error / 1 既有 Warning**（`MainActivity.java:73` `SetJavaScriptEnabled`）。产物 `deliver/chat-app-debug.apk`（独立审核者清空构建产物后净重建，已同步覆盖 deliver 副本）：size **2,637,708 bytes**，sha256 **`77c66d531aa851bacd7d62e45dcea2156782804560c19263d3b3993d606789be`**，APK 内 286 个 `assets/web` 文件与 dist 哈希 286 same / 0 diff。
+- **待真机（不得宣称已验证）**：AnkiDroid 实机导入与媒体/SVG 渲染、WebView `file://` sql.js wasm、实机 SVG 内框底色、后台冻结续流、附件落 Downloads；沙箱无头探针不能替代真机。真实模型轻回归未跑（Key 仅进程环境变量注入，不落盘/不入截图/不入 Git）。
+- 调度口径：review / suspended-review 写 `due = Math.max(0, Math.floor((card.due - crtMs) / 86400000))`，即**相对 `col.crt` 的偏移天数**（`crtMs` 与写入 `col.crt = Math.floor(crtMs/1000)` 的毫秒基准严格一致，避免 1ms 边界偏差）；learning 仍 epoch ms 直译，new 仍序位 1..N。官方 `is:due` 检索实证：逾期卡 clamp 0 今日到期、未来卡不到期。详见 `docs/review/r5-implementation-notes.md`。
+- R1–R5 代码增量均经独立实现；各增量待 / 过独立审核，叠放 PR 链 #4/#5/#6/#7/#8 + R5 PR 待提。沙箱不替代真机验收；R6 vision 未批准不做。
+
 ### 0.1 R1（F3 图片成卡）执行进度与证据边界（2026-12-29）
 
 R1 增量在独立 worktree `wt-r1` 分支 `feat/r1-card-images` 施工，实现范围严格限于执行计划 §4 #1–#12（F3 图片成卡；不碰 CSV 契约、半自动/自动判定规则、visualRegistry/VIEW_KINDS、运行时依赖、PNG 转换、jsdom 组件测试、壳 `saveBinaryFile` 桥）。

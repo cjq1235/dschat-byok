@@ -39,7 +39,7 @@ interface PromptPayload {
   task: 'extract_interactive_candidates'
   replyContent: string
   priorContext: string[]
-  followUp?: { point: string; instruction: string }
+  followUp?: { point: string; instruction: string; history?: string[] }
 }
 
 const serializePrompt = (initial: PromptPayload): string => {
@@ -78,6 +78,7 @@ export function buildInteractivePrompt(input: InteractiveComposerInput): { syste
     payload.followUp = {
       point: clip(input.followUp.point, 200),
       instruction: clip(input.followUp.instruction, 500),
+      history: input.followUp.history?.slice(-8).map((item) => clip(item, PRIOR_CONTEXT_ITEM_CHARS)),
     }
   }
   return { system, user: serializePrompt(payload) }

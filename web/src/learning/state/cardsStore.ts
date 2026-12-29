@@ -20,9 +20,10 @@ import { resolvePolicy } from '../services/cardPolicy.js'
 import { exportCards, type ExportFormat } from '../services/exportCards.js'
 import { reviewCandidates, type CandidateEditInput } from '../services/cardService.js'
 import { askWorkspaceQuestion, listWorkspaceQas } from '../services/workspaceQa.js'
-import { mapCardsToApkg } from '../services/apkg/apkgMapping.js'
+import { prepareApkg } from '../services/apkg/apkgExport.js'
 import { buildApkg, type ApkgBuildSummary } from '../services/apkg/apkgAssembler.js'
 import { createSqlJsPort, probeSqlWasm } from '../storage/sqlJsAdapter.js'
+import { loadStoredFile } from '../../services/chat/store.js'
 
 /** v1 学习工作区单工作区默认标识；学习域自持，与聊天会话无关。 */
 export const DEFAULT_WORKSPACE_ID = 'default-workspace'
@@ -268,8 +269,9 @@ export const useCardsStore = create<CardsState>((set, get) => ({
     try {
       const port = getCardPort()
       const cards = await port.listCards()
-      const { notes, skippedMediaCount } = mapCardsToApkg(cards)
-      const { blob, summary } = await buildApkg(notes, skippedMediaCount, { sqlite: createSqlJsPort() })
+      const nowMs = Date.now()
+      const { input } = await prepareApkg(cards, { loadImageBlob: loadStoredFile }, nowMs)
+      const { blob, summary } = await buildApkg(input, { sqlite: createSqlJsPort(), nowMs })
       set({ apkgSummary: summary })
       return blob
     } catch (error) {

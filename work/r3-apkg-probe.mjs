@@ -198,7 +198,7 @@ try {
   const hint = await page.locator('[class*="exportHint"]').allInnerTexts()
   const summaryText = hint.join(' | ')
   check('导出摘要显示卡片/笔记数量', summaryText.includes('4 张卡') && summaryText.includes('3 条笔记'), summaryText)
-  check('含图卡提示未带入 apkg', summaryText.includes('1 张卡含图片未带入'), summaryText)
+  check('失效图片计入媒体降级提示', summaryText.includes('1 个媒体未能读取'), summaryText)
   await page.screenshot({ path: path.join(shotsDir, 'shot2-export-summary-390.png') })
   report.screenshots.push('shot2-export-summary-390.png')
 

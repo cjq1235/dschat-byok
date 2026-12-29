@@ -1,0 +1,54 @@
+{
+  "generatedAt": "2026-12-30",
+  "ankiVersion": "26.11",
+  "source": "Playwright 浏览器管理页真实点击「导出 .apkg」下载的包（非 Node fixture）",
+  "browserApkg": "work/r5-evidence/browser-export.apkg",
+  "browserExpect": "work/r5-evidence/browser-export.expect.json",
+  "probe": "work/r5-enhancements-probe.mjs",
+  "seedCards": {
+    "total": 10,
+    "breakdown": [
+      "new 普通卡 r5-a1",
+      "learning 学习卡 r5-a2",
+      "review 未来 10 天卡 r5-a3（history 2 条不同 rating/interval，reps=3，interval=10d，ease=2.5）",
+      "review 逾期 5 天卡 r5-a4（due<crt，clamp 0）",
+      "suspended 搁置卡 r5-a5",
+      "cloze 两槽卡 r5-a6",
+      "带真实 Blob 图片卡 r5-a7（files 存储真实 PNG fileId）",
+      "失效 fileId 图片卡 r5-a8（降级占位）",
+      "合法 SVG 卡 r5-a9（过 guard 入包）",
+      "坏 SVG 卡 r5-a10（含 script/外链，被守卫拒，降级占位）"
+    ],
+    "degradedCount": 2,
+    "mediaCount": 2
+  },
+  "officialImport": {
+    "imported": true,
+    "verifier": "work/apkg-probe/verify_import.py",
+    "options": { "with_scheduling": true, "with_deck_configs": true },
+    "notes": 10,
+    "cards": 10,
+    "revlogRows": 2,
+    "mediaFilesVerified": ["media_0.png", "media_1.svg"],
+    "mediaByteMatch": {
+      "pngMatchesSeed": true,
+      "svgMatchesSeed": true,
+      "badSvgExcluded": true
+    },
+    "fieldChecks": { "imgSrcMediaRef": true, "clozeSlotsRendered": true },
+    "leakTokensChecked": 4,
+    "leakTokens": ["r5-a1", "sess-secret-a", "q-secret-a", "f-missing-9"],
+    "leakZero": true,
+    "dueCheck": {
+      "retrieval": "col.find_cards(\"is:due\")",
+      "isDueFronts": ["学习卡：什么是气团？", "逾期复习：暖锋定义？"],
+      "notDueFronts": ["未来复习：冷锋过境？"],
+      "conclusion": "逾期 5 天复习卡今日到期（clamp 0）；未来 10 天复习卡未进今日到期集合；revlog 由种子 history 透传写入，导入后核对行数 >0"
+    },
+    "exitCode": 0
+  },
+  "note": "浏览器下载包与 Node sql.js fixture 走同一导出组装层与同一官方导入核验；两份对账均通过。坏 SVG 与失效 fileId 媒体不计入 media 清单，正面以降级占位说明呈现。",
+  "pending": [
+    "AnkiDroid 实机导入、WebView file:// sql.js wasm、实机 SVG 渲染、后台冻结续流仍待真机验证"
+  ]
+}

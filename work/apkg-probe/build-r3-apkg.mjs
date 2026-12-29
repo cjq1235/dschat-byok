@@ -3,8 +3,8 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import initSqlJs from 'sql.js'
-import { mapCardsToApkg } from '../../web/src/learning/services/apkg/apkgMapping.js'
+import initSqlJs from '../../web/node_modules/sql.js/dist/sql-wasm.js'
+import { prepareApkg } from '../../web/src/learning/services/apkg/apkgExport.js'
 import { buildApkg } from '../../web/src/learning/services/apkg/apkgAssembler.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -86,7 +86,7 @@ const cards = [
   makeCard({ id: 'card-secret-005', front: '候选问题', status: 'candidate' }),
 ]
 
-const { notes, skippedMediaCount } = mapCardsToApkg(cards)
+const { input } = await prepareApkg(cards, {})
 
 const SQL = await initSqlJs()
 const db = new SQL.Database()
@@ -99,10 +99,11 @@ const port = {
   }),
 }
 
-const result = await buildApkg(notes, skippedMediaCount, { sqlite: port, nowMs: NOW })
+const result = await buildApkg(input, { sqlite: port, nowMs: NOW })
 const apkgPath = join(OUT_DIR, 'node-export.apkg')
 writeFileSync(apkgPath, Buffer.from(await result.blob.arrayBuffer()))
 
+const degradedBack = '背面答案\n[图片附件无法读取，未随包导出]'
 const expect = {
   notesCount: result.summary.notesCount,
   cardsCount: result.summary.cardsCount,
@@ -125,7 +126,7 @@ const expect = {
     },
     {
       ord: 0, type: 0, queue: 0, due: 3,
-      fields: ['带图卡', '背面答案'],
+      fields: ['带图卡', degradedBack],
       tags: [],
     },
   ],
