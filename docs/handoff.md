@@ -5,7 +5,7 @@
 
 ## 0. 2026-12-29 交接增量：成卡与导出增强（已批准，待实施）
 
-> **2026-12-30 进度与知识库更新**：R1/R3/R2/R4/R5 五个代码增量已各自独立审核 PASS 并向上游提 OPEN PR（合并顺序 #4 文档 → #5 R1 → #6 R3 → #7 R2 → #8 R4 → #9 R5，均为 fork `ki0p-ec/dschat-byok` 分支，未合并前 `main` 不变）。评审遗留收口与未做项分层执行方案 **v3**（独立审核三轮循环至 `VERDICT: PASS`）已入库 [`docs/2026-12-30-post-review-cleanup-plan.md`](2026-12-30-post-review-cleanup-plan.md)：**状态为「待 owner 审阅拍板后施工」**，尚未落地任何 cleanup 代码；§13.7 v2 超时与双预算池规则保持不变。
+> **2026-12-30 进度与知识库更新**：R1/R3/R2/R4/R5 五个代码增量已各自独立审核 PASS 并向上游提 OPEN PR（合并顺序 #4 文档 → #5 R1 → #6 R3 → #7 R2 → #8 R4 → #9 R5，均为 fork `ki0p-ec/dschat-byok` 分支，未合并前 `main` 不变）。评审遗留收口与未做项分层执行方案 **v3**（独立审核 Round 1 REWORK → 返工 → Round 2 `VERDICT: PASS`）已入库 [`docs/2026-12-30-post-review-cleanup-plan.md`](2026-12-30-post-review-cleanup-plan.md)：**cleanup 批次已施工完成、独立审核 PASS，并已提上游 PR #10**（见 §0a）；§13.7 v2 超时与双预算池规则保持不变。
 
 学习域下一阶段四特性（F1 apkg 导出 / F2 对话成卡 / F3 图片成卡 / F4 SVG 插图）方案已定稿并经 owner 拍板，可开工：
 
@@ -23,9 +23,11 @@
 - 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
 - 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
 
-## 0a. 2026-12-30 cleanup 批次：R5 产物对账、表外失败码口径与施工状态（代码施工中，待独立审核）
+## 0a. 2026-12-30 cleanup 批次：R5 产物对账、表外失败码口径与施工状态（独立审核 PASS，已提上游 PR）
 
-> 状态：本轮 cleanup 代码在独立分支 `feat/post-review-cleanup` 完成本地提交，**待独立 Reviewer 审核（尚未合并，PR 待 Reviewer PASS 后按流程创建）**；下列沙箱门禁结论以独立 Reviewer 复核 PASS 为准。真机相关项一律标 **待真机验证**，沙箱无头探针与沙箱构建 APK 不能替代真机验收。PR 链接与最终实测门禁结论占位：`〔PR 链接待 Reviewer PASS 后回填〕`、`〔门禁实测结论待 Reviewer 复核回填〕`。
+> 状态：本轮 cleanup 代码在 fork 分支 `feat/post-review-cleanup` 完成本地提交并推 fork；独立审核 Round 1 REWORK → 返工 → Round 2 复审 **VERDICT: PASS（must-fix = 0）**。已提上游代码 cleanup PR：**[#10](https://github.com/cjq1235/dschat-byok/pull/10)**（base `main`，head `ki0p-ec:feat/post-review-cleanup`，head commit `06a3d72545fcc01a42427fcd8a820b46a165f740`，state OPEN，当前未合并）。合并顺序排在 `#4 → #5 → #6 → #7 → #8 → #9` 之后，由 owner 审核合并，本批次不自行合并、不直推 `main`。真机相关项一律标 **待真机验证**，沙箱无头探针与沙箱构建 APK 不能替代真机验收。
+>
+> 最终实测门禁结论（沙箱）：`pnpm type` exit 0；`pnpm lint` 0 warning / 0 error（256 文件）；显式 TAP 单测 **412 pass / 0 fail**（基线 390，+22，动态公式成立）；`pnpm build` exit 0；K2 锚点自检 pre 74/74、post 96/96，均 exit 0；无头探针 **62 checks 全 ok、`errors: []`**；Android WebView 校验 **7/7 PASS**，`assembleDebug` / `lintDebug` BUILD SUCCESSFUL（0 error / 1 既有 `SetJavaScriptEnabled` warning），tracked `*.java` 零 diff。本轮沙箱 APK size/sha256 与本节下方留痕核对一致。
 
 ### R5 净重建包对账（C7a，只读核对 `wt-r5`）
 
