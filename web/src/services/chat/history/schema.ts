@@ -8,6 +8,7 @@ import {
   type SearchResult,
   type SessionFile,
   type SessionIndexEntry,
+  type SvgIllustrationArchive,
 } from './format.js'
 
 // 校验规则（严格容器/元数据、丢弃不可解析片段、null/缺省口径）见 docs/architecture.md §4。
@@ -195,6 +196,35 @@ const fragment: Read<Fragment | null> = (value) => {
   }
 }
 
+/** 可选 SVG 图解归档；字段非法 / 缺失整体按 undefined（旧包兼容）。 */
+const svgIllustration: Read<SvgIllustrationArchive | undefined> = (value) => {
+  if (value == null) {
+    return undefined
+  }
+  try {
+    const item = record(value)
+    const status = oneOf('generating', 'done', 'failed')(item.status)
+    const reviewMeta =
+      item.review_meta != null
+        ? (() => {
+            const r = record(item.review_meta)
+            return {
+              attempts: count(r.attempts),
+              ...('score' in r && r.score != null ? { score: number(r.score) } : {}),
+            }
+          })()
+        : undefined
+    return {
+      status,
+      ...('svg' in item && item.svg != null ? { svg: string(item.svg) } : {}),
+      generated_at: number(item.generated_at),
+      ...(reviewMeta ? { review_meta: reviewMeta } : {}),
+    }
+  } catch {
+    return undefined
+  }
+}
+
 const message: Read<ChatMessage> = (value) => {
   const item = record(value)
   return {
@@ -215,6 +245,7 @@ const message: Read<ChatMessage> = (value) => {
     accumulated_token_usage: count(item.accumulated_token_usage),
     inserted_at: time(item.inserted_at),
     fragments: list(fragment)(item.fragments).filter((item): item is Fragment => item !== null),
+    ...('svg_illustration' in item ? { svg_illustration: svgIllustration(item.svg_illustration) } : {}),
   }
 }
 

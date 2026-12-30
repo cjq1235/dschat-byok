@@ -1,0 +1,80 @@
+{
+  "model": "deepseek-flash",
+  "base": "https://api.deepseek.com",
+  "total": 3,
+  "done": 1,
+  "firstPassCount": 1,
+  "firstPassRate": 0.33,
+  "totalElapsedMs": 40692,
+  "samples": [
+    {
+      "id": "1-meteo",
+      "question": "画一张说明冷锋与暖锋差异以及锋面气旋形成过程的教学图。",
+      "status": "failed",
+      "reason": "review_rejected_exhausted",
+      "elapsedMs": 19080,
+      "genAttempts": 3,
+      "reviewAttempts": 1,
+      "score": null,
+      "firstPass": false,
+      "reviewIssues": [
+        "非完整闭合 SVG 或超过 256KB。"
+      ],
+      "netFailures": [
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED",
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED"
+      ],
+      "pageErrors": [],
+      "svgSaved": false
+    },
+    {
+      "id": "2-math",
+      "question": "画一张相似三角形判定与对应边成比例的教学图。",
+      "status": "done",
+      "reason": null,
+      "elapsedMs": 9057,
+      "genAttempts": 1,
+      "reviewAttempts": 1,
+      "score": 88,
+      "firstPass": true,
+      "reviewIssues": null,
+      "netFailures": [
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED",
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED",
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED"
+      ],
+      "pageErrors": [],
+      "svgSaved": true
+    },
+    {
+      "id": "3-phys",
+      "question": "画一张斜面上物块受力分解的教学图。",
+      "status": "failed",
+      "reason": "review_rejected_exhausted",
+      "elapsedMs": 12555,
+      "genAttempts": 3,
+      "reviewAttempts": 1,
+      "score": null,
+      "firstPass": false,
+      "reviewIssues": [
+        "斜面几何与三角函数关系不一致：斜面从 (80,440) 到 (640,280) 的倾斜角约为 16°，但“θ”弧线被画在左下角且标签位置（140,420）与当前角度位置不匹配，弧线路径也不像标准角标，容易误导 θ 的定义。",
+        "力的方向与斜面不平行/不垂直：G∥ 指向 (300,410)，其角度与斜面实际方向不一致；G⊥ 指向 (420,450)，也未严格沿斜面的法向，导致分解几何关系失真。",
+        "N 的方向指向 (300,330)，相对斜面法向偏斜，未明确表达支持力垂直斜面并背离斜面。",
+        "静摩擦力 f 指向 (480,350)，大致沿斜面向上，但与斜面方向仍有偏差；图中未标出摩擦或角度参考，数量关系不易核验。",
+        "上一轮问题仍未完全解决：θ 标签虽未与 G∥ 文字直接重叠，但 θ 位于 G∥ 标签上方且靠近图形边缘，视觉上仍拥挤、指向不清。",
+        "底部结论文字写“N 与 G⊥ 平衡，f 与 G∥ 平衡”，但图中缺少把 N/G⊥、f/G∥ 作为两对平衡关系配对的明确标识或括号示意，图文对应不够强。",
+        "物块画成任意四边形，未沿斜面方向摆放，进一步削弱了“斜面上物块”的几何关系。",
+        "配色使用红、绿、紫、橙、青多种高饱和颜色，虽可区分力的类型，但对教学图的层级控制略散。"
+      ],
+      "netFailures": [
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED",
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED",
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED",
+        "https://api.deepseek.com/v1/chat/completions net::ERR_ABORTED"
+      ],
+      "pageErrors": [],
+      "svgSaved": false
+    }
+  ],
+  "note": "凭据未记录；SVG 为模型输出教学图解，不含用户隐私。M1 修复后（OpenAI 线透传 thinking:{type:disabled}）实测：数学题首轮通过；大气/物理两题经机器+AI 审查闭环到 review_rejected_exhausted，草稿与审查意见留存于 *-draft.svg。无头离屏 getBBox 叠字/越界探测稳定性待真机复核。"
+}

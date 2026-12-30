@@ -85,6 +85,8 @@ export const createConfig = ({
         type: 'javascript/auto',
       },
       { test: /\.(woff2?|ttf)$/, type: 'asset/resource' },
+      // sql.js wasm 作为独立资产产出；壳内/静态托管下由 locateFile 显式 URL 加载（spec §3.1 / §8 风险 2）。
+      { test: /\.wasm$/, type: 'asset/resource' },
     ],
   },
   plugins: [

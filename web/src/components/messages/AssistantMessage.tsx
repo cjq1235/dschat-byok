@@ -4,14 +4,19 @@ import { memo, useState } from 'react'
 import {
   IconBrowseOutline16,
   IconCheckOutline16,
+  IconDataOutline16,
   IconRefreshOutline16,
   IconWarningOutline16,
 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
-import { canContinueReply } from '../../services/chat/reply.js'
+import { canContinueReply, getReplyText } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply, retryReplyCardAi, useChatStore } from '../../services/chat/store.js'
 import { saveReplyAsCard } from '../../services/chat/learningHook.js'
 import { useMessageSelection } from '../../services/chat/messageSelection.js'
+import { svgJobs, useSvgJob } from '../../services/chat/svgJobStore.js'
+import { canStartSvgJob, type SvgEntryInput } from '../../services/chat/svgEntryRule.js'
+import { SvgIllustrationCard, SvgIllustrationEntryButton } from '../learning/SvgIllustrationCard.js'
+import { InteractiveCardPanel } from '../learning/InteractiveCardPanel.js'
 import { useSessionCapability } from '../../learning/state/cardsStore.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { showToast } from '../base/toastState.js'
@@ -66,6 +71,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const enterSelect = useMessageSelection((state) => state.enter)
   const [savingCard, setSavingCard] = useState(false)
   const [retryingCardAi, setRetryingCardAi] = useState(false)
+  const [interactiveOpen, setInteractiveOpen] = useState(false)
   const onSaveCard = async () => {
     const session = useChatStore.getState().sessionCache[sessionId]
     const messages = session?.messages ?? []
@@ -91,11 +97,40 @@ export const AssistantMessage = memo(function AssistantMessage({
   }
   // 安全拒绝：已下发的思考与正文按协议丢弃，只显示模板答复。
   const refused = message.stopReason === 'refusal'
+  // C1 / K1：SVG 入口可用性纯函数判定（在途三态 / 未收尾态 / 可用内容），口径见 svgEntryRule.ts。
+  const svgJob = useSvgJob(message.id)
+  const svgInput: SvgEntryInput = {
+    status: message.status,
+    text: getReplyText(message),
+    stopReason: message.stopReason,
+    isRefusal: refused,
+    isTemplate: message.blocks.some((b) => b.type === 'text' && b.isTemplate),
+    // 与 cardService.extractSnapshot 口径对齐：thinking / text / view 为有效块，其余工具运行态块视为工具块；
+    // 聊天消息块联合类型仅含 thinking / text / 工具块，view 块仅存在于卡片快照（svgContent 另入视图）。
+    hasToolOnly: !message.blocks.some((b) =>
+      b.type === 'thinking'
+        ? b.thinking.trim() !== ''
+        : b.type === 'text'
+          ? b.text.trim() !== ''
+          : false
+    ),
+  }
+  const svgEntryEnabled = canStartSvgJob(svgInput, svgJob)
   const answer = refused ? null : view.answer
   const responseText = [answer?.text, notice?.presentation === 'response' ? notice.text : null]
     .filter(Boolean)
     .join('\n\n')
   const copyText = responseText || notice?.text
+  const session = useChatStore.getState().sessionCache[sessionId]
+  const parentMessage = session?.messages.find((item) => String(item.id) === message.parentId)
+  const questionContent = parentMessage?.role === 'user' ? parentMessage.content : ''
+  const onGenerateSvg = () => {
+    svgJobs.start(sessionId, message.id, 'fresh', {
+      question: questionContent,
+      answer: responseText.slice(0, 500),
+      priorContext: [],
+    })
+  }
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const summaryEntry = `${message.id}-summary`
   return (
@@ -194,6 +229,22 @@ export const AssistantMessage = memo(function AssistantMessage({
           </span>
         </div>
       ) : null}
+      {!streaming && !refused ? (
+        <SvgIllustrationCard
+          sessionId={sessionId}
+          messageId={message.id}
+          message={message}
+          questionContent={questionContent}
+          answer={responseText}
+        />
+      ) : null}
+      {interactiveOpen ? (
+        <InteractiveCardPanel
+          sessionId={sessionId}
+          replyMessageId={message.id}
+          onClose={() => setInteractiveOpen(false)}
+        />
+      ) : null}
       {streaming ? null : (
         <div className={styles.bottom}>
           {selecting ? (
@@ -228,6 +279,18 @@ export const AssistantMessage = memo(function AssistantMessage({
                 disabled={busy || savingCard}
                 onClick={() => void onSaveCard()}
               />
+            ) : null}
+            {capability.manual && responseText && !refused && !selecting ? (
+              <IconButton
+                icon={<IconDataOutline16 />}
+                tooltip={t('cardsInteractiveEntry')}
+                tooltipPlacement="bottom"
+                disabled={busy}
+                onClick={() => setInteractiveOpen(true)}
+              />
+            ) : null}
+            {responseText && !refused && !selecting ? (
+              <SvgIllustrationEntryButton disabled={!svgEntryEnabled} onClick={onGenerateSvg} />
             ) : null}
             <IconButton
               icon={<IconRefreshOutline16 />}

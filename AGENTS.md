@@ -4,7 +4,7 @@
 自用的 DeepSeek API 聊天客户端：**BYOK（用户自带 Key）、纯静态前端 + WebView 薄壳，无自建后端、无账号体系、无云同步、无计费**。模型对话、联网搜索、链接阅读、文件解析、语音识别/合成均调用 DeepSeek 线上 API；前端只做声明、流式归集、展示与本地留存。
 - 定位：个人自用，不上架商店；GitHub 仅分发 debug 预览包，不是正式生产 Release。
 - 凭据：API Key 仅存本机前端私有存储，不进源码、不进日志、不进截图、不进交付包。
-- 状态：公开预览 Release 为 v0.2.7-preview（versionName 0.2.7），已完成学习卡片集中交互及 AI 成卡 R1 真机验证，Web 单测当前 260 项。全应用 P0、后台冻结续流、完整存储与其他 Android/WebView 组合仍未完成；最新证据与发布 APK 哈希以 `docs/handoff.md` 为准。
+- 状态：公开预览 Release 为 v0.2.7-preview（versionName 0.2.7），已完成学习卡片集中交互及 AI 成卡 R1 真机验证，Web 单测数量以当次 `pnpm test` 实测为准（cleanup 提交时实测 412 项，fail 0）。全应用 P0、后台冻结续流、完整存储与其他 Android/WebView 组合仍未完成；最新证据与发布 APK 哈希以 `docs/handoff.md` 为准。
 ## 2. 仓库结构（规划）
 | 角色 | 路径 | 职责 |
 |---|---|---|
@@ -46,6 +46,7 @@ pnpm format
 bash shell-android/build-apk.sh
 ```
 - Node 22.18+、pnpm 11；JDK17、Android SDK 34；构建/SDK 命令先 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY`。
+- 安卓构建统一先执行 `source work/android-build-env.sh`（隔离导出绿色 JDK17 `/home/user/jdk17/jdk-17.0.21.1+2`、SDK `/home/user/android-sdk` 与本地 Java SSL 信任库 `~/.config/dschat-android/cacerts.jks`，避免网关 CA 引起 `lintDebug` PKIX 失败；不修改全局 Java 配置，详见 `docs/device-environment.md` §8）。
   （Node 底线 22.18 由 `@babel/parser@8.1.9` 的 engines 决定：ports 契约单测依赖它，低于 22.18 会触发引擎警告。）
 - 纯函数单测只跑 `web/test/`；组件层无 jsdom 环境，不做组件单测（见 TD-001）。
 ## 6. 决策入口（见 docs/decisions.md）

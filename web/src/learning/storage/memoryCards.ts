@@ -131,6 +131,16 @@ export function createMemoryCardPort(): CardPort {
       )
     },
 
+    async listImageFileIds() {
+      const ids = new Set<string>()
+      for (const card of cards.values()) {
+        for (const img of card.images ?? []) {
+          ids.add(img.fileId)
+        }
+      }
+      return ids
+    },
+
     async commitLearningBatch(batch: LearningImportBatch) {
       const snapshot = {
         cards: new Map(cards),

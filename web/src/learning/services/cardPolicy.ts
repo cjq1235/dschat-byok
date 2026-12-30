@@ -50,6 +50,145 @@ export const MODE_B_AUTO_DEFAULT = false
 /** 会话卡组形态默认 B（拆分独立卡）；模式 A 连续组由会话显式开启。 */
 export const DEFAULT_GROUP_MODE: GroupMode = 'B'
 
+// —— SVG 教学图解循环 / 双预算池 / 递增超时配置（§13.7 v2 定稿）——
+
+/** SVG 后台生成—审查循环配置；独立于卡片三层能力策略，落独立 KV 键。 */
+export interface SvgLoopConfig {
+  /** 是否启用机器硬审查 + 布局探测 + AI 审查者把关循环；关闭时仅保留安全底线过滤。 */
+  svgReviewLoopEnabled: boolean
+  /** 超时后是否允许按超时池自动重发；关闭时任何阶段超时零自动重试。 */
+  svgTimeoutResetEnabled: boolean
+  /** 审查修订池：机器 / AI 明确判不过打回时扣 1；1–10，默认 3。 */
+  svgMaxLoopRounds: number
+  /** 超时重置池：整任务共享，每次超时自动重发前扣 1；0–10，默认 4。 */
+  svgMaxTimeoutResetsTotal: number
+  /** 全局墙钟硬顶（秒）；300–3600，默认 900。 */
+  svgMaxTotalDurationSec: number
+  /** 流静默看门狗（秒）；连续该值内无任何 chunk 到达判卡死；15–120，默认 60。 */
+  svgStreamStallTimeoutSec: number
+  /** 生成首轮超时（秒）；30–900，默认 180。 */
+  genBaseTimeoutSec: number
+  /** 生成超时递增步长（秒）；0–300，默认 60。 */
+  genTimeoutStepSec: number
+  /** 生成单次超时封顶（秒）；≥ genBaseTimeoutSec，默认 600。 */
+  genMaxTimeoutSec: number
+  /** 审查首轮超时（秒）；30–900，默认 120。 */
+  reviewBaseTimeoutSec: number
+  /** 审查超时递增步长（秒）；0–300，默认 30。 */
+  reviewTimeoutStepSec: number
+  /** 审查单次超时封顶（秒）；≥ reviewBaseTimeoutSec，默认 240。 */
+  reviewMaxTimeoutSec: number
+}
+
+export const SVG_LOOP_DEFAULTS = {
+  svgReviewLoopEnabled: true,
+  svgTimeoutResetEnabled: true,
+  svgMaxLoopRounds: 3,
+  svgMaxTimeoutResetsTotal: 4,
+  svgMaxTotalDurationSec: 900,
+  svgStreamStallTimeoutSec: 60,
+  genBaseTimeoutSec: 180,
+  genTimeoutStepSec: 60,
+  genMaxTimeoutSec: 600,
+  reviewBaseTimeoutSec: 120,
+  reviewTimeoutStepSec: 30,
+  reviewMaxTimeoutSec: 240,
+} as const
+
+/** 施工定案区间（owner 给定区间除外，见 §13.7.1 区间表）。 */
+const SVG_LOOP_RANGES = {
+  svgMaxLoopRounds: [1, 10] as const,
+  svgMaxTimeoutResetsTotal: [0, 10] as const,
+  svgMaxTotalDurationSec: [300, 3600] as const,
+  svgStreamStallTimeoutSec: [15, 120] as const,
+  genBaseTimeoutSec: [30, 900] as const,
+  genTimeoutStepSec: [0, 300] as const,
+  genMaxTimeoutSec: [30, 1800] as const,
+  reviewBaseTimeoutSec: [30, 900] as const,
+  reviewTimeoutStepSec: [0, 300] as const,
+  reviewMaxTimeoutSec: [30, 1800] as const,
+} as const
+
+/** 默认 SVG 循环配置。 */
+export function defaultSvgLoopConfig(): SvgLoopConfig {
+  return { ...SVG_LOOP_DEFAULTS }
+}
+
+const clampInt = (value: number, min: number, max: number, fallback: number): number => {
+  if (!Number.isFinite(value)) {
+    return fallback
+  }
+  const rounded = Math.round(value)
+  return Math.min(max, Math.max(min, rounded))
+}
+
+const readNumber = (
+  raw: Record<string, unknown>,
+  key: keyof typeof SVG_LOOP_RANGES,
+  fallback: number
+): number => {
+  const [min, max] = SVG_LOOP_RANGES[key]
+  const value = Number(raw[key])
+  return clampInt(value, min, max, fallback)
+}
+
+/**
+ * 纯函数归一 SVG 循环配置：非对象 / 数组 / null 整体回退默认；布尔按类型回退；
+ * 数值走 Number → 非有限回退默认 → Math.round → clamp 管线；旧 v1 多余键（如
+ * `svgStageTimeoutSeconds`）读取时忽略，缺字段逐项回退默认。保存前的 base/cap 自动修正
+ * 在 `normalizeSvgLoopConfig` 之后由 `writeSvgLoopConfig` 收口。
+ */
+export function normalizeSvgLoopConfig(raw: unknown): SvgLoopConfig {
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
+    return defaultSvgLoopConfig()
+  }
+  const record = raw as Record<string, unknown>
+  const fallback = defaultSvgLoopConfig()
+  const boolean = (key: 'svgReviewLoopEnabled' | 'svgTimeoutResetEnabled'): boolean => {
+    const value = record[key]
+    return typeof value === 'boolean' ? value : fallback[key]
+  }
+  const config: SvgLoopConfig = {
+    svgReviewLoopEnabled: boolean('svgReviewLoopEnabled'),
+    svgTimeoutResetEnabled: boolean('svgTimeoutResetEnabled'),
+    svgMaxLoopRounds: readNumber(record, 'svgMaxLoopRounds', fallback.svgMaxLoopRounds),
+    svgMaxTimeoutResetsTotal: readNumber(record, 'svgMaxTimeoutResetsTotal', fallback.svgMaxTimeoutResetsTotal),
+    svgMaxTotalDurationSec: readNumber(record, 'svgMaxTotalDurationSec', fallback.svgMaxTotalDurationSec),
+    svgStreamStallTimeoutSec: readNumber(record, 'svgStreamStallTimeoutSec', fallback.svgStreamStallTimeoutSec),
+    genBaseTimeoutSec: readNumber(record, 'genBaseTimeoutSec', fallback.genBaseTimeoutSec),
+    genTimeoutStepSec: readNumber(record, 'genTimeoutStepSec', fallback.genTimeoutStepSec),
+    genMaxTimeoutSec: readNumber(record, 'genMaxTimeoutSec', fallback.genMaxTimeoutSec),
+    reviewBaseTimeoutSec: readNumber(record, 'reviewBaseTimeoutSec', fallback.reviewBaseTimeoutSec),
+    reviewTimeoutStepSec: readNumber(record, 'reviewTimeoutStepSec', fallback.reviewTimeoutStepSec),
+    reviewMaxTimeoutSec: readNumber(record, 'reviewMaxTimeoutSec', fallback.reviewMaxTimeoutSec),
+  }
+  return fixSvgLoopBaseCap(config)
+}
+
+/** 保存 / 归一收口：cap < base 时 cap 自动修正为 base。 */
+export function fixSvgLoopBaseCap(config: SvgLoopConfig): SvgLoopConfig {
+  return {
+    ...config,
+    genMaxTimeoutSec: Math.max(config.genMaxTimeoutSec, config.genBaseTimeoutSec),
+    reviewMaxTimeoutSec: Math.max(config.reviewMaxTimeoutSec, config.reviewBaseTimeoutSec),
+  }
+}
+
+/** 生成阶段递增超时（§13.7.3）：`min(genMax, genBase + step*(attempt-1))`。 */
+export function genTimeoutSec(config: SvgLoopConfig, genAttempt: number): number {
+  const attempt = Math.max(1, genAttempt)
+  return Math.min(config.genMaxTimeoutSec, config.genBaseTimeoutSec + config.genTimeoutStepSec * (attempt - 1))
+}
+
+/** 审查阶段递增超时（§13.7.4）：同草稿递增，草稿重画后重置为 1。 */
+export function reviewTimeoutSec(config: SvgLoopConfig, reviewAttempt: number): number {
+  const attempt = Math.max(1, reviewAttempt)
+  return Math.min(
+    config.reviewMaxTimeoutSec,
+    config.reviewBaseTimeoutSec + config.reviewTimeoutStepSec * (attempt - 1)
+  )
+}
+
 /** 策略覆盖值 KV 前缀（与草稿前缀 `chat-demo:draft:` 隔离，R8）。 */
 export const CHAT_OVERRIDE_PREFIX = 'chat-demo:cards:session:'
 export const LEARNING_OVERRIDE_PREFIX = 'learning:cards:workspace:'

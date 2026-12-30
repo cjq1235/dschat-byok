@@ -100,3 +100,15 @@ cd shell-android && bash build-apk.sh
 - `shell-android/tools/ensure-jdk17.sh`：JDK17 探测、主版本校验、缺失时绿色目录下载解压与环境片段输出。
 - `shell-android/build-apk.sh`：调用 JDK17 引导脚本，完成 Android SDK 探测、项目级环境导出与 debug 出包。
 - `docs/tech-debt.md`：TD-003 / TD-004 / TD-004a（真机待验）、TD-013（JDK17 隔离与出包边界）、TD-014（壳身份占位待拍板）。
+
+## 8. Java SSL 信任库阻塞与静默修复（2026-12-29 晚已闭环）
+
+- **症状**：`./gradlew :app:lintDebug` 拉取 `com.android.tools.lint:lint-gradle:31.5.2` 报 `PKIX path building failed: unable to find valid certification path`（`dl.google.com` 与 `maven.apache.org` 同时报错）；`assembleDebug` 走已有缓存仍可通过。
+- **根因**：沙箱出站网关透明终止 TLS（链尾根证书为 `C=CN, O=volcengine, CN=alb-outbound-gateway CA`），该根证书已被系统 `/usr/local/share/ca-certificates/` 信任（故 `curl` 返回 HTTP 200），但 JDK17 自带的 `lib/security/cacerts` 不含它。不是 JDK17 版本问题（绿色 JDK17 为 `17.0.21.1+2`），也无需 `apt` 全局安装 JDK。
+- **修复方式（不改全局配置）**：新建独立用户级信任库 `/home/user/.config/dschat-android/cacerts.jks`（拷贝 JDK17 默认 `cacerts` + 导入 `/usr/local/share/ca-certificates` 全部 `.crt` + 网关链尾根证书，`keytool` 导入，默认口令 `changeit`）；仅通过脚本导出 `GRADLE_OPTS="-Djavax.net.ssl.trustStore=... -Djavax.net.ssl.trustStorePassword=changeit"`，不修改 `/usr/lib/jvm` 与绿色 JDK 原目录内的 `cacerts`。
+- **统一入口脚本（新增，入库）**：`work/android-build-env.sh`（自动调 `shell-android/tools/ensure-jdk17.sh`、缺信任库时静默生成、导出 `JAVA_HOME` / `ANDROID_HOME` / `GRADLE_OPTS`）。用法：
+  ```bash
+  source work/android-build-env.sh
+  (cd shell-android && ./gradlew :app:assembleDebug :app:lintDebug --no-daemon)
+  ```
+- **实测结果**：在清空环境变量（`env -i`）的全新 shell、全新临时 truststore 目录下执行上述流程，`assembleDebug` + `lintDebug` 组合 **BUILD SUCCESSFUL（exit 0）**；lint 报告 **0 error、1 个既有 Warning**（`SetJavaScriptEnabled`）。APK 输出在 `shell-android/app/build/outputs/apk/debug/app-debug.apk`（约 2.22 MB，`aapt`/`apksigner` 已验证）。

@@ -9,7 +9,7 @@
 /** 2026-11-11T02:33:23.270Z */
 export type Iso8601Utc = string
 
-export const EXPORT_FORMAT_VERSION = 4
+export const EXPORT_FORMAT_VERSION = 5
 
 /** 可被当前读取器识别的最低归档版本（v3 无学习域分区，按空卡片处理）。 */
 export const MIN_EXPORT_FORMAT_VERSION = 3
@@ -51,6 +51,14 @@ export type ChatMessageStatus =
   | 'CONTEXT_LENGTH_EXCEEDED'
   | 'TIMEOUT'
 
+/** 消息级 SVG 教学图解归档（v5，snake_case）；仅 `done` 携带放行 `svg`。 */
+export type SvgIllustrationArchive = {
+  status: 'generating' | 'done' | 'failed'
+  svg?: string
+  generated_at: number
+  review_meta?: { attempts: number; score?: number }
+}
+
 export type ChatMessage = {
   /** 会话内自增 */
   id: number
@@ -65,6 +73,8 @@ export type ChatMessage = {
   inserted_at: Iso8601Utc
   /** 按发生顺序排列 */
   fragments: Fragment[]
+  /** 消息级 SVG 教学图解（仅 assistant 消息；v5 新增，旧包缺省按无插图读取）。 */
+  svg_illustration?: SvgIllustrationArchive
 }
 
 /** 用户的提问 */

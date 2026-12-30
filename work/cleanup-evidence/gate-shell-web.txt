@@ -1,0 +1,4 @@
+dist 文件数: 286
+assets 文件数: 286
+VERIFY_OK: assets/web 与 web/dist 哈希一致
+VERIFY_OK: 第三方许可证已随产物分发（licenses/NOTICE.md, licenses/licenses.json）

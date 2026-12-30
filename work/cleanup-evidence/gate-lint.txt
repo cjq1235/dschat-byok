@@ -1,0 +1,3 @@
+$ oxlint src test rspack.config.ts
+Found 0 warnings and 0 errors.
+Finished in 2.5s on 256 files with 100 rules using 2 threads.

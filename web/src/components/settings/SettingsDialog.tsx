@@ -37,6 +37,7 @@ import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { ChannelModelSettings } from './ChannelModelSettings.js'
 import { CardsPolicySetting } from '../learning/CardsPolicySetting.js'
+import { SvgLoopPolicySetting } from '../learning/SvgLoopPolicySetting.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
@@ -112,6 +113,7 @@ const SettingsContent = ({
               <DebugPanelSetting />
               <LocationSetting />
               <CardsPolicySetting />
+              <SvgLoopPolicySetting />
             </>
           ) : (
             <>

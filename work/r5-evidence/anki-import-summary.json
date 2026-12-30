@@ -1,0 +1,42 @@
+{
+  "generatedAt": "2026-12-30",
+  "ankiVersion": "26.11",
+  "source": "Node 真 sql.js 组装层产出的 R5 fixture（work/r5-evidence/build-r5-apkg.mjs）",
+  "fixtureApkg": "work/r5-evidence/r5-fixture.apkg",
+  "fixtureExpect": "work/r5-evidence/r5-fixture.expect.json",
+  "buildSummary": {
+    "notesCount": 6,
+    "cardsCount": 6,
+    "mediaCount": 2,
+    "degradedCount": 0,
+    "mediaRequestsCount": 2
+  },
+  "officialImport": {
+    "imported": true,
+    "options": { "with_scheduling": true, "with_deck_configs": true },
+    "notes": 6,
+    "cards": 6,
+    "revlogRows": 3,
+    "mediaFilesVerified": ["media_0.png", "media_1.svg"],
+    "mediaByteMatch": true,
+    "revlogChecks": { "easeIn1To4": true, "usEqualsMinusOne": true, "cidLinkedToCard": true },
+    "leakTokensChecked": 11,
+    "dueCheck": {
+      "retrieval": "col.find_cards(\"is:due\")",
+      "isDueFronts": ["学习卡问题", "逾期复习卡"],
+      "notDueFronts": ["复习卡问题"],
+      "conclusion": "逾期 5 天复习卡今日到期（clamp 0）；未来 10 天复习卡未进今日到期集合；与规格 §3.1 / 计划 §8 #1 的相对 col.crt 偏移公式一致"
+    },
+    "exitCode": 0
+  },
+  "schedulingReconciliation": {
+    "formula": "review / suspended-review 写 due = Math.max(0, Math.floor((card.due - crtMs) / 86400000))，与写入 col.crt = Math.floor(crtMs/1000) 的毫秒基准严格一致；learning 仍 epoch ms 直译；new 仍序位 1..N。",
+    "new": "due 序位 1..N 在导入后保留",
+    "learning": "我方写入 epoch ms；官方导入后 due 被归一化，属导入器归一化",
+    "review": "相对 crt 偏移天数：未来 N 天 = N，逾期 clamp 0；官方 is:due 集合实证逾期卡在队、未来卡不在队",
+    "suspended": "queue=-1 保留，type=2（底层 review）保留，同样用相对 crt 偏移公式"
+  },
+  "pending": [
+    "AnkiDroid 实机导入、WebView file:// wasm、实机 SVG 渲染仍待真机验证"
+  ]
+}

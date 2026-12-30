@@ -29,18 +29,19 @@ export function activeProvider(): ActiveProvider {
 /** 按活动通道发起流式对话；上层只拿到统一内部事件。 */
 export async function* streamActiveMessage(
   body: CreateMessageRequest,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onActivity?: () => void
 ): AsyncGenerator<MessageStreamEvent> {
   const { id, config } = activeProvider()
   if (id === 'openai') {
-    yield* streamOpenai(config, body, signal)
+    yield* streamOpenai(config, body, signal, onActivity)
     return
   }
   const options: AnthropicEndpointOptions = {
     baseUrl: config.baseUrl,
     extraHeaders: config.extraHeaders,
   }
-  yield* streamMessage(config.apiKey, body, signal, options)
+  yield* streamMessage(config.apiKey, body, signal, options, onActivity)
 }
 
 /** 校验活动通道凭据；不切换通道、不回退另一条线。 */

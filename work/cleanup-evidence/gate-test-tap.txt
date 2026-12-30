@@ -1,0 +1,2485 @@
+TAP version 13
+# Subtest: OpenAI 通道 files=false：addDraftFiles 拒绝并加入草稿，且不注册任何上传编排
+ok 1 - OpenAI 通道 files=false：addDraftFiles 拒绝并加入草稿，且不注册任何上传编排
+  ---
+  duration_ms: 1.44667
+  type: 'test'
+  ...
+# Subtest: OpenAI 通道 files=false：粘贴 / 拖拽入口经同一短路，不触发上传编排
+ok 2 - OpenAI 通道 files=false：粘贴 / 拖拽入口经同一短路，不触发上传编排
+  ---
+  duration_ms: 0.211896
+  type: 'test'
+  ...
+# Subtest: OpenAI 通道 files=false：retryDraftAttachment 补传路径短路，不触发上传编排
+ok 3 - OpenAI 通道 files=false：retryDraftAttachment 补传路径短路，不触发上传编排
+  ---
+  duration_ms: 0.178477
+  type: 'test'
+  ...
+# Subtest: Anthropic 通道 files=true：addDraftFiles 进入上传编排（默认线行为不回归）
+ok 4 - Anthropic 通道 files=true：addDraftFiles 进入上传编排（默认线行为不回归）
+  ---
+  duration_ms: 26.909852
+  type: 'test'
+  ...
+# Subtest: 测试结束恢复默认 Anthropic 通道并清理状态
+ok 5 - 测试结束恢复默认 Anthropic 通道并清理状态
+  ---
+  duration_ms: 0.159688
+  type: 'test'
+  ...
+# Subtest: normalizeSession 为线性消息补齐父子与选中子节点
+ok 6 - normalizeSession 为线性消息补齐父子与选中子节点
+  ---
+  duration_ms: 0.970088
+  type: 'test'
+  ...
+# Subtest: getVisibleMessages 沿 selectedChildId 取当前分支
+ok 7 - getVisibleMessages 沿 selectedChildId 取当前分支
+  ---
+  duration_ms: 0.766485
+  type: 'test'
+  ...
+# Subtest: appendBranch 把新消息挂到父节点下并切到新分支
+ok 8 - appendBranch 把新消息挂到父节点下并切到新分支
+  ---
+  duration_ms: 0.286909
+  type: 'test'
+  ...
+# Subtest: selectVersion 切到兄弟版本并恢复选中分支
+ok 9 - selectVersion 切到兄弟版本并恢复选中分支
+  ---
+  duration_ms: 0.236433
+  type: 'test'
+  ...
+# Subtest: buildMessageVersions 按父节点分组，重复调用复用稳定引用
+ok 10 - buildMessageVersions 按父节点分组，重复调用复用稳定引用
+  ---
+  duration_ms: 0.364915
+  type: 'test'
+  ...
+# Subtest: hasOwn 只认自有属性，不沿原型链取值
+ok 11 - hasOwn 只认自有属性，不沿原型链取值
+  ---
+  duration_ms: 0.59646
+  type: 'test'
+  ...
+# Subtest: lastOf 取末元素，空数组返回 undefined
+ok 12 - lastOf 取末元素，空数组返回 undefined
+  ---
+  duration_ms: 0.118977
+  type: 'test'
+  ...
+# Subtest: installCompatPolyfills 幂等且不覆盖原生实现
+ok 13 - installCompatPolyfills 幂等且不覆盖原生实现
+  ---
+  duration_ms: 0.651633
+  type: 'test'
+  ...
+# Subtest: sanitizeUrl 保留 origin+pathname，丢弃查询/哈希/用户名口令
+ok 14 - sanitizeUrl 保留 origin+pathname，丢弃查询/哈希/用户名口令
+  ---
+  duration_ms: 0.753515
+  type: 'test'
+  ...
+# Subtest: 错误记录与格式化诊断不泄漏 Key、查询串或口令
+ok 15 - 错误记录与格式化诊断不泄漏 Key、查询串或口令
+  ---
+  duration_ms: 1.009757
+  type: 'test'
+  ...
+# Subtest: 整段 Authorization/Cookie 头被脱敏，不残留头名或取值
+ok 16 - 整段 Authorization/Cookie 头被脱敏，不残留头名或取值
+  ---
+  duration_ms: 0.228591
+  type: 'test'
+  ...
+# Subtest: reportBoundaryError：message/stack/componentStack 中的凭据片段脱敏为 ***
+ok 17 - reportBoundaryError：message/stack/componentStack 中的凭据片段脱敏为 ***
+  ---
+  duration_ms: 0.281289
+  type: 'test'
+  ...
+# Subtest: clearDiagnostics 清空错误与请求记录
+ok 18 - clearDiagnostics 清空错误与请求记录
+  ---
+  duration_ms: 0.111526
+  type: 'test'
+  ...
+# Subtest: 草稿文本写入后，基于同一 KV 的新 store 惰性恢复（刷新/重启路径）
+ok 19 - 草稿文本写入后，基于同一 KV 的新 store 惰性恢复（刷新/重启路径）
+  ---
+  duration_ms: 1.191769
+  type: 'test'
+  ...
+# Subtest: 空文本清除持久化键；新对话草稿使用 _new 键
+ok 20 - 空文本清除持久化键；新对话草稿使用 _new 键
+  ---
+  duration_ms: 0.143674
+  type: 'test'
+  ...
+# Subtest: 发送成功 / 删除草稿都会移除持久化文本
+ok 21 - 发送成功 / 删除草稿都会移除持久化文本
+  ---
+  duration_ms: 0.152949
+  type: 'test'
+  ...
+# Subtest: clearAllDrafts 释放内存草稿并移除已知持久化键
+ok 22 - clearAllDrafts 释放内存草稿并移除已知持久化键
+  ---
+  duration_ms: 0.252917
+  type: 'test'
+  ...
+# Subtest: 文本序列化/反序列化直接透传，空值回退空串
+ok 23 - 文本序列化/反序列化直接透传，空值回退空串
+  ---
+  duration_ms: 0.089714
+  type: 'test'
+  ...
+# Subtest: classifyStatus 按 HTTP 状态码归类
+ok 24 - classifyStatus 按 HTTP 状态码归类
+  ---
+  duration_ms: 0.643811
+  type: 'test'
+  ...
+# Subtest: classifyApiError 区分网络/协议/HTTP 状态
+ok 25 - classifyApiError 区分网络/协议/HTTP 状态
+  ---
+  duration_ms: 0.162432
+  type: 'test'
+  ...
+# Subtest: isRetryableApiError 只对网络/限流/服务繁忙重试
+ok 26 - isRetryableApiError 只对网络/限流/服务繁忙重试
+  ---
+  duration_ms: 0.127841
+  type: 'test'
+  ...
+# Subtest: getFileErrorCode 识别三类附件失效 400
+ok 27 - getFileErrorCode 识别三类附件失效 400
+  ---
+  duration_ms: 0.411844
+  type: 'test'
+  ...
+# Subtest: extractFileIds 提取并去重 file-api 前缀
+ok 28 - extractFileIds 提取并去重 file-api 前缀
+  ---
+  duration_ms: 0.607928
+  type: 'test'
+  ...
+# Subtest: getUploadErrorInfo 识别配额与解析失败
+ok 29 - getUploadErrorInfo 识别配额与解析失败
+  ---
+  duration_ms: 0.477893
+  type: 'test'
+  ...
+# Subtest: checkManifest 校验归档版本：v3/v4/v5 可读，更新版本与过旧格式拒绝
+ok 30 - checkManifest 校验归档版本：v3/v4/v5 可读，更新版本与过旧格式拒绝
+  ---
+  duration_ms: 0.860635
+  type: 'test'
+  ...
+# Subtest: readSessionIndex 接受合法条目，非法结构抛 BackupError
+ok 31 - readSessionIndex 接受合法条目，非法结构抛 BackupError
+  ---
+  duration_ms: 0.581959
+  type: 'test'
+  ...
+# Subtest: readSessionFile 校验消息树，非法角色/状态丢弃并抛错
+ok 32 - readSessionFile 校验消息树，非法角色/状态丢弃并抛错
+  ---
+  duration_ms: 0.410613
+  type: 'test'
+  ...
+# Subtest: C2：zh / en i18n 键集合完全对称
+ok 33 - C2：zh / en i18n 键集合完全对称
+  ---
+  duration_ms: 1.250927
+  type: 'test'
+  ...
+# Subtest: C2：缺图占位文案成对补键（cardsImageUnavailable）
+ok 34 - C2：缺图占位文案成对补键（cardsImageUnavailable）
+  ---
+  duration_ms: 0.176243
+  type: 'test'
+  ...
+# Subtest: 组装：DDL 不含 sqlite_stat 内部统计表
+ok 35 - 组装：DDL 不含 sqlite_stat 内部统计表
+  ---
+  duration_ms: 9.112153
+  type: 'test'
+  ...
+# Subtest: 组装：col 行 tags 为 {}，models/decks/conf 可解析且 curModel 指向存在的模型
+ok 36 - 组装：col 行 tags 为 {}，models/decks/conf 可解析且 curModel 指向存在的模型
+  ---
+  duration_ms: 1.470485
+  type: 'test'
+  ...
+# Subtest: 组装：notes 先于 cards 写入；new 态调度字段正确，due 按序位
+ok 37 - 组装：notes 先于 cards 写入；new 态调度字段正确，due 按序位
+  ---
+  duration_ms: 0.91773
+  type: 'test'
+  ...
+# Subtest: 组装：摘要计数准确，zip 含 collection.anki2 与 media 清单
+ok 38 - 组装：摘要计数准确，zip 含 collection.anki2 与 media 清单
+  ---
+  duration_ms: 2.292282
+  type: 'test'
+  ...
+# Subtest: 映射：过滤软删与候选卡，suspended / orphan 照常导出
+ok 39 - 映射：过滤软删与候选卡，suspended / orphan 照常导出
+  ---
+  duration_ms: 7.232978
+  type: 'test'
+  ...
+# Subtest: 映射：qa 落 Basic（Front/Back，单卡 ord=0）
+ok 40 - 映射：qa 落 Basic（Front/Back，单卡 ord=0）
+  ---
+  duration_ms: 0.643701
+  type: 'test'
+  ...
+# Subtest: 映射：cloze 转 Anki {{cN::answer}}，每槽一卡， ord 0 基
+ok 41 - 映射：cloze 转 Anki {{cN::answer}}，每槽一卡， ord 0 基
+  ---
+  duration_ms: 0.284806
+  type: 'test'
+  ...
+# Subtest: 映射：标签归一非法字符为 _，组标签降级为 deepchat:group:<id>
+ok 42 - 映射：标签归一非法字符为 _，组标签降级为 deepchat:group:<id>
+  ---
+  duration_ms: 0.275551
+  type: 'test'
+  ...
+# Subtest: 映射：脱敏——输出不含内部 card.id / sessionId / messageId 原文
+ok 43 - 映射：脱敏——输出不含内部 card.id / sessionId / messageId 原文
+  ---
+  duration_ms: 0.235842
+  type: 'test'
+  ...
+# Subtest: 映射：含图卡 / diagram / 视图块计入 mediaRequestsCount，媒体请求随笔记保留
+ok 44 - 映射：含图卡 / diagram / 视图块计入 mediaRequestsCount，媒体请求随笔记保留
+  ---
+  duration_ms: 0.880444
+  type: 'test'
+  ...
+# Subtest: 映射：cloze 槽位全部未命中标记时退化为 Basic，不产无 cloze 标记的 Cloze 笔记
+ok 45 - 映射：cloze 槽位全部未命中标记时退化为 Basic，不产无 cloze 标记的 Cloze 笔记
+  ---
+  duration_ms: 0.165497
+  type: 'test'
+  ...
+# Subtest: 映射：due 序位跟随 createdAt 升序，而非入参/UUID 顺序（M1）
+ok 46 - 映射：due 序位跟随 createdAt 升序，而非入参/UUID 顺序（M1）
+  ---
+  duration_ms: 0.202622
+  type: 'test'
+  ...
+# Subtest: 映射：cloze 答案含 $ 特殊模式字符时逐字保留（M2）
+ok 47 - 映射：cloze 答案含 $ 特殊模式字符时逐字保留（M2）
+  ---
+  duration_ms: 0.312207
+  type: 'test'
+  ...
+# Subtest: C5：escapeAnkiField 先转义 &，再转义 < >，单次调用不二次转义
+ok 48 - C5：escapeAnkiField 先转义 &，再转义 < >，单次调用不二次转义
+  ---
+  duration_ms: 1.113192
+  type: 'test'
+  ...
+# Subtest: C5：qa front 经 stripHtml 后转义 & / < / >；sfld 纯文本不转义；backText 逐字节不变
+ok 49 - C5：qa front 经 stripHtml 后转义 & / < / >；sfld 纯文本不转义；backText 逐字节不变
+  ---
+  duration_ms: 0.156664
+  type: 'test'
+  ...
+# Subtest: C5：cloze 槽位含 < / &，骨架 {{cN::...}} 完好，无二次转义
+ok 50 - C5：cloze 槽位含 < / &，骨架 {{cN::...}} 完好，无二次转义
+  ---
+  duration_ms: 0.163173
+  type: 'test'
+  ...
+# Subtest: C5：cloze 槽位全部未命中退化为 Basic，front 仍按转义后纯文本写入
+ok 51 - C5：cloze 槽位全部未命中退化为 Basic，front 仍按转义后纯文本写入
+  ---
+  duration_ms: 0.126228
+  type: 'test'
+  ...
+# Subtest: 调度：new 卡 type/queue=0，due=序位，ivl=0
+ok 52 - 调度：new 卡 type/queue=0，due=序位，ivl=0
+  ---
+  duration_ms: 0.957139
+  type: 'test'
+  ...
+# Subtest: 调度：learning 卡 type/queue=1，due 为 epoch ms 直译不 clamp
+ok 53 - 调度：learning 卡 type/queue=1，due 为 epoch ms 直译不 clamp
+  ---
+  duration_ms: 0.215401
+  type: 'test'
+  ...
+# Subtest: 调度：review 卡 type/queue=2，due 为相对 col.crt 的天数偏移（未来 N 天 = N）
+ok 54 - 调度：review 卡 type/queue=2，due 为相对 col.crt 的天数偏移（未来 N 天 = N）
+  ---
+  duration_ms: 0.137155
+  type: 'test'
+  ...
+# Subtest: 调度：review 逾期卡 due clamp 到 0（dueMs < crtMs，负偏移不出现）
+ok 55 - 调度：review 逾期卡 due clamp 到 0（dueMs < crtMs，负偏移不出现）
+  ---
+  duration_ms: 0.104526
+  type: 'test'
+  ...
+# Subtest: 调度：suspended 卡 queue=-1，底层为 review 时保留 review 类型与相对 crt 偏移 due
+ok 56 - 调度：suspended 卡 queue=-1，底层为 review 时保留 review 类型与相对 crt 偏移 due
+  ---
+  duration_ms: 0.103915
+  type: 'test'
+  ...
+# Subtest: 调度：suspended 未学过卡按 new 兜底，type=0
+ok 57 - 调度：suspended 未学过卡按 new 兜底，type=0
+  ---
+  duration_ms: 0.099869
+  type: 'test'
+  ...
+# Subtest: 调度：factor 下限 1000，ease 归一
+ok 58 - 调度：factor 下限 1000，ease 归一
+  ---
+  duration_ms: 0.172317
+  type: 'test'
+  ...
+# Subtest: revlog：rating 映射 1-4，type 按 interval 阈值，ivl/lastIvl 换算
+ok 59 - revlog：rating 映射 1-4，type 按 interval 阈值，ivl/lastIvl 换算
+  ---
+  duration_ms: 0.239608
+  type: 'test'
+  ...
+# Subtest: revlog：无 history 返回空数组
+ok 60 - revlog：无 history 返回空数组
+  ---
+  duration_ms: 0.190844
+  type: 'test'
+  ...
+# Subtest: 媒体：MIME 到安全扩展名，非图片拒绝
+ok 61 - 媒体：MIME 到安全扩展名，非图片拒绝
+  ---
+  duration_ms: 0.323022
+  type: 'test'
+  ...
+# Subtest: 媒体：合法 SVG 被接受，含 script/javascript/外链的坏 SVG 被拒
+ok 62 - 媒体：合法 SVG 被接受，含 script/javascript/外链的坏 SVG 被拒
+  ---
+  duration_ms: 0.741117
+  type: 'test'
+  ...
+# Subtest: 媒体：同一 SVG 内容去重 key 稳定
+ok 63 - 媒体：同一 SVG 内容去重 key 稳定
+  ---
+  duration_ms: 0.553837
+  type: 'test'
+  ...
+# Subtest: 媒体：字段拼接——已解析 img 写入文件名，降级写占位文本
+ok 64 - 媒体：字段拼接——已解析 img 写入文件名，降级写占位文本
+  ---
+  duration_ms: 0.165056
+  type: 'test'
+  ...
+# Subtest: 映射：四状态卡的调度进入 note，media 规划随笔记
+ok 65 - 映射：四状态卡的调度进入 note，media 规划随笔记
+  ---
+  duration_ms: 0.523321
+  type: 'test'
+  ...
+# Subtest: prepareApkg：图片 Blob 入包去重，失效 Blob 降级；SVG 转 Blob 入包
+ok 66 - prepareApkg：图片 Blob 入包去重，失效 Blob 降级；SVG 转 Blob 入包
+  ---
+  duration_ms: 6.811408
+  type: 'test'
+  ...
+# Subtest: prepareApkg：坏 SVG 不产生资产，计入降级
+ok 67 - prepareApkg：坏 SVG 不产生资产，计入降级
+  ---
+  duration_ms: 0.177085
+  type: 'test'
+  ...
+# Subtest: 映射：intervalToDays 边界
+ok 68 - 映射：intervalToDays 边界
+  ---
+  duration_ms: 0.805523
+  type: 'test'
+  ...
+# Subtest: isV3Archive：≤3 为旧版无学习分区；4 及以上不是；未知版本不臆判为 v3
+ok 69 - isV3Archive：≤3 为旧版无学习分区；4 及以上不是；未知版本不臆判为 v3
+  ---
+  duration_ms: 0.626706
+  type: 'test'
+  ...
+# Subtest: 归档条目名固定，不与会话分区冲突
+ok 70 - 归档条目名固定，不与会话分区冲突
+  ---
+  duration_ms: 0.108422
+  type: 'test'
+  ...
+# Subtest: toArchive / fromArchive 往返：记录保留；损坏记录被丢弃
+ok 71 - toArchive / fromArchive 往返：记录保留；损坏记录被丢弃
+  ---
+  duration_ms: 0.787585
+  type: 'test'
+  ...
+# Subtest: mergeImportedCard：无本机记录 → inserted
+ok 72 - mergeImportedCard：无本机记录 → inserted
+  ---
+  duration_ms: 0.246268
+  type: 'test'
+  ...
+# Subtest: mergeImportedCard：本机调度进度保留，不被归档覆盖；缺失内容字段补齐 → merged
+ok 73 - mergeImportedCard：本机调度进度保留，不被归档覆盖；缺失内容字段补齐 → merged
+  ---
+  duration_ms: 0.20794
+  type: 'test'
+  ...
+# Subtest: mergeImportedCard：本机内容齐全 → kept，不产生改动
+ok 74 - mergeImportedCard：本机内容齐全 → kept，不产生改动
+  ---
+  duration_ms: 0.170955
+  type: 'test'
+  ...
+# Subtest: 导入合并：新卡插入；同幂等键保留本机复习进度，仅补缺失内容
+ok 75 - 导入合并：新卡插入；同幂等键保留本机复习进度，仅补缺失内容
+  ---
+  duration_ms: 1.361192
+  type: 'test'
+  ...
+# Subtest: 导入合并：空归档（v3 旧包）不产生卡片；非卡记录缺失时补齐
+ok 76 - 导入合并：空归档（v3 旧包）不产生卡片；非卡记录缺失时补齐
+  ---
+  duration_ms: 0.278936
+  type: 'test'
+  ...
+# Subtest: 结构性守卫：空 SVG / 脚本 / 事件属性 / 伪协议拒绝
+ok 77 - 结构性守卫：空 SVG / 脚本 / 事件属性 / 伪协议拒绝
+  ---
+  duration_ms: 0.726074
+  type: 'test'
+  ...
+# Subtest: R2：提交中途失败整体回滚，本机零新增 / 零改动
+ok 78 - R2：提交中途失败整体回滚，本机零新增 / 零改动
+  ---
+  duration_ms: 1.503204
+  type: 'test'
+  ...
+# Subtest: R2：校验失败在写主存储前抛出，本机不留半套记录
+ok 79 - R2：校验失败在写主存储前抛出，本机不留半套记录
+  ---
+  duration_ms: 0.632264
+  type: 'test'
+  ...
+# Subtest: v4 往返：导出 → 新库导入 → 进度保留；重复导入不重复建卡
+ok 80 - v4 往返：导出 → 新库导入 → 进度保留；重复导入不重复建卡
+  ---
+  duration_ms: 0.64255
+  type: 'test'
+  ...
+# Subtest: needsContext：长句含实体不需要；短句 / 指代词 / 无实体需要
+ok 81 - needsContext：长句含实体不需要；短句 / 指代词 / 无实体需要
+  ---
+  duration_ms: 0.80346
+  type: 'test'
+  ...
+# Subtest: localBackgroundFill：无需补背景时原样保留问题，filledBy=none
+ok 82 - localBackgroundFill：无需补背景时原样保留问题，filledBy=none
+  ---
+  duration_ms: 0.209623
+  type: 'test'
+  ...
+# Subtest: localBackgroundFill：需要背景时拼「背景 + 问题」，最多取最近两轮可见上下文
+ok 83 - localBackgroundFill：需要背景时拼「背景 + 问题」，最多取最近两轮可见上下文
+  ---
+  duration_ms: 0.298015
+  type: 'test'
+  ...
+# Subtest: localBackgroundFill：上下文为空时退回原问题
+ok 84 - localBackgroundFill：上下文为空时退回原问题
+  ---
+  duration_ms: 0.124435
+  type: 'test'
+  ...
+# Subtest: modelBackgroundFillEnabled：默认关；显式开启且默认关闭时才允许
+ok 85 - modelBackgroundFillEnabled：默认关；显式开启且默认关闭时才允许
+  ---
+  duration_ms: 0.155352
+  type: 'test'
+  ...
+# Subtest: 13 类视图白名单逐字锁定
+ok 86 - 13 类视图白名单逐字锁定
+  ---
+  duration_ms: 0.646845
+  type: 'test'
+  ...
+# Subtest: toBlocks：已知类型保留，未知类型 / 坏块丢弃，空兜底纯文本
+ok 87 - toBlocks：已知类型保留，未知类型 / 坏块丢弃，空兜底纯文本
+  ---
+  duration_ms: 0.673325
+  type: 'test'
+  ...
+# Subtest: next 追问：去空、截断长度、上限 4 条
+ok 88 - next 追问：去空、截断长度、上限 4 条
+  ---
+  duration_ms: 0.250974
+  type: 'test'
+  ...
+# Subtest: scan：提取已闭合对象；未闭合片段返回 tail 起点，全闭合 tail 为 -1
+ok 89 - scan：提取已闭合对象；未闭合片段返回 tail 起点，全闭合 tail 为 -1
+  ---
+  duration_ms: 0.195963
+  type: 'test'
+  ...
+# Subtest: parseObjects：忽略坏 JSON 片段
+ok 90 - parseObjects：忽略坏 JSON 片段
+  ---
+  duration_ms: 0.205337
+  type: 'test'
+  ...
+# Subtest: repair：未写完对象补括号 / 引号后解析出已有部分
+ok 91 - repair：未写完对象补括号 / 引号后解析出已有部分
+  ---
+  duration_ms: 0.386317
+  type: 'test'
+  ...
+# Subtest: parseBlocks：整段文本聚合扫描 + 规范化
+ok 92 - parseBlocks：整段文本聚合扫描 + 规范化
+  ---
+  duration_ms: 0.164746
+  type: 'test'
+  ...
+# Subtest: 联网证据：收集 citation、成功搜索与 read_url 正文，仅保留白名单字段
+ok 93 - 联网证据：收集 citation、成功搜索与 read_url 正文，仅保留白名单字段
+  ---
+  duration_ms: 1.348653
+  type: 'test'
+  ...
+# Subtest: 联网证据：按 URL 去重并拒绝非 http/https 与错误载荷
+ok 94 - 联网证据：按 URL 去重并拒绝非 http/https 与错误载荷
+  ---
+  duration_ms: 0.237685
+  type: 'test'
+  ...
+# Subtest: 联网证据：加密 read_url 正文为空时只保留真实 URL 元数据
+ok 95 - 联网证据：加密 read_url 正文为空时只保留真实 URL 元数据
+  ---
+  duration_ms: 0.232206
+  type: 'test'
+  ...
+# Subtest: AI 输出：只接受一个完整闭合且字段白名单合法的 JSON
+ok 96 - AI 输出：只接受一个完整闭合且字段白名单合法的 JSON
+  ---
+  duration_ms: 0.528669
+  type: 'test'
+  ...
+# Subtest: AI 输出：拒绝超长正反面、超长或过多标签
+ok 97 - AI 输出：拒绝超长正反面、超长或过多标签
+  ---
+  duration_ms: 0.240348
+  type: 'test'
+  ...
+# Subtest: AI 输入：仅两轮上下文，网页提示注入仅作不可信数据且敏感字段不进入请求
+ok 98 - AI 输入：仅两轮上下文，网页提示注入仅作不可信数据且敏感字段不进入请求
+  ---
+  duration_ms: 0.503952
+  type: 'test'
+  ...
+# Subtest: AI 输入：限制每段与整体长度
+ok 99 - AI 输入：限制每段与整体长度
+  ---
+  duration_ms: 0.58953
+  type: 'test'
+  ...
+# Subtest: Provider composer：固定当前模型、无工具且禁用 thinking，只消费文本增量
+ok 100 - Provider composer：固定当前模型、无工具且禁用 thinking，只消费文本增量
+  ---
+  duration_ms: 0.449841
+  type: 'test'
+  ...
+# Subtest: Provider composer：30 秒默认超时，中止后映射为 timeout 且不自动重试
+ok 101 - Provider composer：30 秒默认超时，中止后映射为 timeout 且不自动重试
+  ---
+  duration_ms: 4.954796
+  type: 'test'
+  ...
+# Subtest: 来源 UI：伪造的持久化数据也只展示 http/https 链接
+ok 102 - 来源 UI：伪造的持久化数据也只展示 http/https 链接
+  ---
+  duration_ms: 0.402541
+  type: 'test'
+  ...
+# Subtest: 模式 A：窗口内新回合追加到同一连续组
+ok 103 - 模式 A：窗口内新回合追加到同一连续组
+  ---
+  duration_ms: 3.310221
+  type: 'test'
+  ...
+# Subtest: 模式 A：超 96h 的旧组不复用，另起新组并封口旧组（R1 反例）
+ok 104 - 模式 A：超 96h 的旧组不复用，另起新组并封口旧组（R1 反例）
+  ---
+  duration_ms: 0.7308
+  type: 'test'
+  ...
+# Subtest: 模式 A：已封口的旧组不复用，另起新组
+ok 105 - 模式 A：已封口的旧组不复用，另起新组
+  ---
+  duration_ms: 0.696901
+  type: 'test'
+  ...
+# Subtest: 模式 A：超过软上限 30 的旧组不再追加，另起新组
+ok 106 - 模式 A：超过软上限 30 的旧组不再追加，另起新组
+  ---
+  duration_ms: 0.486016
+  type: 'test'
+  ...
+# Subtest: 模式 B：独立卡不挂组，groupId 为 null
+ok 107 - 模式 B：独立卡不挂组，groupId 为 null
+  ---
+  duration_ms: 2.05593
+  type: 'test'
+  ...
+# Subtest: off 覆盖：手动成卡被拒，不产生组或卡
+ok 108 - off 覆盖：手动成卡被拒，不产生组或卡
+  ---
+  duration_ms: 0.231846
+  type: 'test'
+  ...
+# Subtest: 手动成卡：问题侧图片快照随卡保留
+ok 109 - 手动成卡：问题侧图片快照随卡保留
+  ---
+  duration_ms: 4.000031
+  type: 'test'
+  ...
+# Subtest: 失效附件经 loadImageRef 校验跳过，不阻塞成卡
+ok 110 - 失效附件经 loadImageRef 校验跳过，不阻塞成卡
+  ---
+  duration_ms: 0.519906
+  type: 'test'
+  ...
+# Subtest: 未注入校验依赖时兼容保留全部入参快照
+ok 111 - 未注入校验依赖时兼容保留全部入参快照
+  ---
+  duration_ms: 0.410573
+  type: 'test'
+  ...
+# Subtest: 纯图问题（无正文）手动成卡通过门槛
+ok 112 - 纯图问题（无正文）手动成卡通过门槛
+  ---
+  duration_ms: 0.383032
+  type: 'test'
+  ...
+# Subtest: 候选确认：images 快照随候选卡保留到正式卡
+ok 113 - 候选确认：images 快照随候选卡保留到正式卡
+  ---
+  duration_ms: 0.815928
+  type: 'test'
+  ...
+# Subtest: listImageFileIds 含软删卡；无图卡不贡献引用
+ok 114 - listImageFileIds 含软删卡；无图卡不贡献引用
+  ---
+  duration_ms: 0.317254
+  type: 'test'
+  ...
+# Subtest: referencedImageFileIds 委托端口收集，含软删卡引用
+ok 115 - referencedImageFileIds 委托端口收集，含软删卡引用
+  ---
+  duration_ms: 0.166609
+  type: 'test'
+  ...
+# Subtest: commitStaging：preserve 集中的旧原件回写，其余旧原件清理；暂存原件并入
+ok 116 - commitStaging：preserve 集中的旧原件回写，其余旧原件清理；暂存原件并入
+  ---
+  duration_ms: 0.732263
+  type: 'test'
+  ...
+# Subtest: deleteSession：preserve 集签名对齐，会话删除不报错
+ok 117 - deleteSession：preserve 集签名对齐，会话删除不报错
+  ---
+  duration_ms: 0.353748
+  type: 'test'
+  ...
+# Subtest: C3：isNonEmptyBlob 仅认非空 blob；null / undefined / 0 字节均判无效
+ok 118 - C3：isNonEmptyBlob 仅认非空 blob；null / undefined / 0 字节均判无效
+  ---
+  duration_ms: 0.397753
+  type: 'test'
+  ...
+# Subtest: C3：loadImageRef 端口夹具下只放行非空 blob（同源谓词口径）
+ok 119 - C3：loadImageRef 端口夹具下只放行非空 blob（同源谓词口径）
+  ---
+  duration_ms: 0.211846
+  type: 'test'
+  ...
+# Subtest: C3/C4：resolveImageEntries 回填映射——非空产 URL，0 字节/缺失/加载失败占位不产 URL，顺序保持
+ok 120 - C3/C4：resolveImageEntries 回填映射——非空产 URL，0 字节/缺失/加载失败占位不产 URL，顺序保持
+  ---
+  duration_ms: 0.430723
+  type: 'test'
+  ...
+# Subtest: C4 协调器：新周期先清空（entries 为空），resolve 后回填本周期条目
+ok 121 - C4 协调器：新周期先清空（entries 为空），resolve 后回填本周期条目
+  ---
+  duration_ms: 0.365626
+  type: 'test'
+  ...
+# Subtest: C4 协调器：旧周期 dispose 后晚 resolve，结果不回写快照
+ok 122 - C4 协调器：旧周期 dispose 后晚 resolve，结果不回写快照
+  ---
+  duration_ms: 0.275432
+  type: 'test'
+  ...
+# Subtest: C4 协调器：dispose 只回收本周期 blob URL，不触碰其它周期 URL
+ok 123 - C4 协调器：dispose 只回收本周期 blob URL，不触碰其它周期 URL
+  ---
+  duration_ms: 0.244906
+  type: 'test'
+  ...
+# Subtest: CardPort 内存实现：保存 / 读取 / 列表 / 按幂等键查找
+ok 124 - CardPort 内存实现：保存 / 读取 / 列表 / 按幂等键查找
+  ---
+  duration_ms: 1.040413
+  type: 'test'
+  ...
+# Subtest: 软删 / 恢复：删除后默认列表隐藏，可恢复
+ok 125 - 软删 / 恢复：删除后默认列表隐藏，可恢复
+  ---
+  duration_ms: 0.255882
+  type: 'test'
+  ...
+# Subtest: 来源级联：按会话 / 工作区软删卡片；按回复查询返回记录（含软删，由调用方过滤）
+ok 126 - 来源级联：按会话 / 工作区软删卡片；按回复查询返回记录（含软删，由调用方过滤）
+  ---
+  duration_ms: 0.394959
+  type: 'test'
+  ...
+# Subtest: 候选列表：只返回 candidate 且未删除
+ok 127 - 候选列表：只返回 candidate 且未删除
+  ---
+  duration_ms: 0.742729
+  type: 'test'
+  ...
+# Subtest: 幂等查询保留软删记录，供 digest 重放去重
+ok 128 - 幂等查询保留软删记录，供 digest 重放去重
+  ---
+  duration_ms: 0.188711
+  type: 'test'
+  ...
+# Subtest: 组 / 工作区 / QA 记录读写
+ok 129 - 组 / 工作区 / QA 记录读写
+  ---
+  duration_ms: 0.445154
+  type: 'test'
+  ...
+# Subtest: 过滤：按 sourceKind / orphan / status 过滤
+ok 130 - 过滤：按 sourceKind / orphan / status 过滤
+  ---
+  duration_ms: 0.309903
+  type: 'test'
+  ...
+# Subtest: 手动成卡：许可开启且门槛满足时入库，同一回合幂等复用
+ok 131 - 手动成卡：许可开启且门槛满足时入库，同一回合幂等复用
+  ---
+  duration_ms: 3.132997
+  type: 'test'
+  ...
+# Subtest: 默认 manual 策略：自动 / 候选消化被拒，不产生卡片
+ok 132 - 默认 manual 策略：自动 / 候选消化被拒，不产生卡片
+  ---
+  duration_ms: 0.259567
+  type: 'test'
+  ...
+# Subtest: auto 策略：启用后新 done 回合自动成卡；manualCardAllowed=false 时手动入口被拒
+ok 133 - auto 策略：启用后新 done 回合自动成卡；manualCardAllowed=false 时手动入口被拒
+  ---
+  duration_ms: 1.724505
+  type: 'test'
+  ...
+# Subtest: semi-auto 策略：回合先入候选，确认后成为正式卡，丢弃则软删
+ok 134 - semi-auto 策略：回合先入候选，确认后成为正式卡，丢弃则软删
+  ---
+  duration_ms: 0.612925
+  type: 'test'
+  ...
+# Subtest: 整组评分：任一卡 again 整组失败重排，不退回单卡悄悄推进
+ok 135 - 整组评分：任一卡 again 整组失败重排，不退回单卡悄悄推进
+  ---
+  duration_ms: 0.983438
+  type: 'test'
+  ...
+# Subtest: 会话级联软删普通聊天卡；工作区级联作用于学习域
+ok 136 - 会话级联软删普通聊天卡；工作区级联作用于学习域
+  ---
+  duration_ms: 0.329873
+  type: 'test'
+  ...
+# Subtest: 策略默认值：未持久化时回退 manual / 手动允许
+ok 137 - 策略默认值：未持久化时回退 manual / 手动允许
+  ---
+  duration_ms: 0.175352
+  type: 'test'
+  ...
+# Subtest: 多选批量成卡：逐条校验入库，重复调用幂等复用；手动许可关闭时整批拒绝
+ok 138 - 多选批量成卡：逐条校验入库，重复调用幂等复用；手动许可关闭时整批拒绝
+  ---
+  duration_ms: 0.83071
+  type: 'test'
+  ...
+# Subtest: 候选确认：挖空题面解析落槽、来源可删除、快照与类型同步
+ok 139 - 候选确认：挖空题面解析落槽、来源可删除、快照与类型同步
+  ---
+  duration_ms: 0.556201
+  type: 'test'
+  ...
+# Subtest: 候选确认：非法挖空拒绝入库并保持候选；问答卡挖空槽位清空
+ok 140 - 候选确认：非法挖空拒绝入库并保持候选；问答卡挖空槽位清空
+  ---
+  duration_ms: 0.467217
+  type: 'test'
+  ...
+# Subtest: 手动成卡恢复已丢弃候选，仅改状态、软删标记和更新时间
+ok 141 - 手动成卡恢复已丢弃候选，仅改状态、软删标记和更新时间
+  ---
+  duration_ms: 1.530535
+  type: 'test'
+  ...
+# Subtest: 批量手动成卡分别恢复软删、复用活跃并创建新卡
+ok 142 - 批量手动成卡分别恢复软删、复用活跃并创建新卡
+  ---
+  duration_ms: 0.662459
+  type: 'test'
+  ...
+# Subtest: auto 与 semi-auto 重放软删记录时只复用，不复活也不新增
+    # Subtest: auto
+    ok 1 - auto
+      ---
+      duration_ms: 0.555809
+      type: 'test'
+      ...
+    # Subtest: semi-auto
+    ok 2 - semi-auto
+      ---
+      duration_ms: 0.28773
+      type: 'test'
+      ...
+    1..2
+ok 143 - auto 与 semi-auto 重放软删记录时只复用，不复活也不新增
+  ---
+  duration_ms: 1.132661
+  type: 'test'
+  ...
+# Subtest: 手动许可关闭时软删记录保持丢弃且零写入
+ok 144 - 手动许可关闭时软删记录保持丢弃且零写入
+  ---
+  duration_ms: 0.300248
+  type: 'test'
+  ...
+# Subtest: manual / semi-auto / auto × A / B：仅 AI 路径改写，来源、快照和归组一致
+    # Subtest: manual/A
+    ok 1 - manual/A
+      ---
+      duration_ms: 0.560127
+      type: 'test'
+      ...
+    # Subtest: manual/B
+    ok 2 - manual/B
+      ---
+      duration_ms: 0.150074
+      type: 'test'
+      ...
+    # Subtest: semi-auto/A
+    ok 3 - semi-auto/A
+      ---
+      duration_ms: 0.231836
+      type: 'test'
+      ...
+    # Subtest: semi-auto/B
+    ok 4 - semi-auto/B
+      ---
+      duration_ms: 0.153399
+      type: 'test'
+      ...
+    # Subtest: auto/A
+    ok 5 - auto/A
+      ---
+      duration_ms: 0.241911
+      type: 'test'
+      ...
+    # Subtest: auto/B
+    ok 6 - auto/B
+      ---
+      duration_ms: 0.172037
+      type: 'test'
+      ...
+    1..6
+ok 145 - manual / semi-auto / auto × A / B：仅 AI 路径改写，来源、快照和归组一致
+  ---
+  duration_ms: 1.97648
+  type: 'test'
+  ...
+# Subtest: AI 失败：稳定原因码、零卡片零写入且不自动重试
+    # Subtest: timeout
+    ok 1 - timeout
+      ---
+      duration_ms: 0.392857
+      type: 'test'
+      ...
+    # Subtest: provider_error
+    ok 2 - provider_error
+      ---
+      duration_ms: 0.228451
+      type: 'test'
+      ...
+    # Subtest: empty_output
+    ok 3 - empty_output
+      ---
+      duration_ms: 1.359659
+      type: 'test'
+      ...
+    # Subtest: invalid_output
+    ok 4 - invalid_output
+      ---
+      duration_ms: 0.173118
+      type: 'test'
+      ...
+    1..4
+ok 146 - AI 失败：稳定原因码、零卡片零写入且不自动重试
+  ---
+  duration_ms: 2.520203
+  type: 'test'
+  ...
+# Subtest: AI 显式重试：沿用原始来源身份，成功后仅一张卡且重放不再调用 AI
+ok 147 - AI 显式重试：沿用原始来源身份，成功后仅一张卡且重放不再调用 AI
+  ---
+  duration_ms: 0.46241
+  type: 'test'
+  ...
+# Subtest: 同一回复并发 digest：整个 AI 与保存生命周期只执行一次
+ok 148 - 同一回复并发 digest：整个 AI 与保存生命周期只执行一次
+  ---
+  duration_ms: 16.472951
+  type: 'test'
+  ...
+# Subtest: 模式 A：软删 / 孤儿卡被排除出本轮，不参与单卡悄悄推进
+ok 149 - 模式 A：软删 / 孤儿卡被排除出本轮，不参与单卡悄悄推进
+  ---
+  duration_ms: 4.220271
+  type: 'test'
+  ...
+# Subtest: 模式 A：孤儿卡被排除出本轮计数，excludedIds 留痕
+ok 150 - 模式 A：孤儿卡被排除出本轮计数，excludedIds 留痕
+  ---
+  duration_ms: 0.58276
+  type: 'test'
+  ...
+# Subtest: 候选确认：来源引用 sourceRefs 与快照保留，不被编辑覆盖
+ok 151 - 候选确认：来源引用 sourceRefs 与快照保留，不被编辑覆盖
+  ---
+  duration_ms: 0.635108
+  type: 'test'
+  ...
+# Subtest: 软删后恢复：记录回到非删除，来源引用与调度进度保留（detached）
+ok 152 - 软删后恢复：记录回到非删除，来源引用与调度进度保留（detached）
+  ---
+  duration_ms: 0.428429
+  type: 'test'
+  ...
+# Subtest: 会话卡组形态：缺省 B；写入 A 后持久化读取一致
+ok 153 - 会话卡组形态：缺省 B；写入 A 后持久化读取一致
+  ---
+  duration_ms: 1.303947
+  type: 'test'
+  ...
+# Subtest: 自动候选撤销：候选丢弃后不进复习队列，恢复后回到候选
+ok 154 - 自动候选撤销：候选丢弃后不进复习队列，恢复后回到候选
+  ---
+  duration_ms: 0.501149
+  type: 'test'
+  ...
+# Subtest: 手动/AI 共用 buildCard：回复带 done SVG 时产卡 backBlocks 含 raw-svg 块
+ok 155 - 手动/AI 共用 buildCard：回复带 done SVG 时产卡 backBlocks 含 raw-svg 块
+  ---
+  duration_ms: 2.67308
+  type: 'test'
+  ...
+# Subtest: 回复无 svgContent（非 done）时不产 raw-svg 块
+ok 156 - 回复无 svgContent（非 done）时不产 raw-svg 块
+  ---
+  duration_ms: 0.397053
+  type: 'test'
+  ...
+# Subtest: 带 raw-svg 的卡经 prepareApkg 时 SVG 作为媒体入包并写入字段
+ok 157 - 带 raw-svg 的卡经 prepareApkg 时 SVG 作为媒体入包并写入字段
+  ---
+  duration_ms: 58.102147
+  type: 'test'
+  ...
+# Subtest: updateCard 只更新可编辑字段并同步持久化与视图状态
+ok 158 - updateCard 只更新可编辑字段并同步持久化与视图状态
+  ---
+  duration_ms: 2.031082
+  type: 'test'
+  ...
+# Subtest: refreshDue 随当前时间重算到期队列并继续排除不可复习卡
+ok 159 - refreshDue 随当前时间重算到期队列并继续排除不可复习卡
+  ---
+  duration_ms: 0.594988
+  type: 'test'
+  ...
+# Subtest: AI 成卡失败：只写 cardAiError，不改变原回复 status 或既有错误
+ok 160 - AI 成卡失败：只写 cardAiError，不改变原回复 status 或既有错误
+  ---
+  duration_ms: 0.842337
+  type: 'test'
+  ...
+# Subtest: AI 显式重试成功：清除 cardAiError，原回复仍保持 done
+ok 161 - AI 显式重试成功：清除 cardAiError，原回复仍保持 done
+  ---
+  duration_ms: 0.135693
+  type: 'test'
+  ...
+# Subtest: 显式挖空：复习前隐藏答案，揭示后去掉标记并保留 Markdown
+ok 162 - 显式挖空：复习前隐藏答案，揭示后去掉标记并保留 Markdown
+  ---
+  duration_ms: 0.808638
+  type: 'test'
+  ...
+# Subtest: 关键词挖空：按已保存槽位逐项隐藏，揭示时保留原题面
+ok 163 - 关键词挖空：按已保存槽位逐项隐藏，揭示时保留原题面
+  ---
+  duration_ms: 0.191196
+  type: 'test'
+  ...
+# Subtest: 缺少有效槽位时安全显示原文，不产生异常标记
+ok 164 - 缺少有效槽位时安全显示原文，不产生异常标记
+  ---
+  duration_ms: 0.099008
+  type: 'test'
+  ...
+# Subtest: 同一答案多槽位：逐槽揭示，所有标记都被剥掉
+ok 165 - 同一答案多槽位：逐槽揭示，所有标记都被剥掉
+  ---
+  duration_ms: 0.187229
+  type: 'test'
+  ...
+# Subtest: 显式标记与未标记同词混合：揭示只剥标记，不动普通文本
+ok 166 - 显式标记与未标记同词混合：揭示只剥标记，不动普通文本
+  ---
+  duration_ms: 0.142443
+  type: 'test'
+  ...
+# Subtest: 标记内容超过 20 字符不算显式挖空，回退关键词路径
+ok 167 - 标记内容超过 20 字符不算显式挖空，回退关键词路径
+  ---
+  duration_ms: 0.16085
+  type: 'test'
+  ...
+# Subtest: 跨域导入：规划阶段只读，不写主存储；批次计数正确
+ok 168 - 跨域导入：规划阶段只读，不写主存储；批次计数正确
+  ---
+  duration_ms: 1.353921
+  type: 'test'
+  ...
+# Subtest: 跨域导入：校验失败在提交前抛出，主存储零写入
+ok 169 - 跨域导入：校验失败在提交前抛出，主存储零写入
+  ---
+  duration_ms: 0.865802
+  type: 'test'
+  ...
+# Subtest: 跨域导入：规划出的批次可并入会话提交；重复导入不重复建卡
+ok 170 - 跨域导入：规划出的批次可并入会话提交；重复导入不重复建卡
+  ---
+  duration_ms: 0.467829
+  type: 'test'
+  ...
+# Subtest: done 且非空、非拒绝、非模板：三种方式均可成卡
+ok 171 - done 且非空、非拒绝、非模板：三种方式均可成卡
+  ---
+  duration_ms: 0.798743
+  type: 'test'
+  ...
+# Subtest: stopped 且有正文：仅手动可成卡，自动 / 候选不收
+ok 172 - stopped 且有正文：仅手动可成卡，自动 / 候选不收
+  ---
+  duration_ms: 0.175982
+  type: 'test'
+  ...
+# Subtest: error / pending / streaming：任何方式都不可成卡
+ok 173 - error / pending / streaming：任何方式都不可成卡
+  ---
+  duration_ms: 0.143424
+  type: 'test'
+  ...
+# Subtest: refusal / 模板 / 空正文 / 仅工具块：全部拒绝
+ok 174 - refusal / 模板 / 空正文 / 仅工具块：全部拒绝
+  ---
+  duration_ms: 0.174991
+  type: 'test'
+  ...
+# Subtest: D4：模式 B 挖空卡不自动成卡；显式放开或 qa/diagram 可自动
+ok 175 - D4：模式 B 挖空卡不自动成卡；显式放开或 qa/diagram 可自动
+  ---
+  duration_ms: 0.132548
+  type: 'test'
+  ...
+# Subtest: F3：纯图 / 纯 SVG / 图文混合不被 empty_text 拒绝
+ok 176 - F3：纯图 / 纯 SVG / 图文混合不被 empty_text 拒绝
+  ---
+  duration_ms: 0.115723
+  type: 'test'
+  ...
+# Subtest: F3：无旗标回归不变；图片旗标不绕过工具块 / 进行中门槛
+ok 177 - F3：无旗标回归不变；图片旗标不绕过工具块 / 进行中门槛
+  ---
+  duration_ms: 0.150194
+  type: 'test'
+  ...
+# Subtest: 原因码有人读提示文案
+ok 178 - 原因码有人读提示文案
+  ---
+  duration_ms: 0.199668
+  type: 'test'
+  ...
+# Subtest: toAnkiCsv：字段含逗号 / 引号 / 换行时输出转义后的字面 CSV
+ok 179 - toAnkiCsv：字段含逗号 / 引号 / 换行时输出转义后的字面 CSV
+  ---
+  duration_ms: 0.892903
+  type: 'test'
+  ...
+# Subtest: toJsonExport：带导出时间戳与卡片数组
+ok 180 - toJsonExport：带导出时间戳与卡片数组
+  ---
+  duration_ms: 0.446496
+  type: 'test'
+  ...
+# Subtest: toMarkdown：按组分节，组内按 seq 排序
+ok 181 - toMarkdown：按组分节，组内按 seq 排序
+  ---
+  duration_ms: 0.292526
+  type: 'test'
+  ...
+# Subtest: toAnkiCsv：不输出表头，首行直接是卡片，标签空格连接
+ok 182 - toAnkiCsv：不输出表头，首行直接是卡片，标签空格连接
+  ---
+  duration_ms: 0.181431
+  type: 'test'
+  ...
+# Subtest: exportCards：三种格式返回对应文本，JSON 可解析回结构
+ok 183 - exportCards：三种格式返回对应文本，JSON 可解析回结构
+  ---
+  duration_ms: 0.225557
+  type: 'test'
+  ...
+# Subtest: exportCards：三种格式均排除回收站卡片
+ok 184 - exportCards：三种格式均排除回收站卡片
+  ---
+  duration_ms: 0.235802
+  type: 'test'
+  ...
+# Subtest: 全部 ≥ good → 整组 passed
+ok 185 - 全部 ≥ good → 整组 passed
+  ---
+  duration_ms: 1.594901
+  type: 'test'
+  ...
+# Subtest: 任一 again → 整组 failed；失败卡入 failedIds
+ok 186 - 任一 again → 整组 failed；失败卡入 failedIds
+  ---
+  duration_ms: 0.229392
+  type: 'test'
+  ...
+# Subtest: 任一 hard → 整组 failed
+ok 187 - 任一 hard → 整组 failed
+  ---
+  duration_ms: 0.152738
+  type: 'test'
+  ...
+# Subtest: 未答（缺评分）→ 整组 failed，未答卡计入失败
+ok 188 - 未答（缺评分）→ 整组 failed，未答卡计入失败
+  ---
+  duration_ms: 0.130405
+  type: 'test'
+  ...
+# Subtest: 组登记了但记录缺失的卡：即使全好也不得自动 passed
+ok 189 - 组登记了但记录缺失的卡：即使全好也不得自动 passed
+  ---
+  duration_ms: 0.201151
+  type: 'test'
+  ...
+# Subtest: 孤儿 / 暂停 / 软删卡排除出计数，不阻塞其余 active 卡通过
+ok 190 - 孤儿 / 暂停 / 软删卡排除出计数，不阻塞其余 active 卡通过
+  ---
+  duration_ms: 0.272667
+  type: 'test'
+  ...
+# Subtest: applyRoundResult：passed → 组进入 passed，active 卡按 good 调度
+ok 191 - applyRoundResult：passed → 组进入 passed，active 卡按 good 调度
+  ---
+  duration_ms: 0.51521
+  type: 'test'
+  ...
+# Subtest: applyRoundResult：failed → failedRounds+1，失败卡重排置顶，组回到 reviewing
+ok 192 - applyRoundResult：failed → failedRounds+1，失败卡重排置顶，组回到 reviewing
+  ---
+  duration_ms: 0.249682
+  type: 'test'
+  ...
+# Subtest: canTransition：building→reviewing、reviewing→passed/failed、failed→reviewing 合法；archived 终态
+ok 193 - canTransition：building→reviewing、reviewing→passed/failed、failed→reviewing 合法；archived 终态
+  ---
+  duration_ms: 0.224545
+  type: 'test'
+  ...
+# Subtest: shouldSeal：96h 到点封口；已封口不再触发；窗口内不封口
+ok 194 - shouldSeal：96h 到点封口；已封口不再触发；窗口内不封口
+  ---
+  duration_ms: 0.359957
+  type: 'test'
+  ...
+# Subtest: sealGroup：building → reviewing 并置 sealed
+ok 195 - sealGroup：building → reviewing 并置 sealed
+  ---
+  duration_ms: 0.13392
+  type: 'test'
+  ...
+# Subtest: isOversized：软上限 30，31 张提示手动拆分，不静默截断
+ok 196 - isOversized：软上限 30，31 张提示手动拆分，不静默截断
+  ---
+  duration_ms: 0.107571
+  type: 'test'
+  ...
+# Subtest: fnv1a32：确定性、8 位十六进制、不同内容不同摘要
+ok 197 - fnv1a32：确定性、8 位十六进制、不同内容不同摘要
+  ---
+  duration_ms: 0.77763
+  type: 'test'
+  ...
+# Subtest: hashContent：空白归一化，相同片段摘要稳定
+ok 198 - hashContent：空白归一化，相同片段摘要稳定
+  ---
+  duration_ms: 0.145297
+  type: 'test'
+  ...
+# Subtest: 幂等键：chat / learning 前缀隔离，字段顺序固定
+ok 199 - 幂等键：chat / learning 前缀隔离，字段顺序固定
+  ---
+  duration_ms: 0.115813
+  type: 'test'
+  ...
+# Subtest: 来源一致性：chat 锚点真实会话 / 消息 ID
+ok 200 - 来源一致性：chat 锚点真实会话 / 消息 ID
+  ---
+  duration_ms: 0.157505
+  type: 'test'
+  ...
+# Subtest: 来源一致性：learning 锚点自持 QA 记录，不引用聊天标识
+ok 201 - 来源一致性：learning 锚点自持 QA 记录，不引用聊天标识
+  ---
+  duration_ms: 0.157946
+  type: 'test'
+  ...
+# Subtest: 合并：不足 2 项不可合并，原样返回
+ok 202 - 合并：不足 2 项不可合并，原样返回
+  ---
+  duration_ms: 1.328313
+  type: 'test'
+  ...
+# Subtest: 合并：勾选 ≥2 项合并为一条，front/back/quote 拼接去重，序号保持
+ok 203 - 合并：勾选 ≥2 项合并为一条，front/back/quote 拼接去重，序号保持
+  ---
+  duration_ms: 0.205467
+  type: 'test'
+  ...
+# Subtest: 合并：丢弃项不参与合并
+ok 204 - 合并：丢弃项不参与合并
+  ---
+  duration_ms: 0.104085
+  type: 'test'
+  ...
+# Subtest: 拆分：单条原位替换为 N 条子候选，继承 quote/题型
+ok 205 - 拆分：单条原位替换为 N 条子候选，继承 quote/题型
+  ---
+  duration_ms: 0.37516
+  type: 'test'
+  ...
+# Subtest: 拆分：parts 为空原样返回；id 不存在原样返回
+ok 206 - 拆分：parts 为空原样返回；id 不存在原样返回
+  ---
+  duration_ms: 0.121922
+  type: 'test'
+  ...
+# Subtest: 换题型：候选题型切换，其余草稿保留
+ok 207 - 换题型：候选题型切换，其余草稿保留
+  ---
+  duration_ms: 0.100149
+  type: 'test'
+  ...
+# Subtest: 挖空槽位预览：显式 ==词== 计数
+ok 208 - 挖空槽位预览：显式 ==词== 计数
+  ---
+  duration_ms: 0.285857
+  type: 'test'
+  ...
+# Subtest: 多轮追问：累积轮次并生成上下文，上限为 8
+ok 209 - 多轮追问：累积轮次并生成上下文，上限为 8
+  ---
+  duration_ms: 0.183614
+  type: 'test'
+  ...
+# Subtest: 解析器：顶层数组合法，五字段保留且多余字段忽略
+ok 210 - 解析器：顶层数组合法，五字段保留且多余字段忽略
+  ---
+  duration_ms: 1.479518
+  type: 'test'
+  ...
+# Subtest: 解析器：wrapper 对象 / 数字 / null / 字符串 / 布尔整体拒绝（返回 null）
+ok 211 - 解析器：wrapper 对象 / 数字 / null / 字符串 / 布尔整体拒绝（返回 null）
+  ---
+  duration_ms: 0.184946
+  type: 'test'
+  ...
+# Subtest: 解析器：坏 JSON / Markdown 围栏 / 前后解释文字整体拒绝
+ok 212 - 解析器：坏 JSON / Markdown 围栏 / 前后解释文字整体拒绝
+  ---
+  duration_ms: 0.168381
+  type: 'test'
+  ...
+# Subtest: 解析器：单项缺字段 / 类型错 / 非法题型 / 空背面被跳过，不误杀合法项
+ok 213 - 解析器：单项缺字段 / 类型错 / 非法题型 / 空背面被跳过，不误杀合法项
+  ---
+  duration_ms: 0.208481
+  type: 'test'
+  ...
+# Subtest: 解析器：超过 12 条触发截断，truncated=true，保留前 12 条
+ok 214 - 解析器：超过 12 条触发截断，truncated=true，保留前 12 条
+  ---
+  duration_ms: 0.2138
+  type: 'test'
+  ...
+# Subtest: 解析器：12 条以内不截断；超长 front/back/point/quote 裁剪到上限
+ok 215 - 解析器：12 条以内不截断；超长 front/back/point/quote 裁剪到上限
+  ---
+  duration_ms: 0.171967
+  type: 'test'
+  ...
+# Subtest: 适配器：收集 text_delta 并解析；请求固定当前模型、tools 空、thinking 禁用
+ok 216 - 适配器：收集 text_delta 并解析；请求固定当前模型、tools 空、thinking 禁用
+  ---
+  duration_ms: 0.619425
+  type: 'test'
+  ...
+# Subtest: 适配器：默认超时常量为 30_000；注入短超时后 abort 映射 timeout 且零重试
+ok 217 - 适配器：默认超时常量为 30_000；注入短超时后 abort 映射 timeout 且零重试
+  ---
+  duration_ms: 7.975726
+  type: 'test'
+  ...
+# Subtest: 适配器：Provider 抛错 → provider_error；空输出 → empty_output；坏 JSON / 全坏项 → invalid_output
+ok 218 - 适配器：Provider 抛错 → provider_error；空输出 → empty_output；坏 JSON / 全坏项 → invalid_output
+  ---
+  duration_ms: 1.0782
+  type: 'test'
+  ...
+# Subtest: 适配器：提示词总长度 ≤14k，priorContext 每条裁到 200 字，followUp 进入 payload
+ok 219 - 适配器：提示词总长度 ≤14k，priorContext 每条裁到 200 字，followUp 进入 payload
+  ---
+  duration_ms: 0.415981
+  type: 'test'
+  ...
+# Subtest: 适配器：多轮追问历史 history 进入 payload，旧调用不传 history 不报错
+ok 220 - 适配器：多轮追问历史 history 进入 payload，旧调用不传 history 不报错
+  ---
+  duration_ms: 0.177796
+  type: 'test'
+  ...
+# Subtest: createDraftCards：3 个不同 point 全部 created，内容来自草稿而非回合抽取
+ok 221 - createDraftCards：3 个不同 point 全部 created，内容来自草稿而非回合抽取
+  ---
+  duration_ms: 1.564305
+  type: 'test'
+  ...
+# Subtest: createDraftCards：相同判别串再次调用全部 reused，卡片总数不增
+ok 222 - createDraftCards：相同判别串再次调用全部 reused，卡片总数不增
+  ---
+  duration_ms: 0.487508
+  type: 'test'
+  ...
+# Subtest: createDraftCards：同批不同 point 幂等键互异；判别串变化产生新指纹
+ok 223 - createDraftCards：同批不同 point 幂等键互异；判别串变化产生新指纹
+  ---
+  duration_ms: 0.427679
+  type: 'test'
+  ...
+# Subtest: createDraftCards：非法 cloze 拒绝且不影响其他草稿；空 front/back 拒绝
+ok 224 - createDraftCards：非法 cloze 拒绝且不影响其他草稿；空 front/back 拒绝
+  ---
+  duration_ms: 0.220039
+  type: 'test'
+  ...
+# Subtest: createDraftCards：mode A 共享一组，seq 与 cardIds 依次递增；mode B 各自独立卡
+ok 225 - createDraftCards：mode A 共享一组，seq 与 cardIds 依次递增；mode B 各自独立卡
+  ---
+  duration_ms: 0.584062
+  type: 'test'
+  ...
+# Subtest: createDraftCards：来源一致性不过返回 denied；diagram 草稿安全降级 qa
+ok 226 - createDraftCards：来源一致性不过返回 denied；diagram 草稿安全降级 qa
+  ---
+  duration_ms: 0.282432
+  type: 'test'
+  ...
+# Subtest: createDraftCards：软删命中不新建；相同草稿再次显式确认恢复原卡
+ok 227 - createDraftCards：软删命中不新建；相同草稿再次显式确认恢复原卡
+  ---
+  duration_ms: 0.290373
+  type: 'test'
+  ...
+# Subtest: 回归：ChatRoundInput 不传 idempotencyDiscriminator 时 sourceHash 与旧口径一致
+ok 228 - 回归：ChatRoundInput 不传 idempotencyDiscriminator 时 sourceHash 与旧口径一致
+  ---
+  duration_ms: 1.350486
+  type: 'test'
+  ...
+# Subtest: 测试缝：configureTestingInteractiveComposer 覆写超时，默认常量仍为 30_000
+ok 229 - 测试缝：configureTestingInteractiveComposer 覆写超时，默认常量仍为 30_000
+  ---
+  duration_ms: 2.557658
+  type: 'test'
+  ...
+# Subtest: 默认决策：manual、候选 7 天、回收站 30 天、超大组 30、模型背景关、模式 B auto 关
+ok 230 - 默认决策：manual、候选 7 天、回收站 30 天、超大组 30、模型背景关、模式 B auto 关
+  ---
+  duration_ms: 0.727095
+  type: 'test'
+  ...
+# Subtest: cardsEnabled=false：三列全 false，不被能力位兜底
+ok 231 - cardsEnabled=false：三列全 false，不被能力位兜底
+  ---
+  duration_ms: 0.558834
+  type: 'test'
+  ...
+# Subtest: off：三列全 ×，全局 manualCardAllowed=true 也不兜底手动（N1）
+ok 232 - off：三列全 ×，全局 manualCardAllowed=true 也不兜底手动（N1）
+  ---
+  duration_ms: 0.102333
+  type: 'test'
+  ...
+# Subtest: inherit：跟随全局默认策略 manual → 仅手动
+ok 233 - inherit：跟随全局默认策略 manual → 仅手动
+  ---
+  duration_ms: 0.222062
+  type: 'test'
+  ...
+# Subtest: inherit：默认 semi-auto → 候选随 autoMemoryEnabled；默认 auto → 自动随 autoMemoryEnabled
+ok 234 - inherit：默认 semi-auto → 候选随 autoMemoryEnabled；默认 auto → 自动随 autoMemoryEnabled
+  ---
+  duration_ms: 0.171045
+  type: 'test'
+  ...
+# Subtest: manual：仅手动；semi-auto：候选；auto：自动；手动位独立
+ok 235 - manual：仅手动；semi-auto：候选；auto：自动；手动位独立
+  ---
+  duration_ms: 0.163183
+  type: 'test'
+  ...
+# Subtest: manualCardAllowed=false：所有策略手动列均 false，不影响自动 / 候选位
+ok 236 - manualCardAllowed=false：所有策略手动列均 false，不影响自动 / 候选位
+  ---
+  duration_ms: 0.128622
+  type: 'test'
+  ...
+# Subtest: autoMemoryEnabled=false：自动 / 候选关闭，手动不受影响
+ok 237 - autoMemoryEnabled=false：自动 / 候选关闭，手动不受影响
+  ---
+  duration_ms: 0.137295
+  type: 'test'
+  ...
+# Subtest: 全局策略持久化：写后读回；缺省字段回退默认
+ok 238 - 全局策略持久化：写后读回；缺省字段回退默认
+  ---
+  duration_ms: 0.747717
+  type: 'test'
+  ...
+# Subtest: 会话覆盖：缺省 inherit；写入有效策略；inherit 清除覆盖
+ok 239 - 会话覆盖：缺省 inherit；写入有效策略；inherit 清除覆盖
+  ---
+  duration_ms: 0.168731
+  type: 'test'
+  ...
+# Subtest: 非法覆盖值回退 inherit
+ok 240 - 非法覆盖值回退 inherit
+  ---
+  duration_ms: 0.123434
+  type: 'test'
+  ...
+# Subtest: 会话卡组形态：缺省 B；写 A 持久化；写 B 清除覆盖回 B
+ok 241 - 会话卡组形态：缺省 B；写 A 持久化；写 B 清除覆盖回 B
+  ---
+  duration_ms: 0.126278
+  type: 'test'
+  ...
+# Subtest: 常量锁定：96h 窗口、α=0.5、±15% 容差、默认难度 2.5、下限 1.3、日新卡 20
+ok 242 - 常量锁定：96h 窗口、α=0.5、±15% 容差、默认难度 2.5、下限 1.3、日新卡 20
+  ---
+  duration_ms: 0.788417
+  type: 'test'
+  ...
+# Subtest: classify：view 块 → diagram；步骤/代码线索 → cloze；否则 qa
+ok 243 - classify：view 块 → diagram；步骤/代码线索 → cloze；否则 qa
+  ---
+  duration_ms: 0.446456
+  type: 'test'
+  ...
+# Subtest: classify：优先采用模型附带关键词，否则本地抽取
+ok 244 - classify：优先采用模型附带关键词，否则本地抽取
+  ---
+  duration_ms: 0.678703
+  type: 'test'
+  ...
+# Subtest: parseCloze：显式 ==词== 优先替换；关键词命中生成 ≤3 槽
+ok 245 - parseCloze：显式 ==词== 优先替换；关键词命中生成 ≤3 槽
+  ---
+  duration_ms: 0.376151
+  type: 'test'
+  ...
+# Subtest: median：奇数取中值、偶数取两中值均值、空返回 null；只统计正间隔
+ok 246 - median：奇数取中值、偶数取两中值均值、空返回 null；只统计正间隔
+  ---
+  duration_ms: 0.17411
+  type: 'test'
+  ...
+# Subtest: groupInterval：不足 2 张 review 卡返回 null；取 review 卡 interval 中位数
+ok 247 - groupInterval：不足 2 张 review 卡返回 null；取 review 卡 interval 中位数
+  ---
+  duration_ms: 0.14014
+  type: 'test'
+  ...
+# Subtest: schedule：again → 10 分钟、难度下降、lapses+1、回到 learning
+ok 248 - schedule：again → 10 分钟、难度下降、lapses+1、回到 learning
+  ---
+  duration_ms: 0.275431
+  type: 'test'
+  ...
+# Subtest: schedule：good 新卡有组间隔时间隔落在 [1d, 组间隔] 并向组间隔靠拢；无组间隔取 1 天
+ok 249 - schedule：good 新卡有组间隔时间隔落在 [1d, 组间隔] 并向组间隔靠拢；无组间隔取 1 天
+  ---
+  duration_ms: 0.145126
+  type: 'test'
+  ...
+# Subtest: schedule：easy 新卡难度上浮；review 态进入复习队列
+ok 250 - schedule：easy 新卡难度上浮；review 态进入复习队列
+  ---
+  duration_ms: 0.253118
+  type: 'test'
+  ...
+# Subtest: schedule：review 卡偏离组间隔超 ±15% 时按 α=0.5 渐进靠拢
+ok 251 - schedule：review 卡偏离组间隔超 ±15% 时按 α=0.5 渐进靠拢
+  ---
+  duration_ms: 0.336492
+  type: 'test'
+  ...
+# Subtest: schedule：难度不低于 1.3 下限
+ok 252 - schedule：难度不低于 1.3 下限
+  ---
+  duration_ms: 0.193749
+  type: 'test'
+  ...
+# Subtest: shouldAppend：96h 窗口内可追加；超窗 / 空组首条不可追加
+ok 253 - shouldAppend：96h 窗口内可追加；超窗 / 空组首条不可追加
+  ---
+  duration_ms: 0.122492
+  type: 'test'
+  ...
+# Subtest: pickNewCards：只取 new 卡、按创建时间升序、默认上限 20
+ok 254 - pickNewCards：只取 new 卡、按创建时间升序、默认上限 20
+  ---
+  duration_ms: 0.177996
+  type: 'test'
+  ...
+# Subtest: 默认配置：开关开、池容量与超时区间取定案默认值
+ok 255 - 默认配置：开关开、池容量与超时区间取定案默认值
+  ---
+  duration_ms: 0.770991
+  type: 'test'
+  ...
+# Subtest: 空 / 部分 / 损坏 JSON / 非对象均回退默认
+ok 256 - 空 / 部分 / 损坏 JSON / 非对象均回退默认
+  ---
+  duration_ms: 0.818843
+  type: 'test'
+  ...
+# Subtest: 全部数值字段越界 clamp；旧 v1 多余字段忽略
+ok 257 - 全部数值字段越界 clamp；旧 v1 多余字段忽略
+  ---
+  duration_ms: 0.166068
+  type: 'test'
+  ...
+# Subtest: base > cap 保存时自动修正：cap 抬到 base
+ok 258 - base > cap 保存时自动修正：cap 抬到 base
+  ---
+  duration_ms: 0.099228
+  type: 'test'
+  ...
+# Subtest: KV 读写往返；损坏 JSON 回退默认
+ok 259 - KV 读写往返；损坏 JSON 回退默认
+  ---
+  duration_ms: 0.397583
+  type: 'test'
+  ...
+# Subtest: 生成递增超时：1→180、2→240、3→300，封顶 600
+ok 260 - 生成递增超时：1→180、2→240、3→300，封顶 600
+  ---
+  duration_ms: 0.114451
+  type: 'test'
+  ...
+# Subtest: 审查递增超时：同草稿 1→120、2→150、3→180，封顶 240
+ok 261 - 审查递增超时：同草稿 1→120、2→150、3→180，封顶 240
+  ---
+  duration_ms: 0.14052
+  type: 'test'
+  ...
+# Subtest: 首轮通过：1 次生成 + 1 次审查，仅放行最终版落库
+ok 262 - 首轮通过：1 次生成 + 1 次审查，仅放行最终版落库
+  ---
+  duration_ms: 2.597328
+  type: 'test'
+  ...
+# Subtest: 机器审查打回第 1 轮脚本 SVG，第 2 轮放行；草稿不上屏
+ok 263 - 机器审查打回第 1 轮脚本 SVG，第 2 轮放行；草稿不上屏
+  ---
+  duration_ms: 0.768017
+  type: 'test'
+  ...
+# Subtest: AI 审查打回第 1 轮，第 2 轮通过；审查池扣减、超时池不动
+ok 264 - AI 审查打回第 1 轮，第 2 轮通过；审查池扣减、超时池不动
+  ---
+  duration_ms: 0.409461
+  type: 'test'
+  ...
+# Subtest: svgMaxLoopRounds=1：审 1 次不过即停，不打回重画
+ok 265 - svgMaxLoopRounds=1：审 1 次不过即停，不打回重画
+  ---
+  duration_ms: 0.289682
+  type: 'test'
+  ...
+# Subtest: svgMaxTimeoutResetsTotal=0：开关开也不自动重发，生成侧超时 stage_timeout
+ok 266 - svgMaxTimeoutResetsTotal=0：开关开也不自动重发，生成侧超时 stage_timeout
+  ---
+  duration_ms: 5.358279
+  type: 'test'
+  ...
+# Subtest: 墙钟到点：remaining<=0 转 timeout_total
+ok 267 - 墙钟到点：remaining<=0 转 timeout_total
+  ---
+  duration_ms: 0.278877
+  type: 'test'
+  ...
+# Subtest: 审查超时只重审不重画：generator 次数不变、草稿引用不变、reviewer 递增
+ok 268 - 审查超时只重审不重画：generator 次数不变、草稿引用不变、reviewer 递增
+  ---
+  duration_ms: 0.994966
+  type: 'test'
+  ...
+# Subtest: 审查超时耗尽：review_timeout_exhausted，草稿不上屏不写库
+ok 269 - 审查超时耗尽：review_timeout_exhausted，草稿不上屏不写库
+  ---
+  duration_ms: 0.890619
+  type: 'test'
+  ...
+# Subtest: 只重试审查（continueReview）：只调 reviewer，不调 generator
+ok 270 - 只重试审查（continueReview）：只调 reviewer，不调 generator
+  ---
+  duration_ms: 0.438494
+  type: 'test'
+  ...
+# Subtest: 关闭审查循环：不调 reviewer / probe，恶意外链 image 被安全底线拦截
+ok 271 - 关闭审查循环：不调 reviewer / probe，恶意外链 image 被安全底线拦截
+  ---
+  duration_ms: 0.789348
+  type: 'test'
+  ...
+# Subtest: 关闭审查循环：干净 SVG 仅安全过滤放行，标记 filterOnly
+ok 272 - 关闭审查循环：干净 SVG 仅安全过滤放行，标记 filterOnly
+  ---
+  duration_ms: 0.201321
+  type: 'test'
+  ...
+# Subtest: 关闭超时重置：任何超时零自动重发，generator / reviewer 次数均为 1
+ok 273 - 关闭超时重置：任何超时零自动重发，generator / reviewer 次数均为 1
+  ---
+  duration_ms: 1.057018
+  type: 'test'
+  ...
+# Subtest: 非超时错误：HTTP 500 零自动重试、不扣池
+ok 274 - 非超时错误：HTTP 500 零自动重试、不扣池
+  ---
+  duration_ms: 0.26083
+  type: 'test'
+  ...
+# Subtest: 审查坏 JSON（null）：零自动重试，provider_error
+ok 275 - 审查坏 JSON（null）：零自动重试，provider_error
+  ---
+  duration_ms: 0.216243
+  type: 'test'
+  ...
+# Subtest: 运行中改设置不影响在途任务快照
+ok 276 - 运行中改设置不影响在途任务快照
+  ---
+  duration_ms: 0.257304
+  type: 'test'
+  ...
+# Subtest: 慢流持续活动不触发看门狗；静默超间隔才判卡死
+ok 277 - 慢流持续活动不触发看门狗；静默超间隔才判卡死
+  ---
+  duration_ms: 0.856389
+  type: 'test'
+  ...
+# Subtest: 看门狗：周期喂活动多次重置，停止喂活动后超 stall 才触发
+ok 278 - 看门狗：周期喂活动多次重置，停止喂活动后超 stall 才触发
+  ---
+  duration_ms: 0.502109
+  type: 'test'
+  ...
+# Subtest: 注册表注册 13 类视图
+ok 279 - 注册表注册 13 类视图
+  ---
+  duration_ms: 0.906093
+  type: 'test'
+  ...
+# Subtest: 未知 kind：validate 失败并标 unknown_kind，normalize 返回空对象
+ok 280 - 未知 kind：validate 失败并标 unknown_kind，normalize 返回空对象
+  ---
+  duration_ms: 0.779023
+  type: 'test'
+  ...
+# Subtest: draw：内联 SVG 合法；缺 svg 报 missing_svg
+ok 281 - draw：内联 SVG 合法；缺 svg 报 missing_svg
+  ---
+  duration_ms: 0.283303
+  type: 'test'
+  ...
+# Subtest: steps：≥2 步合法；步数不足报 missing_steps
+ok 282 - steps：≥2 步合法；步数不足报 missing_steps
+  ---
+  duration_ms: 0.226027
+  type: 'test'
+  ...
+# Subtest: tree：root 有名合法；缺名报 missing_root_name
+ok 283 - tree：root 有名合法；缺名报 missing_root_name
+  ---
+  duration_ms: 0.164346
+  type: 'test'
+  ...
+# Subtest: web：center 与 links 齐全合法；缺失分别报错；rel 限白名单
+ok 284 - web：center 与 links 齐全合法；缺失分别报错；rel 限白名单
+  ---
+  duration_ms: 0.256453
+  type: 'test'
+  ...
+# Subtest: flow：actor 引用校验，未知 actor 报错
+ok 285 - flow：actor 引用校验，未知 actor 报错
+  ---
+  duration_ms: 0.335691
+  type: 'test'
+  ...
+# Subtest: compare：≥2 个条目；行内值数量不匹配报错
+ok 286 - compare：≥2 个条目；行内值数量不匹配报错
+  ---
+  duration_ms: 0.230684
+  type: 'test'
+  ...
+# Subtest: cause：链路 ≥2 项；analogy：pairs 与 breaks 必备
+ok 287 - cause：链路 ≥2 项；analogy：pairs 与 breaks 必备
+  ---
+  duration_ms: 0.450202
+  type: 'test'
+  ...
+# Subtest: layers：≥2 层；instance：code 或 rows 至少其一；timeline：events 必备
+ok 288 - layers：≥2 层；instance：code 或 rows 至少其一；timeline：events 必备
+  ---
+  duration_ms: 0.506836
+  type: 'test'
+  ...
+# Subtest: scale：条目值为数值；非数值报 value_not_number；formula：tex 必备
+ok 289 - scale：条目值为数值；非数值报 value_not_number；formula：tex 必备
+  ---
+  duration_ms: 0.28091
+  type: 'test'
+  ...
+# Subtest: 围栏触发：语言串 toLowerCase 后等于 mermaid，大小写不敏感
+ok 290 - 围栏触发：语言串 toLowerCase 后等于 mermaid，大小写不敏感
+  ---
+  duration_ms: 6.056831
+  type: 'test'
+  ...
+# Subtest: mermaid 服务：懒加载、strict、startOnLoad 关闭、抑制错误渲染、串行队列、图片标签转义
+ok 291 - mermaid 服务：懒加载、strict、startOnLoad 关闭、抑制错误渲染、串行队列、图片标签转义
+  ---
+  duration_ms: 4.39382
+  type: 'test'
+  ...
+# Subtest: MermaidDiagram 是图卡唯一渲染组件，学习域不引入 / 复刻 mermaid
+ok 292 - MermaidDiagram 是图卡唯一渲染组件，学习域不引入 / 复刻 mermaid
+  ---
+  duration_ms: 94.179825
+  type: 'test'
+  ...
+# Subtest: 用户消息为纯文本，不渲染 Markdown / 代码块 / 图卡
+ok 293 - 用户消息为纯文本，不渲染 Markdown / 代码块 / 图卡
+  ---
+  duration_ms: 4.030767
+  type: 'test'
+  ...
+# Subtest: message_start 校验用量，缺记录时丢弃
+ok 294 - message_start 校验用量，缺记录时丢弃
+  ---
+  duration_ms: 0.746755
+  type: 'test'
+  ...
+# Subtest: content_block_start 识别文本块并过滤非法引用
+ok 295 - content_block_start 识别文本块并过滤非法引用
+  ---
+  duration_ms: 0.275551
+  type: 'test'
+  ...
+# Subtest: content_block_delta 识别文本/思考/签名/引用增量
+ok 296 - content_block_delta 识别文本/思考/签名/引用增量
+  ---
+  duration_ms: 0.142192
+  type: 'test'
+  ...
+# Subtest: message_delta 校验结束原因，非法状态丢弃
+ok 297 - message_delta 校验结束原因，非法状态丢弃
+  ---
+  duration_ms: 0.162953
+  type: 'test'
+  ...
+# Subtest: 无法识别的载荷静默丢弃，不抛异常
+ok 298 - 无法识别的载荷静默丢弃，不抛异常
+  ---
+  duration_ms: 0.091727
+  type: 'test'
+  ...
+# Subtest: learning ports：每个 ports/*.ts 文件级与顶层导出均有 JSDoc
+ok 299 - learning ports：每个 ports/*.ts 文件级与顶层导出均有 JSDoc
+  ---
+  duration_ms: 27.445993
+  type: 'test'
+  ...
+# Subtest: mapFinishReason 归一为内部 StopReason
+ok 300 - mapFinishReason 归一为内部 StopReason
+  ---
+  duration_ms: 0.60301
+  type: 'test'
+  ...
+# Subtest: toOpenaiMessages：system 提示与 latest_reminder 转为 system 消息，文件块不落 OpenAI
+ok 301 - toOpenaiMessages：system 提示与 latest_reminder 转为 system 消息，文件块不落 OpenAI
+  ---
+  duration_ms: 0.58288
+  type: 'test'
+  ...
+# Subtest: buildOpenaiRequest：端点、鉴权、模型与流开关正确，额外头透传
+ok 302 - buildOpenaiRequest：端点、鉴权、模型与流开关正确，额外头透传
+  ---
+  duration_ms: 0.369491
+  type: 'test'
+  ...
+# Subtest: buildOpenaiRequest：未携带 thinking 时请求体不附加该字段
+ok 303 - buildOpenaiRequest：未携带 thinking 时请求体不附加该字段
+  ---
+  duration_ms: 0.16757
+  type: 'test'
+  ...
+# Subtest: openaiFrameToEvents：思考→正文→结束原因与用量归一
+ok 304 - openaiFrameToEvents：思考→正文→结束原因与用量归一
+  ---
+  duration_ms: 0.308461
+  type: 'test'
+  ...
+# Subtest: openaiFrameToEvents：帧内 error 对象抛出，交由网络层归为 ApiError
+ok 305 - openaiFrameToEvents：帧内 error 对象抛出，交由网络层归为 ApiError
+  ---
+  duration_ms: 0.349141
+  type: 'test'
+  ...
+# Subtest: isProviderId 仅识别 anthropic / openai
+ok 306 - isProviderId 仅识别 anthropic / openai
+  ---
+  duration_ms: 0.704502
+  type: 'test'
+  ...
+# Subtest: normalizeBaseUrl：去尾斜杠、空值回退默认、拒绝非 http(s)
+ok 307 - normalizeBaseUrl：去尾斜杠、空值回退默认、拒绝非 http(s)
+  ---
+  duration_ms: 0.239037
+  type: 'test'
+  ...
+# Subtest: parse/serializeExtraHeaders：注释、空行、分隔符与往返一致
+ok 308 - parse/serializeExtraHeaders：注释、空行、分隔符与往返一致
+  ---
+  duration_ms: 0.722599
+  type: 'test'
+  ...
+# Subtest: 模型预设与默认值一致，OpenAI 线不含 deepseek-chat/reasoner
+ok 309 - 模型预设与默认值一致，OpenAI 线不含 deepseek-chat/reasoner
+  ---
+  duration_ms: 0.185146
+  type: 'test'
+  ...
+# Subtest: 能力声明：Anthropic 具备文件/语音/工具，OpenAI 线三者关闭
+ok 310 - 能力声明：Anthropic 具备文件/语音/工具，OpenAI 线三者关闭
+  ---
+  duration_ms: 0.169623
+  type: 'test'
+  ...
+# Subtest: 默认端点常量为 DeepSeek 官方开放 API
+ok 311 - 默认端点常量为 DeepSeek 官方开放 API
+  ---
+  duration_ms: 0.083985
+  type: 'test'
+  ...
+# Subtest: applyEvent 累积文本增量并追加引用
+ok 312 - applyEvent 累积文本增量并追加引用
+  ---
+  duration_ms: 1.028716
+  type: 'test'
+  ...
+# Subtest: applyEvent 累积思考增量与签名，结束时补上 endedAt
+ok 313 - applyEvent 累积思考增量与签名，结束时补上 endedAt
+  ---
+  duration_ms: 0.210324
+  type: 'test'
+  ...
+# Subtest: applyEvent message_delta 记录结束原因与用量
+ok 314 - applyEvent message_delta 记录结束原因与用量
+  ---
+  duration_ms: 0.148011
+  type: 'test'
+  ...
+# Subtest: settleReply 拒绝回复丢弃思考与正文，只留工具块
+ok 315 - settleReply 拒绝回复丢弃思考与正文，只留工具块
+  ---
+  duration_ms: 0.142734
+  type: 'test'
+  ...
+# Subtest: settleReply 收尾未结束的思考块
+ok 316 - settleReply 收尾未结束的思考块
+  ---
+  duration_ms: 0.116043
+  type: 'test'
+  ...
+# Subtest: canContinueReply：停止或 max_tokens 完成可续写，其余不可
+ok 317 - canContinueReply：停止或 max_tokens 完成可续写，其余不可
+  ---
+  duration_ms: 0.179788
+  type: 'test'
+  ...
+# Subtest: getReplyText 只拼接正文文本块
+ok 318 - getReplyText 只拼接正文文本块
+  ---
+  duration_ms: 0.116734
+  type: 'test'
+  ...
+# Subtest: getContextRounds 只保留成对且有可用回答的轮次
+ok 319 - getContextRounds 只保留成对且有可用回答的轮次
+  ---
+  duration_ms: 0.259668
+  type: 'test'
+  ...
+# Subtest: toRequestMessages 组装历史轮次与本轮提问，省略空提问
+ok 320 - toRequestMessages 组装历史轮次与本轮提问，省略空提问
+  ---
+  duration_ms: 0.560207
+  type: 'test'
+  ...
+# Subtest: getThinkingSeconds 至少 1 秒并按毫秒换算
+ok 321 - getThinkingSeconds 至少 1 秒并按毫秒换算
+  ---
+  duration_ms: 0.308731
+  type: 'test'
+  ...
+# Subtest: 手动调度：schedule 仅登记，flushAll 按登记顺序执行并清空
+ok 322 - 手动调度：schedule 仅登记，flushAll 按登记顺序执行并清空
+  ---
+  duration_ms: 1.103637
+  type: 'test'
+  ...
+# Subtest: 手动调度：cancel 移除登记，flush 指定句柄执行并删除
+ok 323 - 手动调度：cancel 移除登记，flush 指定句柄执行并删除
+  ---
+  duration_ms: 0.138266
+  type: 'test'
+  ...
+# Subtest: 手动调度：clear 清空全部且不执行
+ok 324 - 手动调度：clear 清空全部且不执行
+  ---
+  duration_ms: 0.425595
+  type: 'test'
+  ...
+# Subtest: FrameThrottle 可见路径：排程到调度端口，后续事件合并到同一帧
+ok 325 - FrameThrottle 可见路径：排程到调度端口，后续事件合并到同一帧
+  ---
+  duration_ms: 0.233669
+  type: 'test'
+  ...
+# Subtest: FrameThrottle 隐藏路径：立即 flush，不经过调度端口排队
+ok 326 - FrameThrottle 隐藏路径：立即 flush，不经过调度端口排队
+  ---
+  duration_ms: 0.181841
+  type: 'test'
+  ...
+# Subtest: FrameThrottle flush 立即执行并清空待执行帧，cancel 不执行
+ok 327 - FrameThrottle flush 立即执行并清空待执行帧，cancel 不执行
+  ---
+  duration_ms: 0.168051
+  type: 'test'
+  ...
+# Subtest: 旧单键一次性迁移到 Anthropic 通道键，旧键清除
+ok 328 - 旧单键一次性迁移到 Anthropic 通道键，旧键清除
+  ---
+  duration_ms: 0.740335
+  type: 'test'
+  ...
+# Subtest: 两通道 Key / 模型 / 地址 / 额外头隔离，互不覆盖
+ok 329 - 两通道 Key / 模型 / 地址 / 额外头隔离，互不覆盖
+  ---
+  duration_ms: 0.955095
+  type: 'test'
+  ...
+# Subtest: 默认值：Anthropic 通道、默认系统提示、high 审核、flash 模型与官方端点
+ok 330 - 默认值：Anthropic 通道、默认系统提示、high 审核、flash 模型与官方端点
+  ---
+  duration_ms: 0.194169
+  type: 'test'
+  ...
+# Subtest: 显式切换：切换 Provider 只镜像对应通道 Key，不继承另一通道凭据
+ok 331 - 显式切换：切换 Provider 只镜像对应通道 Key，不继承另一通道凭据
+  ---
+  duration_ms: 0.179038
+  type: 'test'
+  ...
+# Subtest: 调试诊断面板默认关闭，开启后持久化到 KV
+ok 332 - 调试诊断面板默认关闭，开启后持久化到 KV
+  ---
+  duration_ms: 0.191125
+  type: 'test'
+  ...
+# Subtest: 单事件派发，缺省 event 为 message
+ok 333 - 单事件派发，缺省 event 为 message
+  ---
+  duration_ms: 0.794416
+  type: 'test'
+  ...
+# Subtest: 多行 data 以换行拼接
+ok 334 - 多行 data 以换行拼接
+  ---
+  duration_ms: 0.111867
+  type: 'test'
+  ...
+# Subtest: 注释行忽略，不产生事件
+ok 335 - 注释行忽略，不产生事件
+  ---
+  duration_ms: 0.083424
+  type: 'test'
+  ...
+# Subtest: event 字段覆盖默认事件名，id 透传
+ok 336 - event 字段覆盖默认事件名，id 透传
+  ---
+  duration_ms: 0.098848
+  type: 'test'
+  ...
+# Subtest: 跨分片拼接，空行才派发
+ok 337 - 跨分片拼接，空行才派发
+  ---
+  duration_ms: 0.169072
+  type: 'test'
+  ...
+# Subtest: end() 丢弃未以空行结尾的残留事件
+ok 338 - end() 丢弃未以空行结尾的残留事件
+  ---
+  duration_ms: 0.101422
+  type: 'test'
+  ...
+# Subtest: 内存 KV 夹具读写删，缺失返回 null
+ok 339 - 内存 KV 夹具读写删，缺失返回 null
+  ---
+  duration_ms: 0.708778
+  type: 'test'
+  ...
+# Subtest: 会话端口保存/读取/重命名/删除会话与附件
+ok 340 - 会话端口保存/读取/重命名/删除会话与附件
+  ---
+  duration_ms: 0.524513
+  type: 'test'
+  ...
+# Subtest: 暂存区提交后原子替换正式数据，并清空暂存
+ok 341 - 暂存区提交后原子替换正式数据，并清空暂存
+  ---
+  duration_ms: 0.366778
+  type: 'test'
+  ...
+# Subtest: 扫描集非空：源码目录变动后结构测试不空转绿灯
+ok 342 - 扫描集非空：源码目录变动后结构测试不空转绿灯
+  ---
+  duration_ms: 0.677782
+  type: 'test'
+  ...
+# Subtest: 协议层 services/api/** 不反向依赖领域层 / 展示层 / 入口
+ok 343 - 协议层 services/api/** 不反向依赖领域层 / 展示层 / 入口
+  ---
+  duration_ms: 14.162963
+  type: 'test'
+  ...
+# Subtest: 展示层 components/** app/** 不直连协议层 services/api/**
+ok 344 - 展示层 components/** app/** 不直连协议层 services/api/**
+  ---
+  duration_ms: 130.623249
+  type: 'test'
+  ...
+# Subtest: Provider 域层不反向依赖展示层 / 入口，纯协议编排收口在 providers
+ok 345 - Provider 域层不反向依赖展示层 / 入口，纯协议编排收口在 providers
+  ---
+  duration_ms: 7.407719
+  type: 'test'
+  ...
+# Subtest: 学习域规则层不反向依赖展示层 / 协议层 / 存储适配
+ok 346 - 学习域规则层不反向依赖展示层 / 协议层 / 存储适配
+  ---
+  duration_ms: 43.307842
+  type: 'test'
+  ...
+# Subtest: 学习域端口 / 协议类型层不依赖规则实现、存储适配与展示层
+ok 347 - 学习域端口 / 协议类型层不依赖规则实现、存储适配与展示层
+  ---
+  duration_ms: 8.636543
+  type: 'test'
+  ...
+# Subtest: 纯函数模块不直连 DOM / 网络 / 存储 / 导航副作用全局
+ok 348 - 纯函数模块不直连 DOM / 网络 / 存储 / 导航副作用全局
+  ---
+  duration_ms: 59.837678
+  type: 'test'
+  ...
+# Subtest: 1. done + 有文本 + 无在途 job → 可点
+ok 349 - 1. done + 有文本 + 无在途 job → 可点
+  ---
+  duration_ms: 0.761877
+  type: 'test'
+  ...
+# Subtest: 2. done + 空正文（空 blocks）→ 不可点；纯 refusal → 不可点
+ok 350 - 2. done + 空正文（空 blocks）→ 不可点；纯 refusal → 不可点
+  ---
+  duration_ms: 0.159128
+  type: 'test'
+  ...
+# Subtest: 3. stopped + 有文本 → 可点
+ok 351 - 3. stopped + 有文本 → 可点
+  ---
+  duration_ms: 0.099108
+  type: 'test'
+  ...
+# Subtest: 4. stopped + 空正文 → 不可点
+ok 352 - 4. stopped + 空正文 → 不可点
+  ---
+  duration_ms: 0.081813
+  type: 'test'
+  ...
+# Subtest: 5. pending / streaming / error 一律不可点（不论有无内容、有无在途）
+ok 353 - 5. pending / streaming / error 一律不可点（不论有无内容、有无在途）
+  ---
+  duration_ms: 0.120219
+  type: 'test'
+  ...
+# Subtest: 6. done / stopped 下 job 为 generating / reviewing / revising → 不可点
+ok 354 - 6. done / stopped 下 job 为 generating / reviewing / revising → 不可点
+  ---
+  duration_ms: 0.130875
+  type: 'test'
+  ...
+# Subtest: 7. done / stopped 下 job 为 done 或 failed（含 failed + aborted）→ 可点
+ok 355 - 7. done / stopped 下 job 为 done 或 failed（含 failed + aborted）→ 可点
+  ---
+  duration_ms: 0.110445
+  type: 'test'
+  ...
+# Subtest: 8. isTemplate / hasToolOnly / isRefusal / stopReason=refusal 任一命中 → 不可点
+ok 356 - 8. isTemplate / hasToolOnly / isRefusal / stopReason=refusal 任一命中 → 不可点
+  ---
+  duration_ms: 0.105547
+  type: 'test'
+  ...
+# Subtest: 9. 纯图消息（text 为空）即使有问题侧附件，入口判定为不可点
+ok 357 - 9. 纯图消息（text 为空）即使有问题侧附件，入口判定为不可点
+  ---
+  duration_ms: 0.201682
+  type: 'test'
+  ...
+# Subtest: 空文本与空白文本都视为不可用
+ok 358 - 空文本与空白文本都视为不可用
+  ---
+  duration_ms: 0.285686
+  type: 'test'
+  ...
+# Subtest: parseSvgIllustration：合法闭合 SVG 原样返回
+ok 359 - parseSvgIllustration：合法闭合 SVG 原样返回
+  ---
+  duration_ms: 0.851281
+  type: 'test'
+  ...
+# Subtest: parseSvgIllustration：非字符串 / 缺前缀 / 缺后缀 / 超长一律 null
+ok 360 - parseSvgIllustration：非字符串 / 缺前缀 / 缺后缀 / 超长一律 null
+  ---
+  duration_ms: 0.27443
+  type: 'test'
+  ...
+# Subtest: parseSvgReviewResult：纯 JSON 与最外层围栏均能解析
+ok 361 - parseSvgReviewResult：纯 JSON 与最外层围栏均能解析
+  ---
+  duration_ms: 0.692073
+  type: 'test'
+  ...
+# Subtest: parseSvgReviewResult：坏 JSON / 非对象 / 类型不符一律 null，绝不默认 pass
+ok 362 - parseSvgReviewResult：坏 JSON / 非对象 / 类型不符一律 null，绝不默认 pass
+  ---
+  duration_ms: 0.166649
+  type: 'test'
+  ...
+# Subtest: parseSvgReviewResult：fixHints 截断到 2000 字符
+ok 363 - parseSvgReviewResult：fixHints 截断到 2000 字符
+  ---
+  duration_ms: 0.145347
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 脚本
+ok 364 - reviewSvgMarkup：拦截 脚本
+  ---
+  duration_ms: 0.309773
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 SMIL animate
+ok 365 - reviewSvgMarkup：拦截 SMIL animate
+  ---
+  duration_ms: 0.150335
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 SMIL animateMotion
+ok 366 - reviewSvgMarkup：拦截 SMIL animateMotion
+  ---
+  duration_ms: 0.133399
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 SMIL animateTransform
+ok 367 - reviewSvgMarkup：拦截 SMIL animateTransform
+  ---
+  duration_ms: 0.223323
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 SMIL set
+ok 368 - reviewSvgMarkup：拦截 SMIL set
+  ---
+  duration_ms: 0.28158
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 style 标签
+ok 369 - reviewSvgMarkup：拦截 style 标签
+  ---
+  duration_ms: 0.145808
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 事件属性
+ok 370 - reviewSvgMarkup：拦截 事件属性
+  ---
+  duration_ms: 0.176844
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 javascript 伪协议
+ok 371 - reviewSvgMarkup：拦截 javascript 伪协议
+  ---
+  duration_ms: 0.161832
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 data:image/svg+xml
+ok 372 - reviewSvgMarkup：拦截 data:image/svg+xml
+  ---
+  duration_ms: 0.139469
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 外链图片
+ok 373 - reviewSvgMarkup：拦截 外链图片
+  ---
+  duration_ms: 0.200449
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 外部 url() 资源
+ok 374 - reviewSvgMarkup：拦截 外部 url() 资源
+  ---
+  duration_ms: 0.131116
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 内部 url(\#id) 标记引用
+ok 375 - reviewSvgMarkup：拦截 内部 url(\#id) 标记引用
+  ---
+  duration_ms: 0.056184
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：拦截 url ( 空格变体
+ok 376 - reviewSvgMarkup：拦截 url ( 空格变体
+  ---
+  duration_ms: 0.050385
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：合法 SVG 放行（不含 url() / 渐变 / 滤镜引用）
+ok 377 - reviewSvgMarkup：合法 SVG 放行（不含 url() / 渐变 / 滤镜引用）
+  ---
+  duration_ms: 0.516321
+  type: 'test'
+  ...
+# Subtest: reviewSvgMarkup：viewBox 缺失 / 非法 / 宽高比越界拒绝
+ok 378 - reviewSvgMarkup：viewBox 缺失 / 非法 / 宽高比越界拒绝
+  ---
+  duration_ms: 0.293628
+  type: 'test'
+  ...
+# Subtest: reviewSvgSafetyMarkup：无 viewBox 但安全的 SVG 在关循环路径放行
+ok 379 - reviewSvgSafetyMarkup：无 viewBox 但安全的 SVG 在关循环路径放行
+  ---
+  duration_ms: 0.170033
+  type: 'test'
+  ...
+# Subtest: reviewSvgSafetyMarkup：安全底线仍拦截脚本 / 外链 / 非闭合
+ok 380 - reviewSvgSafetyMarkup：安全底线仍拦截脚本 / 外链 / 非闭合
+  ---
+  duration_ms: 0.088282
+  type: 'test'
+  ...
+# Subtest: parseViewBox：四数值 / 非有限 / 非正数 / 数量不符
+ok 381 - parseViewBox：四数值 / 非有限 / 非正数 / 数量不符
+  ---
+  duration_ms: 0.097545
+  type: 'test'
+  ...
+# Subtest: buildSvgGeneratePrompt：长上下文被摘录，返回 system/user 两段
+ok 382 - buildSvgGeneratePrompt：长上下文被摘录，返回 system/user 两段
+  ---
+  duration_ms: 0.190514
+  type: 'test'
+  ...
+# Subtest: buildSvgGeneratePrompt：打回时附被否草稿与 issues / fixHints
+ok 383 - buildSvgGeneratePrompt：打回时附被否草稿与 issues / fixHints
+  ---
+  duration_ms: 0.1136
+  type: 'test'
+  ...
+# Subtest: buildSvgReviewPrompt：独立审查者 system，上下文与 SVG 进 user
+ok 384 - buildSvgReviewPrompt：独立审查者 system，上下文与 SVG 进 user
+  ---
+  duration_ms: 0.132818
+  type: 'test'
+  ...
+# Subtest: svgIllustrationContent：仅 done 透传 svg，其余状态/缺字段返回 undefined
+ok 385 - svgIllustrationContent：仅 done 透传 svg，其余状态/缺字段返回 undefined
+  ---
+  duration_ms: 0.096674
+  type: 'test'
+  ...
+# Subtest: isSvgFilterOnly：无内存 job 时以持久化 attempts=0 判安全过滤；在途 job 快照覆盖
+ok 386 - isSvgFilterOnly：无内存 job 时以持久化 attempts=0 判安全过滤；在途 job 快照覆盖
+  ---
+  duration_ms: 0.108392
+  type: 'test'
+  ...
+# Subtest: 归档 v5：带 reviewMeta 的 done SVG 往返保留
+ok 387 - 归档 v5：带 reviewMeta 的 done SVG 往返保留
+  ---
+  duration_ms: 1.039062
+  type: 'test'
+  ...
+# Subtest: 归档 v5：无 reviewMeta 的 done SVG 往返；缺字段容错
+ok 388 - 归档 v5：无 reviewMeta 的 done SVG 往返；缺字段容错
+  ---
+  duration_ms: 0.194281
+  type: 'test'
+  ...
+# Subtest: 归档 v5：在途 / 失败草稿不写 svg 持久化字段，往返状态保留
+ok 389 - 归档 v5：在途 / 失败草稿不写 svg 持久化字段，往返状态保留
+  ---
+  duration_ms: 0.227149
+  type: 'test'
+  ...
+# Subtest: readServerSentEvents：不传 onActivity 仍正常解析（向后兼容）
+ok 390 - readServerSentEvents：不传 onActivity 仍正常解析（向后兼容）
+  ---
+  duration_ms: 5.01708
+  type: 'test'
+  ...
+# Subtest: readServerSentEvents：每个非 done chunk 触发 onActivity
+ok 391 - readServerSentEvents：每个非 done chunk 触发 onActivity
+  ---
+  duration_ms: 0.566055
+  type: 'test'
+  ...
+# Subtest: formatDate / monthKey 格式化日期，非法输入返回 null
+ok 392 - formatDate / monthKey 格式化日期，非法输入返回 null
+  ---
+  duration_ms: 1.215906
+  type: 'test'
+  ...
+# Subtest: createId 生成唯一标识
+ok 393 - createId 生成唯一标识
+  ---
+  duration_ms: 0.709489
+  type: 'test'
+  ...
+# Subtest: isWebUrl 只放行 http/https，拒绝其他协议
+ok 394 - isWebUrl 只放行 http/https，拒绝其他协议
+  ---
+  duration_ms: 0.249273
+  type: 'test'
+  ...
+# Subtest: normalizeLocation 校验地区与省市编码
+ok 395 - normalizeLocation 校验地区与省市编码
+  ---
+  duration_ms: 0.969167
+  type: 'test'
+  ...
+# Subtest: 来源按首次出现顺序编号，同一 URL 只登记一次
+ok 396 - 来源按首次出现顺序编号，同一 URL 只登记一次
+  ---
+  duration_ms: 1.215294
+  type: 'test'
+  ...
+# Subtest: 正文引用角标映射到对应来源编号
+ok 397 - 正文引用角标映射到对应来源编号
+  ---
+  duration_ms: 0.397023
+  type: 'test'
+  ...
+# Subtest: 非 http/https 链接不进入来源登记
+ok 398 - 非 http/https 链接不进入来源登记
+  ---
+  duration_ms: 0.218186
+  type: 'test'
+  ...
+# Subtest: 图搜召回的 image_url 透传到来源卡片数据
+ok 399 - 图搜召回的 image_url 透传到来源卡片数据
+  ---
+  duration_ms: 0.199858
+  type: 'test'
+  ...
+# Subtest: 搜索种类归类：深度搜索 / 图搜判定
+ok 400 - 搜索种类归类：深度搜索 / 图搜判定
+  ---
+  duration_ms: 0.154921
+  type: 'test'
+  ...
+1..400
+# tests 412
+# suites 0
+# pass 412
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15204.20282

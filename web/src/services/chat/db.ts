@@ -188,8 +188,11 @@ export const renameSession = async (id: string, title: string): Promise<void> =>
   ])
 }
 
-/** 删除会话，仅清理已无会话引用的本地原件；远端文件不删。 */
-export const deleteSession = async (sessionId: string): Promise<void> => {
+/** 删除会话，仅清理已无会话引用的本地原件；preserveFileIds 中的原件（卡片引用）保留。远端文件不删。 */
+export const deleteSession = async (
+  sessionId: string,
+  preserveFileIds?: ReadonlySet<string>
+): Promise<void> => {
   const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')
   await Promise.all([
     (async () => {
@@ -199,7 +202,8 @@ export const deleteSession = async (sessionId: string): Promise<void> => {
         await tx.objectStore('sessions').delete(sessionId)
         await summaries.delete(sessionId)
         for (const id of summary?.fileIds ?? []) {
-          if ((await summaries.index('fileIds').count(id)) === 0) {
+          const unreferenced = (await summaries.index('fileIds').count(id)) === 0
+          if (unreferenced && !preserveFileIds?.has(id)) {
             await tx.objectStore('files').delete(id)
           }
         }
@@ -295,7 +299,8 @@ export const updateStagingFileTypes = async (
  * 逐条游标复制，同一时间只读取一条记录；事务失败时整体回滚，正式数据不变。
  */
 export const commitStaging = async (
-  learningBatch?: LearningImportBatch
+  learningBatch?: LearningImportBatch,
+  preserveFileIds?: ReadonlySet<string>
 ): Promise<SessionSummary[]> => {
   const summaries: SessionSummary[] = []
   const tx = (await getDB()).transaction(
@@ -322,39 +327,64 @@ export const commitStaging = async (
         ...learningBatch.qas.map((qa) => tx.objectStore('learningQas').put(qa)),
       ])
     : Promise.resolve()
-  const move = async (from: 'sessionsStaging' | 'filesStaging', to: 'sessions' | 'files') => {
+  const moveSessions = async () => {
     try {
-      const target = tx.objectStore(to)
+      const target = tx.objectStore('sessions')
       await target.clear()
-      if (to === 'sessions') {
-        await tx.objectStore('sessionSummaries').clear()
-      }
+      await tx.objectStore('sessionSummaries').clear()
       for (
-        let cursor = await tx.objectStore(from).openCursor();
+        let cursor = await tx.objectStore('sessionsStaging').openCursor();
         cursor;
         cursor = await cursor.continue()
       ) {
         await target.put(cursor.value)
-        if (to === 'sessions') {
-          const summary = storedSummary(cursor.value as Session)
-          await tx.objectStore('sessionSummaries').put(summary)
-          summaries.push(toSessionSummary(summary))
-        }
+        const summary = storedSummary(cursor.value as Session)
+        await tx.objectStore('sessionSummaries').put(summary)
+        summaries.push(toSessionSummary(summary))
       }
-      await tx.objectStore(from).clear()
+      await tx.objectStore('sessionsStaging').clear()
     } catch (error) {
       // 同步抛出的错误不会让事务自动回滚，需显式中止，避免只提交清空和部分移入。
       abortTransaction(tx)
       throw error
     }
   }
+  const moveFiles = async () => {
+    try {
+      const target = tx.objectStore('files')
+      // F3：清库前读出被卡片引用、仍存在的旧原件，清库后回写；暂存原件随后并入并同 id 覆盖。
+      const preserved: StoredFile[] = []
+      if (preserveFileIds && preserveFileIds.size > 0) {
+        for (
+          let cursor = await tx.objectStore('files').openCursor();
+          cursor;
+          cursor = await cursor.continue()
+        ) {
+          const value = cursor.value as StoredFile
+          if (preserveFileIds.has(value.id)) {
+            preserved.push(value)
+          }
+        }
+      }
+      await target.clear()
+      for (const file of preserved) {
+        await target.put(file)
+      }
+      for (
+        let cursor = await tx.objectStore('filesStaging').openCursor();
+        cursor;
+        cursor = await cursor.continue()
+      ) {
+        await target.put(cursor.value)
+      }
+      await tx.objectStore('filesStaging').clear()
+    } catch (error) {
+      abortTransaction(tx)
+      throw error
+    }
+  }
   try {
-    await Promise.all([
-      move('sessionsStaging', 'sessions'),
-      move('filesStaging', 'files'),
-      learningWrites,
-      tx.done,
-    ])
+    await Promise.all([moveSessions(), moveFiles(), learningWrites, tx.done])
   } catch (error) {
     abortTransaction(tx)
     throw error

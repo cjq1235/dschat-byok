@@ -22,10 +22,11 @@ const catchBackupKey = (fn: () => void): string => {
   }
 }
 
-test('checkManifest 校验归档版本：v3/v4 可读，更新版本与过旧格式拒绝', () => {
+test('checkManifest 校验归档版本：v3/v4/v5 可读，更新版本与过旧格式拒绝', () => {
   assert.doesNotThrow(() => checkManifest({ export_format_version: 3 }))
   assert.doesNotThrow(() => checkManifest({ export_format_version: 4 }))
-  assert.equal(catchBackupKey(() => checkManifest({ export_format_version: 5 })), 'backupNewerVersion')
+  assert.doesNotThrow(() => checkManifest({ export_format_version: 5 }))
+  assert.equal(catchBackupKey(() => checkManifest({ export_format_version: 6 })), 'backupNewerVersion')
   assert.equal(catchBackupKey(() => checkManifest({ export_format_version: 2 })), 'backupInvalidVersion')
 })
 

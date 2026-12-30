@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 900" width="720" height="900">
+  <rect x="0" y="0" width="720" height="900" fill="#ffffff"/>
+  <text x="360" y="54" text-anchor="middle" font-family="sans-serif" font-size="30" font-weight="700" fill="#1f2937">相似三角形判定与对应边成比例</text>
+
+  <!-- 左侧判定条件 -->
+  <rect x="30" y="90" width="660" height="190" rx="14" fill="#eef4fb" stroke="#2f5d8a" stroke-width="3"/>
+  <text x="360" y="132" text-anchor="middle" font-family="sans-serif" font-size="27" font-weight="700" fill="#1f4e79">判定：两角分别相等</text>
+
+  <!-- 三角形 ABC -->
+  <polygon points="120,145 120,255 300,255" fill="#ffffff" stroke="#2f5d8a" stroke-width="4"/>
+  <text x="104" y="160" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f4e79">A</text>
+  <text x="104" y="278" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f4e79">B</text>
+  <text x="306" y="278" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f4e79">C</text>
+  <path d="M143,145 A23,23 0 0 0 143,168" fill="none" stroke="#c0392b" stroke-width="3"/>
+  <path d="M143,255 A23,23 0 0 0 166,255" fill="none" stroke="#2e7d32" stroke-width="3"/>
+
+  <!-- 箭头 -->
+  <line x1="338" y1="205" x2="376" y2="205" stroke="#1f2937" stroke-width="4"/>
+  <polygon points="376,197 394,205 376,213" fill="#1f2937"/>
+
+  <!-- 三角形 DEF -->
+  <polygon points="420,150 420,245 580,245" fill="#ffffff" stroke="#2f5d8a" stroke-width="4"/>
+  <text x="404" y="165" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f4e79">D</text>
+  <text x="404" y="268" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f4e79">E</text>
+  <text x="586" y="268" font-family="sans-serif" font-size="24" font-weight="700" fill="#1f4e79">F</text>
+  <path d="M441,150 A21,21 0 0 0 441,171" fill="none" stroke="#c0392b" stroke-width="3"/>
+  <path d="M441,245 A21,21 0 0 0 462,245" fill="none" stroke="#2e7d32" stroke-width="3"/>
+
+  <text x="360" y="316" text-anchor="middle" font-family="sans-serif" font-size="25" fill="#1f2937">∠A = ∠D，∠B = ∠E</text>
+
+  <!-- 结论 -->
+  <rect x="30" y="340" width="660" height="240" rx="14" fill="#f4fbf4" stroke="#2e7d32" stroke-width="3"/>
+  <text x="360" y="382" text-anchor="middle" font-family="sans-serif" font-size="27" font-weight="700" fill="#1b5e20">相似三角形性质</text>
+  <text x="360" y="424" text-anchor="middle" font-family="sans-serif" font-size="25" fill="#1f2937">对应角相等</text>
+  <text x="360" y="466" text-anchor="middle" font-family="sans-serif" font-size="25" fill="#1f2937">对应边成比例：</text>
+  <text x="360" y="508" text-anchor="middle" font-family="sans-serif" font-size="26" font-weight="700" fill="#1f4e79">AB/DE = BC/EF = AC/DF</text>
+  <text x="360" y="552" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#1f2937">△ABC ∽ △DEF</text>
+
+  <!-- 周长面积 -->
+  <rect x="30" y="610" width="660" height="235" rx="14" fill="#fff8e8" stroke="#b26a00" stroke-width="3"/>
+  <text x="360" y="652" text-anchor="middle" font-family="sans-serif" font-size="27" font-weight="700" fill="#8a4b00">周长比与面积比</text>
+
+  <rect x="70" y="680" width="270" height="125" rx="10" fill="#ffffff" stroke="#b26a00" stroke-width="2"/>
+  <text x="205" y="720" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#5f3700">周长比</text>
+  <text x="205" y="766" text-anchor="middle" font-family="sans-serif" font-size="27" font-weight="700" fill="#1f4e79">周长比 = 相似比</text>
+
+  <rect x="380" y="680" width="270" height="125" rx="10" fill="#ffffff" stroke="#b26a00" stroke-width="2"/>
+  <text x="515" y="720" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#5f3700">面积比</text>
+  <text x="515" y="766" text-anchor="middle" font-family="sans-serif" font-size="27" font-weight="700" fill="#1f4e79">面积比 = 相似比²</text>
+
+  <text x="360" y="872" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374151">对应角相等且对应边成比例</text>
+</svg>

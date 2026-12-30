@@ -136,7 +136,8 @@ export async function* streamMessage(
   apiKey: string,
   body: CreateMessageRequest,
   signal: AbortSignal,
-  options?: AnthropicEndpointOptions
+  options?: AnthropicEndpointOptions,
+  onActivity?: () => void
 ): AsyncGenerator<MessageStreamEvent> {
   const response = await request(`${anthropicBase(options?.baseUrl)}/messages`, {
     method: 'POST',
@@ -153,7 +154,7 @@ export async function* streamMessage(
   if (!response.body || !contentType.includes('text/event-stream')) {
     throw await readErrorResponse(response, 'protocol', '')
   }
-  for await (const { event: eventName, data } of readServerSentEvents(response.body, signal)) {
+  for await (const { event: eventName, data } of readServerSentEvents(response.body, signal, onActivity)) {
     let payload: unknown
     try {
       payload = JSON.parse(data)

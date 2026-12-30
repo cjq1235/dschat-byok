@@ -1,6 +1,6 @@
 # 维护者交接与当前状态
 
-> 最后核对：2026-12-27（v0.2.7-preview 发布与附件回下载校验）；2026-12-29 增补第 0 节（成卡与导出增强交接，文档级增量，未动产品代码）。
+> 最后核对：2026-12-29（成卡与导出增强交接，文档级增量，未动产品代码；执行计划 §13.7 v2 SVG 循环/双预算池/递增超时配置已定稿）；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
 > 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
 
 ## 0. 2026-12-29 交接增量：成卡与导出增强（已批准，待实施）
@@ -9,16 +9,90 @@
 
 - **spec（v4，D1–D17 已拍板）**：`docs/2026-12-29-cards-export-svg-spec.md`
 - **执行计划（工作项到文件行号级；2026-12-29 拍板记录见其 §11）**：`docs/2026-12-29-cards-export-svg-execution-plan.md`
+- **SVG 循环/双预算池/递增超时配置（执行计划 §13.7 v2，2026-12-29 定稿拍板）**：审查循环开关 `svgReviewLoopEnabled` 默认 true；超时重置开关 `svgTimeoutResetEnabled` 默认 true；最大审查轮次 `svgMaxLoopRounds` 整数 1–10 默认 3（**仅机器/AI 审查判不过打回扣减，超时重发不扣**）；超时重置池 `svgMaxTimeoutResetsTotal` 整数 0–10 默认 4（生成/审查超时自动重发共享，0 即不自动重发）；全局墙钟 `svgMaxTotalDurationSec` 整数 300–3600 默认 900s；生成超时 `180 + 60×(n−1)` 封顶 600s；审查超时 `120 + 30×(k−1)` 封顶 240s（同草稿递增，草稿重画重置 1）；流静默看门狗 `svgStreamStallTimeoutSec` 默认 60s、范围 15–120；**审查超时只重审不重画**（草稿保留内存、不重新生成 SVG、不持久化草稿）；任务启动取一次快照 `SvgJob.configSnapshot`，运行中改设置只影响下次任务；配置独立 `SvgLoopConfig` 键走 `policySettings.ts` + `KvPort`，不进归档 v5。失败 reason code：`stage_timeout` / `timeout_total` / `review_rejected_exhausted` / `review_timeout_exhausted` / `aborted`（映射见执行计划 §13.7.5）。
 - **apkg 格式研究（legacy1 / schema 11 探针结论）**：`docs/reference/fsrs-anki-export-research.md`
 - **R3 探针资产**：`work/apkg-probe/`（DDL 与 collection JSON 样本；R3 组装层直接固化其 `ddl.sql`；`gen.mjs` / `inspect.mjs` 可复跑自检）
 - **浏览器探针脚本**：`work/cdp-*.mjs`（send / type / upload / scan / menu，配合已入库的 `work/_lib.mjs`）
 
-执行口径（详见执行计划 §10 / §11）：
+执行口径（详见执行计划 §10 / §11 与 **§12 固化增补**；2026-12-29 晚实测后增补，冲突处以 §12 为准）：
 
-- 分支：R1（图片成卡）与 R3（apkg）并行开工，各开独立 feature 分支、**只推 origin**（沿用第 2 节教训）；R2 依赖 R1 的门槛/字段铺垫，R2/R4 串行。
-- 门禁：每增量 `pnpm type && pnpm test && pnpm lint` 全绿 + 无头探针证据（命令与输出）落 `work/`；R3 交付口径 = 无头 + 浏览器路径。
+- **最新顺序与推送路径（§12.6）**：按 **R1 → R3 → R2 → R4 → R5 串行**推进（owner 授权由 MainAgent 定顺序）。因 `ki0p-ec` 对上游 `cjq1235/dschat-byok` 仅有 READ 权限，owner 已拍板：**功能分支只推 fork `ki0p-ec/dschat-byok`，再从 fork 向上游 `main` 提 PR**，禁止直推/自行合并上游 main（覆盖下文第 2 节旧「只推 origin」约定）。
+- 门禁：每增量 `pnpm type && pnpm test && pnpm lint` 全绿 + `pnpm build` + 壳同步校验 + 无头探针证据落 `work/`（公开报告须脱敏）；**R3/R5 额外加官方 Anki 内核 `import_anki_package` 导入读回门禁（§12.2）**。注意 R3 的 `col.tags` 必须为 `'{}'`、Cloze 用官方标准 `Text/Back Extra` 模型（不用 probe 的 23 字段 overlapping Cloze），见 §12.1。UI 无头探针用 Playwright 真交互；`work/cdp-*.mjs` 实际硬编码 `kimi.com` 页面，**不是本工程 UI 探针**（§12.3）。沙箱已实测可 `assembleDebug` + `lintDebug` 全绿（0 error / 1 既有 Warning，环境脚本 `source work/android-build-env.sh` 已解决 Java SSL 信任库问题，见执行计划 §12.5 与 `device-environment.md` §8）；每个增量要求独立执行 Agent + 独立审核 Agent 循环把关通过后才提 PR（§12.6）。**F4 SVG 方案已按 owner 要求升级为「运行时后台执行者生成 → 审查者审核通过才放行到前端，不通过打回重画复审」+ 前端 UI 审美门禁（执行计划 §13，覆盖 §5 冲突项）；循环轮次、超时、审查循环开关与超时重置的可配置参数见 §13.7**。
 - 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
 - 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
+
+### 0.4 R4（F2 对话成卡 interactive MVP）执行进度与证据边界（2026-12-30）
+
+R4 增量在独立 worktree `wt-r4` 分支 `feat/r4-interactive-cards`（基线 `1d9f079`，叠 R1/R2/R3）施工，范围严格限于执行计划 §7 #1–#7 + spec §3.2（F2 对话成卡；不做合并/拆分/换题型、不改 CardAiComposer 契约、不动半自动/自动判定规则/CSV 契约/visualRegistry/VIEW_KINDS/R2 SVG 参数/壳 `saveBinaryFile`，不加 npm 依赖，不写 jsdom 组件测试；确认成卡前不写持久化 `status='candidate'` 卡）。
+
+- **已完成（无头 + 单测 + 门禁，均沙箱内真实运行）**：
+  - 前端单测 **361 通过 / 0 失败**（基线 342，新增 19 例 `web/test/learningInteractiveCard.test.ts`：解析器全口径、适配器流收集/超时/四分类/截断/followUp、draft 入库互异键/复用/非法 cloze/组 seq/一致性拒绝/降级/软删恢复/不传判别串哈希回归）；`pnpm type`、`pnpm lint`（0 warning / 0 error，244 文件）、`pnpm build` 退出码 0。
+  - Playwright 无头假流探针 `work/r4-interactive-probe.mjs`：**24 项断言全部 PASS，0 error**（确认前零写库/零建组、4 候选渲染、编辑稿保留未走抽取、模式 A 一组 seq `[1,2,3]`、重入 reused 不增卡、追问携带 point/instruction、坏稿手动重试恢复、超时零自动重发请求计数恰 1、两视口无溢出/无 pageerror/console error）；报告与截图 `work/r4-evidence/`。
+  - 真实模型回归 `work/r4-real-model.mjs`（deepseek-flash，OpenAI 兼容，`thinking:{type:'disabled'}`，凭据仅进程环境变量注入不落盘/不入截图/git）：浏览器真实 UI 端到端 9 候选一次解析成功、2027ms，确认 3 项全部 `已新建`（卡数 0→3）；脱敏 JSON 与统计 `work/r4-evidence/real-model/summary.json`，截图 `work/r4-evidence/shots/real-r4-*`。首轮模型曾用下划线占位 cloze 被 `cloze_invalid` 拒绝，提示词增补 `==词==` 槽位规则后复跑通过。
+  - 壳门禁：sync → `verify-shell-web.mjs` 哈希一致（286 文件）→ `verify-android-webview.mjs` 7/7 PASS → `assembleDebug :app:lintDebug` BUILD SUCCESSFUL（0 error / 1 既有 Warning `SetJavaScriptEnabled`）；APK 落 `deliver/chat-app-debug.apk`（2,634,480 B，sha256 `3990dacb314f67b09a3e663ccfee572da6e8340d732c6a7181089143102ad778`）。
+- **边界与待真机项**：
+  - diagram 草稿 R4 无 SVG 入参，安全降级 `qa`；图卡 SVG/插图入面留后续；cloze 仅认既有 `==词==` 标记，下划线占位项 `cloze_invalid` 拒绝（不产坏卡）。
+  - 追问为单轮、每候选一次；合并/拆分/换题型留 R5。
+  - 真机待验：WebView 长连接/后台冻结续流、`thinking` 透传与流式渲染、弹窗小屏滚动/焦点/软键盘遮挡、确认后复习/管理页展示与组归属；沙箱无头探针不能替代真机。
+  - 详细口径、取舍与文件清单见 `docs/review/r4-implementation-notes.md`。
+
+### 0.5 R5（F1 apkg 增强收口）交付摘要（2026-12-30，沙箱门禁全绿，待独立审核）
+
+R5 增量在独立 worktree `wt-r5` 分支 `feat/r5-enhancements`（基线 `940c01c`，叠 R1/R2/R3/R4）施工。范围：① 四队列调度 + revlog 映射；② media 完整入包（R1 图片 + 合法 SVG，坏 SVG / 失效附件降级占位，去重）；③ AI 成卡 raw-svg 回归 + 官方 Anki 26.11 导入核验；④ R4 面板合并/拆分/换题型/多轮追问。
+
+- **Web 门禁全绿**：`pnpm type` 0 error、`pnpm lint` 0 warning/0 error（251 文件）、`pnpm test` **390 通过 / 0 失败**（基线 361，R5 累计 29 例：17 apkg R5 + 8 ops + 3 service SVG + 1 composer history）、`pnpm build` 退出 0。
+- **两份官方导入对账均通过**：Node fixture（notes=6 cards=6 media=2 revlog=3，11 个脱敏 token 零出现，媒体字节级比对通过）；浏览器管理页真实点击下载的 `browser-export.apkg`（notes=10 cards=10 media=2 revlog=2，4 个脱敏 token 零泄漏，PNG/SVG 字节比对一致，坏 SVG 未入包降级），均经 `import_anki_package(with_scheduling=True, with_deck_configs=True)` 核验。**dueCheck 官方 `is:due` 实证**：逾期 5 天复习卡今日到期（clamp 0）、未来 10 天复习卡未进今日到期集合；Node 与浏览器两份包结论一致。汇总 `work/r5-evidence/anki-import-summary.json`、`work/r5-evidence/browser-anki-import-summary.json`。
+- **规则层与单测**：四队列 type/queue/due/ivl/factor/reps/lapses、revlog ease/usn/type/ivl/lastIvl/cid、媒体 MIME 白名单 / 守卫过滤 / 去重 / 降级 / 字段回指均有 Node 单测；service 级 SVG 透传（done 才入 raw-svg、非 done 不带、入媒体回填 `<img src>`）3 例；`verify_import.py` 升级 media 契约 + revlog 核验，无媒体时仍兼容 `{}`；R3 旧组装脚本 `build-r3-apkg.mjs` sql.js 改相对脚本位置解析后 exit 0，R3/R4 旧探针回归全绿。
+- **④ 面板已接线**：合并（≥2 勾选可用）/ 拆分（≥2 非空行，原位 N 子候选）/ qa↔cloze 切换与槽位预览 / 多轮追问（上限 8 轮，历史指令要点回灌 `followUp.history`）/ N3 失败内联报错 / N5 父项丢弃级联取消子项勾选；确认仍走 `createDraftCards`，确认前 IndexedDB 零写入，合并/拆分/手改稿原样落库。i18n zh/en 成对 9 键，CSS 仅复用 theme 已有变量。
+- **Playwright 假流探针**：`work/r5-enhancements-probe.mjs`，**33 项断言全过、`errors:[]`**；11 张两视口截图落 `work/r5-evidence/shots/`（390×844 ×7、1280×800 ×4），经 Read 逐张目检无重叠/截断/溢出。断言：初始 4 候选、确认前零写入、合并 2→1、拆分 1→2、cloze 槽位 2 个、第 2 轮请求携带第 1 轮历史、N3 内联报错且候选=4、确认后落库 3 张合法卡、非法 cloze 未产卡、修订稿未被重抽。N3 分支已收紧：断言前页面若已关闭/上下文断开，对应 check 记 FAIL 并非零退出，不兜底记 true。
+- **壳 / APK 门禁全绿**：`sync-web-to-shell.sh` 286 文件同步；`verify-shell-web.mjs` assets/web 与 dist 哈希一致；`verify-android-webview.mjs` **7/7 PASS**；`./gradlew :app:assembleDebug :app:lintDebug` BUILD SUCCESSFUL，**0 error / 1 既有 Warning**（`MainActivity.java:73` `SetJavaScriptEnabled`）。产物 `deliver/chat-app-debug.apk`（独立审核者清空构建产物后净重建，已同步覆盖 deliver 副本）：size **2,637,708 bytes**，sha256 **`77c66d531aa851bacd7d62e45dcea2156782804560c19263d3b3993d606789be`**，APK 内 286 个 `assets/web` 文件与 dist 哈希 286 same / 0 diff。
+- **待真机（不得宣称已验证）**：AnkiDroid 实机导入与媒体/SVG 渲染、WebView `file://` sql.js wasm、实机 SVG 内框底色、后台冻结续流、附件落 Downloads；沙箱无头探针不能替代真机。真实模型轻回归未跑（Key 仅进程环境变量注入，不落盘/不入截图/不入 Git）。
+- 调度口径：review / suspended-review 写 `due = Math.max(0, Math.floor((card.due - crtMs) / 86400000))`，即**相对 `col.crt` 的偏移天数**（`crtMs` 与写入 `col.crt = Math.floor(crtMs/1000)` 的毫秒基准严格一致，避免 1ms 边界偏差）；learning 仍 epoch ms 直译，new 仍序位 1..N。官方 `is:due` 检索实证：逾期卡 clamp 0 今日到期、未来卡不到期。详见 `docs/review/r5-implementation-notes.md`。
+- R1–R5 代码增量均经独立实现；各增量待 / 过独立审核，叠放 PR 链 #4/#5/#6/#7/#8 + R5 PR 待提。沙箱不替代真机验收；R6 vision 未批准不做。
+
+### 0.1 R1（F3 图片成卡）执行进度与证据边界（2026-12-29）
+
+R1 增量在独立 worktree `wt-r1` 分支 `feat/r1-card-images` 施工，实现范围严格限于执行计划 §4 #1–#12（F3 图片成卡；不碰 CSV 契约、半自动/自动判定规则、visualRegistry/VIEW_KINDS、运行时依赖、PNG 转换、jsdom 组件测试、壳 `saveBinaryFile` 桥）。
+
+- **已完成（无头 + 单测 + 门禁，均沙箱内真实运行）**：
+  - 前端单测 271 通过 / 0 失败（基线 260，新增 11 例：门槛纯图/纯 SVG/混合、图片快照存在/失效跳过、`listImageFileIds` 含软删、preserve 集内存夹具）；`pnpm type`、`pnpm lint`（0 warning / 0 error）、`pnpm build` 退出码 0。
+  - Playwright 无头探针（真实 Chromium IndexedDB + 真实 UI 点击/上传/导入）：图片消息渲染 → 手动成卡 → 复习 CardFace 图片 `<img>` naturalWidth>0 → ZIP 导出下载 / 导入替换往返后图片仍渲染 → 删会话保留被卡引用原图（f1），非引用图（f2）随会话清理；390×844 与 1280×800 两视口无横向溢出、无 pageerror / console error。脚本 `work/r1-image-probe.mjs`，报告与截图 `work/r1-evidence/`。
+  - 壳门禁：`sync-web-to-shell.sh` → `verify-shell-web.mjs` 哈希一致 → `verify-android-webview.mjs` 7 例通过 → `assembleDebug :app:lintDebug` BUILD SUCCESSFUL（0 error / 1 既有 Warning `SetJavaScriptEnabled`）；APK 落 `deliver/chat-app-debug.apk`（deliver/ 已 gitignore，不进 Git）。
+- **边界与待真机项**：
+  - R1 reply 侧 `svgContent` 恒 undefined（R2 再接 `svgIllustration` 状态机；本轮未提前实现）。
+  - 删会话既有级联将聊天衍生卡软删（行为不变，R1 未改）：复习页隐藏软删卡；探针已核验卡记录、图片引用与原图 blob 均保留（可回收站恢复），未覆盖回收站恢复链路 UI。
+  - 真机项一律待验证：真机 WebView 图片 blob 读取与渲染、删会话后图片持久化、壳内往返导入后的图片显示；沙箱无头探针不能替代真机。
+  - 详细文件:条目号映射与已知取舍见 `docs/review/r1-implementation-notes.md`。
+
+### 0.2 R3（F1 apkg 导出 new 态 MVP）执行进度与证据边界（2026-12-29）
+
+R3 增量在独立 worktree `wt-r3` 分支 `feat/r3-apkg-new`（基线 `95d821d`，叠在已审核 R1 分支上）施工，范围严格限于执行计划 §6 #1–#8 + §12.1 #0（apkg new 态导出；不做 R2/R4/R5：不做多队列调度、不做 revlog、不做 media 打包、不做 SVG/图片入包）。
+
+- **已完成（沙箱内真实运行，命令 + 退出码见 §0 汇报）**：
+  - 依赖：`sql.js@1.17.0 --save-exact` 为唯一新增运行时依赖；未装 `@types/sql.js` / jszip / genanki，TS 缺包由本地最小 `.d.ts` 声明。
+  - 端口 / 纯映射 / 组装 / 适配 / 构建：`ports/sqlitePort.ts`（`exec/run/export/close`）、`services/apkg/apkgMapping.ts`、`apkgAssembler.ts`、`apkgHash.ts`、`storage/sqlJsAdapter.ts`（懒加载 `sql-wasm-browser.js` + wasm asset 显式 URL）；`rspack.config.ts` 加 `.wasm` asset/resource。
+  - 门禁：前端单测 **284 通过 / 0 失败**（基线 271；R3 首轮 +11：映射过滤/Basic/Cloze 多槽 ord/标签归一/脱敏/媒体计数；组装 DDL 无 sqlite_stat、`col.tags='{}'`、模型与 curModel 校验、notes 先于 cards、new 态调度字段、zip 条目与 `media={}`；REWORK 第 1 轮 +2：M1 due 序位按 createdAt 稳定排序、M2 Cloze 答案 `$` 特殊替换模式改函数返回值）；`pnpm type`、`pnpm lint`（0 warning / 0 error）、`pnpm build` 退出码 0。
+  - **官方 Anki 后端导入门禁（§12.2）双产物均 PASS**：`work/apkg-probe/verify_import.py`（stdlib + `anki==26.11`，`import_anki_package` + `with_scheduling/with_deck_configs=True`）。Node 真 sql.js 组装产物 `work/r3-evidence/node-export.apkg`：notes=3 / cards=4，7 个内部标识 token 全列文本 + col JSON 扫描无泄漏；浏览器 Playwright 下载产物 `work/r3-evidence/browser-export.apkg`：notes=3 / cards=4，9 个 token 无泄漏。逐卡核对 ord / type=0 / queue=0 / due 序位 / 字段 / 标签均通过。
+  - Playwright 无头探针 `work/r3-apkg-probe.mjs`：管理页 Anki 包按钮 → 真实点击捕获下载 → 摘要「4 张卡（3 条笔记）· 1 张卡含图片未带入 apkg」→ 帮助弹窗 apkg 说明可见；390×844 与 1280×800 无横向溢出、无 pageerror / console error；WASM 不可用（注入禁用 `WebAssembly`）时按钮禁用 + 显式「不支持 Anki 包导出」提示，无白屏。报告与截图 `work/r3-evidence/`。
+  - 壳门禁：`sync-web-to-shell.sh` → `verify-shell-web.mjs`（286 文件哈希一致）→ `verify-android-webview.mjs` 7 例通过 → `assembleDebug :app:lintDebug` BUILD SUCCESSFUL（0 error / 1 既有 Warning `SetJavaScriptEnabled`）。APK 落 `deliver/chat-app-debug.apk`：**2,855,278 字节，sha256 `c8b685df46e4851858b715243e15a4b7a5b6e7fdbd1d26a347b63d84f787ba65`**；APK 内已打包 `sql-wasm-browser.68ea142d.wasm`（688,280 B）资产，286 个 `assets/web/` 条目与 `web/dist` 逐字节一致。
+- **边界与待真机项（不等于实机可用）**：
+  - 本门禁为官方后端消费端导入核验 + 无头 Chromium 探针，**不等于 AnkiDroid 实机导入验证**；壳内 `file://` 下 wasm 加载、blob 落 Downloads、WebView 下载回调均整体延后待真机（§3.1 / §9）。
+  - R3 只写 new 态（`type=0/queue=0/ivl=0/factor=2500/reps=0/lapses=0`，due=创建时序位 1..N）；learning/review/suspended 队列分形、revlog、media 图片/SVG 入包留 R5。含图卡 / diagram 卡按无图导出并计入 `skippedMediaCount`，不携带媒体名。
+  - 映射表与已知取舍见 `docs/review/r3-implementation-notes.md`；未提交 `work/r3-evidence/*.apkg`（二进制留本地），提交的是探针脚本与脱敏 JSON / 摘要。
+
+### 0.3 R2（F4 SVG 教学图解：运行时后台生成者—机器+AI 双层审查—放行上屏 + §13.7 v2 双预算池/递增超时）执行进度与证据边界（2026-12-30）
+
+R2 增量在独立 worktree `wt-r2` 分支 `feat/r2-svg-loop`（基线 `50c296a`，已含 R1/R3 并合入 `docs/solidify-cards-export-plan`）施工，范围严格限于执行计划 §2.1–2.4、§3.4、§5、§12.3–12.7、§13 全部；未做 `git add/commit/push/PR`，未触碰 `chat-app`、`wt-r1`、`wt-r3`。
+
+- **已完成（沙箱内真实运行，命令 + 退出码见 `docs/review/r2-implementation-notes.md` §2）**：
+  - 流水线 / store / 端口 / 提示词解析 / 机器审查 / 布局探测端口 / 配置归一 / 成卡 done-only 透传 / 归档 v5 / 净化加固 / UI 卡片与设置面板 / i18n 成对，落点见 notes §1 表。
+  - Web 门禁：`pnpm type` 0；`pnpm lint` 0 warning / 0 error；`pnpm test` **342 通过 / 0 失败**（基线 335，REWORK +5，第 2 轮再 +2：`url(` blanket 拦截正反例）；`pnpm build` 0（286 产物）。
+  - 壳门禁：`sync-web-to-shell` 286 文件哈希一致；`verify-shell-web.mjs` PASS；`verify-android-webview.mjs` 0 失败；`assembleDebug :app:lintDebug` BUILD SUCCESSFUL，lint **0 error / 1 既有 Warning**（`SetJavaScriptEnabled`）。APK 落 `deliver/chat-app-debug.apk`：**2,880,072 字节，sha256 `edcf92f75acdb14fdb2d906d517414ae5168f6a4ed96bdf376964b8c30584955`**（基于本轮 REWORK 最新源码重出，assets/web 与 web/dist 逐字节一致）。
+  - **假 SSE Playwright 探针已闭环**：`work/r2-svg-probe.mjs` 自起静态 server + 假 OpenAI 流，按 system prompt 区分 generator/reviewer，真实 `page.click` 交互、真实 `setTimeout`/TimerPort 超时，经 `configureTesting` 内部注入口注入小超时（不落盘、不放宽用户区间）；报告 `work/r2-evidence/probe-report.json` **37 项断言全 PASS**（坏稿未进 DOM、SafeSvg 放行、成卡 backBlocks raw-svg、复习可见、归档往返、慢/死流看门狗、审查超时只重审、预算耗尽两按钮、取消保留旧图、重进恢复、DOM 安全、卡片计算底色非透明、宽视口失败占位帧）。截图矩阵落 `work/r2-evidence/shots/`（390×844 / 1280×800，含生成中/审查中/修订中/放行浅色+深色/失败占位/复习 raw-svg/设置默认 4 项 + 高级 8 项同框 + 风险三态，设置态两视口共 6 张；宽视口失败两按钮帧由探针 `shot-failure-actions-1280.png` 佐证）。
+  - **真实模型 `deepseek-flash` 回归如实记录**：脚本 `work/r2-real-model.mjs`（窗口 ≥200s），3 题（大气冷暖锋/气旋、数学相似三角形、物理斜面受力），首轮通过 **1/3**；数学题 done、9.06s、AI 评分 88，脱敏 SVG `real-samples/2-math.svg` + 两视口 + 深色截图落盘。**M1 根因**：上一轮「模型偶发只回 reasoning」为错误归因，真因是 OpenAI 线 `openaiCodec.ts` 丢弃 `thinking` 字段致思考链未关闭；修复后透传 `thinking:{type:'disabled'}`，响应回落 9–19s 量级。大气、物理两题经机器+AI 审查闭环到 `review_rejected_exhausted`，草稿与审查意见留存；无头离屏 getBBox 探测抖动待真机复核，未在生产侧改提示词/通道兜底。明细见 `work/r2-evidence/real-samples/summary.json`。
+- **待真机（不等于真机可用）**：
+  - 待真机：WebView `file://` 下 SVG 渲染/网络/成卡、后台冻结续流、真机叠字与越界核查；沙箱无头探针不能替代真机。
+  - 实现取舍与核对结论（`provider_error` 不扣池/不进超时重发、归档 `svg_illustration` v3/v4 兼容、额外字段读取丢弃）见 `docs/review/r2-implementation-notes.md` §3、§4。
 
 ## 1. 一句话结论
 

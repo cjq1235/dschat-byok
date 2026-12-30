@@ -1,0 +1,19 @@
+{
+  "phase": "pre",
+  "exit": 0,
+  "counts": {
+    "persistentPre": 69,
+    "preOnly": 5,
+    "post": 0
+  },
+  "totalAnchors": 74,
+  "totalHit": 74,
+  "anchorSource": "work/verify-cleanup-anchors.mjs ANCHORS",
+  "notes": "pre 在基线 78dd339 工作树（/tmp/base-78dd339）复跑；chat-app/ 前缀锚点经符号链接指向主 checkout 台账。preOnly 锚点校验本轮被替换的旧基线串。",
+  "exemptions": [
+    "TD-030 learningGroupMachine.test.ts candidate 排除用例：禁区未授权，未进本轮 post 断言",
+    "TD-031 learningSrs.test.ts easy 最小间隔用例：禁区未授权，未进本轮 post 断言",
+    "附 A post 栏为「—」的行不造多余 post 断言"
+  ],
+  "pathPrefix": "chat-app/ 开头解析到主 checkout（workspaceRoot/chat-app）；其余相对 cleanupRoot。docs/tech-debt.md 与 docs/2026-12-29-cards-export-svg-spec.md 用 cleanupRoot 相对路径（C7b/C7d 只提交 cleanup 分支）。"
+}

@@ -26,6 +26,19 @@ shell-android/app/src/main/assets/web/
 work/archive/
 work/diagnostics/
 work/shell-web-manifest.txt
+# C7c：探针临时二进制 / 草稿 SVG 泛化忽略（脱敏 expect JSON / 截图报告保留入库）
+work/r*-evidence/*.zip
+work/r*-evidence/*.apkg
+work/r*-evidence/*.apk
+work/r*-evidence/real-samples/*-draft.svg
+*.apk
+*.apkg
+*-draft.svg
+# 既有 apkg-probe 两个 fixture 保留可入库；否定行必须排在泛化规则之后，避免被重新吞掉。
+!work/apkg-probe/*.apkg
+# Python 字节码缓存
+__pycache__/
+**/__pycache__/
 # 环境变量（保留示例文件）
 # 杂项
 *.log

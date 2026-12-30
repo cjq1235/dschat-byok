@@ -1,0 +1,200 @@
+{
+  "checks": [
+    {
+      "name": "① 坏稿源码（<script>）从未进入 DOM",
+      "ok": true,
+      "detail": "leaked=false"
+    },
+    {
+      "name": "① 流水线最终放行 SafeSvg 渲染",
+      "ok": true,
+      "detail": "status=done"
+    },
+    {
+      "name": "① 放行 SVG 为最终好稿（非坏稿）",
+      "ok": true,
+      "detail": "svg 匹配"
+    },
+    {
+      "name": "① 卡片计算底色非透明、文字色已解析",
+      "ok": true,
+      "detail": "bg=rgb(255, 255, 255) color=rgb(15, 17, 21)"
+    },
+    {
+      "name": "① generator 2 次（坏稿+好稿），reviewer 1 次",
+      "ok": true,
+      "detail": "gen=2 review=1"
+    },
+    {
+      "name": "① DOM 无禁标 / on* / 外链",
+      "ok": true,
+      "detail": "{\"banned\":0,\"onAttrs\":[],\"extHref\":false}"
+    },
+    {
+      "name": "① 成卡：卡片含最终 raw-svg、不含坏稿",
+      "ok": true,
+      "detail": "{\"count\":1,\"hasGood\":true,\"hasBad\":false}"
+    },
+    {
+      "name": "① 复习页 SVG 可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "① 归档 ZIP 导出成功",
+      "ok": true,
+      "detail": "deepseek_data-2026-12-30.zip"
+    },
+    {
+      "name": "① 导入往返后 done SVG 恢复",
+      "ok": true,
+      "detail": "status=done"
+    },
+    {
+      "name": "① 窄视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "① 窄视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "① 窄视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "③ 审查超时只重审：generator 计数不变",
+      "ok": true,
+      "detail": "gen=1"
+    },
+    {
+      "name": "③ reviewer 增加（超时重试 1 次后过审）",
+      "ok": true,
+      "detail": "review=2"
+    },
+    {
+      "name": "③ 审查中草稿不上屏（过审前无残留草稿 SVG）",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "④ 审查预算耗尽进入失败占位",
+      "ok": true,
+      "detail": "text=教学图解多次审查未通过只重试审查（保留草稿，不重画）放弃草稿，重新生成"
+    },
+    {
+      "name": "④ 至少产生过生成与审查请求",
+      "ok": true,
+      "detail": "gen=3 review=1"
+    },
+    {
+      "name": "④ 终态失败占位：两手动按钮可见",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "④ 只重试审查：generator 不重画",
+      "ok": true,
+      "detail": "gen=3"
+    },
+    {
+      "name": "④ 只重试审查：reviewer +1",
+      "ok": true,
+      "detail": "review=2"
+    },
+    {
+      "name": "④ 放弃草稿重新生成：generator 重新调用",
+      "ok": true,
+      "detail": "gen=6"
+    },
+    {
+      "name": "⑤ 取消后不置 failed",
+      "ok": true,
+      "detail": "status=aborted"
+    },
+    {
+      "name": "⑤ 旧 done SVG 保留",
+      "ok": true,
+      "detail": "hasSvg=true"
+    },
+    {
+      "name": "⑥ 重进会话 done SVG 恢复",
+      "ok": true,
+      "detail": "status=done"
+    },
+    {
+      "name": "⑥ 重进会话不重新请求模型",
+      "ok": true,
+      "detail": "gen=1"
+    },
+    {
+      "name": "② 死流静默触发看门狗进入失败",
+      "ok": true,
+      "detail": "text=教学图解阶段超时，请重试重新生成"
+    },
+    {
+      "name": "② 失败文案为超时类（非 provider_error 通用）",
+      "ok": true,
+      "detail": "text=教学图解阶段超时，请重试重新生成"
+    },
+    {
+      "name": "② 慢流持续活动不触发看门狗，正常过审",
+      "ok": true,
+      "detail": "status=done"
+    },
+    {
+      "name": "宽视口 done SVG 恢复",
+      "ok": true,
+      "detail": "status=done"
+    },
+    {
+      "name": "宽视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "宽视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "宽视口无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "④b 宽视口终态失败占位进入 failed",
+      "ok": true,
+      "detail": "text=教学图解多次审查未通过只重试审查（保留草稿，不重画）放弃草稿，重新生成"
+    },
+    {
+      "name": "④b 宽视口两手动按钮可见",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "④b 宽视口失败卡片无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "④b 宽视口无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "screenshots": [
+    "shot1-done-meteo-390.png",
+    "shot2-review-back-390.png",
+    "shot3-review-timeout-math-390.png",
+    "shot4-failure-actions-phys-390.png",
+    "shot5-cancel-keeps-old-390.png",
+    "shot6-restored-390.png",
+    "shot7-done-meteo-1280.png",
+    "shot-failure-actions-1280.png"
+  ],
+  "errors": []
+}

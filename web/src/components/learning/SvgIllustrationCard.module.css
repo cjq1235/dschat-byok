@@ -1,0 +1,122 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-layer-2);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.failureActions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-height: 380px;
+  overflow: hidden;
+}
+
+.body :global(svg) {
+  width: 100%;
+  height: auto;
+  max-height: 380px;
+  preserveAspectRatio: xMidYMid meet;
+}
+
+.filterOnly {
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.bodyOld {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-height: 380px;
+  overflow: hidden;
+  opacity: 0.4;
+}
+
+.bodyOld :global(svg) {
+  width: 100%;
+  height: auto;
+  max-height: 380px;
+  preserveAspectRatio: xMidYMid meet;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.skeleton {
+  width: 100%;
+  height: 120px;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-skeleton);
+}
+
+.progressBar {
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--dsw-alias-border-l2);
+  overflow: hidden;
+}
+
+.failedPlaceholder {
+  display: flex;
+  width: 100%;
+  min-height: 96px;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}

@@ -57,6 +57,15 @@ test('buildOpenaiRequest：端点、鉴权、模型与流开关正确，额外�
   assert.equal(payload.model, 'deepseek-flash')
   assert.equal(payload.stream, true)
   assert.deepEqual(payload.messages, toOpenaiMessages(body))
+  assert.deepEqual(payload.thinking, { type: 'disabled' })
+})
+
+test('buildOpenaiRequest：未携带 thinking 时请求体不附加该字段', () => {
+  const bodyNoThinking = { ...body, thinking: undefined } as unknown as CreateMessageRequest
+  const { init } = buildOpenaiRequest(config, bodyNoThinking)
+  const payload = JSON.parse(String((init as RequestInit).body))
+  assert.equal('thinking' in payload, false)
+  assert.equal(payload.model, 'deepseek-flash')
 })
 
 test('openaiFrameToEvents：思考→正文→结束原因与用量归一', () => {

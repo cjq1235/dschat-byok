@@ -43,6 +43,14 @@ export type UserMessage = MessageBranch & {
   createdAt: number
 }
 
+/** SVG 教学图解（F4）：仅 `status:'done'` 时持久化放行 `svg`；在途 / 草稿 / 失败不写 svg 字段。 */
+export type SvgIllustration = {
+  status: 'generating' | 'done' | 'failed'
+  svg?: string
+  generatedAt: number
+  reviewMeta?: { attempts: number; score?: number }
+}
+
 /** 思考块：thinking_delta 累积，签名随 signature_delta 到达；历史轮次的思考服务端会丢弃，不回传 */
 export type ThinkingPart = {
   type: 'thinking'
@@ -95,6 +103,8 @@ export type AssistantMessage = MessageBranch & {
   stopDetails?: StopDetails
   /** 最近一次请求的用量，续写后更新 */
   usage?: MessageUsage
+  /** 消息级 SVG 教学图解（F4）；草稿仅存 svgJobStore 内存，不落该字段。 */
+  svgIllustration?: SvgIllustration
   cardAiError?: AiCardFailureReason
   error?: {
     /** upload：发送前补传附件失败，请求没有发出 */

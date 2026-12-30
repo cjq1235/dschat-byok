@@ -9,9 +9,12 @@ import {
   DEFAULT_GROUP_MODE,
   LEARNING_OVERRIDE_PREFIX,
   defaultGlobalPolicy,
+  fixSvgLoopBaseCap,
+  normalizeSvgLoopConfig,
   resolvePolicy,
   type Capability,
   type GlobalPolicy,
+  type SvgLoopConfig,
 } from './cardPolicy.js'
 import type { GroupMode, Strategy } from '../ports/cardPort.js'
 import { localKv } from '../../services/storage/localKv.js'
@@ -96,4 +99,21 @@ export function resolveSessionPolicy(
   override: Strategy
 ): Capability {
   return resolvePolicy(global, override)
+}
+
+// —— SVG 教学图解循环配置（§13.7 v2）——
+
+const SVG_LOOP_KEY = 'chat-demo:svg:loop'
+
+/** 读取 SVG 循环配置；非对象 / 损坏 JSON / 缺字段回退默认，旧 v1 多余键忽略。 */
+export function readSvgLoopConfig(kv: KvPort = localKv): SvgLoopConfig {
+  const raw = readJson(SVG_LOOP_KEY, kv)
+  return normalizeSvgLoopConfig(Object.keys(raw).length ? raw : null)
+}
+
+/** 写入 SVG 循环配置；保存前跑 base/cap 自动修正（gen/review cap ≥ base），返回修正后配置。 */
+export function writeSvgLoopConfig(config: SvgLoopConfig, kv: KvPort = localKv): SvgLoopConfig {
+  const fixed = fixSvgLoopBaseCap(config)
+  kv.setItem(SVG_LOOP_KEY, JSON.stringify(fixed))
+  return fixed
 }

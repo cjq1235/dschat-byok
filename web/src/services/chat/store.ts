@@ -41,9 +41,11 @@ import {
   type Message,
   type Session,
   type SessionSummary,
+  type SvgIllustration,
   type UserMessage,
 } from './types.js'
 import { applyCardAiOutcome, cascadeSessionCards, digestSettledReply } from './learningHook.js'
+import { getCardService } from '../../learning/storage/serviceRoot.js'
 
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
@@ -254,6 +256,42 @@ const persistCardAiOutcome = (sessionId: string, replyId: string, outcome: Creat
   persist(sessionId)
 }
 
+/**
+ * 写入消息级 SVG 图解（F4）。仅 `done` 放行版带 svg；在途 / 失败态由调用方控制不写草稿 svg。
+ * 更新会话内该消息字段并走既有 saveSession 持久化。
+ */
+export const setSvgIllustration = (
+  sessionId: string,
+  messageId: string,
+  illustration: SvgIllustration
+): void => {
+  updateSession(sessionId, (session) => ({
+    ...session,
+    messages: session.messages.map((message) =>
+      message.id === messageId && message.role === 'assistant'
+        ? { ...message, svgIllustration: illustration }
+        : message
+    ),
+  }))
+  persist(sessionId)
+}
+
+/** 删除已放行图解：移除消息级 svgIllustration 字段并持久化。 */
+export const clearSvgIllustration = (sessionId: string, messageId: string): void => {
+  updateSession(sessionId, (session) => ({
+    ...session,
+    messages: session.messages.map((message) => {
+      if (message.id !== messageId || message.role !== 'assistant') {
+        return message
+      }
+      const next = { ...message }
+      delete next.svgIllustration
+      return next
+    }),
+  }))
+  persist(sessionId)
+}
+
 export const retrySaveSessions = () => {
   if (!get().importingHistory) {
     unsavedSessions.forEach(persist)
@@ -433,7 +471,14 @@ export const replaceHistory = async (
     let summaries: SessionSummary[]
     try {
       const learningBatch = await write()
-      summaries = await sessionPort.commitStaging(learningBatch ?? undefined)
+      // F3：保留现存卡与导入批次卡片引用的图片原件，避免替换历史时被清库误删。
+      const preserveFileIds = new Set<string>(await getCardService().referencedImageFileIds())
+      for (const card of learningBatch?.cards ?? []) {
+        for (const img of card.images ?? []) {
+          preserveFileIds.add(img.fileId)
+        }
+      }
+      summaries = await sessionPort.commitStaging(learningBatch ?? undefined, preserveFileIds)
     } catch (error) {
       await sessionPort.clearStaging().catch(reportStorageError('clear unfinished history replacement'))
       throw error
@@ -525,7 +570,8 @@ const removeSessionData = async (id: string): Promise<boolean> => {
     if (epoch !== historyEpoch) {
       return false
     }
-    await sessionPort.deleteSession(id)
+    // F3：被卡片引用的图片原件不计入会话级联清理，preserve 集随删会话传入。
+    await sessionPort.deleteSession(id, await getCardService().referencedImageFileIds())
     // 会话删除级联：软删普通聊天衍生卡，学习域卡保留；端口内按来源隔离。
     await cascadeSessionCards(id)
     if (epoch !== historyEpoch) {

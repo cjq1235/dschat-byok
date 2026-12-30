@@ -25,6 +25,8 @@ import { SafeSvg } from './SafeSvg.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { formatClozeFront } from '../../learning/services/clozeView.js'
 import { filterSafeWebSources } from '../../learning/services/cardEvidence.js'
+import { loadStoredFile } from '../../services/chat/store.js'
+import { createImageEntryCycle, type ImageEntry } from '../../learning/storage/imageEntries.js'
 import styles from './CardsPanel.module.css'
 
 const SESSION_STRATEGIES: { value: Strategy; label: TranslationKey }[] = [
@@ -138,8 +140,19 @@ export const CardsPanel = () => {
 function ExportMenu() {
   const t = useTranslate()
   const exportText = useCardsStore((state) => state.exportText)
+  const apkgSupported = useCardsStore((state) => state.apkgSupported)
+  const apkgBusy = useCardsStore((state) => state.apkgBusy)
+  const apkgSummary = useCardsStore((state) => state.apkgSummary)
+  const apkgError = useCardsStore((state) => state.apkgError)
+  const probeApkgSupport = useCardsStore((state) => state.probeApkgSupport)
+  const exportApkg = useCardsStore((state) => state.exportApkg)
   const [busy, setBusy] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+
+  useEffect(() => {
+    void probeApkgSupport()
+  }, [probeApkgSupport])
+
   const onExport = async (format: 'json' | 'markdown' | 'anki') => {
     setBusy(true)
     try {
@@ -170,6 +183,24 @@ function ExportMenu() {
       setBusy(false)
     }
   }
+
+  const onExportApkg = async () => {
+    const blob = await exportApkg()
+    if (!blob) {
+      return
+    }
+    const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `deepchat-cards-${stamp}.apkg`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  const apkgDisabled = apkgBusy || apkgSupported === false || apkgSupported === null
   return (
     <>
       <div className={styles.export}>
@@ -183,12 +214,34 @@ function ExportMenu() {
         <Button size="s" variant="outlined" disabled={busy} onClick={() => void onExport('anki')}>
           Anki CSV
         </Button>
+        <Button
+          size="s"
+          variant="outlined"
+          disabled={apkgDisabled}
+          onClick={() => void onExportApkg()}
+        >
+          {t('cardsApkgButton')}
+        </Button>
         <IconButton
           icon={<IconHelpOutline16 />}
           aria-label={t('cardsAnkiHelpAria')}
           onClick={() => setHelpOpen(true)}
         />
       </div>
+      {apkgSupported === false ? <div className={styles.exportHint}>{t('cardsApkgUnavailable')}</div> : null}
+      {apkgSupported === null && !apkgBusy ? <div className={styles.exportHint}>{t('cardsApkgProbing')}</div> : null}
+      {apkgSummary ? (
+        <div className={styles.exportHint}>
+          {t('cardsApkgSummary', { cards: apkgSummary.cardsCount, notes: apkgSummary.notesCount })}
+          {apkgSummary.mediaRequestsCount > 0
+            ? ` · ${t('cardsApkgMediaIncluded', { count: apkgSummary.mediaCount })}`
+            : ''}
+          {apkgSummary.degradedCount > 0
+            ? ` · ${t('cardsApkgMediaDegraded', { count: apkgSummary.degradedCount })}`
+            : ''}
+        </div>
+      ) : null}
+      {apkgError ? <div className={styles.exportHint}>{t('cardsApkgError', { message: apkgError })}</div> : null}
       {helpOpen ? (
         <Modal
           title={t('cardsAnkiHelpTitle')}
@@ -200,6 +253,7 @@ function ExportMenu() {
           <p>{t('cardsAnkiHelpFormat')}</p>
           <p>{t('cardsAnkiHelpSteps')}</p>
           <p>{t('cardsAnkiHelpLimits')}</p>
+          <p>{t('cardsApkgHelpNote')}</p>
         </Modal>
       ) : null}
     </>
@@ -304,9 +358,34 @@ function CardWebSources({ sources }: { sources: readonly CardWebSource[] | undef
   )
 }
 
+/** F3：加载卡片快照图片原件并生成 blob URL；卸载 / 换卡时回收，生命周期同 useFileView。 */
+function useCardImages(images: FlashCard['images']) {
+  const [entries, setEntries] = useState<ImageEntry[]>([])
+  useEffect(() => {
+    // C4：生命周期收口在 createImageEntryCycle（换卡先清空、active 防旧周期晚回写、本周期 URL 回收）。
+    setEntries([])
+    const cycle = createImageEntryCycle(
+      images ?? [],
+      loadStoredFile,
+      (blob) => URL.createObjectURL(blob),
+      URL.revokeObjectURL,
+    )
+    void cycle.pending.then((results) => {
+      if (cycle.active) {
+        setEntries(results)
+      }
+    })
+    return () => {
+      void cycle.dispose()
+    }
+  }, [images])
+  return entries
+}
+
 function CardFace({ card }: { card: FlashCard }) {
   const t = useTranslate()
   const [revealed, setRevealed] = useState(false)
+  const imageEntries = useCardImages(card.images)
   const front =
     card.kind === 'cloze' ? formatClozeFront(card.front, card.cloze.slots, revealed) : card.front
   const svgBlock = card.backBlocks.find(
@@ -318,6 +397,19 @@ function CardFace({ card }: { card: FlashCard }) {
       <div className={styles.front}>
         <CardMarkdown content={front} cacheKey={`${card.id}-front-${revealed}`} />
       </div>
+      {imageEntries.length > 0 ? (
+        <div className={styles.cardImages}>
+          {imageEntries.map((entry) =>
+            entry.url ? (
+              <img key={entry.fileId} src={entry.url} alt={entry.name} className={styles.cardImage} />
+            ) : (
+              <div key={entry.fileId} className={styles.cardImagePlaceholder}>
+                <span>{t('cardsImageUnavailable')}</span>
+              </div>
+            )
+          )}
+        </div>
+      ) : null}
       {revealed ? (
         <>
           {card.backText ? (

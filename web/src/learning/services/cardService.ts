@@ -15,6 +15,7 @@ import type {
   CardKind,
   CardSourceRef,
   CardStatus,
+  CardWebSource,
   FlashCard,
   GroupMode,
   Rating,
@@ -30,7 +31,13 @@ import {
   type ClassifyResult,
 } from './srs.js'
 import { eligibleForCard, type EligibilityMode, type EligibilityResult } from './cardEligibility.js'
-import { buildIdempotencyKey, checkSourceConsistency, hashContent } from './cardIdempotency.js'
+import {
+  buildIdempotencyKey,
+  checkSourceConsistency,
+  fnv1a32,
+  hashContent,
+  normalizeFingerprintText,
+} from './cardIdempotency.js'
 import { localBackgroundFill } from './backgroundFill.js'
 import {
   evaluateRound,
@@ -69,6 +76,13 @@ export interface RoundBlock {
   svg?: string
 }
 
+/** 问题侧图片附件三元组快照（F3）；fileId 指向会话附件原件。 */
+export interface RoundImageFile {
+  fileId: string
+  name: string
+  mime: string
+}
+
 export interface RoundMessage {
   id: string
   role: 'user' | 'assistant'
@@ -76,6 +90,10 @@ export interface RoundMessage {
   blocks: RoundBlock[]
   status?: string
   stopReason?: string | null
+  /** 问题侧图片附件（F3）；由聊天层从 `UserMessage.files` 的图片项构造。 */
+  imageFiles?: RoundImageFile[]
+  /** 回复侧已放行 SVG 图解（F4）；R2 接入，R1 恒 undefined。 */
+  svgContent?: string
 }
 
 export interface ChatRoundInput {
@@ -86,6 +104,39 @@ export interface ChatRoundInput {
   priorContext: string[]
   branchPath: string[]
   mode: GroupMode
+  /**
+   * R4 对话成卡可选判别串：不传时 `sourceHash` 计算与现状完全一致（手动 / 半自动 / 自动零影响）；
+   * 传入后纳入 `sourceHash` 参与指纹，保证同回复多个不同 point 候选幂等键互异。
+   */
+  idempotencyDiscriminator?: string
+}
+
+/** 对话成卡确认后的定稿草稿（内容已由用户确认，服务层跳过 `extractSnapshot` / `classify` / AI 调用）。 */
+export interface ConfirmedDraft {
+  front: string
+  backText: string
+  kind: CardKind
+  tags?: string[]
+  /** 挖空题面（含 `==词==` 标记）；仅 kind=cloze 时参与 `parseCloze`。 */
+  clozeText?: string
+  /** 摘自回复原文的引用片段，追加到来源引用列表。 */
+  quote?: string
+  /** 幂等判别串；缺省由 `${index}:${fnv1a32(规范化 front)}` 派生。 */
+  idempotencyDiscriminator?: string
+}
+
+/** 对话成卡来源锚点：与 `CardSourceRef` 字段对齐，由聊天层映射后传入。 */
+export interface ChatSourceAnchor {
+  sessionId: string
+  questionMessageId: string
+  replyMessageId: string
+  questionExcerpt: string
+  replyExcerpt: string
+  branchPath: string[]
+  capturedAt: number
+  webSources?: CardWebSource[]
+  /** 卡组形态；缺省 `'B'`（独立卡，ADR-010 决策 4）。 */
+  mode?: GroupMode
 }
 
 export type CreateOutcome =
@@ -105,8 +156,9 @@ interface ExtractedSnapshot {
   toolOnly: boolean
 }
 
-/** 从回复块提取可复习快照；服务端工具调用 / 结果块不落卡面。 */
-function extractSnapshot(blocks: RoundBlock[]): ExtractedSnapshot {
+/** 从回复块提取可复习快照；服务端工具调用 / 结果块不落卡面。
+ *  `svgContent` 为消息级已放行 SVG（F4）：命中时追加 `raw-svg` 视图块，不进正文文本。 */
+function extractSnapshot(blocks: RoundBlock[], svgContent?: string): ExtractedSnapshot {
   const backBlocks: BlockSnapshot[] = []
   const textParts: string[] = []
   let toolOnly = true
@@ -138,6 +190,10 @@ function extractSnapshot(blocks: RoundBlock[]): ExtractedSnapshot {
     }
     // ServerToolBlock 等工具运行态块：不进入卡面。
   }
+  if (svgContent && svgContent.trim()) {
+    backBlocks.push({ type: 'view', kind: 'raw-svg', svg: svgContent })
+    toolOnly = false
+  }
   return { backText: textParts.join('\n\n'), backBlocks, toolOnly }
 }
 
@@ -156,6 +212,11 @@ export interface CardServiceDeps {
   port: CardPort
   kv?: KvPort
   aiComposer?: CardAiComposer
+  /**
+   * 图片原件存在性校验（F3）：返回 false 的失效附件在成卡快照时跳过、不阻塞成卡。
+   * 缺省时不做存在性校验（单测夹具与兼容默认），沿用入参快照。
+   */
+  loadImageRef?: (fileId: string) => Promise<boolean>
 }
 
 /** 候选确认时的可编辑字段；挖空题面与来源删除在服务层归一校验后落卡。 */
@@ -177,6 +238,11 @@ export interface CardService {
   createManualCard(input: ChatRoundInput): Promise<CreateOutcome>
   /** 多选问答批量成卡：逐条独立校验 / 幂等，单条失败不中断其余。 */
   createManualCards(inputs: ChatRoundInput[]): Promise<CreateOutcome[]>
+  /**
+   * R4 对话成卡：定稿草稿级批量入库。跳过 `extractSnapshot` / `classify` / AI 调用；
+   * 逐条门槛 / 幂等 / 来源一致性校验，单条失败不中断其余（非原子）。
+   */
+  createDraftCards(drafts: ConfirmedDraft[], source: ChatSourceAnchor): Promise<CreateOutcome[]>
   /** 确认候选入库：正反面 / 标签 / 类型 / 挖空 / 来源引用经服务层校验后落卡，快照同步刷新。 */
   confirmCandidate(cardId: string, edits?: CandidateEditInput): Promise<FlashCard | undefined>
   /** 丢弃候选（软删）。 */
@@ -197,6 +263,8 @@ export interface CardService {
   resolvePolicyFor(sessionId: string): ResolvedPolicy
   /** 读取会话卡组形态（A 连续组 / B 拆分卡）。 */
   groupModeFor(sessionId: string): GroupMode
+  /** 收集全卡（含软删）引用的附件 fileId 集合；供删会话 / 历史导入替换做引用计数保留。 */
+  referencedImageFileIds(): Promise<ReadonlySet<string>>
 }
 
 export function createCardService(deps: CardServiceDeps): CardService {
@@ -219,6 +287,8 @@ export function createCardService(deps: CardServiceDeps): CardService {
         isRefusal: input.reply.stopReason === 'refusal',
         isTemplate: (input.reply.blocks ?? []).some((b) => b.isTemplate),
         hasToolOnly: extracted.toolOnly,
+        hasImageContent: (input.question.imageFiles?.length ?? 0) > 0,
+        hasSvgContent: Boolean(input.reply.svgContent),
         proposedKind: kind as FlashCard['kind'],
         groupMode: input.mode,
         modeBAutoAllowed: MODE_B_AUTO_DEFAULT,
@@ -233,7 +303,15 @@ export function createCardService(deps: CardServiceDeps): CardService {
     restoreDeleted: boolean,
     generation: 'manual' | 'ai'
   ): Promise<CreateOutcome> => {
-    const extracted = extractSnapshot(input.reply.blocks)
+    // F3：问题侧图片快照；失效原件（校验返回 false）跳过，不阻塞成卡。
+    const images: FlashCard['images'] = []
+    for (const ref of input.question.imageFiles ?? []) {
+      const exists = deps.loadImageRef ? await deps.loadImageRef(ref.fileId) : true
+      if (exists) {
+        images.push({ fileId: ref.fileId, name: ref.name, mime: ref.mime })
+      }
+    }
+    const extracted = extractSnapshot(input.reply.blocks, input.reply.svgContent)
     const classified = classify({ q: input.question.content, text: extracted.backText, blocks: input.reply.blocks })
     const proposedKind = generation === 'ai' ? 'qa' : classified.kind
     const eligibilityResult = eligibility(input, extracted, proposedKind, targetStatus === 'candidate' ? 'semi-auto' : generation === 'ai' ? 'auto' : 'manual')
@@ -252,7 +330,13 @@ export function createCardService(deps: CardServiceDeps): CardService {
     })
 
     const sourceRefs = bg.sourceRefs
-    const sourceHash = hashContent([input.question.content, extracted.backText, input.reply.id])
+    // 不传 `idempotencyDiscriminator` 时参与哈希的部分与历史完全一致（零影响回归）；
+    // 传入后才把判别串追加进指纹，保证同回复多候选键互异。
+    const sourceHashParts = [input.question.content, extracted.backText, input.reply.id]
+    if (input.idempotencyDiscriminator != null) {
+      sourceHashParts.push(input.idempotencyDiscriminator)
+    }
+    const sourceHash = hashContent(sourceHashParts)
     const source: CardSourceRef = {
       kind: 'chat',
       sessionId: input.sessionId,
@@ -354,6 +438,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
         sourceKind: 'chat',
         sessionId: input.sessionId,
         replyMessageId: input.reply.id,
+        images,
       }
       await port.saveCard(card)
 
@@ -401,7 +486,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
       const now = Date.now()
       const { capability } = resolvePolicyFor(input.sessionId)
       if (capability.candidate) {
-        const extracted = extractSnapshot(input.reply.blocks)
+        const extracted = extractSnapshot(input.reply.blocks, input.reply.svgContent)
         const gate = eligibility(input, extracted, 'qa', 'semi-auto')
         if (gate.eligible) {
           return buildCard(input, 'candidate', now, false, 'ai')
@@ -409,7 +494,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
         return { outcome: 'denied', reason: gate.reason }
       }
       if (capability.auto) {
-        const extracted = extractSnapshot(input.reply.blocks)
+        const extracted = extractSnapshot(input.reply.blocks, input.reply.svgContent)
         const gate = eligibility(input, extracted, 'qa', 'auto')
         if (gate.eligible) {
           return buildCard(input, 'new', now, false, 'ai')
@@ -437,6 +522,140 @@ export function createCardService(deps: CardServiceDeps): CardService {
           continue
         }
         results.push(await buildCard(input, 'new', now, true, 'manual'))
+      }
+      return results
+    },
+
+    async createDraftCards(drafts, source) {
+      const now = Date.now()
+      const mode: GroupMode = source.mode ?? 'B'
+      // 模式 A：整批 N 个草稿共享一次 `resolveChatGroup` 结果（§2.5 循环结构）；
+      // 模式 B：各自独立卡，groupId=null。
+      const groupId = mode === 'B' ? null : await resolveChatGroup(
+        port,
+        { sessionId: source.sessionId, branchPath: source.branchPath, mode },
+        now
+      )
+      let group = groupId ? (await port.listGroups()).find((g) => g.id === groupId) : undefined
+      const results: CreateOutcome[] = []
+
+      for (let index = 0; index < drafts.length; index++) {
+        const draft = drafts[index]
+        const front = (draft.front ?? '').trim()
+        const backText = (draft.backText ?? '').trim()
+        if (!front || !backText) {
+          results.push({ outcome: 'denied', reason: 'empty_draft' })
+          continue
+        }
+        // R4 无 SVG 入参：diagram 草稿无 SVG 内容，安全降级为 qa，避免卡面无渲染内容。
+        let kind: CardKind = draft.kind === 'diagram' ? 'qa' : draft.kind
+        if (kind !== 'qa' && kind !== 'cloze') {
+          kind = 'qa'
+        }
+
+        let cloze: FlashCard['cloze'] = { slots: [] }
+        let finalFront = front
+        if (kind === 'cloze') {
+          const clozeText = (draft.clozeText ?? front).trim()
+          const parsed = parseCloze(clozeText, draft.tags ?? [])
+          // 挖空校验失败（抽不到槽位）不入库，不静默产坏卡；其余草稿不受影响。
+          if (!parsed || parsed.slots.length === 0) {
+            results.push({ outcome: 'denied', reason: 'cloze_invalid' })
+            continue
+          }
+          cloze = { slots: parsed.slots }
+          finalFront = clozeText
+        }
+
+        const discriminator = draft.idempotencyDiscriminator
+          ?? `${index}:${fnv1a32(normalizeFingerprintText(front))}`
+        const sourceRefs: SourceQuote[] = [
+          { messageId: source.questionMessageId, role: 'user', excerpt: excerpt(source.questionExcerpt) },
+          { messageId: source.replyMessageId, role: 'assistant', excerpt: excerpt(source.replyExcerpt) },
+        ]
+        if (draft.quote && draft.quote.trim()) {
+          sourceRefs.push({ messageId: source.replyMessageId, role: 'assistant', excerpt: excerpt(draft.quote) })
+        }
+        const draftSource: CardSourceRef = {
+          kind: 'chat',
+          sessionId: source.sessionId,
+          questionMessageId: source.questionMessageId,
+          replyMessageId: source.replyMessageId,
+          branchPath: source.branchPath,
+          sourceHash: hashContent([source.questionExcerpt, backText, source.replyMessageId, discriminator]),
+          sourceRefs,
+          webSources: source.webSources ?? [],
+          capturedAt: source.capturedAt ?? now,
+        }
+        const consistency = checkSourceConsistency(draftSource)
+        if (!consistency.ok) {
+          results.push({ outcome: 'denied', reason: consistency.reason })
+          continue
+        }
+
+        const idempotencyKey = buildIdempotencyKey(draftSource)
+        const existing = await port.findByIdempotencyKey(idempotencyKey)
+        if (existing) {
+          if (existing.deletedAt != null) {
+            // 显式确认成卡视为手动恢复：刷新草稿内容与来源快照后复活（与手动链路 restoreDeleted 对齐）。
+            const restored: FlashCard = {
+              ...existing,
+              status: 'new',
+              deletedAt: null,
+              front: finalFront,
+              backText,
+              backBlocks: [{ type: 'text', text: backText }],
+              cloze,
+              tags: draft.tags ?? [],
+              source: draftSource,
+              snapshot: { front: finalFront, backText },
+              updatedAt: now,
+            }
+            await port.saveCard(restored)
+            results.push({ outcome: 'created', card: restored, mode: 'manual' })
+          } else {
+            results.push({ outcome: 'reused', card: existing })
+          }
+          continue
+        }
+
+        const seq = group ? (group.cardIds?.length ?? 0) + 1 : 1
+        const card: FlashCard = {
+          id: createId(),
+          source: draftSource,
+          groupId,
+          seq,
+          kind,
+          front: finalFront,
+          backText,
+          backBlocks: [{ type: 'text', text: backText }],
+          cloze,
+          tags: draft.tags ?? [],
+          snapshot: { front: finalFront, backText },
+          status: 'new',
+          interval: 0,
+          ease: DEFAULT_EASE,
+          due: now,
+          reps: 0,
+          lapses: 0,
+          lastRating: null,
+          history: [],
+          idempotencyKey,
+          createdAt: now,
+          updatedAt: now,
+          deletedAt: null,
+          orphan: false,
+          sourceKind: 'chat',
+          sessionId: source.sessionId,
+          replyMessageId: source.replyMessageId,
+          images: [],
+        }
+        await port.saveCard(card)
+        if (group) {
+          group = { ...group, cardIds: [...(group.cardIds ?? []), card.id], updatedAt: now }
+          await port.saveGroup(group)
+        }
+        results.push({ outcome: 'created', card, mode: 'manual' })
       }
       return results
     },
@@ -547,11 +766,18 @@ export function createCardService(deps: CardServiceDeps): CardService {
 
     resolvePolicyFor,
     groupModeFor,
+    async referencedImageFileIds() {
+      return port.listImageFileIds()
+    },
   }
 }
 
 /** 模式 A：挂到当前未封口、未超窗、未超上限的连续组；超窗 / 封口 / 超上限后新建组。 */
-async function resolveChatGroup(port: CardPort, input: ChatRoundInput, now: number): Promise<string | null> {
+async function resolveChatGroup(
+  port: CardPort,
+  input: Pick<ChatRoundInput, 'sessionId' | 'branchPath' | 'mode'>,
+  now: number
+): Promise<string | null> {
   const groups = await port.listGroups()
   const open = groups.find(
     (g) =>
