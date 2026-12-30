@@ -4,10 +4,10 @@
   "counts": {
     "persistentPre": 69,
     "preOnly": 0,
-    "post": 25
+    "post": 27
   },
-  "totalAnchors": 94,
-  "totalHit": 94,
+  "totalAnchors": 96,
+  "totalHit": 96,
   "anchorSource": "work/verify-cleanup-anchors.mjs ANCHORS",
   "notes": "post 在 cleanup 工作树复跑；preOnly 旧基线串已退役不计入。",
   "exemptions": [

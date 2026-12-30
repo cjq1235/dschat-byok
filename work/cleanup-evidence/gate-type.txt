@@ -1,2 +1,1 @@
 $ tsc -p tsconfig.json
-TYPE=0

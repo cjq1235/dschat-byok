@@ -1,5 +1,3 @@
-已同步：/home/user/Doubao/chats/729305557991426/wt-cleanup/shell-android/app/src/main/assets/web
-清单：/home/user/Doubao/chats/729305557991426/wt-cleanup/work/shell-web-manifest.txt（286 个文件）
 dist 文件数: 286
 assets 文件数: 286
 VERIFY_OK: assets/web 与 web/dist 哈希一致

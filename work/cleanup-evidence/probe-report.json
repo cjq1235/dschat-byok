@@ -16,6 +16,31 @@
       "detail": "{\"status\":\"done\",\"hasSvg\":true,\"text\":\"教学图解\\n  \\n  \\n  \\n  \\n  暖气团\\n  冷气团\\n\"}"
     },
     {
+      "name": "A[390] 对话成卡入口存在且可用",
+      "ok": true,
+      "detail": "count=1 disabled=false"
+    },
+    {
+      "name": "A[390] 成卡 analyze 放行（候选已生成）",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "A[390] 确认所选按钮可用",
+      "ok": true,
+      "detail": "enabled=true"
+    },
+    {
+      "name": "A[390] 成卡链路落库（卡数 +1）",
+      "ok": true,
+      "detail": "before=0 after=1"
+    },
+    {
+      "name": "A[390] 落库卡片含本轮回复要点",
+      "ok": true,
+      "detail": "[\"冷锋过境常带来什么天气？\"]"
+    },
+    {
       "name": "A[390] 无页面错误",
       "ok": true,
       "detail": "errors=[]"
@@ -34,6 +59,31 @@
       "name": "A[1280] 受控 SVG 落 done 插画",
       "ok": true,
       "detail": "{\"status\":\"done\",\"hasSvg\":true,\"text\":\"教学图解\\n  \\n  \\n  \\n  \\n  暖气团\\n  冷气团\\n\"}"
+    },
+    {
+      "name": "A[1280] 对话成卡入口存在且可用",
+      "ok": true,
+      "detail": "count=1 disabled=false"
+    },
+    {
+      "name": "A[1280] 成卡 analyze 放行（候选已生成）",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "A[1280] 确认所选按钮可用",
+      "ok": true,
+      "detail": "enabled=true"
+    },
+    {
+      "name": "A[1280] 成卡链路落库（卡数 +1）",
+      "ok": true,
+      "detail": "before=0 after=1"
+    },
+    {
+      "name": "A[1280] 落库卡片含本轮回复要点",
+      "ok": true,
+      "detail": "[\"冷锋过境常带来什么天气？\"]"
     },
     {
       "name": "A[1280] 无页面错误",
@@ -56,6 +106,66 @@
       "detail": "[]"
     },
     {
+      "name": "E[390/reviewing] 在途帧入口禁用",
+      "ok": true,
+      "detail": "snap={\"status\":\"reviewing\",\"genAttempt\":1,\"stageLabel\":\"reviewing\"} disabled=true"
+    },
+    {
+      "name": "E[390/reviewing] 取消按钮仍可用",
+      "ok": true,
+      "detail": "disabled=false"
+    },
+    {
+      "name": "E[390/reviewing] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "E[1280/reviewing] 在途帧入口禁用",
+      "ok": true,
+      "detail": "snap={\"status\":\"reviewing\",\"genAttempt\":1,\"stageLabel\":\"reviewing\"} disabled=true"
+    },
+    {
+      "name": "E[1280/reviewing] 取消按钮仍可用",
+      "ok": true,
+      "detail": "disabled=false"
+    },
+    {
+      "name": "E[1280/reviewing] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "E[390/revising] 在途帧入口禁用",
+      "ok": true,
+      "detail": "snap={\"status\":\"generating\",\"genAttempt\":2,\"stageLabel\":\"generating\"} disabled=true"
+    },
+    {
+      "name": "E[390/revising] 取消按钮仍可用",
+      "ok": true,
+      "detail": "disabled=false"
+    },
+    {
+      "name": "E[390/revising] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "E[1280/revising] 在途帧入口禁用",
+      "ok": true,
+      "detail": "snap={\"status\":\"generating\",\"genAttempt\":2,\"stageLabel\":\"generating\"} disabled=true"
+    },
+    {
+      "name": "E[1280/revising] 取消按钮仍可用",
+      "ok": true,
+      "detail": "disabled=false"
+    },
+    {
+      "name": "E[1280/revising] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
       "name": "C[390] 可用入口仅 1 条（stopped+正文）",
       "ok": true,
       "detail": "enabled=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
@@ -64,6 +174,21 @@
       "name": "C[390] 反向消息无启用入口",
       "ok": true,
       "detail": "buttons=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
+    },
+    {
+      "name": "C[390] 唯一可用入口为 stopped+正文",
+      "ok": true,
+      "detail": "enabled=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
+    },
+    {
+      "name": "C[390] stopped+正文入口可点击",
+      "ok": true,
+      "detail": "enabled=true"
+    },
+    {
+      "name": "C[390] 点击放行后进入 SVG 在途",
+      "ok": true,
+      "detail": "{\"status\":\"generating\",\"genAttempt\":1,\"stageLabel\":\"generating\"}"
     },
     {
       "name": "C[390] 无页面错误",
@@ -81,6 +206,21 @@
       "detail": "buttons=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
     },
     {
+      "name": "C[1280] 唯一可用入口为 stopped+正文",
+      "ok": true,
+      "detail": "enabled=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
+    },
+    {
+      "name": "C[1280] stopped+正文入口可点击",
+      "ok": true,
+      "detail": "enabled=true"
+    },
+    {
+      "name": "C[1280] 点击放行后进入 SVG 在途",
+      "ok": true,
+      "detail": "{\"status\":\"generating\",\"genAttempt\":1,\"stageLabel\":\"generating\"}"
+    },
+    {
       "name": "C[1280] 无页面错误",
       "ok": true,
       "detail": "[]"
@@ -94,6 +234,11 @@
       "name": "D[390/zh-CN] 占位框 120×80",
       "ok": true,
       "detail": "box={\"x\":25,\"y\":184,\"width\":122,\"height\":82}"
+    },
+    {
+      "name": "D[390/zh-CN] 占位文字不溢出",
+      "ok": true,
+      "detail": "overflow=0"
     },
     {
       "name": "D[390/zh-CN] 无页面错误",
@@ -111,24 +256,77 @@
       "detail": "box={\"x\":929,\"y\":180,\"width\":122,\"height\":82}"
     },
     {
+      "name": "D[1280/en-US] 占位文字不溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
       "name": "D[1280/en-US] 无页面错误",
       "ok": true,
       "detail": "[]"
     },
     {
-      "name": "D 假流 generator/reviewer 均被调用",
+      "name": "D[1280/zh-CN] 占位文案「图片不可用」",
       "ok": true,
-      "detail": "gen=3 review=2"
+      "detail": "text=图片不可用"
+    },
+    {
+      "name": "D[1280/zh-CN] 占位框 120×80",
+      "ok": true,
+      "detail": "box={\"x\":929,\"y\":184,\"width\":122,\"height\":82}"
+    },
+    {
+      "name": "D[1280/zh-CN] 占位文字不溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "D[1280/zh-CN] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "D[390/en-US] 占位文案「Image unavailable」",
+      "ok": true,
+      "detail": "text=Image unavailable"
+    },
+    {
+      "name": "D[390/en-US] 占位框 120×80",
+      "ok": true,
+      "detail": "box={\"x\":25,\"y\":180,\"width\":122,\"height\":82}"
+    },
+    {
+      "name": "D[390/en-US] 占位文字不溢出",
+      "ok": true,
+      "detail": "overflow=0"
+    },
+    {
+      "name": "D[390/en-US] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "D 假流 generator/reviewer/成卡 composer 均被调用",
+      "ok": true,
+      "detail": "gen=11 review=4 card=2"
     }
   ],
   "screenshots": [
     "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-e2e-done-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-card-chain-390.png",
     "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-e2e-done-1280.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-card-chain-1280.png",
     "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-cancel-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-reviewing-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-reviewing-1280.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-revising-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-revising-1280.png",
     "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-reverse-390.png",
     "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-reverse-1280.png",
     "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-placeholder-zh-CN-390.png",
-    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-placeholder-en-US-1280.png"
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-placeholder-en-US-1280.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-placeholder-zh-CN-1280.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-placeholder-en-US-390.png"
   ],
   "errors": []
 }

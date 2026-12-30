@@ -1,27 +1,65 @@
-静态服务 44185，假 SSE 服务 43837
+静态服务 34947，假 SSE 服务 44785
 PASS A[390] done+正文入口 enabled — count=1 disabled=false
 PASS A[390] generating 期间入口禁用 — disabled=true
 PASS A[390] 受控 SVG 落 done 插画 — {"status":"done","hasSvg":true,"text":"教学图解\n  \n  \n  \n  \n  暖气团\n  冷气团\n"}
+PASS A[390] 对话成卡入口存在且可用 — count=1 disabled=false
+PASS A[390] 成卡 analyze 放行（候选已生成） — count=1
+PASS A[390] 确认所选按钮可用 — enabled=true
+PASS A[390] 成卡链路落库（卡数 +1） — before=0 after=1
+PASS A[390] 落库卡片含本轮回复要点 — ["冷锋过境常带来什么天气？"]
 PASS A[390] 无页面错误 — errors=[]
 PASS A[1280] done+正文入口 enabled — count=1 disabled=false
 PASS A[1280] generating 期间入口禁用 — disabled=true
 PASS A[1280] 受控 SVG 落 done 插画 — {"status":"done","hasSvg":true,"text":"教学图解\n  \n  \n  \n  \n  暖气团\n  冷气团\n"}
+PASS A[1280] 对话成卡入口存在且可用 — count=1 disabled=false
+PASS A[1280] 成卡 analyze 放行（候选已生成） — count=1
+PASS A[1280] 确认所选按钮可用 — enabled=true
+PASS A[1280] 成卡链路落库（卡数 +1） — before=0 after=1
+PASS A[1280] 落库卡片含本轮回复要点 — ["冷锋过境常带来什么天气？"]
 PASS A[1280] 无页面错误 — errors=[]
 PASS B 取消在途按钮未禁用 — disabled=false
 PASS B 点击取消后 job 中止 — {"status":"failed","aborted":true}
 PASS B 无页面错误 — []
+PASS E[390/reviewing] 在途帧入口禁用 — snap={"status":"reviewing","genAttempt":1,"stageLabel":"reviewing"} disabled=true
+PASS E[390/reviewing] 取消按钮仍可用 — disabled=false
+PASS E[390/reviewing] 无页面错误 — []
+PASS E[1280/reviewing] 在途帧入口禁用 — snap={"status":"reviewing","genAttempt":1,"stageLabel":"reviewing"} disabled=true
+PASS E[1280/reviewing] 取消按钮仍可用 — disabled=false
+PASS E[1280/reviewing] 无页面错误 — []
+PASS E[390/revising] 在途帧入口禁用 — snap={"status":"generating","genAttempt":2,"stageLabel":"generating"} disabled=true
+PASS E[390/revising] 取消按钮仍可用 — disabled=false
+PASS E[390/revising] 无页面错误 — []
+PASS E[1280/revising] 在途帧入口禁用 — snap={"status":"generating","genAttempt":2,"stageLabel":"generating"} disabled=true
+PASS E[1280/revising] 取消按钮仍可用 — disabled=false
+PASS E[1280/revising] 无页面错误 — []
 PASS C[390] 可用入口仅 1 条（stopped+正文） — enabled=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
 PASS C[390] 反向消息无启用入口 — buttons=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[390] 唯一可用入口为 stopped+正文 — enabled=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[390] stopped+正文入口可点击 — enabled=true
+PASS C[390] 点击放行后进入 SVG 在途 — {"status":"generating","genAttempt":1,"stageLabel":"generating"}
 PASS C[390] 无页面错误 — []
 PASS C[1280] 可用入口仅 1 条（stopped+正文） — enabled=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
 PASS C[1280] 反向消息无启用入口 — buttons=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[1280] 唯一可用入口为 stopped+正文 — enabled=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[1280] stopped+正文入口可点击 — enabled=true
+PASS C[1280] 点击放行后进入 SVG 在途 — {"status":"generating","genAttempt":1,"stageLabel":"generating"}
 PASS C[1280] 无页面错误 — []
 PASS D[390/zh-CN] 占位文案「图片不可用」 — text=图片不可用
 PASS D[390/zh-CN] 占位框 120×80 — box={"x":25,"y":184,"width":122,"height":82}
+PASS D[390/zh-CN] 占位文字不溢出 — overflow=0
 PASS D[390/zh-CN] 无页面错误 — []
 PASS D[1280/en-US] 占位文案「Image unavailable」 — text=Image unavailable
 PASS D[1280/en-US] 占位框 120×80 — box={"x":929,"y":180,"width":122,"height":82}
+PASS D[1280/en-US] 占位文字不溢出 — overflow=0
 PASS D[1280/en-US] 无页面错误 — []
-PASS D 假流 generator/reviewer 均被调用 — gen=3 review=2
+PASS D[1280/zh-CN] 占位文案「图片不可用」 — text=图片不可用
+PASS D[1280/zh-CN] 占位框 120×80 — box={"x":929,"y":184,"width":122,"height":82}
+PASS D[1280/zh-CN] 占位文字不溢出 — overflow=0
+PASS D[1280/zh-CN] 无页面错误 — []
+PASS D[390/en-US] 占位文案「Image unavailable」 — text=Image unavailable
+PASS D[390/en-US] 占位框 120×80 — box={"x":25,"y":180,"width":122,"height":82}
+PASS D[390/en-US] 占位文字不溢出 — overflow=0
+PASS D[390/en-US] 无页面错误 — []
+PASS D 假流 generator/reviewer/成卡 composer 均被调用 — gen=11 review=4 card=2
 
-checks=24 failures=0 errors=0
+checks=62 failures=0 errors=0

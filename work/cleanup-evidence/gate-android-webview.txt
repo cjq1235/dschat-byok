@@ -2,43 +2,43 @@ TAP version 13
 # Subtest: 文件选择经系统 SAF 打开并回传单选、多选或取消结果
 ok 1 - 文件选择经系统 SAF 打开并回传单选、多选或取消结果
   ---
-  duration_ms: 1.14511
+  duration_ms: 0.880334
   type: 'test'
   ...
 # Subtest: 选择器启动失败时不重复完成 WebView 回调
 ok 2 - 选择器启动失败时不重复完成 WebView 回调
   ---
-  duration_ms: 0.302171
+  duration_ms: 0.263624
   type: 'test'
   ...
 # Subtest: 麦克风声明录音与音频设置权限，不引入相机或存储权限
 ok 3 - 麦克风声明录音与音频设置权限，不引入相机或存储权限
   ---
-  duration_ms: 0.135172
+  duration_ms: 0.11351
   type: 'test'
   ...
 # Subtest: Web 音频权限按需申请且只授予音频资源
 ok 4 - Web 音频权限按需申请且只授予音频资源
   ---
-  duration_ms: 0.263173
+  duration_ms: 0.26826
   type: 'test'
   ...
 # Subtest: 权限拒绝、Web 取消和销毁均不会留下悬挂回调
 ok 5 - 权限拒绝、Web 取消和销毁均不会留下悬挂回调
   ---
-  duration_ms: 0.196854
+  duration_ms: 0.188361
   type: 'test'
   ...
 # Subtest: 文本导出经本地下载桥写入系统下载目录，浏览器保留 Blob 回退
 ok 6 - 文本导出经本地下载桥写入系统下载目录，浏览器保留 Blob 回退
   ---
-  duration_ms: 0.184205
+  duration_ms: 0.186068
   type: 'test'
   ...
 # Subtest: 诊断包与真实应用共存，补丁版本升级
 ok 7 - 诊断包与真实应用共存，补丁版本升级
   ---
-  duration_ms: 0.213819
+  duration_ms: 0.248531
   type: 'test'
   ...
 1..7
@@ -49,4 +49,4 @@ ok 7 - 诊断包与真实应用共存，补丁版本升级
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 11.947312
+# duration_ms 11.988247

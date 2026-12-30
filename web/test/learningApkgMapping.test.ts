@@ -135,8 +135,9 @@ test('映射：cloze 答案含 $ 特殊模式字符时逐字保留（M2）', () 
     cloze: { slots: answers.map((answer, i) => ({ key: `s${i}`, answer, hint: '' })) },
   })
   const [note] = map([card]).notes
-  // C5：槽位 answer 先经 escapeAnkiField 转义；`$&` 中的 `&` 落为 `&amp;`，替换模式保护仍生效。
-  const expected = answers.map((a, i) => `{{c${i + 1}::${escapeAnkiField(a)}}}`).join(' 与 ')
+  // C5：槽位 answer 先经 escapeAnkiField 转义；`$&` 中的 `&` 落为 `&amp;`，其余 $' / $` / $$ / $1 逐字不变。
+  // 期望值为转义后字面量（不调用生产 helper 计算期望），保留正则特殊模式字符保护意图。
+  const expected = "{{c1::$'}} 与 {{c2::$`}} 与 {{c3::$$}} 与 {{c4::$&amp;}} 与 {{c5::$1}}"
   assert.equal(note.fields[0], expected)
   assert.deepEqual(note.clozeSlotOrds, [0, 1, 2, 3, 4])
 })

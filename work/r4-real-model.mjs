@@ -275,7 +275,8 @@ try {
   record.pageErrors.push(record.notes)
 } finally {
   await browser.close()
-  staticServer.server.close()
+  staticServer.server.closeAllConnections?.()
+  await new Promise((resolve, reject) => staticServer.server.close((err) => (err ? reject(err) : resolve())))
 }
 
 const summary = {

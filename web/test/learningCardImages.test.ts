@@ -7,7 +7,7 @@ import { createCardService, type ChatRoundInput, type RoundImageFile } from '../
 import { writeGlobalPolicy } from '../src/learning/services/policySettings.js'
 import type { CardAiComposer } from '../src/learning/services/cardAiComposer.js'
 import { isNonEmptyBlob } from '../src/learning/storage/blobPredicate.js'
-import { resolveImageEntries } from '../src/learning/storage/imageEntries.js'
+import { resolveImageEntries, createImageEntryCycle } from '../src/learning/storage/imageEntries.js'
 import { makeCard } from './learningFixtures.js'
 
 const makeKv = (): KvPort => {
@@ -207,4 +207,94 @@ test('C3/C4：resolveImageEntries 回填映射——非空产 URL，0 字节/缺
   // 仅非空 blob 触发 URL 工厂；空 / 缺失 / 失败条目不产生 objectURL。
   assert.equal(created.length, 1)
   assert.deepEqual(entries.map((e) => e.fileId), ['f1', 'f2', 'f3', 'f4'])
+})
+
+/** 可手动 resolve 的延迟加载夹具：用于控制「旧周期晚 resolve」时序。 */
+function deferredLoadFile(store: Map<string, Blob | undefined>) {
+  const slots = new Map<string, {
+    promise: Promise<Blob | undefined | null>
+    resolve: (v: Blob | undefined | null) => void
+  }>()
+  const loadFile = async (fileId: string) => {
+    const slot = slots.get(fileId)
+    return slot ? slot.promise : store.get(fileId)
+  }
+  const open = (fileId: string) => {
+    let resolve: (v: Blob | undefined | null) => void = () => undefined
+    const promise = new Promise<Blob | undefined | null>((r) => { resolve = r })
+    slots.set(fileId, { promise, resolve })
+    return { promise, resolve: () => resolve(store.get(fileId)) }
+  }
+  return { loadFile, open }
+}
+
+test('C4 协调器：新周期先清空（entries 为空），resolve 后回填本周期条目', async () => {
+  const store = new Map<string, Blob | undefined>([['f1', new Blob(['png-bytes'])]])
+  const { loadFile, open } = deferredLoadFile(store)
+  const created: string[] = []
+  const createUrl = (blob: Blob) => {
+    const url = `blob:${blob.size}`
+    created.push(url)
+    return url
+  }
+  const revoked: string[] = []
+  const cycle = createImageEntryCycle([{ fileId: 'f1', name: 'a.png' }], loadFile, createUrl, (u) => revoked.push(u))
+
+  // resolve 前：换卡先清空，快照为空数组，周期仍有效。
+  assert.deepEqual(cycle.entries, [])
+  assert.equal(cycle.active, true)
+
+  const slot = open('f1')
+  slot.resolve()
+  const results = await cycle.pending
+  const entries = cycle.entries
+  assert.equal(entries.length, 1)
+  assert.ok(results[0]?.url?.startsWith('blob:'))
+  assert.equal(created.length, 1)
+  assert.deepEqual(revoked, [])
+})
+
+test('C4 协调器：旧周期 dispose 后晚 resolve，结果不回写快照', async () => {
+  const store = new Map<string, Blob | undefined>([['f1', new Blob(['png-bytes'])]])
+  const { loadFile, open } = deferredLoadFile(store)
+  const createUrl = (blob: Blob) => `blob:${blob.size}`
+  const cycle = createImageEntryCycle([{ fileId: 'f1', name: 'a.png' }], loadFile, createUrl, () => undefined)
+
+  const slot = open('f1')
+  // 先收口（卸载 / 换卡），再让旧请求晚到。
+  const disposed = cycle.dispose()
+  assert.equal(cycle.active, false)
+  slot.resolve()
+  await cycle.pending
+  await disposed
+  // 旧周期晚 resolve 不得覆盖快照；条目仍为空。
+  assert.deepEqual(cycle.entries, [])
+})
+
+test('C4 协调器：dispose 只回收本周期 blob URL，不触碰其它周期 URL', async () => {
+  const store = new Map<string, Blob | undefined>([
+    ['f1', new Blob(['one'])],
+    ['f2', new Blob(['two-two'])],
+  ])
+  const { loadFile, open } = deferredLoadFile(store)
+  const createUrl = (blob: Blob) => `blob:${blob.size}`
+  const revoked: string[] = []
+  const cycleA = createImageEntryCycle([{ fileId: 'f1', name: 'a.png' }], loadFile, createUrl, (u) => revoked.push(u))
+  const cycleB = createImageEntryCycle([{ fileId: 'f2', name: 'b.png' }], loadFile, createUrl, (u) => revoked.push(u))
+
+  const slotA = open('f1')
+  const slotB = open('f2')
+  slotA.resolve()
+  slotB.resolve()
+  const resA = await cycleA.pending
+  const resB = await cycleB.pending
+  const urlA = resA[0]?.url
+  const urlB = resB[0]?.url
+  assert.ok(urlA && urlB && urlA !== urlB)
+
+  await cycleA.dispose()
+  // 只回收 A 周期 URL；B 周期 URL 未被 A 的收口触碰。
+  assert.deepEqual(revoked, [urlA])
+  await cycleB.dispose()
+  assert.deepEqual(revoked, [urlA, urlB])
 })

@@ -177,6 +177,14 @@ const ANCHORS = [
     anchors: [{ name: 'loadImageRef', type: 'literal', value: 'loadImageRef' }],
   },
   {
+    file: 'web/src/learning/storage/imageEntries.ts',
+    kind: 'post',
+    anchors: [
+      { name: 'C4 生命周期协调器导出', type: 'literal', value: 'createImageEntryCycle' },
+      { name: '协调器 active 防晚回写', type: 'literal', value: 'active' },
+    ],
+  },
+  {
     file: 'web/src/learning/services/apkg/apkgMapping.ts',
     kind: 'persistentPre',
     anchors: [

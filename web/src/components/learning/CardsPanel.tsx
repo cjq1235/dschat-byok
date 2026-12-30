@@ -26,7 +26,7 @@ import { Markdown } from '../markdown/Markdown.js'
 import { formatClozeFront } from '../../learning/services/clozeView.js'
 import { filterSafeWebSources } from '../../learning/services/cardEvidence.js'
 import { loadStoredFile } from '../../services/chat/store.js'
-import { resolveImageEntries, type ImageEntry } from '../../learning/storage/imageEntries.js'
+import { createImageEntryCycle, type ImageEntry } from '../../learning/storage/imageEntries.js'
 import styles from './CardsPanel.module.css'
 
 const SESSION_STRATEGIES: { value: Strategy; label: TranslationKey }[] = [
@@ -362,28 +362,21 @@ function CardWebSources({ sources }: { sources: readonly CardWebSource[] | undef
 function useCardImages(images: FlashCard['images']) {
   const [entries, setEntries] = useState<ImageEntry[]>([])
   useEffect(() => {
-    // C4：换卡先清空旧图瞬态，再异步回填本周期结果；旧周期晚 resolve 经 active 标志不回写。
+    // C4：生命周期收口在 createImageEntryCycle（换卡先清空、active 防旧周期晚回写、本周期 URL 回收）。
     setEntries([])
-    let active = true
-    const pending = resolveImageEntries(
+    const cycle = createImageEntryCycle(
       images ?? [],
       loadStoredFile,
       (blob) => URL.createObjectURL(blob),
+      URL.revokeObjectURL,
     )
-    void pending.then((results) => {
-      if (active) {
+    void cycle.pending.then((results) => {
+      if (cycle.active) {
         setEntries(results)
       }
     })
     return () => {
-      active = false
-      void pending.then((results) => {
-        for (const result of results) {
-          if (result.url?.startsWith('blob:')) {
-            URL.revokeObjectURL(result.url)
-          }
-        }
-      })
+      void cycle.dispose()
     }
   }, [images])
   return entries

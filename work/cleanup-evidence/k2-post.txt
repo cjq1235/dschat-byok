@@ -1,4 +1,4 @@
 [verify-cleanup-anchors] phase=post OK
-  persistentPre 命中 69；preOnly 命中 0；post 命中 25
-  总锚点 94，命中 94
+  persistentPre 命中 69；preOnly 命中 0；post 命中 27
+  总锚点 96，命中 96
 EXIT=0
