@@ -31,7 +31,7 @@
 
 - R5 独立审核者清空构建产物后净重建包：size **2,637,708 字节**，sha256 **`77c66d531aa851bacd7d62e45dcea2156782804560c19263d3b3993d606789be`**；该值与 `wt-r5/docs/handoff.md:48`、`wt-r5/docs/review/r5-implementation-notes.md:134`、`wt-r5/deliver/chat-app-debug.apk` 三者一致。
 - 双 APK 历史对齐说明：执行者落盘包 **2,921,140 字节 / `d87fe…`** 与审核者净重建包 **2,637,708 字节 / `77c66…`** 的大小差异来自增量打包 zip 对齐填充（R5 报告 R2.7），非产物内容缺失。主 checkout `chat-app/deliver/` 下 12-25 旧包 **2,445,312 字节 / `5f314b0e3fc2fd0e31e4e9e28d187fdb428cb9df7dfa090628215feaa4afd5db`** 仅为历史留痕，**不作 R5 对账基准**。
-- 本轮 cleanup 沙箱构建留痕（非真机验收包）：`deliver/chat-app-debug.apk`，size **2,899,376 字节**，sha256 **`f1423c0e6d621315f66dbd5f9e9d4aa48586b9e57d9290de0b337f2f246ccad2`**；沙箱 `assembleDebug` / `lintDebug` 产物，**待真机验证**，不代表已装机复验。
+- 本轮 cleanup 沙箱构建留痕（非真机验收包）：`deliver/chat-app-debug.apk`，size **2,899,476 字节**，sha256 **`cc5a7187935a5ef70fc933f60d681d4c1f1b72ef79f6a29743c18366ea8b82a4`**；沙箱 `assembleDebug` / `lintDebug` 产物，**待真机验证**，不代表已装机复验。
 
 ### `provider_error` 表外非超时码口径（C7b，与 `docs/2026-12-29-cards-export-svg-spec.md` §3.4 后条目一致）
 
@@ -43,7 +43,7 @@
 
 ## 1. 一句话结论
 
-v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview) 分发，包含半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。发布附件已回下载并与真机 R1 文件逐字节核对一致。当前结论只覆盖第 3、4 节列出的场景，**公开预览不代表全应用 P0 或所有成卡组合验收完成**。
+v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview) 分发，包含半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测（v0.2.7 历史时点数字）及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。发布附件已回下载并与真机 R1 文件逐字节核对一致。当前结论只覆盖第 3、4 节列出的场景，**公开预览不代表全应用 P0 或所有成卡组合验收完成**。
 
 ## 2. Git 与交付状态
 
@@ -64,7 +64,7 @@ v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/rele
 | 记忆卡片集中交互修复 | 前序真机通过 | 2026-12-26 已用真实 ADB 触控复验候选操作区、textarea 自动撑高、Markdown 预览、管理编辑、复习 sticky 评分与待复习自动刷新 |
 | AI 成卡 R1 | 本轮真机通过 | 手动卡保留原文及 3 个本地 fixture HTTPS 来源；半自动消息经 Android Enter 提交，真实回复生成 1 张 AI 候选并在确认后同 ID 转正式卡；自动生成 1 张正式 AI 卡及 mode A `building` 连续组 |
 | 软删与端口一致性 | 自动化回归通过 | 软删候选仅在显式手动保存时恢复；内存与 IndexedDB `listCandidates` 均过滤软删记录；完整真机恢复组合未在本轮展开 |
-| 前端类型 / lint / 单测 / 构建 | 已完成 | AI 成卡收尾复跑：type 通过；lint 0/0；**258 通过、0 失败**；生产构建成功 |
+| 前端类型 / lint / 单测 / 构建 | 已完成 | AI 成卡收尾复跑：type 通过；lint 0/0；**258 通过、0 失败**（v0.2.7 历史时点数字）；生产构建成功 |
 | Android 静态 / assemble / lint | 候选包门禁已完成 | 284/284 资产与许可证检查通过；静态 **7 通过、0 失败**；`assembleDebug` / `lintDebug` 成功。lint 为 0 错误、1 个 WebView JavaScript 既有警告，不写成 0 警告 |
 | v0.2.7 公开预览 APK | 已构建、安装并发布 | 原真机候选已上传到 `v0.2.7-preview`；覆盖安装未卸载、未清数据，发布附件回下载后大小、SHA-256 与逐字节比较一致 |
 | Android JSON / Markdown / CSV 导出 | 真机通过 | 前序三种格式真实落盘 Downloads；AI R1 的 CSV 为 4 行、无表头、每行 3 列，均排除回收站卡片 |

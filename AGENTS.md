@@ -4,7 +4,7 @@
 自用的 DeepSeek API 聊天客户端：**BYOK（用户自带 Key）、纯静态前端 + WebView 薄壳，无自建后端、无账号体系、无云同步、无计费**。模型对话、联网搜索、链接阅读、文件解析、语音识别/合成均调用 DeepSeek 线上 API；前端只做声明、流式归集、展示与本地留存。
 - 定位：个人自用，不上架商店；GitHub 仅分发 debug 预览包，不是正式生产 Release。
 - 凭据：API Key 仅存本机前端私有存储，不进源码、不进日志、不进截图、不进交付包。
-- 状态：公开预览 Release 为 v0.2.7-preview（versionName 0.2.7），已完成学习卡片集中交互及 AI 成卡 R1 真机验证，Web 单测数量以当次 `pnpm test` 实测为准（cleanup 提交时实测 409 项，fail 0）。全应用 P0、后台冻结续流、完整存储与其他 Android/WebView 组合仍未完成；最新证据与发布 APK 哈希以 `docs/handoff.md` 为准。
+- 状态：公开预览 Release 为 v0.2.7-preview（versionName 0.2.7），已完成学习卡片集中交互及 AI 成卡 R1 真机验证，Web 单测数量以当次 `pnpm test` 实测为准（cleanup 提交时实测 412 项，fail 0）。全应用 P0、后台冻结续流、完整存储与其他 Android/WebView 组合仍未完成；最新证据与发布 APK 哈希以 `docs/handoff.md` 为准。
 ## 2. 仓库结构（规划）
 | 角色 | 路径 | 职责 |
 |---|---|---|
