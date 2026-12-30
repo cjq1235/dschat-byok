@@ -5,6 +5,8 @@
 
 ## 0. 2026-12-29 交接增量：成卡与导出增强（已批准，待实施）
 
+> **2026-12-30 进度与知识库更新**：R1/R3/R2/R4/R5 五个代码增量已各自独立审核 PASS 并向上游提 OPEN PR（合并顺序 #4 文档 → #5 R1 → #6 R3 → #7 R2 → #8 R4 → #9 R5，均为 fork `ki0p-ec/dschat-byok` 分支，未合并前 `main` 不变）。评审遗留收口与未做项分层执行方案 **v3**（独立审核三轮循环至 `VERDICT: PASS`）已入库 [`docs/2026-12-30-post-review-cleanup-plan.md`](2026-12-30-post-review-cleanup-plan.md)：**状态为「待 owner 审阅拍板后施工」**，尚未落地任何 cleanup 代码；§13.7 v2 超时与双预算池规则保持不变。
+
 学习域下一阶段四特性（F1 apkg 导出 / F2 对话成卡 / F3 图片成卡 / F4 SVG 插图）方案已定稿并经 owner 拍板，可开工：
 
 - **spec（v4，D1–D17 已拍板）**：`docs/2026-12-29-cards-export-svg-spec.md`
