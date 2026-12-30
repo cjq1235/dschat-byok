@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mapCardsToApkg } from '../src/learning/services/apkg/apkgMapping.js'
+import { escapeAnkiField, mapCardsToApkg } from '../src/learning/services/apkg/apkgMapping.js'
 import { makeCard } from './learningFixtures.js'
 
 
@@ -135,7 +135,68 @@ test('映射：cloze 答案含 $ 特殊模式字符时逐字保留（M2）', () 
     cloze: { slots: answers.map((answer, i) => ({ key: `s${i}`, answer, hint: '' })) },
   })
   const [note] = map([card]).notes
-  const expected = answers.map((a, i) => `{{c${i + 1}::${a}}}`).join(' 与 ')
+  // C5：槽位 answer 先经 escapeAnkiField 转义；`$&` 中的 `&` 落为 `&amp;`，替换模式保护仍生效。
+  const expected = answers.map((a, i) => `{{c${i + 1}::${escapeAnkiField(a)}}}`).join(' 与 ')
   assert.equal(note.fields[0], expected)
   assert.deepEqual(note.clozeSlotOrds, [0, 1, 2, 3, 4])
+})
+
+test('C5：escapeAnkiField 先转义 &，再转义 < >，单次调用不二次转义', () => {
+  assert.equal(escapeAnkiField('<b>雨</b>'), '&lt;b&gt;雨&lt;/b&gt;')
+  assert.equal(escapeAnkiField('A & B'), 'A &amp; B')
+  // `&amp;` 不会被再次转义成 `&amp;amp;`。
+  assert.equal(escapeAnkiField('&amp;'), '&amp;amp;')
+  assert.equal(escapeAnkiField('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;')
+})
+
+test('C5：qa front 经 stripHtml 后转义 & / < / >；sfld 纯文本不转义；backText 逐字节不变', () => {
+  const card = makeCard({
+    front: '雨 & 降温 < 5 度，alert(1)',
+    backText: '<img src="media_1.png">保留媒体标签',
+  })
+  const [note] = map([card]).notes
+  assert.equal(note.modelKind, 'qa')
+  assert.equal(note.fields[0], '雨 &amp; 降温 &lt; 5 度，alert(1)')
+  // sfld 维持 stripHtml 纯文本口径，不做实体转义。
+  assert.equal(note.sfld, '雨 & 降温 < 5 度，alert(1)')
+  // backText 本轮不改，逐字节回归。
+  assert.equal(note.fields[1], '<img src="media_1.png">保留媒体标签')
+})
+
+test('C5：cloze 槽位含 < / &，骨架 {{cN::...}} 完好，无二次转义', () => {
+  const card = makeCard({
+    kind: 'cloze',
+    front: '冷锋 ==大风 & 降温==，形成 ==A < B== 型气旋',
+    backText: '背景知识',
+    cloze: {
+      slots: [
+        { key: 's0', answer: '大风 & 降温', hint: '' },
+        { key: 's1', answer: 'A < B', hint: '' },
+      ],
+    },
+  })
+  const [note] = map([card]).notes
+  assert.equal(note.modelKind, 'cloze')
+  // 骨架字符完好：前缀 `{{c1::` / `{{c2::` / 后缀 `}}` 未被转义或删除。
+  assert.ok(note.fields[0].includes('{{c1::'))
+  assert.ok(note.fields[0].includes('{{c2::'))
+  assert.ok(/\}\}/.test(note.fields[0]))
+  // 答案内容转义落槽内。
+  assert.ok(note.fields[0].includes('大风 &amp; 降温'))
+  assert.ok(note.fields[0].includes('A &lt; B'))
+  // 反例：不出现 `&amp;lt;` / `&amp;gt;` 二次转义。
+  assert.ok(!note.fields[0].includes('&amp;lt;'))
+  assert.ok(!note.fields[0].includes('&amp;gt;'))
+  assert.deepEqual(note.clozeSlotOrds, [0, 1])
+})
+
+test('C5：cloze 槽位全部未命中退化为 Basic，front 仍按转义后纯文本写入', () => {
+  const card = makeCard({
+    kind: 'cloze',
+    front: '未命中题面 & 说明 < 5',
+    cloze: { slots: [{ key: 's0', answer: '不存在的词', hint: '' }] },
+  })
+  const [note] = map([card]).notes
+  assert.equal(note.modelKind, 'qa')
+  assert.equal(note.fields[0], '未命中题面 &amp; 说明 &lt; 5')
 })

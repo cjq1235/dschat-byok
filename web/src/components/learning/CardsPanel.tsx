@@ -26,6 +26,7 @@ import { Markdown } from '../markdown/Markdown.js'
 import { formatClozeFront } from '../../learning/services/clozeView.js'
 import { filterSafeWebSources } from '../../learning/services/cardEvidence.js'
 import { loadStoredFile } from '../../services/chat/store.js'
+import { resolveImageEntries, type ImageEntry } from '../../learning/storage/imageEntries.js'
 import styles from './CardsPanel.module.css'
 
 const SESSION_STRATEGIES: { value: Strategy; label: TranslationKey }[] = [
@@ -359,26 +360,24 @@ function CardWebSources({ sources }: { sources: readonly CardWebSource[] | undef
 
 /** F3：加载卡片快照图片原件并生成 blob URL；卸载 / 换卡时回收，生命周期同 useFileView。 */
 function useCardImages(images: FlashCard['images']) {
-  const [entries, setEntries] = useState<{ fileId: string; name: string; url: string | null }[]>([])
+  const [entries, setEntries] = useState<ImageEntry[]>([])
   useEffect(() => {
+    // C4：换卡先清空旧图瞬态，再异步回填本周期结果；旧周期晚 resolve 经 active 标志不回写。
+    setEntries([])
     let active = true
-    const refs = images ?? []
-    const pending = refs.map(async (img) => {
-      const blob = await loadStoredFile(img.fileId).catch(() => undefined)
-      if (!active) {
-        return { fileId: img.fileId, name: img.name, url: null }
-      }
-      const url = blob ? URL.createObjectURL(blob) : null
-      return { fileId: img.fileId, name: img.name, url }
-    })
-    void Promise.all(pending).then((results) => {
+    const pending = resolveImageEntries(
+      images ?? [],
+      loadStoredFile,
+      (blob) => URL.createObjectURL(blob),
+    )
+    void pending.then((results) => {
       if (active) {
         setEntries(results)
       }
     })
     return () => {
       active = false
-      void Promise.all(pending).then((results) => {
+      void pending.then((results) => {
         for (const result of results) {
           if (result.url?.startsWith('blob:')) {
             URL.revokeObjectURL(result.url)
@@ -411,7 +410,9 @@ function CardFace({ card }: { card: FlashCard }) {
             entry.url ? (
               <img key={entry.fileId} src={entry.url} alt={entry.name} className={styles.cardImage} />
             ) : (
-              <div key={entry.fileId} className={styles.cardImagePlaceholder} />
+              <div key={entry.fileId} className={styles.cardImagePlaceholder}>
+                <span>{t('cardsImageUnavailable')}</span>
+              </div>
             )
           )}
         </div>

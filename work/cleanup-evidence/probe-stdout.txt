@@ -1,0 +1,27 @@
+静态服务 44185，假 SSE 服务 43837
+PASS A[390] done+正文入口 enabled — count=1 disabled=false
+PASS A[390] generating 期间入口禁用 — disabled=true
+PASS A[390] 受控 SVG 落 done 插画 — {"status":"done","hasSvg":true,"text":"教学图解\n  \n  \n  \n  \n  暖气团\n  冷气团\n"}
+PASS A[390] 无页面错误 — errors=[]
+PASS A[1280] done+正文入口 enabled — count=1 disabled=false
+PASS A[1280] generating 期间入口禁用 — disabled=true
+PASS A[1280] 受控 SVG 落 done 插画 — {"status":"done","hasSvg":true,"text":"教学图解\n  \n  \n  \n  \n  暖气团\n  冷气团\n"}
+PASS A[1280] 无页面错误 — errors=[]
+PASS B 取消在途按钮未禁用 — disabled=false
+PASS B 点击取消后 job 中止 — {"status":"failed","aborted":true}
+PASS B 无页面错误 — []
+PASS C[390] 可用入口仅 1 条（stopped+正文） — enabled=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[390] 反向消息无启用入口 — buttons=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[390] 无页面错误 — []
+PASS C[1280] 可用入口仅 1 条（stopped+正文） — enabled=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[1280] 反向消息无启用入口 — buttons=[{"disabled":false,"text":"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成"}]
+PASS C[1280] 无页面错误 — []
+PASS D[390/zh-CN] 占位文案「图片不可用」 — text=图片不可用
+PASS D[390/zh-CN] 占位框 120×80 — box={"x":25,"y":184,"width":122,"height":82}
+PASS D[390/zh-CN] 无页面错误 — []
+PASS D[1280/en-US] 占位文案「Image unavailable」 — text=Image unavailable
+PASS D[1280/en-US] 占位框 120×80 — box={"x":929,"y":180,"width":122,"height":82}
+PASS D[1280/en-US] 无页面错误 — []
+PASS D 假流 generator/reviewer 均被调用 — gen=3 review=2
+
+checks=24 failures=0 errors=0

@@ -1,0 +1,21 @@
+# Android 壳同步 + 构建门禁（cleanup 批次）
+# 命令：source work/android-build-env.sh && cd shell-android && ./gradlew :app:assembleDebug --no-daemon
+# 命令：source work/android-build-env.sh && cd shell-android && ./gradlew :app:lintDebug --no-daemon
+
+## sync-web-to-shell.sh
+已同步：/home/user/Doubao/chats/729305557991426/wt-cleanup/shell-android/app/src/main/assets/web
+清单：/home/user/Doubao/chats/729305557991426/wt-cleanup/work/shell-web-manifest.txt（286 个文件）
+EXIT=0
+
+## 终轮构建（源码定稿后）
+- :app:assembleDebug BUILD SUCCESSFUL（26s，34 actionable）EXIT=0
+- :app:lintDebug BUILD SUCCESSFUL（30s，27 actionable）EXIT=0
+- lint 结果：lint-results-debug.xml 仅 1 issue，severity=Warning，id=SetJavaScriptEnabled（MainActivity.java:73 setJavaScriptEnabled）；0 error。
+
+## 产物 APK（沙箱构建留痕，待真机验证）
+path=deliver/chat-app-debug.apk
+sizeBytes=2899376
+sha256=f1423c0e6d621315f66dbd5f9e9d4aa48586b9e57d9290de0b337f2f246ccad2
+
+## Java 源码 diff
+tracked *.java diff lines=0（零改动）

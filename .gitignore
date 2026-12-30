@@ -26,18 +26,16 @@ shell-android/app/src/main/assets/web/
 work/archive/
 work/diagnostics/
 work/shell-web-manifest.txt
-# R3 临时 apkg 二进制（脱敏 expect JSON 与报告保留入库）
-work/r3-evidence/*.apkg
-# R2 探针导出往返的测试 zip 残留（脱敏 JSON / 截图报告保留入库）
-work/r2-evidence/*.zip
-# R2 未放行模型草稿 SVG（仅本地供查证，不作放行样例提交）
-work/r2-evidence/real-samples/*-draft.svg
-# R4 探针临时二进制残留（脱敏 JSON / 截图报告保留入库）
-work/r4-evidence/*.zip
-work/r4-evidence/*.apk
-# R5 探针临时 apkg 二进制（脱敏 expect JSON / 导入汇总 / 截图报告保留入库）
-work/r5-evidence/*.apkg
-work/apkg-probe/*.apkg
+# C7c：探针临时二进制 / 草稿 SVG 泛化忽略（脱敏 expect JSON / 截图报告保留入库）
+work/r*-evidence/*.zip
+work/r*-evidence/*.apkg
+work/r*-evidence/*.apk
+work/r*-evidence/real-samples/*-draft.svg
+*.apk
+*.apkg
+*-draft.svg
+# 既有 apkg-probe 两个 fixture 保留可入库；否定行必须排在泛化规则之后，避免被重新吞掉。
+!work/apkg-probe/*.apkg
 # Python 字节码缓存
 __pycache__/
 **/__pycache__/

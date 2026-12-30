@@ -9,6 +9,7 @@ import { createProviderInteractiveComposer, configureTestingInteractiveComposer 
 import type { InteractiveCardComposer } from '../ports/interactiveComposer.js'
 import { getCardPort } from './root.js'
 import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
+import { isNonEmptyBlob } from './blobPredicate.js'
 
 let service: CardService | null = null
 let interactiveComposer: InteractiveCardComposer | null = null
@@ -19,7 +20,7 @@ export function getCardService(): CardService {
       port: getCardPort(),
       aiComposer: createProviderCardAiComposer(),
       // F3：经会话端口校验附件原件仍存在，失效图片不进卡片快照。
-      loadImageRef: async (fileId) => Boolean(await indexedDbSessionPort.loadFile(fileId)),
+      loadImageRef: async (fileId) => isNonEmptyBlob(await indexedDbSessionPort.loadFile(fileId)),
     })
   }
   return service

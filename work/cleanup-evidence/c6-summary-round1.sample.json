@@ -1,0 +1,36 @@
+{
+  "round": 1,
+  "model": "deepseek-flash",
+  "base": "http://127.0.0.1:42929",
+  "total": 1,
+  "parseOk": true,
+  "candidateCount": 2,
+  "elapsedMs": 47,
+  "retryAttempts": 0,
+  "cardCountBefore": 0,
+  "cardCountAfter": 2,
+  "outcomes": [
+    "已新建",
+    "已新建"
+  ],
+  "candidates": [
+    {
+      "point": "冷锋过境常带来大风降温",
+      "kind": "",
+      "front": "冷锋过境常带来什么天气？",
+      "back": "大风、降温与短时强降水。",
+      "quote": "大风、降温与短时强降水"
+    },
+    {
+      "point": "暖锋过境多连续性降水",
+      "kind": "",
+      "front": "暖气团主动沿==冷气团==爬升形成==暖锋==",
+      "back": "多连续性降水，气温缓慢回升。",
+      "quote": "连续性降水"
+    }
+  ],
+  "netFailures": [],
+  "pageErrors": [],
+  "notes": "",
+  "credentialStored": false
+}

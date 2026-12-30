@@ -1,0 +1,134 @@
+{
+  "checks": [
+    {
+      "name": "A[390] done+正文入口 enabled",
+      "ok": true,
+      "detail": "count=1 disabled=false"
+    },
+    {
+      "name": "A[390] generating 期间入口禁用",
+      "ok": true,
+      "detail": "disabled=true"
+    },
+    {
+      "name": "A[390] 受控 SVG 落 done 插画",
+      "ok": true,
+      "detail": "{\"status\":\"done\",\"hasSvg\":true,\"text\":\"教学图解\\n  \\n  \\n  \\n  \\n  暖气团\\n  冷气团\\n\"}"
+    },
+    {
+      "name": "A[390] 无页面错误",
+      "ok": true,
+      "detail": "errors=[]"
+    },
+    {
+      "name": "A[1280] done+正文入口 enabled",
+      "ok": true,
+      "detail": "count=1 disabled=false"
+    },
+    {
+      "name": "A[1280] generating 期间入口禁用",
+      "ok": true,
+      "detail": "disabled=true"
+    },
+    {
+      "name": "A[1280] 受控 SVG 落 done 插画",
+      "ok": true,
+      "detail": "{\"status\":\"done\",\"hasSvg\":true,\"text\":\"教学图解\\n  \\n  \\n  \\n  \\n  暖气团\\n  冷气团\\n\"}"
+    },
+    {
+      "name": "A[1280] 无页面错误",
+      "ok": true,
+      "detail": "errors=[]"
+    },
+    {
+      "name": "B 取消在途按钮未禁用",
+      "ok": true,
+      "detail": "disabled=false"
+    },
+    {
+      "name": "B 点击取消后 job 中止",
+      "ok": true,
+      "detail": "{\"status\":\"failed\",\"aborted\":true}"
+    },
+    {
+      "name": "B 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C[390] 可用入口仅 1 条（stopped+正文）",
+      "ok": true,
+      "detail": "enabled=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
+    },
+    {
+      "name": "C[390] 反向消息无启用入口",
+      "ok": true,
+      "detail": "buttons=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
+    },
+    {
+      "name": "C[390] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "C[1280] 可用入口仅 1 条（stopped+正文）",
+      "ok": true,
+      "detail": "enabled=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
+    },
+    {
+      "name": "C[1280] 反向消息无启用入口",
+      "ok": true,
+      "detail": "buttons=[{\"disabled\":false,\"text\":\"暖锋过境多连续性降水，气温缓慢回升。2 / 7继续生成\"}]"
+    },
+    {
+      "name": "C[1280] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "D[390/zh-CN] 占位文案「图片不可用」",
+      "ok": true,
+      "detail": "text=图片不可用"
+    },
+    {
+      "name": "D[390/zh-CN] 占位框 120×80",
+      "ok": true,
+      "detail": "box={\"x\":25,\"y\":184,\"width\":122,\"height\":82}"
+    },
+    {
+      "name": "D[390/zh-CN] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "D[1280/en-US] 占位文案「Image unavailable」",
+      "ok": true,
+      "detail": "text=Image unavailable"
+    },
+    {
+      "name": "D[1280/en-US] 占位框 120×80",
+      "ok": true,
+      "detail": "box={\"x\":929,\"y\":180,\"width\":122,\"height\":82}"
+    },
+    {
+      "name": "D[1280/en-US] 无页面错误",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "D 假流 generator/reviewer 均被调用",
+      "ok": true,
+      "detail": "gen=3 review=2"
+    }
+  ],
+  "screenshots": [
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-e2e-done-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-e2e-done-1280.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-cancel-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-reverse-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-reverse-1280.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-placeholder-zh-CN-390.png",
+    "/home/user/Doubao/chats/729305557991426/wt-cleanup/work/cleanup-evidence/shots/cleanup-placeholder-en-US-1280.png"
+  ],
+  "errors": []
+}

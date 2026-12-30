@@ -6,6 +6,8 @@ import type { KvPort } from '../src/services/storage/ports.js'
 import { createCardService, type ChatRoundInput, type RoundImageFile } from '../src/learning/services/cardService.js'
 import { writeGlobalPolicy } from '../src/learning/services/policySettings.js'
 import type { CardAiComposer } from '../src/learning/services/cardAiComposer.js'
+import { isNonEmptyBlob } from '../src/learning/storage/blobPredicate.js'
+import { resolveImageEntries } from '../src/learning/storage/imageEntries.js'
 import { makeCard } from './learningFixtures.js'
 
 const makeKv = (): KvPort => {
@@ -149,4 +151,60 @@ test('deleteSession：preserve 集签名对齐，会话删除不报错', async (
   ])
   await sessionPort.deleteSession('s1', new Set(['f1']))
   assert.equal(await sessionPort.loadSession('s1'), undefined)
+})
+
+test('C3：isNonEmptyBlob 仅认非空 blob；null / undefined / 0 字节均判无效', () => {
+  assert.equal(isNonEmptyBlob(null), false)
+  assert.equal(isNonEmptyBlob(undefined), false)
+  assert.equal(isNonEmptyBlob(new Blob([])), false)
+  assert.equal(isNonEmptyBlob(new Blob([''])), false)
+  const empty = new Blob(['x'])
+  Object.defineProperty(empty, 'size', { value: 0 })
+  assert.equal(isNonEmptyBlob(empty), false)
+  assert.equal(isNonEmptyBlob(new Blob(['png-bytes'])), true)
+})
+
+test('C3：loadImageRef 端口夹具下只放行非空 blob（同源谓词口径）', async () => {
+  const sessionPort = createMemorySessionPort()
+  await sessionPort.saveSession({ id: 's-x', title: 'x', createdAt: 1, updatedAt: 1, messages: [] }, [
+    { id: 'f1', blob: new Blob(['one']) },
+  ])
+  const loadImageRef = async (fileId: string) => isNonEmptyBlob(await sessionPort.loadFile(fileId))
+  assert.equal(await loadImageRef('f1'), true)
+  assert.equal(await loadImageRef('missing'), false)
+})
+
+test('C3/C4：resolveImageEntries 回填映射——非空产 URL，0 字节/缺失/加载失败占位不产 URL，顺序保持', async () => {
+  const store = new Map<string, Blob | undefined>([
+    ['f1', new Blob(['png-bytes'])],
+    ['f2', new Blob([''])], // 0 字节空 blob
+    // f3 缺失
+  ])
+  const loadFile = async (fileId: string) => {
+    if (fileId === 'f4') {
+      throw new Error('load failed')
+    }
+    return store.get(fileId)
+  }
+  const created: string[] = []
+  const createUrl = (blob: Blob) => {
+    const url = `blob:${blob.size}`
+    created.push(url)
+    return url
+  }
+  const refs = [
+    { fileId: 'f1', name: 'a.png' },
+    { fileId: 'f2', name: 'b.png' },
+    { fileId: 'f3', name: 'c.png' },
+    { fileId: 'f4', name: 'd.png' },
+  ]
+  const entries = await resolveImageEntries(refs, loadFile, createUrl)
+  assert.equal(entries[0].fileId, 'f1')
+  assert.ok(entries[0].url?.startsWith('blob:'))
+  assert.equal(entries[1].url, null)
+  assert.equal(entries[2].url, null)
+  assert.equal(entries[3].url, null)
+  // 仅非空 blob 触发 URL 工厂；空 / 缺失 / 失败条目不产生 objectURL。
+  assert.equal(created.length, 1)
+  assert.deepEqual(entries.map((e) => e.fileId), ['f1', 'f2', 'f3', 'f4'])
 })

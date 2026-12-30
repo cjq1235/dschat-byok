@@ -251,6 +251,7 @@ export const en = {
   cardsAiRetrying: 'Creating card…',
   cardsAiRetryFailed: 'The retry could not start. Please try again.',
   cardsWebSources: 'Web sources',
+  cardsImageUnavailable: 'Image unavailable',
   cardsSaveTooltip: 'Save as card',
   cardsSelectEntry: 'Select multiple',
   cardsSelectAria: 'Select this reply',

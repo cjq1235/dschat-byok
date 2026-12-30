@@ -14,6 +14,8 @@ import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import { clearSvgIllustration } from '../../services/chat/store.js'
 import { isSvgFilterOnly } from '../../services/chat/svgContent.js'
 import { svgJobs, useSvgJob } from '../../services/chat/svgJobStore.js'
+import { getReplyText } from '../../services/chat/reply.js'
+import { canStartSvgJob, type SvgEntryInput } from '../../services/chat/svgEntryRule.js'
 import type { AssistantMessage, SvgIllustration } from '../../services/chat/types.js'
 import type { SvgFailReason, SvgJobSnapshot } from '../../services/chat/svgJobTypes.js'
 import { SafeSvg } from './SafeSvg.js'
@@ -25,7 +27,6 @@ interface CardProps {
   message: AssistantMessage
   questionContent: string
   answer: string
-  disabled: boolean
 }
 
 type ResolvedStatus = SvgIllustration['status'] | 'none' | 'reviewing' | 'revising' | 'aborted'
@@ -103,9 +104,21 @@ export const SvgIllustrationEntryButton = ({
   )
 }
 
-export const SvgIllustrationCard = ({ sessionId, messageId, message, questionContent, answer, disabled }: CardProps) => {
+export const SvgIllustrationCard = ({ sessionId, messageId, message, questionContent, answer }: CardProps) => {
   const t = useTranslate()
   const job = useSvgJob(messageId)
+  // C1 / K1：与入口按钮同一 canStartSvgJob 判定口径；取消按钮（svgJobs.abort）不加禁用。
+  const svgInput: SvgEntryInput = {
+    status: message.status,
+    text: getReplyText(message),
+    stopReason: message.stopReason,
+    isRefusal: message.stopReason === 'refusal',
+    isTemplate: message.blocks.some((b) => b.type === 'text' && b.isTemplate),
+    hasToolOnly: !message.blocks.some((b) =>
+      b.type === 'thinking' ? b.thinking.trim() !== '' : b.type === 'text' ? b.text.trim() !== '' : false
+    ),
+  }
+  const svgEnabled = canStartSvgJob(svgInput, job)
   const illustration = message.svgIllustration
   const [confirm, setConfirm] = useState<'delete' | 'regenerate' | null>(null)
 
@@ -150,14 +163,14 @@ export const SvgIllustrationCard = ({ sessionId, messageId, message, questionCon
                 icon={<IconRefreshOutline16 />}
                 tooltip={t('svgActionRegenerate')}
                 tooltipPlacement="bottom"
-                disabled={disabled}
+                disabled={!svgEnabled}
                 onClick={() => setConfirm('regenerate')}
               />
               <IconButton
                 icon={<IconTrashOutline16 />}
                 tooltip={t('svgActionDelete')}
                 tooltipPlacement="bottom"
-                disabled={disabled}
+                disabled={!svgEnabled}
                 onClick={() => setConfirm('delete')}
               />
             </div>
@@ -178,7 +191,7 @@ export const SvgIllustrationCard = ({ sessionId, messageId, message, questionCon
                 <Button
                   variant="outlined"
                   size="s"
-                  disabled={disabled}
+                  disabled={!svgEnabled}
                   onClick={() => svgJobs.retryReviewKeepDraft(messageId)}
                 >
                   {t('svgActionRetryReviewKeepDraft')}
@@ -187,7 +200,7 @@ export const SvgIllustrationCard = ({ sessionId, messageId, message, questionCon
               <Button
                 variant="outlined"
                 size="s"
-                disabled={disabled}
+                disabled={!svgEnabled}
                 onClick={() => svgJobs.discardAndRegenerate(messageId)}
               >
                 {t(resolved.job?.hasDraft ? 'svgActionDiscardAndRegenerate' : 'svgActionRegenerate')}

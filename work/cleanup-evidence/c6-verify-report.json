@@ -1,0 +1,51 @@
+{
+  "base": "http://127.0.0.1:42929",
+  "files": [
+    "candidates-round1.json",
+    "candidates-round2.json",
+    "summary-round1.json",
+    "summary-round2.json"
+  ],
+  "results": [
+    {
+      "round": 1,
+      "exit": 0,
+      "stdout": "REAL SUMMARY {\"round\":1,\"parseOk\":true,\"candidates\":2,\"elapsedMs\":47,\"outcomes\":[\"已新建\",\"已新建\"],\"cards\":\"0→2\"}\n"
+    },
+    {
+      "round": 2,
+      "exit": 0,
+      "stdout": "REAL SUMMARY {\"round\":2,\"parseOk\":true,\"candidates\":2,\"elapsedMs\":86,\"outcomes\":[\"已新建\",\"已新建\"],\"cards\":\"0→2\"}\n"
+    }
+  ],
+  "assertions": [
+    {
+      "name": "两轮四文件并存",
+      "ok": true
+    },
+    {
+      "name": "round 落盘互不覆盖",
+      "ok": true
+    },
+    {
+      "name": "base 取 mock 覆盖值",
+      "ok": true
+    },
+    {
+      "name": "JSON 不含 dummy key",
+      "ok": true
+    },
+    {
+      "name": "候选快照非空",
+      "ok": true
+    },
+    {
+      "name": "parseOk=true",
+      "ok": true
+    },
+    {
+      "name": "两轮候选快照互不覆盖",
+      "ok": true
+    }
+  ]
+}

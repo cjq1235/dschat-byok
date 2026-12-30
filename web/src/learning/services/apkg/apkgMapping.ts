@@ -88,6 +88,19 @@ function stripHtml(text: string): string {
 }
 
 /**
+ * C5：Anki 字段 HTML 分级转义纯函数。
+ * 先转义 `&`，再 `<` / `>`；单次调用不二次转义（不产生 `&amp;lt;`）。
+ * 仅作用于进入 `buildClozeText` 之前的纯文本片段；拼装后的 cloze 骨架 `{{cN::...}}` 不做全量替换。
+ * backText 本轮不转义（既有 HTML 混合串口径，边界登记 tech-debt）。
+ */
+export function escapeAnkiField(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+/**
  * 将 `==answer==` 显式标记转为 Anki `{{cN::answer}}`。
  * 返回 Cloze Text 与实际命中的槽位序号（0 基）；未在题面命中的槽位不生成卡。
  */
@@ -139,18 +152,26 @@ export function mapCardsToApkg(cards: readonly FlashCard[], crtMs: number = Date
   eligible.forEach((card, ordinal) => {
     const tags = collectTags(card)
     const sfld = stripHtml(card.front)
+    // C5：front 经 stripHtml 后由 escapeAnkiField 分级转义；sfld 仍纯文本不转义；backText 不动。
+    const safeFront = escapeAnkiField(stripHtml(card.front))
     const scheduling = mapCardScheduling(card, ordinal, crtMs)
     const revlog = mapRevlogEntries(card)
     const media = planCardMedia(card)
     mediaRequestsCount += media.length
 
     if (card.kind === 'cloze') {
-      const { text, ords } = buildClozeText(card.front, card.cloze.slots)
+      // 转义先作用于进入 buildClozeText 之前的纯文本片段（front 纯文本 + 各槽位 answer），
+      // 拼装后的 {{cN::answer}} 骨架字符不参与替换。
+      const safeSlots = card.cloze.slots.map((slot) => ({
+        ...slot,
+        answer: escapeAnkiField(slot.answer),
+      }))
+      const { text, ords } = buildClozeText(safeFront, safeSlots)
       // 槽位全部未命中时退化为 Basic 正面，避免生成无 cloze 标记的 Cloze 笔记。
       if (ords.length === 0) {
         notes.push({
           modelKind: 'qa',
-          fields: [stripHtml(card.front), card.backText],
+          fields: [safeFront, card.backText],
           sfld,
           tags,
           clozeSlotOrds: [0],
@@ -176,7 +197,7 @@ export function mapCardsToApkg(cards: readonly FlashCard[], crtMs: number = Date
     // qa / diagram 均落 Basic。
     notes.push({
       modelKind: 'qa',
-      fields: [stripHtml(card.front), card.backText],
+      fields: [safeFront, card.backText],
       sfld,
       tags,
       clozeSlotOrds: [0],

@@ -242,6 +242,7 @@ export const zh = {
   cardsAiRetrying: '正在整理…',
   cardsAiRetryFailed: '重试未能执行，请稍后重试',
   cardsWebSources: '联网来源',
+  cardsImageUnavailable: '图片不可用',
   cardsSaveTooltip: '存为卡片',
   cardsSelectEntry: '多选成卡',
   cardsSelectAria: '勾选该回复',

@@ -116,6 +116,8 @@ FlashCard[]
 
 **生成与渲染**：复用 Provider 门面 `streamActiveMessage`（AsyncGenerator）的 for-await 收集范式——同 `providerCardAiComposer`/`workspaceQa` 现有用法，可抽 `collectStreamText` 助手；30s 超时。解析：trim 后必须 `<svg` 开头、`</svg>` 结尾，否则 failed、不修补（ADR-012 口径）。结果过 `svgSanitize` 结构守卫；渲染走 `SafeSvg`（DOMPurify 二次净化）；拒绝/失败统一静态降级占位（管线全现成）。
 
+**失败码口径（`provider_error` 表外非超时错误，C7b 补登）**：除 `stage_timeout` / `timeout_total` / `review_rejected_exhausted` / `review_timeout_exhausted` / `aborted` 五个既有码外，HTTP 4xx/5xx、网络错误、审查 JSON 非法等非超时错误统一落 `provider_error` 表外码。行为口径：**不扣审查修订池、不扣超时重置池、不自动重发、不打回 generator**，零自动重试；与既有「接口/生成失败（非超时），请重试」静态降级文案一致。
+
 **净化加固（v4 修正清单，R2 门禁项）**：现有 `svgSanitize` 正则可被 XML 实体编码（`&lt;script&gt;`）、`data:image/svg+xml`、SMIL 动画向量、`href="javascript:"` 绕过；`SafeSvg` 的 DOMPurify `FORBID_ATTR` 是白名单式枚举、`on*` 事件族列不全。R2 必须扩充（v4 修正：**不全禁 `xlink:href`**——会误伤 `<use xlink:href="#id">` 内部引用，DOMPurify 已做 URI 校验；改为仅禁外部/javascript 协议的 xlink:href）：
 - `svgSanitize`：先做 XML 实体解码再匹配；补 `data:image/svg+xml`、`<animate`/`<set`（SMIL）、`href\s*=\s*["']\s*javascript:`、CSS `url(`；`on\w+` 事件族改无前置空格全量匹配（现正则要求 `on` 前有空格可被绕过）；
 - `SafeSvg` DOMPurify：`FORBID_ATTR` 由枚举改 `on*` 前缀规则或补全事件族；`xlink:href` 不整体禁，依赖 DOMPurify URI 校验 + svgSanitize 协议检查双保险；

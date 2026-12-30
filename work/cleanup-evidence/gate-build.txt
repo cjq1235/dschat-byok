@@ -1,0 +1,6 @@
+$ rm -rf dist && NODE_ENV=production rspack build -c rspack.config.ts && node ../work/collect-licenses.mjs
+Rspack compiled successfully in 9.34 s
+LICENSE 归集完成：130 个包 -> web/dist/licenses
+提示：以下包未附带独立 LICENSE 文件（已落 SPDX 占位说明）： micromark-factory-destination, micromark-factory-label, micromark-factory-title, micromark-factory-whitespace, micromark-util-chunked, micromark-util-classify-character, micromark-util-combine-extensions, micromark-util-decode-numeric-character-reference, micromark-util-encode, micromark-util-html-tag-name, micromark-util-normalize-identifier, micromark-util-resolve-all, micromark-util-sanitize-uri, micromark-util-subtokenize, micromark-util-symbol, ms
+BUILD=0
+BUILD_EXIT=0

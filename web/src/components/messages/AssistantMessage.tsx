@@ -9,11 +9,12 @@ import {
   IconWarningOutline16,
 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
-import { canContinueReply } from '../../services/chat/reply.js'
+import { canContinueReply, getReplyText } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply, retryReplyCardAi, useChatStore } from '../../services/chat/store.js'
 import { saveReplyAsCard } from '../../services/chat/learningHook.js'
 import { useMessageSelection } from '../../services/chat/messageSelection.js'
-import { svgJobs } from '../../services/chat/svgJobStore.js'
+import { svgJobs, useSvgJob } from '../../services/chat/svgJobStore.js'
+import { canStartSvgJob, type SvgEntryInput } from '../../services/chat/svgEntryRule.js'
 import { SvgIllustrationCard, SvgIllustrationEntryButton } from '../learning/SvgIllustrationCard.js'
 import { InteractiveCardPanel } from '../learning/InteractiveCardPanel.js'
 import { useSessionCapability } from '../../learning/state/cardsStore.js'
@@ -96,6 +97,25 @@ export const AssistantMessage = memo(function AssistantMessage({
   }
   // 安全拒绝：已下发的思考与正文按协议丢弃，只显示模板答复。
   const refused = message.stopReason === 'refusal'
+  // C1 / K1：SVG 入口可用性纯函数判定（在途三态 / 未收尾态 / 可用内容），口径见 svgEntryRule.ts。
+  const svgJob = useSvgJob(message.id)
+  const svgInput: SvgEntryInput = {
+    status: message.status,
+    text: getReplyText(message),
+    stopReason: message.stopReason,
+    isRefusal: refused,
+    isTemplate: message.blocks.some((b) => b.type === 'text' && b.isTemplate),
+    // 与 cardService.extractSnapshot 口径对齐：thinking / text / view 为有效块，其余工具运行态块视为工具块；
+    // 聊天消息块联合类型仅含 thinking / text / 工具块，view 块仅存在于卡片快照（svgContent 另入视图）。
+    hasToolOnly: !message.blocks.some((b) =>
+      b.type === 'thinking'
+        ? b.thinking.trim() !== ''
+        : b.type === 'text'
+          ? b.text.trim() !== ''
+          : false
+    ),
+  }
+  const svgEntryEnabled = canStartSvgJob(svgInput, svgJob)
   const answer = refused ? null : view.answer
   const responseText = [answer?.text, notice?.presentation === 'response' ? notice.text : null]
     .filter(Boolean)
@@ -216,7 +236,6 @@ export const AssistantMessage = memo(function AssistantMessage({
           message={message}
           questionContent={questionContent}
           answer={responseText}
-          disabled={busy}
         />
       ) : null}
       {interactiveOpen ? (
@@ -271,7 +290,7 @@ export const AssistantMessage = memo(function AssistantMessage({
               />
             ) : null}
             {responseText && !refused && !selecting ? (
-              <SvgIllustrationEntryButton disabled={busy} onClick={onGenerateSvg} />
+              <SvgIllustrationEntryButton disabled={!svgEntryEnabled} onClick={onGenerateSvg} />
             ) : null}
             <IconButton
               icon={<IconRefreshOutline16 />}
