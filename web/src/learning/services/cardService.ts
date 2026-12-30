@@ -602,6 +602,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
               ...existing,
               status: 'new',
               deletedAt: null,
+              kind,
               front: finalFront,
               backText,
               backBlocks: [{ type: 'text', text: backText }],

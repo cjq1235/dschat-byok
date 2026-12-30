@@ -111,16 +111,18 @@ export function createSvgJobStore(deps: SvgStoreDeps) {
       reviewer: deps.reviewer,
       probe: deps.probe,
       onDone: (completedJob, svg) => {
-        deps.persistDone(completedJob.sessionId, completedJob.messageId, {
-          status: 'done',
-          svg,
-          generatedAt: completedJob.startedAt,
-          reviewMeta: completedJob.reviewMeta,
-        })
+        if (jobs.get(completedJob.messageId) === completedJob && !completedJob.controller.signal.aborted) {
+          deps.persistDone(completedJob.sessionId, completedJob.messageId, {
+            status: 'done',
+            svg,
+            generatedAt: completedJob.startedAt,
+            reviewMeta: completedJob.reviewMeta,
+          })
+        }
         emit()
       },
       onFailed: (failedJob, reason: SvgFailReason) => {
-        if (reason !== 'aborted') {
+        if (reason !== 'aborted' && jobs.get(failedJob.messageId) === failedJob && !failedJob.controller.signal.aborted) {
           deps.persistFailed(failedJob.sessionId, failedJob.messageId, failedJob.hasPriorDone)
         }
         emit()
@@ -133,7 +135,7 @@ export function createSvgJobStore(deps: SvgStoreDeps) {
     void pipeline
       .run(job, context)
       .catch(() => {
-        if (!job.controller.signal.aborted) {
+        if (jobs.get(messageId) === job && !job.controller.signal.aborted) {
           job.status = 'failed'
           job.reason = 'provider_error'
           deps.persistFailed(job.sessionId, job.messageId, job.hasPriorDone)

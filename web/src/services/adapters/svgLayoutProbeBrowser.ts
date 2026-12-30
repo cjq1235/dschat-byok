@@ -6,6 +6,8 @@
 
 import type { SvgLayoutProbePort, SvgLayoutProbeResult } from '../../learning/ports/svgLayoutProbe.js'
 import { parseViewBox } from '../../learning/services/svgReview.js'
+import { securitySvgGuard } from '../../learning/services/svgSanitize.js'
+import { sanitizeSvgMarkup } from '../../learning/services/svgPurifyConfig.js'
 
 const SHAPE_SELECTOR = 'circle,rect,line,path,polygon,polyline,ellipse,image,use'
 
@@ -50,6 +52,14 @@ const collectBrokenRefs = (root: SVGSVGElement, svg: string): string[] => {
 
 export const browserSvgLayoutProbe: SvgLayoutProbePort = {
   async probe(svg: string): Promise<SvgLayoutProbeResult> {
+    const guard = securitySvgGuard(svg)
+    if (!guard.ok) {
+      return { pass: false, issues: [`SVG 安全底线守卫未通过（${guard.reason}），已拒绝离屏渲染。`] }
+    }
+    const clean = sanitizeSvgMarkup(svg)
+    if (clean == null) {
+      return { pass: false, issues: ['SVG 白名单净化后为空，已拒绝离屏渲染。'] }
+    }
     const issues: string[] = []
     const container = document.createElement('div')
     container.style.position = 'absolute'
@@ -59,7 +69,7 @@ export const browserSvgLayoutProbe: SvgLayoutProbePort = {
     container.style.height = '600px'
     document.body.appendChild(container)
     try {
-      container.innerHTML = svg
+      container.innerHTML = clean
       const root = container.querySelector('svg')
       if (!root) {
         return { pass: false, issues: ['未找到 SVG 根元素。'] }
@@ -132,7 +142,7 @@ export const browserSvgLayoutProbe: SvgLayoutProbePort = {
         }
       }
 
-      const broken = collectBrokenRefs(root, svg)
+      const broken = collectBrokenRefs(root, clean)
       if (broken.length) {
         issues.push(`存在悬空内部引用：${broken.join('、')}。`)
       }

@@ -185,12 +185,45 @@ export function parseCloze(front: string, keywords: string[]): ParseClozeResult 
     })
     return { slots, masked }
   }
-  const picked = arr(keywords).filter((k) => k && f.includes(String(k))).slice(0, 3) as string[]
-  if (!picked.length) {return null}
-  picked.forEach((k, i) => {
-    slots.push({ key: `s${i}`, answer: k, hint: '' })
-    masked = masked.replace(k, '＿＿')
-  })
+  const candidates: string[] = []
+  for (const k of arr(keywords)) {
+    const word = String(k ?? '').trim()
+    if (word && !candidates.includes(word) && f.includes(word)) {
+      candidates.push(word)
+    }
+  }
+  const ordered = candidates
+    .map((word, index) => ({ word, index }))
+    .sort((a, b) => b.word.length - a.word.length || a.index - b.index)
+  const accepted: { word: string; start: number; end: number }[] = []
+  for (const { word } of ordered) {
+    if (accepted.some((item) => item.word.includes(word))) {
+      continue
+    }
+    const ranges = [...accepted].sort((a, b) => a.start - b.start)
+    let pos = f.indexOf(word)
+    while (pos >= 0) {
+      const end = pos + word.length
+      if (!ranges.some((r) => pos < r.end && end > r.start)) {
+        accepted.push({ word, start: pos, end })
+        slots.push({ key: `s${slots.length}`, answer: word, hint: '' })
+        break
+      }
+      pos = f.indexOf(word, pos + 1)
+    }
+    if (slots.length >= 3) {
+      break
+    }
+  }
+  if (!accepted.length) {return null}
+  const spans = [...accepted].sort((a, b) => a.start - b.start)
+  let cursor = 0
+  masked = ''
+  for (const span of spans) {
+    masked += `${f.slice(cursor, span.start)}＿＿`
+    cursor = span.end
+  }
+  masked += f.slice(cursor)
   return { slots, masked }
 }
 

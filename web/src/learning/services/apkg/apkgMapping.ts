@@ -101,34 +101,88 @@ export function escapeAnkiField(text: string): string {
 }
 
 /**
- * 将 `==answer==` 显式标记转为 Anki `{{cN::answer}}`。
- * 返回 Cloze Text 与实际命中的槽位序号（0 基）；未在题面命中的槽位不生成卡。
+ * 将 `==answer==` 显式标记转为 Anki `{{cN::answer}}`（兜底槽按原文区间匹配）。
+ * 在原始题面上选取互不重叠的区间后一次性拼装，杜绝嵌套 `{{cN::{{cM::...}}}}` 与落入 `==...==` 内部；
+ * 未命中 / 重叠被挤掉的槽位不生成卡，`cN` 按命中顺序连续编号。
  */
 function buildClozeText(
   front: string,
   slots: readonly { answer: string }[]
 ): { text: string; ords: number[] } {
-  let text = front
-  const ords: number[] = []
-  slots.forEach((slot, index) => {
+  const explicitIntervals: Array<{ start: number; end: number }> = []
+  for (const match of front.matchAll(/==[^=]{1,20}==/g)) {
+    const start = match.index ?? 0
+    explicitIntervals.push({ start, end: start + match[0].length })
+  }
+  const claimed: Array<{ start: number; end: number }> = []
+  const overlapsClaimed = (start: number, end: number) =>
+    claimed.some((r) => start < r.end && end > r.start)
+
+  const picked: Array<{ start: number; end: number; answer: string }> = []
+  for (const slot of slots) {
     const answer = slot.answer.trim()
     if (!answer) {
-      return
+      continue
     }
     const explicit = `==${answer}==`
-    if (text.includes(explicit)) {
-      // 函数返回值替换：避免答案内 `$'`、`` $` ``、`$$`、`$n`、`$&` 被当替换模式解析（M2）。
-      text = text.replace(explicit, () => `{{c${index + 1}::${answer}}}`)
-      ords.push(index)
-      return
+    let found: { start: number; end: number } | undefined
+    let from = 0
+    while (true) {
+      const idx = front.indexOf(explicit, from)
+      if (idx < 0) {
+        break
+      }
+      const start = idx
+      const end = idx + explicit.length
+      const partialExplicitOverlap = explicitIntervals.some(
+        (iv) => start < iv.end && end > iv.start && !(start === iv.start && end === iv.end)
+      )
+      if (!overlapsClaimed(start, end) && !partialExplicitOverlap) {
+        found = { start, end }
+        break
+      }
+      from = idx + 1
     }
-    // 关键词兜底槽：在纯题面中首次命中答案子串则包上挖空标记。
-    const first = text.indexOf(answer)
-    if (first >= 0) {
-      text = `${text.slice(0, first)}{{c${index + 1}::${answer}}}${text.slice(first + answer.length)}`
-      ords.push(index)
+    if (!found) {
+      from = 0
+      while (true) {
+        const pos = front.indexOf(answer, from)
+        if (pos < 0) {
+          break
+        }
+        const start = pos
+        const end = pos + answer.length
+        const inExplicit = explicitIntervals.some((iv) => start < iv.end && end > iv.start)
+        if (!overlapsClaimed(start, end) && !inExplicit) {
+          found = { start, end }
+          break
+        }
+        from = pos + 1
+      }
     }
+    if (found) {
+      claimed.push(found)
+      picked.push({ ...found, answer })
+    }
+  }
+
+  if (picked.length === 0) {
+    return { text: front, ords: [] }
+  }
+  const byPos = [...picked].sort((a, b) => a.start - b.start)
+  const ords = picked.map((_, index) => index)
+  const markerByRange = new Map<string, string>()
+  picked.forEach((item, index) => {
+    markerByRange.set(`${item.start}:${item.end}`, `{{c${index + 1}::${item.answer}}}`)
   })
+  let text = ''
+  let cursor = 0
+  for (const range of byPos) {
+    text += front.slice(cursor, range.start)
+    text += markerByRange.get(`${range.start}:${range.end}`) ?? ''
+    cursor = range.end
+  }
+  text += front.slice(cursor)
   return { text, ords }
 }
 

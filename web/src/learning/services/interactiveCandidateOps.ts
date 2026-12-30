@@ -7,6 +7,7 @@
 
 import type { CardKind } from '../ports/cardPort.js'
 import { parseCloze } from './srs.js'
+import { fnv1a32, normalizeFingerprintText } from './cardIdempotency.js'
 
 /** 面板本地候选的纯草稿形态（与 React state 解耦，便于纯函数单测）。 */
 export interface CandidateDraft {
@@ -110,6 +111,52 @@ export function splitCandidate(
   }))
 
   return [...list.slice(0, index), ...children, ...list.slice(index + 1)]
+}
+
+/** 按 id 递归局部更新候选树：未命中分支保持引用不变；update 支持局部补丁或函数式更新。 */
+export function patchCandidateTree<T extends { id: string; children: T[] }>(
+  list: readonly T[],
+  id: string,
+  update: Partial<T> | ((item: T) => T)
+): T[] {
+  let changed = false
+  const next = list.map((item) => {
+    if (item.id === id) {
+      changed = true
+      return typeof update === 'function' ? (update as (item: T) => T)(item) : { ...item, ...update }
+    }
+    const children = patchCandidateTree(item.children, id, update)
+    if (children !== item.children) {
+      changed = true
+      return { ...item, children }
+    }
+    return item
+  })
+  return changed ? next : (list as T[])
+}
+
+/**
+ * 按 id 拆分候选树中的目标项：仅原位替换该目标为 `createItem` 产出的新项，
+ * 其余顶层项及其 children / followUpHistory 引用原样保留；parts 全空白时原样返回。
+ */
+export function splitCandidateTree<T extends CandidateDraft>(
+  list: readonly T[],
+  id: string,
+  parts: readonly string[],
+  createItem: (front: string, index: number) => T
+): T[] {
+  const index = list.findIndex((c) => c.id === id)
+  const cleanParts = nonEmpty(parts)
+  if (index < 0 || cleanParts.length === 0) {
+    return [...list]
+  }
+  const fresh = cleanParts.map((front, i) => createItem(front, i))
+  return [...list.slice(0, index), ...fresh, ...list.slice(index + 1)]
+}
+
+/** 草稿幂等判别子：仅由规范化正面内容决定，与批次位置、本地随机 id、勾选顺序无关。 */
+export function draftIdempotencyDiscriminator(front: string): string {
+  return fnv1a32(normalizeFingerprintText(front))
 }
 
 /** 切换候选题型；diagram 无 SVG 内容时由入库层安全降级 qa，这里仅更新草稿题型。 */

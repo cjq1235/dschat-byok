@@ -58,6 +58,38 @@ test('parseCloze：显式 ==词== 优先替换；关键词命中生成 ≤3 槽'
   assert.equal(parseCloze('没有命中的词', ['不存在词']), null)
 })
 
+test('parseCloze 关键词兜底：重叠 / 重复关键词去重、不重叠且幂等', () => {
+  const c1 = parseCloze('如何比较光合作用与光合的区别？', ['光合作用', '光合'])
+  assert.ok(c1)
+  assert.deepEqual(c1.slots, [{ key: 's0', answer: '光合作用', hint: '' }])
+  assert.equal(c1.masked, '如何比较＿＿与光合的区别？')
+
+  const c2 = parseCloze('冷锋过境伴随大风降温天气，注意大风预警。', ['大风降温', '大风'])
+  assert.ok(c2)
+  assert.deepEqual(c2.slots, [{ key: 's0', answer: '大风降温', hint: '' }])
+  assert.equal(c2.masked, '冷锋过境伴随＿＿天气，注意大风预警。')
+
+  const c3 = parseCloze('水循环包括蒸发环节。', ['蒸发', '蒸发'])
+  assert.ok(c3)
+  assert.deepEqual(c3.slots, [{ key: 's0', answer: '蒸发', hint: '' }])
+  assert.equal(c3.masked, '水循环包括＿＿环节。')
+
+  const c4 = parseCloze('闭包与作用域', ['闭包', '作用域'])
+  assert.ok(c4)
+  assert.equal(c4.slots.length, 2)
+  assert.equal(c4.masked, '＿＿与＿＿')
+
+  for (const [front, parsed] of [
+    ['如何比较光合作用与光合的区别？', c1],
+    ['冷锋过境伴随大风降温天气，注意大风预警。', c2],
+    ['水循环包括蒸发环节。', c3],
+    ['闭包与作用域', c4],
+  ] as const) {
+    const again = parseCloze(front, parsed.slots.map((s) => s.answer))
+    assert.deepEqual(again, parsed)
+  }
+})
+
 test('median：奇数取中值、偶数取两中值均值、空返回 null；只统计正间隔', () => {
   assert.equal(median([3, 1, 2]), 2)
   assert.equal(median([4, 1, 2, 3]), 3)

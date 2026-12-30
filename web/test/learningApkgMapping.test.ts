@@ -51,6 +51,95 @@ test('映射：cloze 转 Anki {{cN::answer}}，每槽一卡， ord 0 基', () =>
   assert.deepEqual(note.clozeSlotOrds, [0, 1])
 })
 
+test('映射：兜底关键词重叠 / 重复槽位不生成嵌套 {{cN}}，ords 与实际命中一致', () => {
+  const overlap = makeCard({
+    kind: 'cloze',
+    front: '如何比较光合作用与光合的区别？',
+    cloze: {
+      slots: [
+        { key: 's0', answer: '光合作用', hint: '' },
+        { key: 's1', answer: '光合', hint: '' },
+      ],
+    },
+  })
+  const [n1] = map([overlap]).notes
+  assert.equal(n1.modelKind, 'cloze')
+  assert.equal(n1.fields[0], '如何比较{{c1::光合作用}}与{{c2::光合}}的区别？')
+  assert.deepEqual(n1.clozeSlotOrds, [0, 1])
+
+  const dup = makeCard({
+    kind: 'cloze',
+    front: '水循环包括蒸发环节。',
+    cloze: {
+      slots: [
+        { key: 's0', answer: '蒸发', hint: '' },
+        { key: 's1', answer: '蒸发', hint: '' },
+      ],
+    },
+  })
+  const [n2] = map([dup]).notes
+  assert.equal(n2.modelKind, 'cloze')
+  assert.equal(n2.fields[0], '水循环包括{{c1::蒸发}}环节。')
+  assert.deepEqual(n2.clozeSlotOrds, [0])
+
+  const nestedOnly = makeCard({
+    kind: 'cloze',
+    front: '光合作用很重要',
+    cloze: {
+      slots: [
+        { key: 's0', answer: '光合作用', hint: '' },
+        { key: 's1', answer: '光合', hint: '' },
+      ],
+    },
+  })
+  const [n3] = map([nestedOnly]).notes
+  assert.equal(n3.modelKind, 'cloze')
+  assert.equal(n3.fields[0], '{{c1::光合作用}}很重要')
+  assert.deepEqual(n3.clozeSlotOrds, [0])
+})
+
+test('映射：兜底槽不侵入显式 ==词== 区间内部', () => {
+  const protectedOnly = makeCard({
+    kind: 'cloze',
+    front: '==闭包定义== 是重点',
+    cloze: { slots: [{ key: 's0', answer: '闭包', hint: '' }] },
+  })
+  const [n1] = map([protectedOnly]).notes
+  assert.equal(n1.modelKind, 'qa')
+  assert.equal(n1.fields[0], '==闭包定义== 是重点')
+
+  const mixed = makeCard({
+    kind: 'cloze',
+    front: '==闭包定义== 与闭包',
+    cloze: {
+      slots: [
+        { key: 's0', answer: '闭包定义', hint: '' },
+        { key: 's1', answer: '闭包', hint: '' },
+      ],
+    },
+  })
+  const [n2] = map([mixed]).notes
+  assert.equal(n2.modelKind, 'cloze')
+  assert.equal(n2.fields[0], '{{c1::闭包定义}} 与{{c2::闭包}}')
+  assert.deepEqual(n2.clozeSlotOrds, [0, 1])
+})
+
+test('映射：SVG 含越界字符实体时不抛异常并标记 SVG 媒体降级', () => {
+  const badEntitySvg = '<svg viewBox="0 0 600 400">&#x110000;</svg>'
+  const card = makeCard({
+    backBlocks: [{ type: 'view', kind: 'raw-svg', svg: badEntitySvg } as never],
+  })
+  let result: ReturnType<typeof mapCardsToApkg> | undefined
+  assert.doesNotThrow(() => {
+    result = map([card])
+  })
+  assert.ok(result)
+  const [note] = result.notes
+  const svgMedia = note.media.find((m) => m.kind === 'svg')
+  assert.ok(svgMedia && svgMedia.kind === 'svg')
+  assert.equal(svgMedia.accepted, false)
+})
+
 test('映射：标签归一非法字符为 _，组标签降级为 deepchat:group:<id>', () => {
   const card = makeCard({ tags: ['A B', 'ok-tag', '基础'], groupId: 'g:x/y' })
   const [note] = map([card]).notes

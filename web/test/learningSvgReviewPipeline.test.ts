@@ -439,3 +439,80 @@ test('看门狗：周期喂活动多次重置，停止喂活动后超 stall 才�
   const settle = await settlePromise
   assert.equal(settle.reason, 'stage_timeout')
 })
+
+test('布局探测期间任务被取消：后续审查不运行，终态 aborted', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer)
+  const abortingProbe: SvgLayoutProbePort = {
+    async probe() {
+      job.controller.abort()
+      return { pass: true, issues: [] }
+    },
+  }
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, abortingProbe)
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'aborted')
+  assert.equal(reviewer.state.calls, 0)
+})
+
+test('布局探测耗尽全局墙钟预算：审查阶段使用最新剩余预算并判 timeout_total', async () => {
+  const timer = createManualTimer()
+  const slowGenerator: SvgGeneratorPort = {
+    async generate(_ctx, _draft, _fb, _signal, onActivity) {
+      for (const stepMs of [50_000, 50_000, 50_000, 50_000, 50_000, 40_000]) {
+        timer.advance(stepMs)
+        onActivity?.()
+      }
+      return GOOD_SVG
+    },
+  }
+  const slowProbe: SvgLayoutProbePort = {
+    async probe() {
+      timer.advance(20_000)
+      return { pass: true, issues: [] }
+    },
+  }
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig({ svgMaxTotalDurationSec: 300, genBaseTimeoutSec: 400, genMaxTimeoutSec: 400, svgStreamStallTimeoutSec: 120 }), timer)
+  const settle = await runPipeline(job, timer, slowGenerator, reviewer.port, slowProbe)
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'timeout_total')
+  assert.equal(reviewer.state.calls, 0)
+})
+
+test('生成端口忽略取消信号返回结果时仍以取消收尾，不放行草稿', async () => {
+  const timer = createManualTimer()
+  const job = makeJob(testConfig(), timer)
+  const generator: SvgGeneratorPort = {
+    async generate() {
+      job.controller.abort()
+      return GOOD_SVG
+    },
+  }
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const settle = await runPipeline(job, timer, generator, reviewer.port, makeProbe())
+  assert.equal(settle.doneSvg, null)
+  assert.equal(settle.reason, 'aborted')
+  assert.equal(reviewer.state.calls, 0)
+})
+
+test('机器 markup 打回的坏稿不覆盖 job.draft，后续只重试审查仍针对合规草稿', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }, { svg: SCRIPT_SVG }])
+  const reviewer = makeReviewer([
+    { result: { pass: false, score: 30, issues: ['构图失衡'], fixHints: '重排' } },
+    { result: { pass: true, score: 90, issues: [], fixHints: '' } },
+  ])
+  const job = makeJob(testConfig({ svgMaxLoopRounds: 3 }), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, 'review_rejected_exhausted')
+  assert.equal(reviewer.state.calls, 1)
+  assert.equal(job.draft, GOOD_SVG)
+
+  const retryJob = makeJob(testConfig(), timer, 'continueReview', job.draft)
+  const retrySettle = await runPipeline(retryJob, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(retrySettle.doneSvg, GOOD_SVG)
+  assert.equal(reviewer.state.calls, 2)
+})

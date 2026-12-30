@@ -406,6 +406,35 @@ test('createDraftCards：软删命中不新建；相同草稿再次显式确认�
   assert.equal((await port.listCards()).length, 3)
 })
 
+test('createDraftCards：软删恢复按本次草稿刷新 kind 与挖空槽位（qa → cloze）', async () => {
+  const { port, service } = setup()
+  const first = await service.createDraftCards(
+    [{ front: '==闭包== 是什么', backText: '定义时捕获', kind: 'qa', idempotencyDiscriminator: 'restore-kind' }],
+    anchor()
+  )
+  const cardId = (first[0] as { card: { id: string } }).card.id
+  await port.deleteCard(cardId)
+  const second = await service.createDraftCards(
+    [
+      {
+        front: '==闭包== 是什么',
+        backText: '定义时捕获',
+        kind: 'cloze',
+        clozeText: '==闭包== 是什么',
+        idempotencyDiscriminator: 'restore-kind',
+      },
+    ],
+    anchor()
+  )
+  assert.equal(second[0].outcome, 'created')
+  const restored = (await port.listCards()).find((c) => c.id === cardId)
+  assert.ok(restored)
+  assert.equal(restored.kind, 'cloze')
+  assert.equal(restored.cloze.slots.length, 1)
+  assert.equal(restored.cloze.slots[0].answer, '闭包')
+  assert.equal((await port.listCards()).length, 1)
+})
+
 // —— ChatRoundInput 判别串回归：不传时 sourceHash 与历史完全一致 ——
 
 test('回归：ChatRoundInput 不传 idempotencyDiscriminator 时 sourceHash 与旧口径一致', async () => {

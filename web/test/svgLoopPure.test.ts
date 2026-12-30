@@ -8,6 +8,7 @@ import {
   SVG_MAX_CHARS,
 } from '../src/services/chat/svgPrompt.js'
 import { reviewSvgMarkup, reviewSvgSafetyMarkup, parseViewBox } from '../src/learning/services/svgReview.js'
+import { decodeXmlEntities, securitySvgGuard } from '../src/learning/services/svgSanitize.js'
 import { svgIllustrationContent, isSvgFilterOnly } from '../src/services/chat/svgContent.js'
 import { toSessionFile } from '../src/services/chat/history/toArchive.js'
 import { toLocalSession } from '../src/services/chat/history/toLocal.js'
@@ -252,4 +253,48 @@ test('readServerSentEvents：每个非 done chunk 触发 onActivity', async () =
     void event
   }
   assert.equal(activity, 2)
+})
+
+// ---------- 安全底线回归（评审接管修复） ----------
+
+test('decodeXmlEntities：越界码点原样保留不抛 RangeError，合法实体照常解码', () => {
+  assert.equal(decodeXmlEntities('&#x110000;'), '&#x110000;')
+  assert.equal(decodeXmlEntities('&#99999999;'), '&#99999999;')
+  assert.equal(decodeXmlEntities('&#xFFFFFFFFFFFFFFFF;'), '&#xFFFFFFFFFFFFFFFF;')
+  assert.equal(decodeXmlEntities('&#65;&#x42;&lt;&amp;'), 'AB<&')
+})
+
+test('securitySvgGuard：越界实体不抛出且仍可判定安全底线', () => {
+  const badEntity = '<svg viewBox="0 0 600 400">&#x110000;</svg>'
+  assert.doesNotThrow(() => securitySvgGuard(badEntity))
+  assert.doesNotThrow(() => reviewSvgSafetyMarkup(badEntity))
+})
+
+const extraRejectSvgs: Array<[string, string]> = [
+  ['根标签无引号 onload', '<svg viewBox="0 0 600 400" onload=alert(1)><rect width="20" height="20"/><text x="10" y="40">hi</text></svg>'],
+  ['无引号 img onerror', '<svg viewBox="0 0 600 400"><rect width="20" height="20"/><img src=x onerror=alert(2)></svg>'],
+  ['无引号单字母 onload 紧贴闭合尖括号', '<svg viewBox="0 0 600 400" onload=alert(1)><text x="10" y="40">x</text></svg>'],
+  ['onmouseover 等号两侧空格', '<svg viewBox="0 0 600 400"><rect onmouseover = alert(1) width="20" height="20"/></svg>'],
+  ['实体编码事件名 o', '<svg viewBox="0 0 600 400" &#111;nload=alert(1)><rect width="20" height="20"/></svg>'],
+  ['外部 a 链接 https', '<svg viewBox="0 0 600 400"><a href="https://evil.example.com/phish"><rect width="20" height="20"/></a></svg>'],
+  ['外部 a 链接无引号', '<svg viewBox="0 0 600 400"><a href=//evil.example.com><text x="5" y="10">x</text></a></svg>'],
+  ['协议相对 image href', '<svg viewBox="0 0 600 400"><image href="//evil.example.com/x.png" width="10" height="10"/><rect width="5" height="5"/></svg>'],
+  ['前导空格 http image href', '<svg viewBox="0 0 600 400"><image href=" https://evil.example.com/x.png" width="10" height="10"/></svg>'],
+  ['无引号协议相对 image href', '<svg viewBox="0 0 600 400"><image href=//evil.example.com/x.png width="10" height="10"/></svg>'],
+  ['外部 use href', '<svg viewBox="0 0 600 400"><use href="https://evil.example.com/a.svg#x"/><rect width="5" height="5"/></svg>'],
+]
+
+for (const [label, svg] of extraRejectSvgs) {
+  test(`安全底线回归：拦截 ${label}（守卫 + 开/关审查路径一致）`, () => {
+    assert.equal(securitySvgGuard(svg).ok, false)
+    assert.equal(reviewSvgMarkup(svg).pass, false)
+    assert.equal(reviewSvgSafetyMarkup(svg).pass, false)
+  })
+}
+
+test('securitySvgGuard：内部 use href="#id" 与 xlink:href="#id" 仍放行', () => {
+  const useSvg =
+    '<svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><defs><g id="box"><rect width="20" height="20"/></g></defs><use href="#box" x="10" y="10"/><use xlink:href="#box" x="50" y="10"/><text x="10" y="80">ok</text></svg>'
+  assert.deepEqual(securitySvgGuard(useSvg), { ok: true })
+  assert.equal(reviewSvgMarkup(useSvg).pass, true)
 })

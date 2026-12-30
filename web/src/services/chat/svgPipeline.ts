@@ -54,6 +54,7 @@ async function runStage<T>(
     }
   }
   job.controller.signal.addEventListener('abort', linkAbort)
+  linkAbort()
   let stageTimedOut = false
   let watchdogHandle = 0
   let stageHandle = 0
@@ -69,8 +70,15 @@ async function runStage<T>(
   }
   resetWatchdog()
   stageHandle = timer.setTimeout(onTimeout, stageMs)
+  const abortResult = (): StageResult<T> => ({ kind: stageTimedOut ? 'timeout' : 'aborted' })
   try {
+    if (stageController.signal.aborted) {
+      return abortResult()
+    }
     const value = await work(stageController.signal, resetWatchdog)
+    if (stageController.signal.aborted) {
+      return abortResult()
+    }
     return { kind: 'ok', value }
   } catch (error) {
     if (stageController.signal.aborted) {
@@ -203,8 +211,6 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
           }
           continue
         }
-        job.draft = svg
-
         // —— 机器硬审查：开循环跑 viewBox/比例审美项；关循环仅安全底线（§13.7.6）——
         const markup = cfg.svgReviewLoopEnabled ? reviewSvgMarkup(svg) : reviewSvgSafetyMarkup(svg)
         if (!markup.pass) {
@@ -213,6 +219,7 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
           }
           continue
         }
+        job.draft = svg
         stage = 'review'
       } else {
         svg = job.draft
@@ -226,6 +233,10 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
       if (cfg.svgReviewLoopEnabled) {
         // —— 离屏布局探测 ——
         const probeRes = await deps.probe.probe(svg)
+        if (job.controller.signal.aborted) {
+          fail(job, 'aborted')
+          return
+        }
         if (!probeRes.pass) {
           stage = 'gen'
           if (!rejectFlow(job, probeRes.issues, '按探测意见调整坐标 / 字号 / 布局。')) {
@@ -234,12 +245,17 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
           continue
         }
         // —— AI 审查者 ——
+        const remainingReviewMs = cfg.svgMaxTotalDurationSec * 1000 - (deps.timer.now() - job.startedAt)
+        if (remainingReviewMs <= 0) {
+          fail(job, 'timeout_total')
+          return
+        }
         job.status = 'reviewing'
         job.stageLabel = 'reviewing'
         deps.onUpdate?.(job)
         const reviewMs = Math.min(
           reviewTimeoutSec(cfg, job.reviewAttemptForCurrentDraft) * 1000,
-          remainingMs
+          remainingReviewMs
         )
         const revRes = await runStage(job, reviewMs, cfg.svgStreamStallTimeoutSec * 1000, deps.timer, (signal, onActivity) =>
           deps.reviewer.review(contextTextOf(context), svg, job.draftIssues ?? [], signal, onActivity)

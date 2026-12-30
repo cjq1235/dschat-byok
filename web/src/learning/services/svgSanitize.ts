@@ -15,12 +15,23 @@ const NAMED_ENTITIES: Record<string, string> = {
   '&nbsp;': ' ',
 }
 
-/** 一轮实体解码：命名字符实体 + 数字（十进制 / 十六进制）实体。 */
+const isValidXmlCodePoint = (value: number): boolean =>
+  Number.isInteger(value) &&
+  value >= 1 &&
+  value <= 0x10ffff &&
+  !(value >= 0xd800 && value <= 0xdfff) &&
+  value !== 0xfffe &&
+  value !== 0xffff
+
+const codePointOrRaw = (value: number, raw: string): string =>
+  isValidXmlCodePoint(value) ? String.fromCodePoint(value) : raw
+
+/** 一轮实体解码：命名字符实体 + 数字（十进制 / 十六进制）实体；越界码点原样保留不抛出。 */
 export function decodeXmlEntities(input: string): string {
-  return input.replace(/&#(\d+);/g, (_, code: string) =>
-    String.fromCodePoint(Number(code))
-  ).replace(/&#x([0-9a-fA-F]+);/g, (_, code: string) =>
-    String.fromCodePoint(parseInt(code, 16))
+  return input.replace(/&#(\d+);/g, (raw, code: string) =>
+    codePointOrRaw(Number(code), raw)
+  ).replace(/&#x([0-9a-fA-F]+);/g, (raw, code: string) =>
+    codePointOrRaw(parseInt(code, 16), raw)
   ).replace(/&[a-zA-Z]+;/g, (entity) => NAMED_ENTITIES[entity] ?? entity)
 }
 
@@ -35,8 +46,10 @@ const FORBID_PATTERNS: RegExp[] = [
   /<iframe\b/i,
   /<embed\b/i,
   /<object\b/i,
-  // 贴引号绕过：去掉前置空白要求，`"><img onload=` 同样命中。
-  /\son\w+\s*=\s*["']/i,
+  // 超链接一律禁止（教学图解无链接需求，杜绝钓鱼 / 跳转外链）。
+  /<a\b/i,
+  // 事件属性：兼容无引号值、等号两侧空白、紧贴引号或斜杠的写法。
+  /(?:^|[\s/"'])on[a-z][\w-]*\s*=/i,
   /javascript\s*:/i,
   /data\s*:\s*text\/html/i,
   /data\s*:\s*image\/svg\+xml/i,
@@ -47,8 +60,11 @@ const FORBID_PATTERNS: RegExp[] = [
   /href\s*=\s*["']#\s*["']/i,
 ]
 
-/** 外部 `<image href="http…">` / `xlink:href="http…">` 外链位图拦截。 */
-const EXTERNAL_IMAGE_PATTERN = /<image\b[^>]*(?:xlink:)?href\s*=\s*["']https?:/i
+/** 外部 `<image href>` 外链位图拦截：覆盖 http(s)、协议相对 `//`、反斜杠与前导空白、无引号写法。 */
+const EXTERNAL_IMAGE_PATTERN = /<image\b[^>]*(?:xlink:)?href\s*=\s*["']?\s*(?:https?:|\/\/|\\\\)/i
+
+/** 外部 `<use href>` 拦截：仅放行 `#id` 片段引用（负向前瞻避免空分支回溯误判内部引用）。 */
+const EXTERNAL_USE_PATTERN = /<use\b[^>]*(?:xlink:)?href\s*=\s*(?!["']?\s*#)/i
 
 export type SvgGuardResult = { ok: true } | { ok: false; reason: string }
 
@@ -61,6 +77,12 @@ export function securitySvgGuard(svg: string | null | undefined): SvgGuardResult
     return { ok: false, reason: 'empty' }
   }
   const decoded = decodeXmlEntities(svg)
+  for (const match of decoded.matchAll(/&#(?:x([0-9a-fA-F]+)|(\d+));/g)) {
+    const value = match[1] !== undefined ? parseInt(match[1], 16) : Number(match[2])
+    if (!isValidXmlCodePoint(value)) {
+      return { ok: false, reason: 'invalid_entity' }
+    }
+  }
   for (const pattern of FORBID_PATTERNS) {
     if (pattern.test(decoded)) {
       return { ok: false, reason: 'unsafe_pattern' }
@@ -68,6 +90,9 @@ export function securitySvgGuard(svg: string | null | undefined): SvgGuardResult
   }
   if (EXTERNAL_IMAGE_PATTERN.test(decoded)) {
     return { ok: false, reason: 'external_image' }
+  }
+  if (EXTERNAL_USE_PATTERN.test(decoded)) {
+    return { ok: false, reason: 'external_use' }
   }
   return { ok: true }
 }

@@ -14,7 +14,6 @@ import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import { getCardService, getInteractiveComposer } from '../../learning/storage/serviceRoot.js'
 import { buildInteractiveContext } from '../../services/chat/learningHook.js'
 import { useChatStore } from '../../services/chat/store.js'
-import { fnv1a32, normalizeFingerprintText } from '../../learning/services/cardIdempotency.js'
 import type { ConfirmedDraft, CreateOutcome } from '../../learning/services/cardService.js'
 import type { CardKind } from '../../learning/ports/cardPort.js'
 import {
@@ -27,10 +26,12 @@ import { createId } from '../../utils/id.js'
 import {
   FOLLOW_UP_ROUND_LIMIT,
   appendFollowUpTurn,
+  draftIdempotencyDiscriminator,
   followUpContextLines,
   mergeCandidates,
+  patchCandidateTree,
   previewClozeSlots,
-  splitCandidate,
+  splitCandidateTree,
   switchKind,
   type FollowUpTurn,
 } from '../../learning/services/interactiveCandidateOps.js'
@@ -148,11 +149,18 @@ export function InteractiveCardPanel({
   }
 
   const runAnalyze = async (followUp?: InteractiveFollowUp & { id?: string }) => {
+    const followUpId = followUp?.id
     if (busyRef.current) {
+      if (followUpId) {
+        setCandidates((prev) => patchCandidateTree(prev, followUpId, { followUpBusy: false }))
+      }
       return
     }
     const ctx = resolveContext()
     if (!ctx) {
+      if (followUpId) {
+        setCandidates((prev) => patchCandidateTree(prev, followUpId, { followUpBusy: false }))
+      }
       setErrorReason('provider_error')
       setErrorDetail('round_not_found')
       setPhase('error')
@@ -162,43 +170,35 @@ export function InteractiveCardPanel({
     try {
       const list = await getInteractiveComposer().analyze({ ...ctx.analysis, followUp })
       const mapped = list.map((item) => toLocal(item.point, item.suggestedKind, item.draftFront, item.draftBack, item.quote))
-      if (followUp) {
+      if (followUp && followUpId) {
         const summary = list.map((item) => item.point).join('；')
         const turn: FollowUpTurn = { instruction: followUp.instruction, summary }
         setCandidates((prev) =>
-          prev.map((item) =>
-            item.id === followUp.id || item.point === followUp.point
-              ? {
-                  ...item,
-                  children: mapped,
-                  followUpOpen: false,
-                  followUpBusy: false,
-                  followUpError: undefined,
-                  followUpHistory: appendFollowUpTurn(item.followUpHistory, turn),
-                }
-              : item
-          )
+          patchCandidateTree(prev, followUpId, (item) => ({
+            ...item,
+            children: mapped,
+            followUpOpen: false,
+            followUpBusy: false,
+            followUpError: undefined,
+            followUpHistory: appendFollowUpTurn(item.followUpHistory, turn),
+          }))
         )
       } else {
         setCandidates(mapped)
       }
       setPhase('ready')
     } catch (error) {
-      if (followUp && followUp.id) {
+      if (followUp && followUpId) {
         // N3：追问失败只在该候选卡片内联报错，候选列表保留、其他候选仍可勾选确认。
         const reason =
           error instanceof InteractiveComposeError ? error.reason : 'provider_error'
         const detail = error instanceof Error ? error.message : String(error)
         setCandidates((prev) =>
-          prev.map((item) =>
-            item.id === followUp.id || item.point === followUp.point
-              ? {
-                  ...item,
-                  followUpBusy: false,
-                  followUpError: `${t('cardsInteractiveFollowUpFailed')}${detail && detail !== reason ? `（${detail}）` : ''}`,
-                }
-              : item
-          )
+          patchCandidateTree(prev, followUpId, (item) => ({
+            ...item,
+            followUpBusy: false,
+            followUpError: `${t('cardsInteractiveFollowUpFailed')}${detail && detail !== reason ? `（${detail}）` : ''}`,
+          }))
         )
       } else {
         fail(error)
@@ -248,18 +248,17 @@ export function InteractiveCardPanel({
     if (parts.length < 2) {
       return
     }
-    setCandidates((prev) => {
-      const replaced = splitCandidate(prev, id, parts)
-      return replaced.map((c) => ({
-        ...c,
-        children: [],
-        followUpOpen: false,
-        followUpHistory: [],
-        followUpBusy: false,
-        splitOpen: false,
-        splitText: '',
-      }))
-    })
+    setCandidates((prev) =>
+      splitCandidateTree(prev, id, parts, (front) =>
+        freshChild(
+          front.split(/[。？?\n]/).filter(Boolean)[0]?.trim() ?? front,
+          target.suggestedKind,
+          front,
+          target.draftBack,
+          target.quote
+        )
+      )
+    )
   }
 
   const applySwitchKind = (id: string, kind: CardKind) => {
@@ -271,6 +270,9 @@ export function InteractiveCardPanel({
   }
 
   const submitFollowUp = async (id: string, instruction: string) => {
+    if (busyRef.current) {
+      return
+    }
     const target = flatten(candidates).find((item) => item.id === id)
     if (!target || !instruction.trim() || target.followUpBusy) {
       return
@@ -295,7 +297,7 @@ export function InteractiveCardPanel({
       return
     }
     setSubmitting(true)
-    const drafts: ConfirmedDraft[] = selected.map((c, index) => {
+    const drafts: ConfirmedDraft[] = selected.map((c) => {
       const front = c.draftFront.trim()
       return {
         front,
@@ -303,7 +305,7 @@ export function InteractiveCardPanel({
         kind: c.suggestedKind,
         ...(c.quote.trim() ? { quote: c.quote.trim() } : {}),
         ...(c.suggestedKind === 'cloze' ? { clozeText: front } : {}),
-        idempotencyDiscriminator: `${index}:${fnv1a32(normalizeFingerprintText(front))}`,
+        idempotencyDiscriminator: draftIdempotencyDiscriminator(front),
       }
     })
     try {
