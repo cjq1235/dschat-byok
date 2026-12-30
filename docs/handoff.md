@@ -23,6 +23,24 @@
 - 真机：R3 相关真机验收（WebView blob 落盘 / AnkiDroid 导入 / 壳内 wasm 加载）经 owner 拍板**整体延后**（计划 §3.1 / §9），补验通过前不得对外宣称真机可用；壳 `saveBinaryFile` 桥与 sql-asm 后备均未预批，届时凭真机失败证据再提 owner。
 - 本节为文档级增量，未动产品代码；下文 v0.2.7 发布验收结论不受影响。
 
+## 0a. 2026-12-30 cleanup 批次：R5 产物对账、表外失败码口径与施工状态（代码施工中，待独立审核）
+
+> 状态：本轮 cleanup 代码在独立分支 `feat/post-review-cleanup` 完成本地提交，**待独立 Reviewer 审核（尚未合并，PR 待 Reviewer PASS 后按流程创建）**；下列沙箱门禁结论以独立 Reviewer 复核 PASS 为准。真机相关项一律标 **待真机验证**，沙箱无头探针与沙箱构建 APK 不能替代真机验收。PR 链接与最终实测门禁结论占位：`〔PR 链接待 Reviewer PASS 后回填〕`、`〔门禁实测结论待 Reviewer 复核回填〕`。
+
+### R5 净重建包对账（C7a，只读核对 `wt-r5`）
+
+- R5 独立审核者清空构建产物后净重建包：size **2,637,708 字节**，sha256 **`77c66d531aa851bacd7d62e45dcea2156782804560c19263d3b3993d606789be`**；该值与 `wt-r5/docs/handoff.md:48`、`wt-r5/docs/review/r5-implementation-notes.md:134`、`wt-r5/deliver/chat-app-debug.apk` 三者一致。
+- 双 APK 历史对齐说明：执行者落盘包 **2,921,140 字节 / `d87fe…`** 与审核者净重建包 **2,637,708 字节 / `77c66…`** 的大小差异来自增量打包 zip 对齐填充（R5 报告 R2.7），非产物内容缺失。主 checkout `chat-app/deliver/` 下 12-25 旧包 **2,445,312 字节 / `5f314b0e3fc2fd0e31e4e9e28d187fdb428cb9df7dfa090628215feaa4afd5db`** 仅为历史留痕，**不作 R5 对账基准**。
+- 本轮 cleanup 沙箱构建留痕（非真机验收包）：`deliver/chat-app-debug.apk`，size **2,899,376 字节**，sha256 **`f1423c0e6d621315f66dbd5f9e9d4aa48586b9e57d9290de0b337f2f246ccad2`**；沙箱 `assembleDebug` / `lintDebug` 产物，**待真机验证**，不代表已装机复验。
+
+### `provider_error` 表外非超时码口径（C7b，与 `docs/2026-12-29-cards-export-svg-spec.md` §3.4 后条目一致）
+
+- 除 `stage_timeout` / `timeout_total` / `review_rejected_exhausted` / `review_timeout_exhausted` / `aborted` 五个既有码外，HTTP 4xx/5xx、网络错误、审查 JSON 非法等非超时错误统一落 **`provider_error`** 表外码。行为口径：**不扣审查修订池、不扣超时重置池、不自动重发、不打回 generator**，零自动重试；与既有「接口/生成失败（非超时），请重试」静态降级文案一致。
+
+### 入库纪律（C7c，保持不入库）
+
+- `web/.github/` 未跟踪目录、`wt-r1/work/r1-evidence/r1-roundtrip.zip` 永不入库；提交只逐项显式 `git add`，禁止 `git add .` / `-A`。
+
 ## 1. 一句话结论
 
 v0.2.7 已作为 [GitHub prerelease](https://github.com/cjq1235/dschat-byok/releases/tag/v0.2.7-preview) 分发，包含半自动 / 自动 AI 整理成卡、软删候选显式恢复修复和 Anki 导入帮助；258 项前端单测及 Web 门禁通过。真机 R1 已验证手动原文卡、半自动真实回复与候选确认、自动连续组 `building`、Anki 帮助和 CSV 在 AnkiDroid 中真实导入 4/4。发布附件已回下载并与真机 R1 文件逐字节核对一致。当前结论只覆盖第 3、4 节列出的场景，**公开预览不代表全应用 P0 或所有成卡组合验收完成**。
