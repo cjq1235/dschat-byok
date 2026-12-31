@@ -12,7 +12,7 @@
 | 安卓薄壳 | `shell-android/` | WebView 容器、生命周期、返回键、最小权限；不承载业务逻辑 |
 | 交付产物 | `deliver/` | 前端静态产物、debug APK |
 | 探针与截图 | `work/` | 无头冒烟、真实模型回归、截图证据；不进运行时产物 |
-| 知识库 | `docs/` | 架构、决策、路线图、进度、技术债；全部文档索引见 `docs/README.md` |
+| 知识库 | `docs/` | 架构、决策、路线图、进度、技术债；全部文档索引见 [`docs/README.md`](docs/README.md) |
 ## 3. 参考工程（只读对照，不回写其源码树）
 | 参考 | 借鉴点 | 路径 |
 |---|---|---|
@@ -53,3 +53,4 @@ bash shell-android/build-apk.sh
 ADR-005 已定稿技术路线、平台、产品名 / 包名、双通道与语音 / 附件 / 历史取舍；学习域当前口径见 ADR-012（AI 整理成卡、软删显式恢复、Anki 导入契约）。新方案仍需先审核，不把历史待拍板清单当作未决状态。
 - **评审遗留收口与未做项分层执行方案（v3，已独立审核 PASS；C1–C7/K2/K3/D3 已随 PR #10 合入 main）**：`docs/2026-12-30-post-review-cleanup-plan.md`。含 C1（K1 SVG 入口可用性对齐）/C2–C7、K2 符号锚点自检、K3 动态单测基线门禁、全条目「能否闭环」三档标注及 U1–U8 分层（U1–U8 与 TD-030/031 仍按各自拍板边界执行）。
 - **PR #4～#10 合并后真机验收（2026-12-30～31，probe `4800fdd`）**：方案与报告见 `docs/2026-12-30-pr4-10-device-validation-plan.md`、`docs/2026-12-30-pr4-10-device-validation-report.md`（手机 `.apkg` 导出双因阻塞、SVG 默认审查循环 0/3 放行、TD-032 未闭环；报告 §7 列有 4 项待拍板事项）。文档总索引见 `docs/README.md`。
+- **桌面 AI 学习工作台方案（Proposed，未实施，PR #11 未合并）**：[`docs/2026-12-31-desktop-learning-workbench-master-plan.md`](docs/2026-12-31-desktop-learning-workbench-master-plan.md)、[`docs/2026-12-31-desktop-learning-workbench-p0-execution-plan.md`](docs/2026-12-31-desktop-learning-workbench-p0-execution-plan.md)、[`docs/decisions.md`](docs/decisions.md)（其中 ADR-014–024，含新增 020–024）。这些 ADR 未经用户批准；Owner 本轮另行授权的 P0 纯 Fake 代码切片不代表 ADR 全部获批或进入主路径；P0 虽达施工级方案，施工仍受批准闸门约束，P1+ 仅路线级。编码前必须先取得用户明确批准，并先修订本文件第 4 节第 6 条「不引后端」等相关边界与旧 ADR 冲突条款。
