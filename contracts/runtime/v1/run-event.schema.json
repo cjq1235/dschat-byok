@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/run-event.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "runId", "seq", "profileHash", "chainKind", "kind", "anchor", "occurredAt", "ownerMode", "sourceHash", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^runevt_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "runId": { "type": "string", "pattern": "^run_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "seq": { "type": "integer", "minimum": 1 },
+    "profileHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "chainKind": { "type": "string", "enum": ["legacy_chat", "legacy_learning", "runtime_learning"] },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "chat_turn", "review", "retell", "scan_result", "gate_decision", "draft_lifecycle",
+        "card_admission", "inbox_batch", "role_fallback", "route_mismatch", "account_attach",
+        "owner_switch", "sync_event"
+      ]
+    },
+    "anchor": { "$ref": "common.schema.json#/$defs/Anchor" },
+    "occurredAt": { "$ref": "common.schema.json#/$defs/EpochMs" },
+    "ownerMode": { "type": "string", "enum": ["deepchat_tool", "runtime_native", "offline"] },
+    "accountRef": { "type": ["string", "null"], "pattern": "^acct_ref_[0-9A-Za-z]{8,}$" },
+    "payloadRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["summary", "evidence", "scan", "audit", "track", "task", "lease", "backup", "admission"] },
+        "ref": { "type": "string" }
+      }
+    },
+    "sourceHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  }
+}

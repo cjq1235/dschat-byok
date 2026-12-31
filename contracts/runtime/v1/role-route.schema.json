@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/role-route.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "role", "requested", "fallbackChain", "status", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^route_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "role": { "type": "string", "enum": ["reader", "executor", "reviewer"] },
+    "requested": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "adapterId": { "type": "string" },
+        "accountRef": { "type": "string" },
+        "modelRef": { "type": "string" }
+      }
+    },
+    "effective": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["adapterId", "accountRef", "modelRef"],
+      "properties": {
+        "adapterId": { "type": "string" },
+        "accountRef": { "type": ["string", "null"] },
+        "modelRef": { "type": "string" },
+        "nodeId": { "type": "string" }
+      }
+    },
+    "fallbackChain": { "type": "array", "maxItems": 10, "items": { "$ref": "role-assignment.schema.json" } },
+    "status": { "type": "string", "enum": ["pending", "matched", "mismatch", "exhausted"] },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

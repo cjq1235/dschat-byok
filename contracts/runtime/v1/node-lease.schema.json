@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/node-lease.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "nodeRef", "logicalRunId", "taskId", "taskKey", "status", "heartbeat", "taskClass", "orphanPolicy", "idempotencyKey", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^lease_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "nodeRef": { "type": "string", "pattern": "^node_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "logicalRunId": { "type": "string", "pattern": "^lrun_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "attemptId": { "type": ["string", "null"], "pattern": "^att_[0-9A-Za-z]{8,}$" },
+    "taskId": { "type": "string", "pattern": "^task_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "taskKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,40}$" },
+    "status": { "type": "string", "enum": ["proposed", "leased", "running", "released", "expired", "revoked", "requeued", "hold"] },
+    "payloadRef": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["kind", "ref"],
+      "properties": {
+        "kind": { "type": "string" },
+        "ref": { "type": "string" }
+      }
+    },
+    "heartbeat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lastBeatAt", "leaseTimeoutMs", "heartbeatIntervalMs"],
+      "properties": {
+        "lastBeatAt": { "type": ["integer", "null"], "minimum": 0 },
+        "leaseTimeoutMs": { "type": "integer", "minimum": 0 },
+        "heartbeatIntervalMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "taskClass": { "type": "string", "enum": ["idempotent_read", "build_test", "non_idempotent_write", "deploy", "paid", "public_net"] },
+    "orphanPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reclaimable", "onExpire"],
+      "properties": {
+        "reclaimable": { "type": "boolean" },
+        "onExpire": { "type": "string", "enum": ["requeue", "hold"] }
+      }
+    },
+    "idempotencyKey": { "type": "string", "maxLength": 200 },
+    "fallbackNodeRef": { "type": ["string", "null"], "pattern": "^node_[0-9A-Za-z]{8,}$" },
+    "acquiredAt": { "type": ["integer", "null"], "minimum": 0 },
+    "expiresAt": { "type": ["integer", "null"], "minimum": 0 },
+    "releasedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "resultRef": { "type": ["string", "null"] },
+    "tail": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "reasonCode", "disposition"],
+        "properties": {
+          "item": { "type": "string" },
+          "reasonCode": { "type": "string", "maxLength": 500 },
+          "disposition": { "type": "string", "enum": ["fallback", "local", "skipped"] }
+        }
+      }
+    },
+    "extensions": { "type": ["object", "null"], "additionalProperties": true },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

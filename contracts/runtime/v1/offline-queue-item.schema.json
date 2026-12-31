@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/offline-queue-item.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "opType", "entityKind", "entityId", "payloadRef", "seq", "idempotencyKey", "status", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^queue_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "opType": { "type": "string", "enum": ["upsert", "delete", "restore"] },
+    "entityKind": { "type": "string", "enum": ["LearningWorkspace", "LearningQa", "LearningCheckpoint", "CardDraft", "FlashCard", "CardGroup"] },
+    "entityId": { "type": "string" },
+    "payloadRef": { "type": "string" },
+    "restoreOf": { "type": ["string", "null"], "pattern": "^tomb_[0-9A-Za-z]{8,}$" },
+    "seq": { "type": "integer", "minimum": 1 },
+    "idempotencyKey": { "type": "string", "maxLength": 200 },
+    "status": { "type": "string", "enum": ["pending", "applied", "conflict", "quarantined", "cancelled"] },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

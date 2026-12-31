@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/audit-event.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "at", "deviceId", "eventType", "subjectRef", "outcome", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^audit_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "at": { "$ref": "common.schema.json#/$defs/EpochMs" },
+    "deviceId": { "type": "string", "maxLength": 64 },
+    "sessionRef": { "type": ["string", "null"] },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "session_lifecycle", "tool_invocation", "gate_decision", "draft_lifecycle", "card_admission",
+        "inbox_batch", "role_fallback", "route_mismatch", "account_attach", "account_detach",
+        "owner_switch", "sync_enable", "sync_disable", "sync_apply", "sync_conflict", "sync_resolve",
+        "device_enroll", "device_revoke", "archive_import", "archive_export", "entity_delete",
+        "track_lifecycle", "task_lifecycle", "lease_event", "node_pairing", "node_offline",
+        "backup_capture", "restore_attempt", "policy_decision"
+      ]
+    },
+    "subjectRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": { "type": "string" },
+        "id": { "type": "string" }
+      }
+    },
+    "outcome": { "type": "string", "enum": ["success", "denied", "blocked", "failed", "skipped", "cancelled"] },
+    "reasonCode": { "type": ["string", "null"], "maxLength": 500 },
+    "ownerMode": { "type": ["string", "null"], "enum": ["deepchat_tool", "runtime_native", "offline", null] },
+    "accountAlias": { "type": ["string", "null"], "maxLength": 64 },
+    "detail": { "type": ["string", "null"], "maxLength": 500 },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

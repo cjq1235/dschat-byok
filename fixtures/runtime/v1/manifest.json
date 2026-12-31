@@ -1,0 +1,1746 @@
+{
+  "schemaVersion": "runtime/v1",
+  "legalCount": 36,
+  "illegalCount": 52,
+  "legal": {
+    "run-handle": {
+      "runId": "run_a1b2c3d4",
+      "initialEvent": null
+    },
+    "cancel-ack": {
+      "runId": "run_a1b2c3d4",
+      "requestId": "cancel_e5f6g7h8",
+      "acknowledged": true,
+      "recycled": true,
+      "reasonCode": "RESOURCE_RECLAIMED"
+    },
+    "account-ref-metadata": {
+      "accountRef": "acct_ref_aa11bb22",
+      "alias": "byok-local",
+      "kind": "byok",
+      "authMethod": "byok",
+      "capabilities": {
+        "tools": false,
+        "files": false,
+        "speech": false,
+        "headless": false,
+        "streaming": false,
+        "structuredOutput": false,
+        "mcp": false,
+        "hooks": false,
+        "sessionResume": false
+      },
+      "ownerMode": "offline",
+      "linkedAt": 1767100800000
+    },
+    "evidence-ref": {
+      "evidenceId": "evid_cc33dd44",
+      "evidenceHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "provenance": "runtime_scan",
+      "webSources": []
+    },
+    "capability-probe-request": {
+      "supportedVersionRange": {
+        "min": "runtime/v1",
+        "max": "runtime/v1"
+      },
+      "expectedCapabilities": [
+        "tools"
+      ]
+    },
+    "run-input": {
+      "profileHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "checkpointId": null,
+      "promptRef": "prompt_ref_001",
+      "toolInput": null,
+      "taskRef": null
+    },
+    "execution-profile": {
+      "schemaVersion": "runtime/v1",
+      "profileId": "prof_pp11qq22",
+      "adapterId": "adapter_dsh",
+      "modelRef": "default",
+      "toolOwner": "runtime_native",
+      "accountRef": null,
+      "capabilities": {
+        "tools": false,
+        "files": false,
+        "speech": false,
+        "headless": false,
+        "streaming": false,
+        "structuredOutput": false,
+        "mcp": false,
+        "hooks": false,
+        "sessionResume": false
+      },
+      "requiredCapabilities": [
+        "tools"
+      ],
+      "timeouts": {
+        "startMs": 5000,
+        "turnMs": 30000,
+        "idleMs": 15000,
+        "dependsOnMs": 10000,
+        "totalMs": 120000
+      },
+      "budget": {
+        "maxTurns": 20,
+        "maxOutputBytes": 2000000
+      },
+      "workdirScope": {
+        "root": ".",
+        "allowList": [
+          "src"
+        ]
+      },
+      "envAllowList": [
+        "PATH"
+      ],
+      "outputSchemaRef": null,
+      "requiresStructuredOutput": false,
+      "configVersion": "runtime/v1",
+      "profileHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "createdAt": 1767100800000,
+      "revision": 1,
+      "extensions": {}
+    },
+    "tool-ownership": {
+      "schemaVersion": "runtime/v1",
+      "sessionId": "sess_001",
+      "ownerMode": "runtime_native",
+      "accountRef": null,
+      "state": "RUNTIME_NATIVE",
+      "switchedAt": 1767100800000,
+      "explicit": true,
+      "pendingRuns": 0,
+      "pendingToolCalls": 0,
+      "reasonCode": null
+    },
+    "run-event": {
+      "schemaVersion": "runtime/v1",
+      "id": "runevt_ee55ff66",
+      "runId": "run_a1b2c3d4",
+      "seq": 1,
+      "profileHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "chainKind": "runtime_learning",
+      "kind": "review",
+      "anchor": {
+        "kind": "learning",
+        "workspaceId": "ws_001",
+        "qaRecordId": "qa_001"
+      },
+      "occurredAt": 1767100800000,
+      "ownerMode": "runtime_native",
+      "accountRef": null,
+      "payloadRef": {
+        "kind": "summary",
+        "ref": "summary_001"
+      },
+      "sourceHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "revision": 1,
+      "extensions": {}
+    },
+    "evidence": {
+      "schemaVersion": "runtime/v1",
+      "id": "evid_cc33dd44",
+      "workspaceId": "ws_001",
+      "eventIds": [
+        "runevt_ee55ff66"
+      ],
+      "content": [
+        {
+          "type": "text",
+          "text": "模型讲解了题干要点"
+        }
+      ],
+      "webSources": [],
+      "sourceRefs": [
+        {
+          "messageId": "msg_001",
+          "role": "user",
+          "excerpt": "原题摘录"
+        }
+      ],
+      "provenance": "model_qa",
+      "extractedAt": 1767100800000,
+      "evidenceHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "revision": 1
+    },
+    "learning-checkpoint": {
+      "schemaVersion": "runtime/v1",
+      "id": "ckpt_gg77hh88",
+      "workspaceId": "ws_001",
+      "qaRecordId": "qa_001",
+      "evidenceIds": [
+        "evid_cc33dd44"
+      ],
+      "teachingPhase": "independent",
+      "retellState": "corrected",
+      "teachable": true,
+      "gateStatus": "passed",
+      "reasonCode": null,
+      "summary": "要点已掌握",
+      "sealedAt": 1767100800000,
+      "revision": 1
+    },
+    "card-draft": {
+      "schemaVersion": "runtime/v1",
+      "id": "draft_ii99jj00",
+      "cardType": "qa",
+      "front": "题干是什么？",
+      "backText": "答案要点",
+      "backBlocks": [],
+      "images": [],
+      "tags": [
+        "math"
+      ],
+      "source": {
+        "kind": "learning",
+        "workspaceId": "ws_001",
+        "qaRecordId": "qa_001",
+        "sourceHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+        "sourceRefs": [
+          {
+            "messageId": "msg_001",
+            "role": "assistant",
+            "excerpt": "回答摘录"
+          }
+        ],
+        "capturedAt": 1767100800000
+      },
+      "cloze": null,
+      "lineage": [],
+      "status": "draft",
+      "sealedAt": null,
+      "auditEventIds": [],
+      "inboxState": "pending",
+      "admissionTrack": "ai_discovered",
+      "revision": 1,
+      "extensions": {}
+    },
+    "card-inbox-item": {
+      "schemaVersion": "runtime/v1",
+      "id": "inbox_kk11ll22",
+      "draftId": "draft_ii99jj00",
+      "track": "ai_discovered",
+      "status": "pending",
+      "proposedAt": 1767100800000,
+      "reasonCodes": [],
+      "batchId": null,
+      "admissionRef": null,
+      "revision": 1
+    },
+    "card-admission": {
+      "schemaVersion": "runtime/v1",
+      "id": "admit_mm33nn44",
+      "draftId": "draft_ii99jj00",
+      "track": "ai_discovered",
+      "decision": "admitted",
+      "gateResults": {
+        "sealed": true,
+        "evidencePresent": true,
+        "noDuplicate": true,
+        "nonEmpty": true
+      },
+      "reasonCodes": [],
+      "decidedAt": 1767100800000,
+      "batchId": null,
+      "idempotencyKey": "idem_001",
+      "revision": 1
+    },
+    "error": {
+      "code": "EVIDENCE_BROKEN",
+      "errId": "err_oo55pp66",
+      "runId": "run_a1b2c3d4",
+      "retriable": false,
+      "message": "evidence chain broken",
+      "detail": null,
+      "extensions": null
+    },
+    "cancel-request": {
+      "schemaVersion": "runtime/v1",
+      "requestId": "cancel_e5f6g7h8",
+      "runId": "run_a1b2c3d4",
+      "reasonCode": "USER_REQUEST",
+      "explicit": true
+    },
+    "capability-report": {
+      "schemaVersion": "runtime/v1",
+      "adapterId": "adapter_dsh",
+      "supportedVersion": "runtime/v1",
+      "platform": "windows",
+      "capabilities": {
+        "tools": false,
+        "files": false,
+        "speech": false,
+        "headless": false,
+        "streaming": false,
+        "structuredOutput": false,
+        "mcp": false,
+        "hooks": false,
+        "sessionResume": false
+      },
+      "requiredCapabilities": [
+        "tools"
+      ],
+      "unsupportedRequired": [],
+      "limits": {
+        "maxOutputBytes": 2000000
+      },
+      "reportHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c"
+    },
+    "audit-event": {
+      "schemaVersion": "runtime/v1",
+      "id": "audit_qq77rr88",
+      "at": 1767100800000,
+      "deviceId": "node_dev01",
+      "sessionRef": null,
+      "eventType": "gate_decision",
+      "subjectRef": {
+        "kind": "draft",
+        "id": "draft_ii99jj00"
+      },
+      "outcome": "success",
+      "reasonCode": null,
+      "ownerMode": "runtime_native",
+      "accountAlias": null,
+      "detail": null,
+      "revision": 1
+    },
+    "execution-node": {
+      "schemaVersion": "runtime/v1",
+      "id": "node_ss99tt00",
+      "alias": "local-node",
+      "hostRef": "host-local",
+      "deviceKind": "local_sidecar",
+      "role": "controller_and_node",
+      "capabilities": {
+        "clone": false,
+        "build": false,
+        "benchmark": false,
+        "container": false,
+        "gpu": false,
+        "local_toolchain": false,
+        "local_model": false
+      },
+      "resourceDecl": null,
+      "pairingRef": null,
+      "status": "online",
+      "health": {
+        "lastHeartbeatAt": 1767100800000,
+        "activeLeaseCount": 0,
+        "probeReportRef": null
+      },
+      "osRef": "linux",
+      "appVersion": "0.1.0",
+      "registeredAt": 1767100800000,
+      "lastSeenAt": 1767100800000,
+      "revision": 1
+    },
+    "node-pairing": {
+      "schemaVersion": "runtime/v1",
+      "id": "pair_uu11vv22",
+      "initiator": {
+        "side": "controller"
+      },
+      "nodeId": "node_ss99tt00",
+      "status": "paired",
+      "pairingSecretRef": null,
+      "trustAnchor": {
+        "deviceFingerprint": "fp-local",
+        "peerDeviceFingerprint": "fp-peer",
+        "hostKeyFingerprint": null
+      },
+      "sessionKeyState": {
+        "persisted": false,
+        "storageKind": "ephemeral"
+      },
+      "transport": {
+        "kind": "local",
+        "transportKind": "ipc"
+      },
+      "permissions": [],
+      "requestedAt": 1767100800000,
+      "confirmedAt": 1767100800000,
+      "expiresAt": null,
+      "revokedAt": null,
+      "revokeReason": null,
+      "extensions": null,
+      "revision": 1
+    },
+    "node-lease": {
+      "schemaVersion": "runtime/v1",
+      "id": "lease_ww33xx44",
+      "nodeRef": "node_ss99tt00",
+      "logicalRunId": "lrun_yy55zz66",
+      "attemptId": null,
+      "taskId": "task_aa77bb88",
+      "taskKey": "build-1",
+      "status": "leased",
+      "payloadRef": null,
+      "heartbeat": {
+        "lastBeatAt": 1767100800000,
+        "leaseTimeoutMs": 30000,
+        "heartbeatIntervalMs": 5000
+      },
+      "taskClass": "build_test",
+      "orphanPolicy": {
+        "reclaimable": true,
+        "onExpire": "requeue"
+      },
+      "idempotencyKey": "idem-lease-001",
+      "fallbackNodeRef": null,
+      "acquiredAt": 1767100800000,
+      "expiresAt": 1767100830000,
+      "releasedAt": null,
+      "resultRef": null,
+      "tail": [],
+      "extensions": null,
+      "revision": 1
+    },
+    "backup-record": {
+      "schemaVersion": "runtime/v1",
+      "id": "bkr_cc99dd00",
+      "runId": "run_a1b2c3d4",
+      "kind": "out_of_workspace_physical",
+      "target": {
+        "kind": "worktree",
+        "path": "/tmp/wt"
+      },
+      "sourceSnapshot": {
+        "resolvedPath": "/tmp/wt",
+        "isSymlink": false,
+        "sizeBytes": 1024
+      },
+      "backupLocation": {
+        "areaId": "backup-01",
+        "relativePath": "bkr_cc99dd00.tar",
+        "contentHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c"
+      },
+      "coverage": {
+        "pathsAdded": [
+          "src/x.ts"
+        ],
+        "pathsOverwritten": [],
+        "pathsDeleted": [],
+        "untrackedIncluded": []
+      },
+      "status": "recorded",
+      "retention": {
+        "slot": "rolling",
+        "generation": 1,
+        "supersedes": null,
+        "expiresAt": 1767187200000
+      },
+      "failure": null,
+      "restoreRef": null,
+      "triggeredBy": {
+        "actionKind": "dependency_install",
+        "policyRef": null,
+        "trigger": "auto_prerun"
+      },
+      "sourceHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "contentHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "capturedAt": 1767100800000,
+      "recordedAt": 1767100800000,
+      "expiresAt": 1767187200000,
+      "quota": {
+        "maxBytes": 524288000,
+        "maxAgeMs": 2592000000
+      },
+      "extensions": null,
+      "revision": 1
+    },
+    "workspace-checkpoint": {
+      "schemaVersion": "runtime/v1",
+      "id": "wchk_ee11ff22",
+      "workspaceId": "ws_001",
+      "runId": "run_a1b2c3d4",
+      "baseline": null,
+      "oldUntrackedManifest": [],
+      "additions": [],
+      "overwrites": [],
+      "status": "committed",
+      "revertPlan": null,
+      "parentCheckpointId": null,
+      "quota": {
+        "maxBytes": 104857600,
+        "maxCount": 50,
+        "maxAgeMs": 604800000
+      },
+      "baselineHash": null,
+      "manifestHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "committedAt": 1767100800000,
+      "prunedAt": null,
+      "extensions": null,
+      "revision": 1
+    },
+    "irreversible-action-policy": {
+      "schemaVersion": "runtime/v1",
+      "id": "pol_gg33hh44",
+      "runId": "run_a1b2c3d4",
+      "actionKind": "dependency_install",
+      "actionClass": "A2",
+      "policyMode": "auto_exec",
+      "rollbackGate": {
+        "backupRef": "bkr_cc99dd00",
+        "checkpointRef": null,
+        "rollbackReady": true
+      },
+      "redirectTarget": null,
+      "outboundScan": null,
+      "budget": null,
+      "fallbackChain": [
+        {
+          "kind": "local"
+        }
+      ],
+      "decision": "ALLOWED_AUTO",
+      "exposure": {
+        "public": false,
+        "published": false
+      },
+      "tail": [],
+      "reasonCode": null,
+      "idempotencyKey": "idem-pol-001",
+      "evaluatedAt": 1767100800000,
+      "revision": 1
+    },
+    "recovery-record": {
+      "schemaVersion": "runtime/v1",
+      "id": "rec_ii55jj66",
+      "source": {
+        "kind": "backup",
+        "ref": "bkr_cc99dd00"
+      },
+      "trigger": {
+        "reason": "manual_restore"
+      },
+      "target": {
+        "kind": "worktree",
+        "path": "/tmp/wt"
+      },
+      "plan": {
+        "stepsRef": "steps-001",
+        "preserveList": []
+      },
+      "conflict": null,
+      "status": "planned",
+      "verifiedAt": null,
+      "appliedAt": null,
+      "evidenceRef": null,
+      "restoreReport": null,
+      "extensions": null,
+      "revision": 1
+    },
+    "track": {
+      "schemaVersion": "runtime/v1",
+      "id": "trk_kk77ll88",
+      "title": "walkthrough",
+      "status": "completed",
+      "tasks": [
+        {
+          "schemaVersion": "runtime/v1",
+          "id": "task_aa77bb88",
+          "taskKey": "build-1",
+          "role": "executor",
+          "dependsOn": [],
+          "inputRef": null,
+          "routeRef": null,
+          "status": "completed",
+          "attemptIds": [
+            "att_mm99nn00"
+          ],
+          "reclaimable": true,
+          "requiredNodeCapabilities": [
+            "build"
+          ],
+          "revision": 1
+        }
+      ],
+      "rootTaskKey": "build-1",
+      "createdAt": 1767100800000,
+      "revision": 1
+    },
+    "task": {
+      "schemaVersion": "runtime/v1",
+      "id": "task_aa77bb88",
+      "taskKey": "build-1",
+      "role": "executor",
+      "dependsOn": [],
+      "inputRef": null,
+      "routeRef": null,
+      "status": "completed",
+      "attemptIds": [
+        "att_mm99nn00"
+      ],
+      "reclaimable": true,
+      "requiredNodeCapabilities": [
+        "build"
+      ],
+      "revision": 1
+    },
+    "role-assignment": {
+      "schemaVersion": "runtime/v1",
+      "id": "assign_oo11pp22",
+      "adapterId": "adapter_dsh",
+      "accountRef": null,
+      "modelRef": "default",
+      "nodeId": "node_ss99tt00",
+      "preAuthorized": true,
+      "revision": 1
+    },
+    "role-route": {
+      "schemaVersion": "runtime/v1",
+      "id": "route_qq33rr44",
+      "role": "executor",
+      "requested": {
+        "adapterId": "adapter_dsh"
+      },
+      "effective": {
+        "adapterId": "adapter_dsh",
+        "accountRef": null,
+        "modelRef": "default",
+        "nodeId": "node_ss99tt00"
+      },
+      "fallbackChain": [],
+      "status": "matched",
+      "revision": 1
+    },
+    "fallback-attempt": {
+      "schemaVersion": "runtime/v1",
+      "id": "fallback_ss55tt66",
+      "logicalRunId": "lrun_yy55zz66",
+      "attemptId": "att_mm99nn00",
+      "from": {
+        "adapterId": "adapter_dsh"
+      },
+      "to": {
+        "adapterId": "adapter_dsh",
+        "accountRef": null,
+        "modelRef": "default"
+      },
+      "reasonCode": "CHANNEL_UNAVAILABLE",
+      "recordedAt": 1767100800000,
+      "revision": 1
+    },
+    "logical-run": {
+      "schemaVersion": "runtime/v1",
+      "id": "lrun_yy55zz66",
+      "taskKey": "build-1",
+      "trackId": "trk_kk77ll88",
+      "status": "completed",
+      "attemptIds": [
+        "att_mm99nn00"
+      ],
+      "idempotencyKey": "idem-lrun-001",
+      "settledAt": 1767100800000,
+      "revision": 1
+    },
+    "attempt": {
+      "schemaVersion": "runtime/v1",
+      "id": "att_mm99nn00",
+      "logicalRunId": "lrun_yy55zz66",
+      "assignmentId": "assign_oo11pp22",
+      "leaseId": "lease_ww33xx44",
+      "profileHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+      "status": "succeeded",
+      "startedAt": 1767100800000,
+      "finishedAt": 1767100800000,
+      "fallbackChain": [],
+      "revision": 1
+    },
+    "tombstone": {
+      "schemaVersion": "runtime/v1",
+      "tombstoneId": "tomb_uu77vv88",
+      "entityKind": "CardDraft",
+      "entityId": "draft_old0001",
+      "versionVector": {
+        "dev01": 3
+      },
+      "generation": 1,
+      "active": true,
+      "supersededBy": null,
+      "revision": 1,
+      "createdAt": 1767100800000,
+      "ttlMs": 2592000000,
+      "acknowledgedDeviceIds": [
+        "dev01"
+      ]
+    },
+    "sync-revision": {
+      "entityKind": "CardDraft",
+      "entityId": "draft_ii99jj00",
+      "versionVector": {
+        "dev01": 1
+      },
+      "lastModifiedBy": "dev01",
+      "revision": 1
+    },
+    "offline-queue-item": {
+      "schemaVersion": "runtime/v1",
+      "id": "queue_ww99xx00",
+      "opType": "upsert",
+      "entityKind": "CardDraft",
+      "entityId": "draft_ii99jj00",
+      "payloadRef": "payload_001",
+      "restoreOf": null,
+      "seq": 1,
+      "idempotencyKey": "idem-queue-001",
+      "status": "pending",
+      "revision": 1
+    },
+    "sync-envelope": {
+      "schemaVersion": "runtime/v1",
+      "entityKind": "CardDraft",
+      "entityId": "draft_ii99jj00",
+      "revision": 1,
+      "versionVector": {
+        "dev01": 1
+      },
+      "opType": "upsert",
+      "restoreOf": null,
+      "idempotencyKey": "idem-env-001",
+      "payload": {
+        "front": "题干是什么？"
+      }
+    }
+  },
+  "illegal": [
+    {
+      "id": "illegal-version",
+      "entity": "run-event",
+      "expectedCode": "CONTRACT_VERSION_UNSUPPORTED",
+      "layer": "contract",
+      "note": "major 版本不兼容",
+      "value": {
+        "schemaVersion": "runtime/v2",
+        "id": "runevt_ee55ff66",
+        "runId": "run_a1b2c3d4",
+        "seq": 1,
+        "profileHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+        "chainKind": "runtime_learning",
+        "kind": "review",
+        "anchor": {
+          "kind": "learning",
+          "workspaceId": "ws_001",
+          "qaRecordId": "qa_001"
+        },
+        "occurredAt": 1767100800000,
+        "ownerMode": "runtime_native",
+        "accountRef": null,
+        "payloadRef": {
+          "kind": "summary",
+          "ref": "summary_001"
+        },
+        "sourceHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+        "revision": 1,
+        "extensions": {}
+      }
+    },
+    {
+      "id": "illegal-missing-field",
+      "entity": "error",
+      "expectedCode": "CONTRACT_FIELD_MISSING",
+      "layer": "contract",
+      "note": "必填 message 缺失",
+      "value": {
+        "code": "EVIDENCE_BROKEN",
+        "errId": "err_oo55pp66",
+        "retriable": false
+      }
+    },
+    {
+      "id": "illegal-unknown-field",
+      "entity": "run-handle",
+      "expectedCode": "CONTRACT_FIELD_UNKNOWN",
+      "layer": "contract",
+      "note": "顶层未知字段",
+      "value": {
+        "runId": "run_a1b2c3d4",
+        "unexpected": "x"
+      }
+    },
+    {
+      "id": "illegal-enum",
+      "entity": "account-ref-metadata",
+      "expectedCode": "CONTRACT_ENUM_UNKNOWN",
+      "layer": "contract",
+      "note": "kind 闭集外取值",
+      "value": {
+        "accountRef": "acct_ref_aa11bb22",
+        "alias": "byok-local",
+        "kind": "ghost",
+        "authMethod": "byok",
+        "capabilities": {
+          "tools": false,
+          "files": false,
+          "speech": false,
+          "headless": false,
+          "streaming": false,
+          "structuredOutput": false,
+          "mcp": false,
+          "hooks": false,
+          "sessionResume": false
+        },
+        "ownerMode": "offline",
+        "linkedAt": 1767100800000
+      }
+    },
+    {
+      "id": "illegal-malformed-json",
+      "entity": "run-handle",
+      "expectedCode": "CONTRACT_MALFORMED_JSON",
+      "layer": "contract",
+      "note": "原始 JSON 文本无法解析",
+      "rawText": "{ broken not json"
+    },
+    {
+      "id": "illegal-secret-field",
+      "entity": "account-ref-metadata",
+      "expectedCode": "SECRET_FIELD_FORBIDDEN",
+      "layer": "contract",
+      "note": "秘密字段名命中（未知字段上也拦截）",
+      "value": {
+        "accountRef": "acct_ref_aa11bb22",
+        "alias": "byok-local",
+        "kind": "byok",
+        "authMethod": "byok",
+        "capabilities": {
+          "tools": false,
+          "files": false,
+          "speech": false,
+          "headless": false,
+          "streaming": false,
+          "structuredOutput": false,
+          "mcp": false,
+          "hooks": false,
+          "sessionResume": false
+        },
+        "ownerMode": "offline",
+        "linkedAt": 1767100800000,
+        "apiKey": "sk-REDACTED-FIXTURE"
+      }
+    },
+    {
+      "id": "illegal-secret-form",
+      "entity": "tool-ownership",
+      "expectedCode": "SECRET_FIELD_FORBIDDEN",
+      "layer": "contract",
+      "note": "Bearer 形态命中",
+      "value": {
+        "schemaVersion": "runtime/v1",
+        "sessionId": "sess_001",
+        "ownerMode": "runtime_native",
+        "accountRef": null,
+        "state": "RUNTIME_NATIVE",
+        "switchedAt": 1767100800000,
+        "explicit": true,
+        "pendingRuns": 0,
+        "pendingToolCalls": 0,
+        "reasonCode": "Bearer token-form-fixture"
+      }
+    },
+    {
+      "id": "illegal-pattern",
+      "entity": "evidence-ref",
+      "expectedCode": "CONTRACT_MALFORMED_JSON",
+      "layer": "contract",
+      "note": "哈希 pattern 不匹配",
+      "value": {
+        "evidenceId": "evid_cc33dd44",
+        "evidenceHash": "not-a-hash",
+        "provenance": "runtime_scan",
+        "webSources": []
+      }
+    },
+    {
+      "id": "illegal-maxlength",
+      "entity": "audit-event",
+      "expectedCode": "CONTRACT_MALFORMED_JSON",
+      "layer": "contract",
+      "note": "detail 超 maxLength 500",
+      "value": {
+        "schemaVersion": "runtime/v1",
+        "id": "audit_qq77rr88",
+        "at": 1767100800000,
+        "deviceId": "node_dev01",
+        "sessionRef": null,
+        "eventType": "gate_decision",
+        "subjectRef": {
+          "kind": "draft",
+          "id": "draft_ii99jj00"
+        },
+        "outcome": "success",
+        "reasonCode": null,
+        "ownerMode": "runtime_native",
+        "accountAlias": null,
+        "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "revision": 1
+      }
+    },
+    {
+      "id": "illegal-unknown-anchor-field",
+      "entity": "run-event",
+      "expectedCode": "CONTRACT_FIELD_UNKNOWN",
+      "layer": "contract",
+      "note": "Anchor 跨域禁配：chat 带 workspaceId",
+      "value": {
+        "schemaVersion": "runtime/v1",
+        "id": "runevt_ee55ff66",
+        "runId": "run_a1b2c3d4",
+        "seq": 1,
+        "profileHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+        "chainKind": "runtime_learning",
+        "kind": "review",
+        "anchor": {
+          "kind": "chat",
+          "sessionId": "s1",
+          "questionMessageId": "q1",
+          "replyMessageId": "r1",
+          "workspaceId": "ws_001"
+        },
+        "occurredAt": 1767100800000,
+        "ownerMode": "runtime_native",
+        "accountRef": null,
+        "payloadRef": {
+          "kind": "summary",
+          "ref": "summary_001"
+        },
+        "sourceHash": "sha256:ddcd07b4db5d731ee21b47bd58ee929eed9591055b15d72a7dde439da6e7e26c",
+        "revision": 1,
+        "extensions": {}
+      }
+    },
+    {
+      "id": "illegal-versionvector-type",
+      "entity": "tombstone",
+      "expectedCode": "CONTRACT_MALFORMED_JSON",
+      "layer": "contract",
+      "note": "versionVector 分量非整数",
+      "value": {
+        "schemaVersion": "runtime/v1",
+        "tombstoneId": "tomb_uu77vv88",
+        "entityKind": "CardDraft",
+        "entityId": "draft_old0001",
+        "versionVector": {
+          "dev01": "not-a-count"
+        },
+        "generation": 1,
+        "active": true,
+        "supersededBy": null,
+        "revision": 1,
+        "createdAt": 1767100800000,
+        "ttlMs": 2592000000,
+        "acknowledgedDeviceIds": [
+          "dev01"
+        ]
+      }
+    },
+    {
+      "id": "rule-run_timeout",
+      "entity": "error",
+      "expectedCode": "RUN_TIMEOUT",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "RUN_TIMEOUT",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for RUN_TIMEOUT",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-run_cancelled",
+      "entity": "error",
+      "expectedCode": "RUN_CANCELLED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "RUN_CANCELLED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for RUN_CANCELLED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-run_process_lost",
+      "entity": "error",
+      "expectedCode": "RUN_PROCESS_LOST",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "RUN_PROCESS_LOST",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for RUN_PROCESS_LOST",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-output_too_large",
+      "entity": "error",
+      "expectedCode": "OUTPUT_TOO_LARGE",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "OUTPUT_TOO_LARGE",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for OUTPUT_TOO_LARGE",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-path_forbidden",
+      "entity": "error",
+      "expectedCode": "PATH_FORBIDDEN",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "PATH_FORBIDDEN",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for PATH_FORBIDDEN",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-command_forbidden",
+      "entity": "error",
+      "expectedCode": "COMMAND_FORBIDDEN",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "COMMAND_FORBIDDEN",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for COMMAND_FORBIDDEN",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-injection_rejected",
+      "entity": "error",
+      "expectedCode": "INJECTION_REJECTED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "INJECTION_REJECTED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for INJECTION_REJECTED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-auth_unauthenticated",
+      "entity": "error",
+      "expectedCode": "AUTH_UNAUTHENTICATED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "AUTH_UNAUTHENTICATED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for AUTH_UNAUTHENTICATED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-auth_forbidden",
+      "entity": "error",
+      "expectedCode": "AUTH_FORBIDDEN",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "AUTH_FORBIDDEN",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for AUTH_FORBIDDEN",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-channel_unavailable",
+      "entity": "error",
+      "expectedCode": "CHANNEL_UNAVAILABLE",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "CHANNEL_UNAVAILABLE",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for CHANNEL_UNAVAILABLE",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-owner_unassigned",
+      "entity": "error",
+      "expectedCode": "OWNER_UNASSIGNED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "OWNER_UNASSIGNED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for OWNER_UNASSIGNED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-owner_conflict",
+      "entity": "error",
+      "expectedCode": "OWNER_CONFLICT",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "OWNER_CONFLICT",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for OWNER_CONFLICT",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-owner_blocked_error",
+      "entity": "error",
+      "expectedCode": "OWNER_BLOCKED_ERROR",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "OWNER_BLOCKED_ERROR",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for OWNER_BLOCKED_ERROR",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-credential_root_cross_access",
+      "entity": "error",
+      "expectedCode": "CREDENTIAL_ROOT_CROSS_ACCESS",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "CREDENTIAL_ROOT_CROSS_ACCESS",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for CREDENTIAL_ROOT_CROSS_ACCESS",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-capability_unsupported",
+      "entity": "error",
+      "expectedCode": "CAPABILITY_UNSUPPORTED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "CAPABILITY_UNSUPPORTED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for CAPABILITY_UNSUPPORTED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-evidence_broken",
+      "entity": "error",
+      "expectedCode": "EVIDENCE_BROKEN",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "EVIDENCE_BROKEN",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for EVIDENCE_BROKEN",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-checkpoint_missing",
+      "entity": "error",
+      "expectedCode": "CHECKPOINT_MISSING",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "CHECKPOINT_MISSING",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for CHECKPOINT_MISSING",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-draft_not_sealed",
+      "entity": "error",
+      "expectedCode": "DRAFT_NOT_SEALED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "DRAFT_NOT_SEALED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for DRAFT_NOT_SEALED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-gate_denied",
+      "entity": "error",
+      "expectedCode": "GATE_DENIED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "GATE_DENIED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for GATE_DENIED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-empty_text",
+      "entity": "error",
+      "expectedCode": "EMPTY_TEXT",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "EMPTY_TEXT",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for EMPTY_TEXT",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-seq_conflict",
+      "entity": "error",
+      "expectedCode": "SEQ_CONFLICT",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "SEQ_CONFLICT",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for SEQ_CONFLICT",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-restore_invalid",
+      "entity": "error",
+      "expectedCode": "RESTORE_INVALID",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "RESTORE_INVALID",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for RESTORE_INVALID",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-route_mismatch",
+      "entity": "error",
+      "expectedCode": "ROUTE_MISMATCH",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "ROUTE_MISMATCH",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for ROUTE_MISMATCH",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-invalid_dependency_spec",
+      "entity": "error",
+      "expectedCode": "INVALID_DEPENDENCY_SPEC",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "INVALID_DEPENDENCY_SPEC",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for INVALID_DEPENDENCY_SPEC",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-dependency_not_found",
+      "entity": "error",
+      "expectedCode": "DEPENDENCY_NOT_FOUND",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "DEPENDENCY_NOT_FOUND",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for DEPENDENCY_NOT_FOUND",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-dependency_failed",
+      "entity": "error",
+      "expectedCode": "DEPENDENCY_FAILED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "DEPENDENCY_FAILED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for DEPENDENCY_FAILED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-dependency_timeout",
+      "entity": "error",
+      "expectedCode": "DEPENDENCY_TIMEOUT",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "DEPENDENCY_TIMEOUT",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for DEPENDENCY_TIMEOUT",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-duplicate_task_key",
+      "entity": "error",
+      "expectedCode": "DUPLICATE_TASK_KEY",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "DUPLICATE_TASK_KEY",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for DUPLICATE_TASK_KEY",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-cycle_detected",
+      "entity": "error",
+      "expectedCode": "CYCLE_DETECTED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "CYCLE_DETECTED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for CYCLE_DETECTED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-logical_run_still_running",
+      "entity": "error",
+      "expectedCode": "LOGICAL_RUN_STILL_RUNNING",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "LOGICAL_RUN_STILL_RUNNING",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for LOGICAL_RUN_STILL_RUNNING",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-logical_run_already_completed",
+      "entity": "error",
+      "expectedCode": "LOGICAL_RUN_ALREADY_COMPLETED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "LOGICAL_RUN_ALREADY_COMPLETED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for LOGICAL_RUN_ALREADY_COMPLETED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-schedule_limit_exceeded",
+      "entity": "error",
+      "expectedCode": "SCHEDULE_LIMIT_EXCEEDED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "SCHEDULE_LIMIT_EXCEEDED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for SCHEDULE_LIMIT_EXCEEDED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-node_offline",
+      "entity": "error",
+      "expectedCode": "NODE_OFFLINE",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "NODE_OFFLINE",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for NODE_OFFLINE",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-lease_expired",
+      "entity": "error",
+      "expectedCode": "LEASE_EXPIRED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "LEASE_EXPIRED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for LEASE_EXPIRED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-lease_conflict",
+      "entity": "error",
+      "expectedCode": "LEASE_CONFLICT",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "LEASE_CONFLICT",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for LEASE_CONFLICT",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-node_capability_mismatch",
+      "entity": "error",
+      "expectedCode": "NODE_CAPABILITY_MISMATCH",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "NODE_CAPABILITY_MISMATCH",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for NODE_CAPABILITY_MISMATCH",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-task_not_reclaimable",
+      "entity": "error",
+      "expectedCode": "TASK_NOT_RECLAIMABLE",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "TASK_NOT_RECLAIMABLE",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for TASK_NOT_RECLAIMABLE",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-backup_failed",
+      "entity": "error",
+      "expectedCode": "BACKUP_FAILED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "BACKUP_FAILED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for BACKUP_FAILED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-backup_quota_exhausted",
+      "entity": "error",
+      "expectedCode": "BACKUP_QUOTA_EXHAUSTED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "BACKUP_QUOTA_EXHAUSTED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for BACKUP_QUOTA_EXHAUSTED",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-restore_conflict",
+      "entity": "error",
+      "expectedCode": "RESTORE_CONFLICT",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "RESTORE_CONFLICT",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for RESTORE_CONFLICT",
+        "detail": null,
+        "extensions": null
+      }
+    },
+    {
+      "id": "rule-policy_blocked",
+      "entity": "error",
+      "expectedCode": "POLICY_BLOCKED",
+      "layer": "rule",
+      "note": "规则/运行时层映射码；契约层应通过",
+      "value": {
+        "code": "POLICY_BLOCKED",
+        "errId": "err_rule0001",
+        "runId": "run_a1b2c3d4",
+        "retriable": false,
+        "message": "fixture for POLICY_BLOCKED",
+        "detail": null,
+        "extensions": null
+      }
+    }
+  ],
+  "codeCoverage": {
+    "CONTRACT_VERSION_UNSUPPORTED": [
+      "illegal-version"
+    ],
+    "CONTRACT_FIELD_MISSING": [
+      "illegal-missing-field"
+    ],
+    "CONTRACT_FIELD_UNKNOWN": [
+      "illegal-unknown-field",
+      "illegal-unknown-anchor-field"
+    ],
+    "CONTRACT_ENUM_UNKNOWN": [
+      "illegal-enum"
+    ],
+    "CONTRACT_MALFORMED_JSON": [
+      "illegal-malformed-json",
+      "illegal-pattern",
+      "illegal-maxlength",
+      "illegal-versionvector-type"
+    ],
+    "SECRET_FIELD_FORBIDDEN": [
+      "illegal-secret-field",
+      "illegal-secret-form"
+    ],
+    "RUN_TIMEOUT": [
+      "rule-run_timeout"
+    ],
+    "RUN_CANCELLED": [
+      "rule-run_cancelled"
+    ],
+    "RUN_PROCESS_LOST": [
+      "rule-run_process_lost"
+    ],
+    "OUTPUT_TOO_LARGE": [
+      "rule-output_too_large"
+    ],
+    "PATH_FORBIDDEN": [
+      "rule-path_forbidden"
+    ],
+    "COMMAND_FORBIDDEN": [
+      "rule-command_forbidden"
+    ],
+    "INJECTION_REJECTED": [
+      "rule-injection_rejected"
+    ],
+    "AUTH_UNAUTHENTICATED": [
+      "rule-auth_unauthenticated"
+    ],
+    "AUTH_FORBIDDEN": [
+      "rule-auth_forbidden"
+    ],
+    "CHANNEL_UNAVAILABLE": [
+      "rule-channel_unavailable"
+    ],
+    "OWNER_UNASSIGNED": [
+      "rule-owner_unassigned"
+    ],
+    "OWNER_CONFLICT": [
+      "rule-owner_conflict"
+    ],
+    "OWNER_BLOCKED_ERROR": [
+      "rule-owner_blocked_error"
+    ],
+    "CREDENTIAL_ROOT_CROSS_ACCESS": [
+      "rule-credential_root_cross_access"
+    ],
+    "CAPABILITY_UNSUPPORTED": [
+      "rule-capability_unsupported"
+    ],
+    "EVIDENCE_BROKEN": [
+      "rule-evidence_broken"
+    ],
+    "CHECKPOINT_MISSING": [
+      "rule-checkpoint_missing"
+    ],
+    "DRAFT_NOT_SEALED": [
+      "rule-draft_not_sealed"
+    ],
+    "GATE_DENIED": [
+      "rule-gate_denied"
+    ],
+    "EMPTY_TEXT": [
+      "rule-empty_text"
+    ],
+    "SEQ_CONFLICT": [
+      "rule-seq_conflict"
+    ],
+    "RESTORE_INVALID": [
+      "rule-restore_invalid"
+    ],
+    "ROUTE_MISMATCH": [
+      "rule-route_mismatch"
+    ],
+    "INVALID_DEPENDENCY_SPEC": [
+      "rule-invalid_dependency_spec"
+    ],
+    "DEPENDENCY_NOT_FOUND": [
+      "rule-dependency_not_found"
+    ],
+    "DEPENDENCY_FAILED": [
+      "rule-dependency_failed"
+    ],
+    "DEPENDENCY_TIMEOUT": [
+      "rule-dependency_timeout"
+    ],
+    "DUPLICATE_TASK_KEY": [
+      "rule-duplicate_task_key"
+    ],
+    "CYCLE_DETECTED": [
+      "rule-cycle_detected"
+    ],
+    "LOGICAL_RUN_STILL_RUNNING": [
+      "rule-logical_run_still_running"
+    ],
+    "LOGICAL_RUN_ALREADY_COMPLETED": [
+      "rule-logical_run_already_completed"
+    ],
+    "SCHEDULE_LIMIT_EXCEEDED": [
+      "rule-schedule_limit_exceeded"
+    ],
+    "NODE_OFFLINE": [
+      "rule-node_offline"
+    ],
+    "LEASE_EXPIRED": [
+      "rule-lease_expired"
+    ],
+    "LEASE_CONFLICT": [
+      "rule-lease_conflict"
+    ],
+    "NODE_CAPABILITY_MISMATCH": [
+      "rule-node_capability_mismatch"
+    ],
+    "TASK_NOT_RECLAIMABLE": [
+      "rule-task_not_reclaimable"
+    ],
+    "BACKUP_FAILED": [
+      "rule-backup_failed"
+    ],
+    "BACKUP_QUOTA_EXHAUSTED": [
+      "rule-backup_quota_exhausted"
+    ],
+    "RESTORE_CONFLICT": [
+      "rule-restore_conflict"
+    ],
+    "POLICY_BLOCKED": [
+      "rule-policy_blocked"
+    ]
+  },
+  "note": "fixture 不含真实凭据；rule 层样本仅用于错误码闭集与 Error 信封结构覆盖，规则判定归 PR2/PR3。"
+}

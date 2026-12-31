@@ -13,6 +13,8 @@
 | 交付产物 | `deliver/` | 前端静态产物、debug APK |
 | 探针与截图 | `work/` | 无头冒烟、真实模型回归、截图证据；不进运行时产物 |
 | 知识库 | `docs/` | 架构、决策、路线图、进度、技术债；全部文档索引见 `docs/README.md` |
+| P0 运行时契约 | `contracts/runtime/v1/`、`fixtures/runtime/v1/` | 跨进程 DTO JSON Schema、枚举/错误码闭集与合法/非法/边界 fixture（PR1 契约层） |
+| P0 契约层代码 | `web/src/runtime/contracts/`、`web/test/runtime/` | 纯函数校验器、profileHash 归一化、秘密扫描与对应 FT 单测；零 DOM/网络/存储/Provider/React |
 ## 3. 参考工程（只读对照，不回写其源码树）
 | 参考 | 借鉴点 | 路径 |
 |---|---|---|

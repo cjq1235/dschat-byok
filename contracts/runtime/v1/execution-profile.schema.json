@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/execution-profile.schema.json",
+  "type": "object",
+  "required": [
+    "schemaVersion", "profileId", "adapterId", "modelRef", "toolOwner", "capabilities",
+    "requiredCapabilities", "timeouts", "budget", "workdirScope", "envAllowList",
+    "requiresStructuredOutput", "configVersion", "profileHash", "createdAt", "revision"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "profileId": { "type": "string", "pattern": "^prof_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "adapterId": { "type": "string", "enum": ["adapter_claude_code", "adapter_codex", "adapter_gemini", "adapter_agy", "adapter_dsh"] },
+    "modelRef": { "type": "string", "pattern": "^(adapter-defined|default|[a-z0-9][a-z0-9-]{1,63})$" },
+    "toolOwner": { "type": "string", "enum": ["deepchat_tool", "runtime_native", "offline"] },
+    "accountRef": { "type": ["string", "null"], "pattern": "^acct_ref_[0-9A-Za-z]{8,}$" },
+    "capabilities": { "$ref": "common.schema.json#/$defs/AccountCapabilities" },
+    "requiredCapabilities": {
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "type": "string",
+        "enum": ["tools", "files", "speech", "headless", "streaming", "structuredOutput", "mcp", "hooks", "sessionResume"]
+      }
+    },
+    "timeouts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startMs", "turnMs", "idleMs", "dependsOnMs", "totalMs"],
+      "properties": {
+        "startMs": { "type": "integer", "minimum": 0 },
+        "turnMs": { "type": "integer", "minimum": 0 },
+        "idleMs": { "type": "integer", "minimum": 0 },
+        "dependsOnMs": { "type": "integer", "minimum": 0 },
+        "totalMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxTurns", "maxOutputBytes"],
+      "properties": {
+        "maxTurns": { "type": "integer", "minimum": 1 },
+        "maxOutputBytes": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "workdirScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "allowList"],
+      "properties": {
+        "root": { "type": "string" },
+        "allowList": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "envAllowList": {
+      "type": "array",
+      "maxItems": 16,
+      "items": { "type": "string", "maxLength": 64 }
+    },
+    "outputSchemaRef": { "type": ["string", "null"] },
+    "requiresStructuredOutput": { "type": "boolean" },
+    "configVersion": { "type": "string", "pattern": "^[a-z]+/v[0-9]+$" },
+    "profileHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "createdAt": { "$ref": "common.schema.json#/$defs/EpochMs" },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  }
+}

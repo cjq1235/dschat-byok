@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/evidence-ref.schema.json",
+  "type": "object",
+  "required": ["evidenceId", "evidenceHash", "provenance"],
+  "additionalProperties": false,
+  "properties": {
+    "evidenceId": { "type": "string", "pattern": "^evid_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "evidenceHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "provenance": { "type": "string", "enum": ["model_qa", "learner_retell", "runtime_scan"] },
+    "webSources": { "type": "array", "maxItems": 50, "items": { "$ref": "common.schema.json#/$defs/CardWebSource" } }
+  }
+}
