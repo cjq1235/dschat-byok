@@ -4,6 +4,10 @@
  */
 
 import type { SvgLoopConfig } from '../../learning/services/cardPolicy.js'
+import type { SvgFailInfo } from './types.js'
+
+/** 固定机器修正池上限（解析 / 机器审查 / 布局探测失败专用，不加用户设置项）。 */
+export const SVG_MACHINE_POOL_MAX = 3
 
 /** 任务在途状态；done / failed 为终态（aborted 不算 failed）。 */
 export type SvgJobStatus = 'generating' | 'reviewing' | 'revising' | 'done' | 'failed'
@@ -12,7 +16,8 @@ export type SvgJobStatus = 'generating' | 'reviewing' | 'revising' | 'done' | 'f
  * 失败 / 终止原因码（§13.7.5 映射表 + 非超时错误桶）。
  * - `stage_timeout`：看门狗卡死 / 生成阶段到点 / 超时开关关闭 / 生成侧超时池耗尽；
  * - `timeout_total`：全局墙钟硬顶到点；
- * - `review_rejected_exhausted`：审查修订池耗尽；
+ * - `review_rejected_exhausted`：AI 审查修订池耗尽；
+ * - `machine_rejected_exhausted`：机器修正池耗尽（解析 / 机器硬审查 / 布局探测失败）；
  * - `review_timeout_exhausted`：审查侧超时池耗尽；
  * - `aborted`：用户主动取消 / App 销毁（不算 failed）；
  * - `provider_error`：非超时错误（HTTP 4xx/5xx、网络错误、SSE 非超时异常、审查 JSON 非法），零自动重试。
@@ -21,6 +26,7 @@ export type SvgFailReason =
   | 'stage_timeout'
   | 'timeout_total'
   | 'review_rejected_exhausted'
+  | 'machine_rejected_exhausted'
   | 'review_timeout_exhausted'
   | 'aborted'
   | 'provider_error'
@@ -42,8 +48,10 @@ export interface SvgJob {
   genAttempt: number
   /** 同一草稿的第几次审查调用；草稿重画后重置为 1。 */
   reviewAttemptForCurrentDraft: number
-  /** 审查修订池余量。 */
+  /** 审查修订池余量（仅 AI 审查打回扣减）。 */
   reviewPoolLeft: number
+  /** 机器修正池余量（解析 / 机器审查 / 布局探测失败扣减）。 */
+  machinePoolLeft: number
   /** 超时重置池余量。 */
   timeoutPoolLeft: number
   /** 已使用的超时重置次数（UI 展示）。 */
@@ -55,6 +63,7 @@ export interface SvgJob {
   draftIssues?: string[]
   draftFixHints?: string
   reviewMeta?: SvgReviewMeta
+  failInfo?: SvgFailInfo
   controller: AbortController
   /** 本次阶段是否因超时中止（区分用户取消与超时）。 */
   timedOut: boolean

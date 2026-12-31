@@ -5,7 +5,7 @@
  */
 
 import type { SvgLayoutProbePort, SvgLayoutProbeResult } from '../../learning/ports/svgLayoutProbe.js'
-import { parseViewBox } from '../../learning/services/svgReview.js'
+import { computeMobileFontSize, isValidFontSizeAttr, parseViewBox } from '../../learning/services/svgReview.js'
 import { securitySvgGuard } from '../../learning/services/svgSanitize.js'
 import { sanitizeSvgMarkup } from '../../learning/services/svgPurifyConfig.js'
 
@@ -120,16 +120,19 @@ export const browserSvgLayoutProbe: SvgLayoutProbePort = {
         if (outOfBounds) {
           issues.push('存在文本 / 图形超出 viewBox 边界（容差 2px）。')
         }
-        // 手机等效字号：minFont × (330 / viewBoxWidth) ≥ 10。
-        const fontSizes = texts.map((text) => {
-          const attr = parseFloat(text.getAttribute('font-size') ?? '')
-          const computed = parseFloat(getComputedStyle(text).fontSize)
-          return Number.isFinite(attr) ? attr : Number.isFinite(computed) ? computed : 16
-        })
-        const minFont = fontSizes.length ? Math.min(...fontSizes) : 16
-        const mobileFont = minFont * (330 / viewBox.w)
-        if (mobileFont < 10) {
-          issues.push(`最小字号在 330px 手机宽度下约 ${mobileFont.toFixed(1)}px，小于 10px。`)
+        // 手机等效字号：显式 font-size 属性优先，缺失 / 非法确定性按 16 计（不继承 body 14px）。
+        const fontAttrs = texts.map((text) => text.getAttribute('font-size'))
+        const fontCheck = computeMobileFontSize(fontAttrs, viewBox.w)
+        if (!fontCheck.pass) {
+          const missingTexts = texts
+            .map((text, index) => ({ text, index }))
+            .filter(({ text }) => !isValidFontSizeAttr(text.getAttribute('font-size')))
+            .map(({ text, index }) => `第 ${index + 1} 个 <text>（「${(text.textContent ?? '').trim().slice(0, 20)}」）未写有效 font-size`)
+          issues.push(
+            `最小字号在 330px 手机宽度下约 ${fontCheck.mobileFont.toFixed(1)}px，小于 10px。` +
+              (missingTexts.length ? `${missingTexts.join('；')}；` : '') +
+              '请为所有 <text> 显式设置 font-size≥24，并将 viewBox 宽控制在 720 左右（≤760）。'
+          )
         }
       }
 

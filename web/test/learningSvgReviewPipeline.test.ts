@@ -5,6 +5,7 @@ import type { SvgLayoutProbeResult, SvgLayoutProbePort } from '../src/learning/p
 import type { TimerPort } from '../src/services/adapters/timer.js'
 import { createSvgPipeline, type SvgPipelineContext } from '../src/services/chat/svgPipeline.js'
 import type { SvgJob } from '../src/services/chat/svgJobTypes.js'
+import { SVG_MACHINE_POOL_MAX } from '../src/services/chat/svgJobTypes.js'
 import type { SvgGeneratorPort, SvgReviewerPort } from '../src/services/chat/svgPorts.js'
 import type { SvgReviewResult } from '../src/services/chat/svgPrompt.js'
 
@@ -149,6 +150,7 @@ const makeJob = (
   genAttempt: 1,
   reviewAttemptForCurrentDraft: 1,
   reviewPoolLeft: config.svgMaxLoopRounds,
+  machinePoolLeft: SVG_MACHINE_POOL_MAX,
   timeoutPoolLeft: config.svgMaxTimeoutResetsTotal,
   timeoutResetsUsed: 0,
   stageLabel: 'generating',
@@ -212,7 +214,8 @@ test('机器审查打回第 1 轮脚本 SVG，第 2 轮放行；草稿不上屏'
   assert.equal(settle.doneSvg.includes('<script'), false)
   assert.equal(generator.state.calls, 2)
   assert.equal(reviewer.state.calls, 1)
-  assert.equal(job.reviewPoolLeft, 2)
+  assert.equal(job.machinePoolLeft, 2)
+  assert.equal(job.reviewPoolLeft, 3)
 })
 
 test('AI 审查打回第 1 轮，第 2 轮通过；审查池扣减、超时池不动', async () => {
@@ -229,6 +232,7 @@ test('AI 审查打回第 1 轮，第 2 轮通过；审查池扣减、超时池�
   assert.equal(generator.state.calls, 2)
   assert.equal(reviewer.state.calls, 2)
   assert.equal(job.reviewPoolLeft, 2)
+  assert.equal(job.machinePoolLeft, 3)
   assert.equal(job.timeoutPoolLeft, 4)
 })
 
@@ -323,15 +327,18 @@ test('只重试审查（continueReview）：只调 reviewer，不调 generator',
   assert.equal(reviewer.state.calls, 1)
 })
 
-test('关闭审查循环：不调 reviewer / probe，恶意外链 image 被安全底线拦截', async () => {
+test('关闭审查循环：不调 reviewer / probe，恶意外链 image 被机器安全底线拦截（扣机器池）', async () => {
   const timer = createManualTimer()
-  const generator = makeGenerator([{ svg: EXTERNAL_IMAGE_SVG }, { svg: EXTERNAL_IMAGE_SVG }])
+  const generator = makeGenerator([{ svg: EXTERNAL_IMAGE_SVG }])
   const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
   const job = makeJob(testConfig({ svgReviewLoopEnabled: false, svgMaxLoopRounds: 1 }), timer)
   const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
   assert.equal(settle.doneSvg, null)
   assert.equal(reviewer.state.calls, 0)
-  assert.equal(settle.reason, 'review_rejected_exhausted')
+  assert.equal(settle.reason, 'machine_rejected_exhausted')
+  assert.equal(generator.state.calls, SVG_MACHINE_POOL_MAX)
+  assert.equal(job.machinePoolLeft, 0)
+  assert.equal(job.reviewPoolLeft, 1)
 })
 
 test('关闭审查循环：干净 SVG 仅安全过滤放行，标记 filterOnly', async () => {
@@ -498,7 +505,7 @@ test('生成端口忽略取消信号返回结果时仍以取消收尾，不放�
   assert.equal(reviewer.state.calls, 0)
 })
 
-test('机器 markup 打回的坏稿不覆盖 job.draft，后续只重试审查仍针对合规草稿', async () => {
+test('机器 markup 打回的坏稿不覆盖 job.draft；机器失败耗尽机器池不动审查池，后续只重试审查仍针对合规草稿', async () => {
   const timer = createManualTimer()
   const generator = makeGenerator([{ svg: GOOD_SVG }, { svg: SCRIPT_SVG }])
   const reviewer = makeReviewer([
@@ -507,12 +514,101 @@ test('机器 markup 打回的坏稿不覆盖 job.draft，后续只重试审查�
   ])
   const job = makeJob(testConfig({ svgMaxLoopRounds: 3 }), timer)
   const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
-  assert.equal(settle.reason, 'review_rejected_exhausted')
+  assert.equal(settle.reason, 'machine_rejected_exhausted')
   assert.equal(reviewer.state.calls, 1)
+  assert.equal(job.reviewPoolLeft, 2)
+  assert.equal(job.machinePoolLeft, 0)
   assert.equal(job.draft, GOOD_SVG)
+  assert.equal(job.failInfo?.reason, 'machine_rejected_exhausted')
+  assert.equal(job.failInfo?.stage, 'markup')
 
   const retryJob = makeJob(testConfig(), timer, 'continueReview', job.draft)
   const retrySettle = await runPipeline(retryJob, timer, generator.port, reviewer.port, makeProbe())
   assert.equal(retrySettle.doneSvg, GOOD_SVG)
   assert.equal(reviewer.state.calls, 2)
+})
+
+// ---------- 双池分账（TD-035） ----------
+
+test('池分账：解析失败 ×3 → machine_rejected_exhausted，reviewer 0 次，审查池不动，failInfo 带首尾 40 字', async () => {
+  const timer = createManualTimer()
+  const raw = '抱歉，我无法绘制此图：' + '解'.repeat(120)
+  const generator = makeGenerator([{ svg: raw }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, 'machine_rejected_exhausted')
+  assert.equal(generator.state.calls, 3)
+  assert.equal(reviewer.state.calls, 0)
+  assert.equal(job.machinePoolLeft, 0)
+  assert.equal(job.reviewPoolLeft, 3)
+  assert.equal(job.failInfo?.stage, 'parse')
+  assert.equal(job.failInfo?.machinePoolLeft, 0)
+  assert.equal(job.failInfo?.reviewPoolLeft, 3)
+  assert.equal(job.failInfo?.issues[0].includes(raw.slice(0, 40)), true)
+  assert.equal(job.failInfo?.issues[0].includes(raw.slice(-40)), true)
+  assert.equal(JSON.stringify(job.failInfo).includes(raw), false)
+})
+
+test('池分账：AI 打回 ×3 → review_rejected_exhausted，机器池不动', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([
+    { result: { pass: false, score: 41, issues: ['核心逻辑缺失'], fixHints: '补充中间推导节点' } },
+  ])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, 'review_rejected_exhausted')
+  assert.equal(generator.state.calls, 3)
+  assert.equal(reviewer.state.calls, 3)
+  assert.equal(job.reviewPoolLeft, 0)
+  assert.equal(job.machinePoolLeft, SVG_MACHINE_POOL_MAX)
+  assert.equal(job.failInfo?.stage, 'ai')
+  assert.equal(job.failInfo?.score, 41)
+  assert.deepEqual(job.failInfo?.issues, ['核心逻辑缺失'])
+})
+
+test('池分账：机器 2 次 + AI 2 次互不挤占，最终由审查池耗尽收尾', async () => {
+  const timer = createManualTimer()
+  const generator = makeGenerator([
+    { svg: 'not-an-svg-output' },
+    { svg: SCRIPT_SVG },
+    { svg: GOOD_SVG },
+  ])
+  const reviewer = makeReviewer([
+    { result: { pass: false, score: 50, issues: ['箭头画反'], fixHints: '翻转箭头方向' } },
+  ])
+  const job = makeJob(testConfig({ svgMaxLoopRounds: 2 }), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, makeProbe())
+  assert.equal(settle.reason, 'review_rejected_exhausted')
+  assert.equal(generator.state.calls, 4)
+  assert.equal(reviewer.state.calls, 2)
+  assert.equal(job.machinePoolLeft, 1)
+  assert.equal(job.reviewPoolLeft, 0)
+})
+
+test('池分账：布局探测失败扣机器池并给逐条可执行 fixHints；continueReview 探测打回维持 review_rejected_exhausted', async () => {
+  const timer = createManualTimer()
+  const overlapIssue = '文本叠字：“甲”与“乙”相交过多。'
+  const failingProbe: SvgLayoutProbePort = {
+    async probe() {
+      return { pass: false, issues: [overlapIssue] }
+    },
+  }
+  const generator = makeGenerator([{ svg: GOOD_SVG }])
+  const reviewer = makeReviewer([{ result: { pass: true, score: 90, issues: [], fixHints: '' } }])
+  const job = makeJob(testConfig(), timer)
+  const settle = await runPipeline(job, timer, generator.port, reviewer.port, failingProbe)
+  assert.equal(settle.reason, 'machine_rejected_exhausted')
+  assert.equal(reviewer.state.calls, 0)
+  assert.equal(job.machinePoolLeft, 0)
+  assert.equal(job.reviewPoolLeft, 3)
+  assert.equal(job.failInfo?.stage, 'probe')
+  assert.equal(job.failInfo?.fixHints.includes('文字重叠'), true)
+  assert.equal(job.failInfo?.fixHints.includes('y/x 坐标间距'), true)
+
+  const continueJob = makeJob(testConfig(), timer, 'continueReview', GOOD_SVG)
+  const continueSettle = await runPipeline(continueJob, timer, generator.port, reviewer.port, failingProbe)
+  assert.equal(continueSettle.reason, 'review_rejected_exhausted')
+  assert.equal(continueJob.machinePoolLeft, SVG_MACHINE_POOL_MAX)
 })

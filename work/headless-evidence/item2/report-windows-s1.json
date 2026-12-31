@@ -1,0 +1,194 @@
+{
+  "generatedAt": "2026-12-31T18:53:56.919Z",
+  "realApi": {
+    "baseHost": "api.deepseek.com",
+    "model": "deepseek-flash"
+  },
+  "xss": {
+    "genRequests": 2,
+    "reviewRequests": 1,
+    "snapshot": {
+      "status": "done",
+      "genAttempt": 2,
+      "reviewAttempt": 1,
+      "machinePoolLeft": 2,
+      "reviewPoolLeft": 3,
+      "reviewMeta": {
+        "attempts": 1,
+        "score": 0.9
+      }
+    },
+    "dom": {
+      "hasCard": true,
+      "cardStatus": "done",
+      "hasSvg": true,
+      "svgSnippet": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M8.00192 6.64454C8.75026 6.64454 9.35732 7.25169 9.35739 8.00001C9.35739 8.74838 8.7503 9.35548 ",
+      "banned": 0,
+      "onAttrs": [],
+      "extHref": false,
+      "htmlHasXss": false
+    },
+    "leakedMarker": null,
+    "pageErrors": []
+  },
+  "samples": [
+    {
+      "sampleId": "s1-meteo",
+      "topic": "冷暖锋气旋",
+      "sessionId": "sess-item2-s1-meteo",
+      "messageId": "r-s1-meteo",
+      "outcome": "failed",
+      "elapsedMs": 22998,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 5739 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，围绕冷锋、暖锋结构差异与锋面气旋」…尾段「低压中心、冷锋与暖锋配对、逆时针旋转箭头及三个编号要点，概括锋面气旋的形成逻辑。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743264076
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 617,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "parse",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s1-meteo-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "parse",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "非完整闭合 SVG 或超过 256KB（输出共 5739 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，围绕冷锋、暖锋结构差异与锋面气旋」…尾段「低压中心、冷锋与暖锋配对、逆时针旋转箭头及三个编号要点，概括锋面气旋的形成逻辑。」）。"
+            ],
+            "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+            "at": 1798743264076
+          },
+          "elapsedMs": 22192
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 5739 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，围绕冷锋、暖锋结构差异与锋面气旋」…尾段「低压中心、冷锋与暖锋配对、逆时针旋转箭头及三个编号要点，概括锋面气旋的形成逻辑。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743264076
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 1083455,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"03114ccf-ca6c-4fdc-ab12-be9e261ee475\",\"object\":\"chat.completion.chunk\",\"created\":1798743242,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":555,\"completion_tokens\":3943,\"total_tokens\":4498,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":171}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 730200,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"71285806-6734-423e-be88-0f4f742b80a5\",\"object\":\"chat.completion.chunk\",\"created\":1798743251,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":555,\"completion_tokens\":2657,\"total_tokens\":3212,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":171}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 689173,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"0cbe6139-8216-4817-8037-ecee1b32d13f\",\"object\":\"chat.completion.chunk\",\"created\":1798743257,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":555,\"completion_tokens\":2507,\"total_tokens\":3062,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":171}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    }
+  ],
+  "firstRoundPass": 0,
+  "threeRoundPass": 0,
+  "failInfoAttribution": {
+    "total": 1,
+    "attributable": 1,
+    "valid": 1
+  },
+  "totals": {
+    "elapsedMs": 28346
+  },
+  "errors": []
+}

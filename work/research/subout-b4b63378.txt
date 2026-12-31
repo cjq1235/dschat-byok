@@ -1,0 +1,25 @@
+PROMPT:
+<timestamp>Thursday, Dec 31, 2026, 1:18 PM (UTC+8)</timestamp>
+<user_query>
+只读调研任务，但允许（且要求）把最终调研报告用 Write 工具写入 `d:\deepchat\work\research\item34-facts.md`（UTF-8，中文）。除写这一个文件外禁止修改任何文件、禁止 git 写操作、禁止网络、禁止 ADB。PowerShell 环境（Node 逻辑写成 `.cjs` 临时脚本执行后删掉，别用内联 `node -e` 拼引号）。
+
+背景：仓库 `d:\deepchat`（前端 `web/`、安卓壳 `shell-android/`）。调研第 3 项（TD-034 手机 `.apkg` 导出落盘 + `.zip` 联动）和第 4 项（TD-032 `backText` 导出转义/格式）。请精确核对并写报告：
+
+### 第 3 项（TD-034）
+1. sql.js 初始化适配层（Grep `initSqlJs`、`locateFile`、`createSqlJsPort`、`wasmBinary`）：给出文件路径与行号，当前 `locateFile` / wasm 加载方式。查看 `web/package.json` 里 sql.js 版本，以及本地 `web/node_modules/sql.js/dist/sql-wasm.js`（若存在）确认 `initSqlJs` 是否支持直接传 `wasmBinary` 绕过 `fetch`（引用 `sql-wasm.js` 里 `wasmBinary` 分支代码行）。同时核对 `web/dist` 或构建配置里 wasm 如何被打包/拷贝。
+2. `.apkg` 打包器实现（Grep `apkg`、`collection.anki2`、`revlog`、`due`、`ivl`、`dconf`、`models` 在 `web/src/` 下的 apkg/exporter 相关文件）：
+   - 生成的 zip 内有哪些文件（`collection.anki2`? `meta`? `media`? `0`? 还是 legacy `media` JSON？），`collection.anki2` 的 schema ver、`col` 表字段（crt/mod/scm/ver/dconf/models 是 JSON 文本还是别的）、`notes`（guid/mid/flds/sfld/tags 分隔符）、`cards`（type/queue/due/ivl/factor/reps/lapses，factor 是 2500 还是 2.5）、`revlog`（id/cid/usn/ease/ivl/lastIvl/factor/time/type）各自写什么值。特别是学习卡（learning/type=1）与复习卡（review/type=2）的 `due` 单位（ms 时间戳？秒？天数偏移？）——真机 A-16 观察到导入后复习卡 `due: 0 → 1337`、学习卡 `due: 1798653712338(ms) → 0`，请对照导出代码解释源值到底是多少、单位是什么。
+   - 牌组/模型：Basic 与 Cloze 的 `notetype`/`models` JSON 结构、模板字段、CSS、cloze 标记生成（`backText` 如何转 cloze）。
+3. 现有落盘通道：Grep `DeepCha
+
+TEXTS (3):
+--- text 0 ---
+We need perform read-only research plus write single report file. Need obey constraints: no network, no ADB, no git writes, no other file modifications except temporary .cjs scripts allowed and deleted. We have tools Grep, Glob, Read, Shell, Write, Delete, StrReplace (avoid). Need be thorough, exact line numbers and snippets <=12 lines (Anki snippet <=10). Final reply <=200 Chinese chars plus path. Also system says Task subagent and UpdateCurrentStep tool available; instruction says set final_summary etc ONCE as last action in parallel with another tool? Let's examine UpdateCurrentStep description: "ALWAYS use in parallel with at least one other tool. ALWAYS start update with descriptive verb... Set final_summary and completed_subtitle ONCE per response as your last action before final response. ALWAYS use in parallel with at least one other tool." Hmm maybe we should call UpdateCurrentStep once near end alongside something? Actually user explicitly asks final reply <=200 chars. We can skip UpdateCurrentStep? Tool description says always in parallel etc conditional on using. Usually we can use once with Write? Better avoid extra complications unless required. Focus task.
+
+Need explore repo. Let's batch Greps and Reads.
+--- text 1 ---
+Glob pattern brace issue? Let's list shell-android files and apkg dir. Grep root failed due glob pattern `!**/node_modules/**`? Error "rg: : IO error" maybe glob starting ! only? Let's run separate Greps with path specific and no weird glob.
+--- text 2 ---
+Good progress. Need check exact line numbers (Read gives lines implicitly by count; we can use Grep -n or PowerShell for numbered snippets via .cjs or Select-String). We'll use Read offsets or Grep to get line numbers; all Read output lines correspond 1-indexed, we can compute or use Grep. Better Grep specific patterns for exact line numbers.
+
+Now read MainActivity.java, cardsStore export/download logic, exportArchive, exportCards, zipWriter, download helper, cardAiComposer, markdown components, sql-wasm.js, AnkiDroid sources. Let's grep.

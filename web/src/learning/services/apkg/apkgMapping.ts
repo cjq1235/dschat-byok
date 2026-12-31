@@ -19,6 +19,7 @@ import {
   type RevlogEntry,
 } from './apkgSchedule.js'
 import { planCardMedia, type ApkgMediaRequest } from './apkgMedia.js'
+import { sanitizeAnkiBackField } from './apkgBackSanitize.js'
 
 /** 模型类型：与组装层 col.models 常量对应。 */
 export type ApkgModelKind = 'qa' | 'cloze'
@@ -91,7 +92,8 @@ function stripHtml(text: string): string {
  * C5：Anki 字段 HTML 分级转义纯函数。
  * 先转义 `&`，再 `<` / `>`；单次调用不二次转义（不产生 `&amp;lt;`）。
  * 仅作用于进入 `buildClozeText` 之前的纯文本片段；拼装后的 cloze 骨架 `{{cN::...}}` 不做全量替换。
- * backText 本轮不转义（既有 HTML 混合串口径，边界登记 tech-debt）。
+ * backText 由 `sanitizeAnkiBackField`（apkgBackSanitize.ts，TD-032）在字段出口做白名单转义，
+ * 不走本函数的全量转义（避免 `&amp;` 二次编码与破坏白名单标签）。
  */
 export function escapeAnkiField(text: string): string {
   return text
@@ -206,8 +208,11 @@ export function mapCardsToApkg(cards: readonly FlashCard[], crtMs: number = Date
   eligible.forEach((card, ordinal) => {
     const tags = collectTags(card)
     const sfld = stripHtml(card.front)
-    // C5：front 经 stripHtml 后由 escapeAnkiField 分级转义；sfld 仍纯文本不转义；backText 不动。
+    // C5：front 经 stripHtml 后由 escapeAnkiField 分级转义；sfld 仍纯文本不转义。
+    // TD-032：backText 经 sanitizeAnkiBackField 字段级白名单转义（只在 apkg 出口收口，
+    // card.backText 存储值与指纹不变；composeFieldsWithAttachments 追加的 <img> 在映射之后，不经本函数）。
     const safeFront = escapeAnkiField(stripHtml(card.front))
+    const safeBack = sanitizeAnkiBackField(card.backText)
     const scheduling = mapCardScheduling(card, ordinal, crtMs)
     const revlog = mapRevlogEntries(card)
     const media = planCardMedia(card)
@@ -225,7 +230,7 @@ export function mapCardsToApkg(cards: readonly FlashCard[], crtMs: number = Date
       if (ords.length === 0) {
         notes.push({
           modelKind: 'qa',
-          fields: [safeFront, card.backText],
+          fields: [safeFront, safeBack],
           sfld,
           tags,
           clozeSlotOrds: [0],
@@ -237,7 +242,7 @@ export function mapCardsToApkg(cards: readonly FlashCard[], crtMs: number = Date
       }
       notes.push({
         modelKind: 'cloze',
-        fields: [text, card.backText],
+        fields: [text, safeBack],
         sfld,
         tags,
         clozeSlotOrds: ords,
@@ -251,7 +256,7 @@ export function mapCardsToApkg(cards: readonly FlashCard[], crtMs: number = Date
     // qa / diagram 均落 Basic。
     notes.push({
       modelKind: 'qa',
-      fields: [safeFront, card.backText],
+      fields: [safeFront, safeBack],
       sfld,
       tags,
       clozeSlotOrds: [0],

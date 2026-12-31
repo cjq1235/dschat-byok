@@ -340,6 +340,7 @@ export const zh = {
   svgStatusFailedStageTimeout: '阶段超时，请重试',
   svgStatusFailedTotalTimeout: '任务总时长超时',
   svgStatusFailedReviewRejected: '多次审查未通过',
+  svgStatusFailedMachineRejected: '多次未通过格式/布局检查',
   svgStatusFailedReviewTimeout: '审查超时，重试耗尽',
   svgActionRetryReviewKeepDraft: '只重试审查（保留草稿，不重画）',
   svgActionDiscardAndRegenerate: '放弃草稿，重新生成',

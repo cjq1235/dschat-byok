@@ -239,7 +239,7 @@ test('C5：escapeAnkiField 先转义 &，再转义 < >，单次调用不二次�
   assert.equal(escapeAnkiField('<script>alert(1)</script>'), '&lt;script&gt;alert(1)&lt;/script&gt;')
 })
 
-test('C5：qa front 经 stripHtml 后转义 & / < / >；sfld 纯文本不转义；backText 逐字节不变', () => {
+test('C5/TD-032：qa front 经 stripHtml 后转义 & / < / >；sfld 纯文本不转义；backText 经白名单转义（白名单 img 与普通文本不变）', () => {
   const card = makeCard({
     front: '雨 & 降温 < 5 度，alert(1)',
     backText: '<img src="media_1.png">保留媒体标签',
@@ -249,7 +249,7 @@ test('C5：qa front 经 stripHtml 后转义 & / < / >；sfld 纯文本不转义�
   assert.equal(note.fields[0], '雨 &amp; 降温 &lt; 5 度，alert(1)')
   // sfld 维持 stripHtml 纯文本口径，不做实体转义。
   assert.equal(note.sfld, '雨 & 降温 < 5 度，alert(1)')
-  // backText 本轮不改，逐字节回归。
+  // TD-032：backText 经 sanitizeAnkiBackField 白名单转义；白名单 img src 与普通文本逐字节不变。
   assert.equal(note.fields[1], '<img src="media_1.png">保留媒体标签')
 })
 

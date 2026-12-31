@@ -14,10 +14,15 @@ import type { SvgLayoutProbePort } from '../../learning/ports/svgLayoutProbe.js'
 import { browserTimer, type TimerPort } from '../adapters/timer.js'
 import { browserSvgLayoutProbe } from '../adapters/svgLayoutProbeBrowser.js'
 import { setSvgIllustration, useChatStore } from './store.js'
-import type { SvgIllustration } from './types.js'
+import type { SvgFailInfo, SvgIllustration } from './types.js'
 import { createSvgPipeline, type SvgPipelineContext } from './svgPipeline.js'
 import { browserSvgGenerator, browserSvgReviewer, type SvgGeneratorPort, type SvgReviewerPort } from './svgPorts.js'
-import type { SvgFailReason, SvgJob, SvgJobSnapshot } from './svgJobTypes.js'
+import {
+  SVG_MACHINE_POOL_MAX,
+  type SvgFailReason,
+  type SvgJob,
+  type SvgJobSnapshot,
+} from './svgJobTypes.js'
 
 export interface SvgStoreDeps {
   timer: TimerPort
@@ -28,7 +33,12 @@ export interface SvgStoreDeps {
   /** 任务开始前该消息是否已有上一版 done 放行图（失败 / 超时保留旧版不动）。 */
   hasPriorDone: (sessionId: string, messageId: string) => boolean
   persistDone: (sessionId: string, messageId: string, illustration: SvgIllustration) => void
-  persistFailed: (sessionId: string, messageId: string, hadPriorDone: boolean) => void
+  persistFailed: (
+    sessionId: string,
+    messageId: string,
+    hadPriorDone: boolean,
+    failInfo?: SvgFailInfo
+  ) => void
 }
 
 const toSnapshot = (job: SvgJob): SvgJobSnapshot => ({
@@ -42,10 +52,12 @@ const toSnapshot = (job: SvgJob): SvgJobSnapshot => ({
   genAttempt: job.genAttempt,
   reviewAttemptForCurrentDraft: job.reviewAttemptForCurrentDraft,
   reviewPoolLeft: job.reviewPoolLeft,
+  machinePoolLeft: job.machinePoolLeft,
   timeoutPoolLeft: job.timeoutPoolLeft,
   timeoutResetsUsed: job.timeoutResetsUsed,
   stageLabel: job.stageLabel,
   reviewMeta: job.reviewMeta,
+  failInfo: job.failInfo,
   timedOut: job.timedOut,
   hasPriorDone: job.hasPriorDone,
   hasDraft: Boolean(job.draft),
@@ -91,6 +103,7 @@ export function createSvgJobStore(deps: SvgStoreDeps) {
       genAttempt: 1,
       reviewAttemptForCurrentDraft: 1,
       reviewPoolLeft: config.svgMaxLoopRounds,
+      machinePoolLeft: SVG_MACHINE_POOL_MAX,
       timeoutPoolLeft: config.svgMaxTimeoutResetsTotal,
       timeoutResetsUsed: 0,
       stageLabel: 'generating',
@@ -123,7 +136,12 @@ export function createSvgJobStore(deps: SvgStoreDeps) {
       },
       onFailed: (failedJob, reason: SvgFailReason) => {
         if (reason !== 'aborted' && jobs.get(failedJob.messageId) === failedJob && !failedJob.controller.signal.aborted) {
-          deps.persistFailed(failedJob.sessionId, failedJob.messageId, failedJob.hasPriorDone)
+          deps.persistFailed(
+            failedJob.sessionId,
+            failedJob.messageId,
+            failedJob.hasPriorDone,
+            failedJob.failInfo
+          )
         }
         emit()
       },
@@ -192,11 +210,13 @@ export function createSvgJobStore(deps: SvgStoreDeps) {
     a.genAttempt === b.genAttempt &&
     a.reviewAttemptForCurrentDraft === b.reviewAttemptForCurrentDraft &&
     a.reviewPoolLeft === b.reviewPoolLeft &&
+    a.machinePoolLeft === b.machinePoolLeft &&
     a.timeoutPoolLeft === b.timeoutPoolLeft &&
     a.timeoutResetsUsed === b.timeoutResetsUsed &&
     a.hasDraft === b.hasDraft &&
     a.stageLabel === b.stageLabel &&
     a.reviewMeta === b.reviewMeta &&
+    a.failInfo === b.failInfo &&
     a.configSnapshot === b.configSnapshot
 
   const getSnapshot = (messageId: string): SvgJobSnapshot | undefined => {
@@ -254,11 +274,15 @@ const baseStore = createSvgJobStore({
     return message?.role === 'assistant' && message.svgIllustration?.status === 'done'
   },
   persistDone: (sessionId, messageId, illustration) => setSvgIllustration(sessionId, messageId, illustration),
-  persistFailed: (sessionId, messageId, hadPriorDone) => {
+  persistFailed: (sessionId, messageId, hadPriorDone, failInfo) => {
     if (hadPriorDone) {
       return
     }
-    setSvgIllustration(sessionId, messageId, { status: 'failed', generatedAt: Date.now() })
+    setSvgIllustration(sessionId, messageId, {
+      status: 'failed',
+      generatedAt: Date.now(),
+      ...(failInfo ? { failInfo } : {}),
+    })
   },
 })
 

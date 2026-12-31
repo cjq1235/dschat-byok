@@ -12,6 +12,7 @@
 import type { SqlitePort } from '../../ports/sqlitePort.js'
 import { writeArchive } from '../../../services/chat/history/zipWriter.js'
 import { csumOf, guidOf } from './apkgHash.js'
+import { startOfLocalDay } from './apkgSchedule.js'
 import type { ApkgNoteInput } from './apkgMapping.js'
 import type { ApkgAsset } from './apkgMedia.js'
 
@@ -193,6 +194,11 @@ export interface ApkgAssembleDeps {
   sqlite: SqlitePort
   /** 导出时刻（ms）；缺省取 Date.now()。 */
   nowMs?: number
+  /**
+   * `col.crt` / review `due` 相对偏移共用的毫秒基准；缺省取 `startOfLocalDay(nowMs)`
+   * （本地 0 点）。必须与 `mapCardsToApkg` 收到的 `crtMs` 同源（TD-034）。
+   */
+  crtMs?: number
 }
 
 export interface ApkgBuildSummary {
@@ -227,6 +233,10 @@ export async function buildApkg(
   const { notes, assets, degradedCount, mediaRequestsCount } = input
   const nowMs = deps.nowMs ?? Date.now()
   const nowSec = Math.floor(nowMs / 1000)
+  // col.crt 对齐本地 0 点（官方 days_elapsed 按本地日期计天，0 点基准消除时刻边界误差）；
+  // mod/scm/ls 仍写真实导出时刻秒。
+  const crtMs = deps.crtMs ?? startOfLocalDay(nowMs)
+  const crtSec = Math.floor(crtMs / 1000)
   const db = await deps.sqlite.init()
 
   let cardCount = 0
@@ -263,7 +273,7 @@ export async function buildApkg(
       schedVer: 1,
       sortType: 'noteFld',
       sortBackwards: false,
-      localOffset: -480,
+      localOffset: -new Date(crtMs).getTimezoneOffset(),
       addToCur: true,
       nextPos: notes.length + 1,
       curDeck: DECK_ID,
@@ -277,11 +287,14 @@ export async function buildApkg(
 
     db.run(
       'INSERT INTO col (id,crt,mod,scm,ver,dty,usn,ls,conf,models,decks,dconf,tags) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-      [1, nowSec, nowSec, nowSec, 11, 0, 0, nowSec, JSON.stringify(conf), JSON.stringify(models), JSON.stringify(decks), JSON.stringify({ [DECK_ID]: DEFAULT_DCONF }), '{}']
+      [1, crtSec, nowSec, nowSec, 11, 0, 0, nowSec, JSON.stringify(conf), JSON.stringify(models), JSON.stringify(decks), JSON.stringify({ [DECK_ID]: DEFAULT_DCONF }), '{}']
     )
 
     // ID 种子：毫秒时间戳取模，保证单包内 note/card id 不冲突。
     const seed = nowMs % 1_000_000
+    // revlog.id 主键 = 复习发生时刻 epoch ms（官方 RevlogEntry.id 语义）；
+    // 同毫秒冲突时 +1ms 递增避让，保持同次复习顺序。
+    const usedRevlogIds = new Set<number>()
     notes.forEach((note, noteIndex) => {
       const noteId = seed + noteIndex * 1000 + 1
       const mid = note.modelKind === 'cloze' ? CLOZE_MODEL_ID : BASIC_MODEL_ID
@@ -340,7 +353,13 @@ export async function buildApkg(
 
       // revlog：每条 history 一行；cid 关联首卡，did=DECK_ID，usn=-1，time=0。
       note.revlog.forEach((entry, revIndex) => {
-        const revlogId = seed + noteIndex * 10_000 + revIndex + 1
+        const baseId =
+          Number.isFinite(entry.at) && entry.at > 0 ? Math.round(entry.at) : nowMs + revIndex
+        let revlogId = baseId
+        while (usedRevlogIds.has(revlogId)) {
+          revlogId += 1
+        }
+        usedRevlogIds.add(revlogId)
         db.run(
           'INSERT INTO revlog (id,cid,usn,ease,ivl,lastIvl,factor,time,type) VALUES (?,?,?,?,?,?,?,?,?)',
           [

@@ -24,7 +24,7 @@ export interface SvgGeneratorPort {
 
 export interface SvgReviewerPort {
   review(
-    contextText: string,
+    context: SvgGenerateInput,
     svg: string,
     prevIssues: string[],
     signal: AbortSignal,
@@ -69,8 +69,8 @@ export const browserSvgGenerator: SvgGeneratorPort = {
 
 /** 浏览器审查者：独立 system prompt 与全新上下文；坏 JSON 返回 null（fail-closed）。 */
 export const browserSvgReviewer: SvgReviewerPort = {
-  async review(contextText, svg, prevIssues, signal, onActivity) {
-    const prompt = buildSvgReviewPrompt(contextText, svg, prevIssues)
+  async review(context, svg, prevIssues, signal, onActivity) {
+    const prompt = buildSvgReviewPrompt(context, svg, prevIssues)
     const output = await collectStream(requestBody(prompt.system, prompt.user), signal, onActivity)
     return parseSvgReviewResult(output)
   },

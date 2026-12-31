@@ -8,6 +8,7 @@ import {
   DECK_ID,
 } from '../src/learning/services/apkg/apkgAssembler.js'
 import type { ApkgNoteInput } from '../src/learning/services/apkg/apkgMapping.js'
+import { startOfLocalDay } from '../src/learning/services/apkg/apkgSchedule.js'
 import type { SqliteDb, SqlitePort } from '../src/learning/ports/sqlitePort.js'
 
 interface RecordedCall {
@@ -154,4 +155,43 @@ test('组装：摘要计数准确，zip 含 collection.anki2 与 media 清单', 
   assert.ok(zip['collection.anki2'])
   assert.ok(zip['media'])
   assert.equal(Buffer.from(zip['media']).toString('utf8'), '{}')
+})
+
+test('组装：col.crt 对齐本地 0 点，localOffset 按时区动态计算，mod 仍为真实时刻', async () => {
+  const nowMs = 1_700_000_000_000
+  const { calls, port } = fakePort()
+  await buildApkg(
+    { notes: [qaNote()], assets: [], degradedCount: 0, mediaRequestsCount: 0 },
+    { sqlite: port, nowMs }
+  )
+  const colCall = calls.find((c) => c.sql.includes('INSERT INTO col'))
+  assert.ok(colCall)
+  const p = colCall.params
+  // crt = 本地 0 点秒；mod/scm/ls = 真实导出时刻秒。
+  assert.equal(p[1], Math.floor(startOfLocalDay(nowMs) / 1000))
+  assert.equal(p[2], Math.floor(nowMs / 1000))
+  const conf = JSON.parse(String(p[8])) as { localOffset: number }
+  assert.equal(conf.localOffset, -new Date(nowMs).getTimezoneOffset())
+})
+
+test('组装：revlog.id 用复习时刻 epoch ms，同毫秒冲突 +1ms 避让，at<=0 回退 nowMs+序号', async () => {
+  const nowMs = 1_700_000_000_000
+  const revlog = [
+    { rating: 'good' as const, ease: 3, type: 1, ivl: 1, lastIvl: 0, factor: 2500, at: 1_600_000_000_000 },
+    { rating: 'again' as const, ease: 1, type: 0, ivl: -600, lastIvl: 1, factor: 2500, at: 1_600_000_000_000 },
+    { rating: 'good' as const, ease: 3, type: 1, ivl: 2, lastIvl: -600, factor: 2500, at: 0 },
+  ]
+  const { calls, port } = fakePort()
+  await buildApkg(
+    { notes: [qaNote({ revlog })], assets: [], degradedCount: 0, mediaRequestsCount: 0 },
+    { sqlite: port, nowMs }
+  )
+  const revCalls = calls.filter((c) => c.sql.includes('INSERT INTO revlog'))
+  assert.equal(revCalls.length, 3)
+  assert.equal(revCalls[0].params[0], 1_600_000_000_000, 'id = entry.at')
+  assert.equal(revCalls[1].params[0], 1_600_000_000_001, '同毫秒冲突 +1ms 避让')
+  assert.equal(revCalls[2].params[0], nowMs + 2, 'at<=0 回退 nowMs+revIndex')
+  // ivl/lastIvl 原样透传（负秒编码由映射层负责）。
+  assert.equal(revCalls[1].params[4], -600)
+  assert.equal(revCalls[2].params[5], -600)
 })

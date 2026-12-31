@@ -1,0 +1,118 @@
+LINE 288 [user] TEXT <conversation_summary>
+本地沙箱样本已暴露两类不同失败：一类卡在「非完整闭合 SVG」解析阶段，另一类卡在 AI 审查对几何角度/向量方向的极致挑刺。我再核对真机 A-04a 的失败明细和布局探测代码。
+</conversation_summary>
+LINE 289 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 290 [user] TEXT <conversation_summary>
+Durable recent conversation state:
+     fields: [text, card.backText],\n        sfld,\n        tags,\n        clozeSlotOrds: ords,\n        scheduling,\n        revlog,\n       
+LINE 291 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 292 [user] TEXT <conversation_summary>
+代码层面已发现一个高度可疑的 SVG 放行率根因：生成者提示词把回复要点截断到 **200 字**，而审查者拿到 **1000 字**上下文并核对“是否缺关键步骤”；另外布局探测对未显式写 `font-size` 属性的文字默认按 16px 算，手机等效字号约 6.9px 必然判不过。我再确认能否从留存 probe 的内存里只读取到真实 `draftI
+LINE 293 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 294 [user] TEXT <conversation_summary>
+已确认你说的 1–4 是上一轮清单里的：**① TD-030/031 复习调度、② TD-035 SVG 审查循环放行率、③ TD-034 手机 `.apkg` 导出、④ TD-032 `backText` 转义**。技术参数我会替你给出有依据的推荐值，不让你拍代码细节；下面继续核对复习/SVG/导出代码与 Anki 官方仓库实现。
+</convers
+LINE 295 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 296 [user] TEXT <conversation_summary>
+Durable recent conversation state:
+5/tdO4Cj6BmohseH3PALL4goz5VfiH8yeJloqaT6nkS4Sp8YdPxmPVi84sBsmEfNr2JYtKOdOhLR1JazHISr7DopcIJ87PYs3lUCI4BjQNrsDGpK4gtoYTxvBQs/znFUx9lANotd3mZH/H
+LINE 297 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 298 [user] TEXT <conversation_summary>
+Durable recent conversation state:
+ & {\nweb\\src\\services\\chat\\svgJobTypes.ts-67-  hasDraft: boolean\nweb\\src\\services\\chat\\svgJobTypes.ts-68-}\nweb\\src\\services\\chat
+LINE 299 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 300 [user] TEXT <conversation_summary>
+发现关键事实：AnkiDroid 2.18+ 的 APKG 导入/导出已委托给 Anki 官方 Rust 后端（`libanki` / `BackendImportExport`），因此 Anki 仓库 `rslib/src/import_export/package/apkg/` 是两端共同的权威实现。由于 Git 稀疏拉取单 blob 网络不稳，改
+LINE 301 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 302 [user] TEXT <conversation_summary>
+Durable recent conversation state:
+":"tool_nJU8GrrbHAQxanWCCrw9tsf0","name":"Read","arguments":{"path":"d:\\deepchat\\web\\src\\services\\chat\\svgPorts.ts"}}]}},{"message_id":"
+LINE 303 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 304 [user] TEXT <conversation_summary>
+Durable recent conversation state:
+74-9a9f-317515bffdbd:7ef17634:round:77:tool_5YbdnKXx7RdfQvfNB5PZF28s:result","role":"tool","origin":"tool","content":{"kind":"tool_result","ca
+LINE 305 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 306 [user] TEXT <conversation_summary>
+TD-032 侧又确认了一个比「吞字」更本质的事实：DeepChat 卡片的 `backText` 是 **Markdown 源码**（App 内用 `<Markdown>` 组件渲染），而安基的字段是 **HTML**（安基不会替你渲染 Markdown 的 `**粗体**`、代码块，字段里的 `\n` 在 HTML 中也会塌成空格）。所以第 3 项
+LINE 307 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 308 [user] TEXT <conversation_summary>
+已确认 4 项就是验收报告 §7 的四条。这里有一个重要发现：SVG 失败草稿和审查意见只存在内存 `Map`（`peekDebug` 可读），`persistFailed` 只写 `status: 'failed'` 不落盘意见，所以第 2 项「调阅留存审查意见与草稿」要先确认 probe 进程内是否还留着，并把「失败诊断信息可观测/留存」一并纳入方
+LINE 309 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 310 [user] TEXT <conversation_summary>
+Durable recent conversation state:
+/正反面/标签/due 解释，对齐 ADR-012 决策 4 证据标准）；调度字段解释；老 WebView wasm 能力（sql.js locateFile）与 SVG 渲染（SMIL/defer 坑先例）；vision 模型真实链路。\n\n## 8. 风险与缓解\n\n1. *
+LINE 311 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 312 [user] TEXT <conversation_summary>
+接下来查 Anki 官方仓库（ankitects/anki）与 AnkiDroid 2.18.4 对应源码，重点核对：字段 HTML/媒体渲染口径、导入器对 due/revlog 的处理（用于回归核对），以及卡片浏览器摘要为何吞 `<...>`。
+</conversation_summary>
+LINE 313 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 314 [user] TEXT <conversation_summary>
+关键发现：AnkiDroid 2.18.4 的 `.apkg` 导入走的是 Anki Rust 后端（`anki-android-backend:0.1.38-anki24.04.1`），即对应 Anki `24.04.1` 的 Rust 导入器。我现在下载 Anki `24.04.1` 源码，并读取 AnkiDroid 卡片浏览器列计算逻辑。
+</c
+LINE 315 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 316 [user] TEXT <conversation_summary>
+本地已有两份源码：AnkiDroid `2.18.4` 与 Anki 源码树。另外发现一个关键线索：A-04a 三次失败全程仅约 15 秒（单轮生成+审查仅 3–4 秒），比纯生成 24.3s 还快，说明多数打回很可能发生在 AI 审查之前的机器审查/离屏布局探测；而现有 `persistFailed` 似乎没把打回意见和草稿落盘。正在核实这两点。
+<
+LINE 317 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 318 [user] TEXT <conversation_summary>
+Durable recent conversation state:
+nCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        FrameLayout root = new FrameLayout(this);\n        
+LINE 319 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 320 [user] TEXT <conversation_summary>
+确认了你说的「1–4」对应上一轮编号列出的四项：**① TD-030/TD-031 复习调度 Bug；② TD-035 SVG 审查循环放行率；③ TD-034 手机 `.apkg` 导出（含 `.zip` 桥决策）；④ TD-032 `backText` 转义边界**。我已据此核对代码；接下来只读调研 Anki / AnkiDroid 官方源码和本地
+LINE 321 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+LINE 323 [user] TEXT <timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>

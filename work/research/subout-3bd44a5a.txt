@@ -1,0 +1,41 @@
+PROMPT:
+<timestamp>Thursday, Dec 31, 2026, 1:18 PM (UTC+8)</timestamp>
+<user_query>
+只读调研任务，但允许（且要求）把最终调研报告用 Write 工具写入 `d:\deepchat\work\research\item2-facts.md`（UTF-8，中文）。除写这一个文件外禁止修改任何文件、禁止 git 写操作、禁止网络、禁止 ADB（严禁触碰真机！TD-035 只允许读本地留存文件）。PowerShell 环境。
+
+背景：仓库 `d:\deepchat`。TD-035：SVG 默认审查循环（`svgReviewLoopEnabled=true`, `svgMaxLoopRounds=3`）下，真机 A-04a 3 次 fresh 全以 `review_rejected_exhausted`（「多次审查未通过」）失败；关闭循环（仅安全过滤）24.3s 一次成功且 XSS 净化通过（A-04b）。沙箱 R2 首轮通过率仅 1/3。已知线索（需你在代码中逐条坐实并给出精确行号）：
+1. 生成者提示词把回复要点截断到 200 字，而审查者拿到 1000 字上下文并核对「是否缺关键步骤」→ 信息不对称导致审查误判缺步骤。
+2. 离屏布局探测对未显式写 `font-size` 属性的文字默认按 16px 算，而手机上该 SVG 等效字号约 6.9px，必然判文字过小/溢出不过。
+3. A-04a 三次失败全程仅约 15 秒（单轮 3–4s），比纯生成 24.3s 还快 → 怀疑大量打回发生在 AI 审查之前的机器审查/解析/离屏布局探测（如非完整闭合 SVG 解析失败）。
+4. 失败草稿与审查意见只存内存 Map（`peekDebug` 可读），`persistFailed` 只写 `status: 'failed'` 不落盘草稿与意见。
+5. 沙箱样本两类失败：非完整闭合 SVG 解析失败、AI 审查对几何角度/向量方向极致挑刺。
+
+请在以下位置核对（先 Grep/Glob 定位，文件大概率在 `web/src/services/chat/svgPipeline.ts`、`svgJobStore.ts`、`svgPorts.ts`、`svgJobTypes.ts`、提示词文件、`svgLayout*` / `layoutProbe` 相关文件、以及 `work/` 下 R2/沙箱探针留档、`work/device-validation/2026-12-30-pr4-10-r1/03-features/` 下 `a04*.json`）：
+- 坐实上述 5 条线索：给出文件相对路径 + 精确行号 + 关键代码/提示词片段（提示词引用关键句即可，别整段抄 200 行）。
+- 梳理一次完整 SVG 生成→机器检查/解析→离屏布局探测→AI 审查→修订（revise）→`review_rejected_exhausted` 的完整状态机与调用顺序：哪些检查会触发重试/修订（draft revision 重画 vs 仅重审）、每轮是否重新调 LLM、超时设置多少、`reviewMaxRounds`/`svgMaxLoopRounds` 在哪里消费、重试时是「重画」还是「保留草稿只重审」。
+- 核对默认阈值参数（字号下限、溢出容差、线条重叠/越界、对比度、最大迭代轮数等）的代码默认值。
+- 只读检索 `work/device-validation/2026-12-30-pr4-10-r1/03-
+
+TEXTS (8):
+--- text 0 ---
+We need execute read-only research except write one report file. Need inspect repo efficiently. Must obey no network/ADB/git write. Can use Glob Grep Read Shell read-only commands. Need Chinese report UTF-8 path exact, conclusions citations relative path:line and <=12-line snippets. Final reply <=200 Chinese chars summary+path. Need thoroughly verify 5 clues, state machine, defaults, real failure counts from a04*.json and R2/sandbox reports. Let's locate files.
+--- text 1 ---
+Glob a04 no match maybe subdir or path exists? Let's inspect work dirs and files.
+--- text 2 ---
+Interesting clue 2: code actually tries getComputedStyle if attr missing, not default 16 directly. Why mobile 6.9? If viewBox width ~720, default 16? 16*330/720=7.33, ~6.9 corresponds 15.08 or width 764. Or computed font size on SVG text maybe 16px default? On device inherited CSS font-size? Need inspect SafeSvg CSS, card CSS, layout probe container inheritance, getComputedStyle in hidden container. `container.style.left=-9999px` still rendered; computed font-size inherits app CSS e.g. 15px -> 15*330/720 = 6.875 ≈ 6.9! That's exact: 15px * 330/720 = 6.875 = 6.9px. So clue 2 needs nuance: attr absent -> computed style 15px (inherited body/app font size) not 16 fallback, still fails mobile <10. Need verify actual data evidence.
+
+Need read cardPolicy.ts, svgJobStore.ts, svgPorts.ts, svgJobTypes.ts, adapters implementing generator/reviewer, probe port, SafeSvg CSS, sanitizer. Also locate work/device-validation structure. Glob pattern didn't match because maybe Glob tool weird with `work/...`? Earlier worked. Let's list directories via Shell (read-only Get-ChildItem) or Glob broader. Use Shell Get-ChildItem safe.
+--- text 3 ---
+Shell output blank? Weird maybe PowerShell output suppressed? Let's test Get-ChildItem with Out-String or cmd dir. Shell output was blank despite dirs should exist. Check pwd/exists.
+--- text 4 ---
+Shell tool returning empty every time—maybe sandbox shell broken or powershell unavailable? Let's try cmd /c dir simple. Or Glob with relative pattern / absolute target. Earlier Glob `work/r2-evidence/**/*` worked! Why `work/device-validation/**/*a04*` no matches? Maybe directory named differently or missing? Let's Glob `work/device-validation/**` or `**/*a04*`. And Shell with cmd.
+--- text 5 ---
+Important new discovery: `SvgIllustrationCard.tsx` line ~140 passes `answer: answer.slice(0, 500)` to context, then prompt clips answer to 200, and reviewer contextTextOf = question + answer(500) + prior, clipped to 1000. Also questionContent full into context then prompt 200 vs reviewer up to 1000 combined. And priorDraft clipped to 20,000 chars (`DRAFT_MAX_CHARS = 20_000`), reviewer SVG clipped to 20,000 chars too! If SVG >20,000 chars (valid up to 256,000), reviewer sees truncated SVG (invalid/clipped tail) and generator revision sees only first 20k of rejected draft -> could cause incomplete geometry or repeated failures. Worth noting as additional finding (code-based). Also reviewer gets `prevIssues` = `job.draftIssues ?? []`, which are previous round issues, good.
+
+Also check `SvgJobStatus` includes `revising` and `stageLabel`? In pipeline status never set to `'revising'` or `stageLabel='revising'`—it sets `status='generating'`, UI derives revising label from `genAttempt > 1`. Mention accurately.
+
+Also clue 2: probe font-size fallback: code reads attr first, then computed, else 16. Clue said "对未显式写 font-size 属性的文字默认按 16px 算" — strictly not exact if computed exists; computed is almost always finite (e.g., inherited 14px or 16px), so fallback 16 only if computed invalid. On phone ~6.9px corresponds `minFont * (330/viewBox.w)` — e.g. viewBox.w=720 and computed=15px -> 6.875 -> 6.9px; or 16px with viewBox.w=765? But review prompt asks viewBox width 600–760, reviewSvgMarkup only checks ratio not width 600–760! If viewBox.w=765 and font 16 -> 6.9. Need find exact a04 evidence for 6.9px. Let's read a04 json files and check body font-size global CSS.
+--- text 6 ---
+Need find A-04a 3 fresh 15s and 6.9px evidence. Search across work for "6.9" or "多次审查未通过" via Grep (md/json/txt/mjs). Earlier Grep md with 多次审查未通过 found none? Because work device validation report maybe in docs not work, or Grep pattern failed due Chinese? No, Grep in summary earlier found review_rejected_exhausted in summary.json. Why md grep found no docs? We only searched work. Let's grep entire repo for `6.9px` and `小于 10px` and `非完整闭合 SVG`. Also check `15-a04-svg-done.mjs` and recheck files, and global.css/theme.css.
+--- text 7 ---
+We found global font-size = var(--ds-font-size-m) = 14px! 14 * 330 / viewBox.w = 6.9 if viewBox.w = 670 (14*330/670 = 6.8955 -> 6.9!). Or viewBox.w=668 -> 6.91. If viewBox width around 670, body inherited 14px yields 6.9px. That explains 6.9! The clue 2 wording "默认按 16px 算" is inaccurate regarding runtime code because `getComputedStyle(text).fontSize` returns 14px (body font-size 14px) when `<text>` has no font-size attr, whereas 16px is only last-resort fallback when computed is non-finite (and `texts.length ? ... : 16` when no `<text>` elements at all). Need check if prior session did peekDebug and found actual draftIssues in local files! The recovered summaries hint "我再确认能否从留存 probe 的内存里只读取到真实 draftIssues". Maybe subsequent session messages or work files recorded draftIssues or 15s timings. Let's search work for `peekDebug` and `最小字号` or `字号在` or `draftIssues` (without glob restriction or in txt/mjs/md/json). Earlier Grep `review_rejected_exhausted|draftIssues` in json/md only found summary.json, but txt files excluded! Let's search all text-like files for `draftIssues` and `最小字号在`. Also read `a04-done-xss-geom.json` and other a04 jsons (`16c`, `16e`, `16h` outputs).

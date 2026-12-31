@@ -1,0 +1,444 @@
+=== SQLJS wasmBinary @50930 ===
+){return Array.from(Eb.entries()).filter(([,d])=>d).map(([d])=>d.toString())}};return b}},"/proc/self/fd")})();k.noExitRuntime&&(Wa=k.noExitRuntime);k.print&&(Ba=k.print);k.printErr&&(C=k.printErr);k.wasmBinary&&(Ca=k.wasmBinary);k.thisProgram&&(ua=k.thisProgram);var gd=k.preInit;
+if(gd)for(typeof gd==="function"&&(k.preInit=gd=[gd]);gd.length>0;)gd.shift()();k.stackSave=()=>pa();k.stackRestore=a=>ra(a);k.stackAlloc=a=>oa(a);k.cwrap=(a,b,d,c)=>{var f=!d||d.every(g=>g==="number"||g==="boolean");return b!=="string"&&f&&!c?k["_"+a]:(...g)=>ad(a,b,d,g)};k.addFunction=ta;k.removeFunction=la;k.UTF8ToString=A;k.lengthBytesUTF8=l;k.stringToNewUTF8=ja;k.writeArrayToMemory=(a,b)=>{v.set(a,b)};
+var fa,ha,ib,hd,ra,oa,pa,Ga,Z,jd={a:(a,b,d,c)=>Oa(`Assertion failed: ${A(a)}, at: `+[b?A(b):"unknown filename",d,c?A(c):"unknown function"]),i:function(a,b){try{return a=A(a),cc(a,b),0}catch(d){if(typeof Y==="undefined"||d.name!=="ErrnoError")throw d;return-d.Wa}},D:function(a,b,d){try{b=A(b);b=Oc(a,b);if(d&-8)return-28;var c=B(b,{pb:!0}).node;if(!c)return-44;a="";d&4&&(a+="r");d&2&&(a+="w");d&1&&(a+="x"
+
+=== SQLJS function getBinary @-1 ===
+NONE
+
+=== SQLJS function instantiateAsync @-1 ===
+NONE
+
+=== SQLJS function getBinaryPromise @-1 ===
+NONE
+
+=== SQLJS locateFile @61217 ===
+free=c.Ma;k._RegisterExtensionFunctions=c.Na;ib=c.Oa;hd=c.Pa;ra=c.Qa;oa=c.Ra;pa=c.Sa;Ga=c.O;Z=c.Q;Fa();return ld}var b={a:jd},d=k.instantiateWasm;
+if(d)return new Promise(c=>{d(b,f=>c(a(f)))});Qa??=k.locateFile?k.locateFile("sql-wasm-browser.wasm",wa):wa+"sql-wasm-browser.wasm";return function(c){return a(c.instance)}(await Ua(b))})().then(()=>kd());
+
+
+        // The shell-pre.js and emcc-generated code goes above
+        return Module;
+    }); // The end of the promise being returned
+
+  return initSqlJsPromise;
+} // The end of our initSqlJs function
+
+// This bit below is copied almost exactly from what you get when you use the MODULARIZE=1 flag with emcc
+// However, we don't want to use the emcc modularization. See shell-pre.js
+if (typeof exports === 'object' && typeof module === 'object'){
+    module.exports = initSqlJs;
+    // This will allow the module to be used in ES6 or CommonJS
+    module.exports.default = initSqlJs;
+}
+else if (typeof define === 'function' && define['amd']) {
+    define([], function() { return initSqlJs; });
+}
+else if (typeof exports === 'object'){
+    export
+
+=== SQLJS readBinary @-1 ===
+NONE
+
+=== import_export/package/apkg/import/cards.rs :: collection_delta @822 ===
+collection_delta: i32,
+    scheduler_version: SchedulerVersion,
+    existing_cards: HashSet<CardAsNidAndOrd>,
+    existing_card_ids: HashSet<CardId>,
+
+    imported_cards: HashMap<CardId, CardId>,
+}
+
+impl<'c> CardContext<'c> {
+    fn new<'a: 'c>(
+        usn: Usn,
+        days_elapsed: u32,
+        target_col: &'a mut Collection,
+        imported_notes: &'a HashMap<NoteId, NoteId>,
+        notetype_map: &'a HashMap<NoteId, NotetypeId>,
+        remapped_templates: &'a HashMap<NotetypeId, TemplateMap>,
+        imported_decks: &'a HashMap<DeckId, DeckId>,
+    ) -> Result<Self> {
+        let existing_cards = target_col.storage.all_cards_as_nid_and_ord()?;
+        let collection_delta = target_col.collection_delta(days_elapsed)?;
+        let scheduler_version = target_col.scheduler_info()?.version;
+        let existing_card_ids = target_col.storage.get_all_card_ids()?;
+        Ok(Self {
+            target_col,
+            usn,
+            imported_notes,
+            notetype_map,
+            remapped_templates,
+            remapped_decks: imported_decks,
+            existing_cards,
+            collection_delta,
+            scheduler_version,
+            existing_card_ids,
+            imported_cards: HashMap::new(),
+        })
+    }
+}
+
+impl Collection {
+    /// How much `days_elapsed` is ahead of this collection.
+    fn collection_delta(&mut self, days_elapsed: u32) -> Result<i32> {
+        Ok(days_elapsed as i32 - self.timing_today()?.days_elapsed as i32)
+    }
+}
+
+impl Context<'_> {
+    pub(super) fn import_cards_and_revlog(
+        &mut self,
+        imported_notes: &HashMap<NoteId, NoteId>,
+        notetype_map: &HashMap<NoteId, NotetypeId>,
+        remapped_templates: &HashMap<NotetypeId, TemplateMap>,
+        imported_decks: &HashMap<DeckId, DeckId>,
+    ) -> Result<()> {
+        let mut ctx = CardContext::new(
+            self.usn,
+            self.data.days_elapsed,
+            self.target_col,
+            imported_notes,
+            notetype_map,
+            remapped_templates,
+            imported_decks,
+        )?;
+        if ctx.scheduler_version == SchedulerVersion::V1 {
+            return Err(AnkiError::SchedulerUpgradeRequired);
+        }
+        ctx.import_cards(mem::take(&mut self.data.cards))?;
+        ctx.import_revlog(mem::take(&mut self.data.revlog))
+    }
+}
+
+impl CardContext<'_> {
+    fn import_cards(&mut self, mut cards: Vec<Card>) -> Result<()> {
+        for card in &mut cards {
+            if self.map_to_imported_note(card) && !self.card_ordinal_already_exists(card) {
+                self.add_card(card)?;
+            }
+            // TOD
+
+=== import_export/package/apkg/import/cards.rs :: fn import_cards @2339 ===
+s i32)
+    }
+}
+
+impl Context<'_> {
+    pub(super) fn import_cards_and_revlog(
+        &mut self,
+        imported_notes: &HashMap<NoteId, NoteId>,
+        notetype_map: &HashMap<NoteId, NotetypeId>,
+        remapped_templates: &HashMap<NotetypeId, TemplateMap>,
+        imported_decks: &HashMap<DeckId, DeckId>,
+    ) -> Result<()> {
+        let mut ctx = CardContext::new(
+            self.usn,
+            self.data.days_elapsed,
+            self.target_col,
+            imported_notes,
+            notetype_map,
+            remapped_templates,
+            imported_decks,
+        )?;
+        if ctx.scheduler_version == SchedulerVersion::V1 {
+            return Err(AnkiError::SchedulerUpgradeRequired);
+        }
+        ctx.import_cards(mem::take(&mut self.data.cards))?;
+        ctx.import_revlog(mem::take(&mut self.data.revlog))
+    }
+}
+
+impl CardContext<'_> {
+    fn import_cards(&mut self, mut cards: Vec<Card>) -> Result<()> {
+        for card in &mut cards {
+            if self.map_to_imported_note(card) && !self.card_ordinal_already_exists(card) {
+                self.add_card(card)?;
+            }
+            // TODO: could update existing card
+        }
+        Ok(())
+    }
+
+    fn import_revlog(&mut self, revlog: Vec<RevlogEntry>) -> Result<()> {
+        for mut entry in revlog {
+            if let Some(cid) = self.imported_cards.get(&entry.cid) {
+                entry.cid = *cid;
+                entry.usn = self.usn;
+                self.target_col.add_revlog_entry_if_unique_undoable(entry)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn map_to_imported_note(&self, card: &mut Card) -> bool {
+        if let Some(nid) = self.imported_notes.get(&card.note_id) {
+            card.note_id = *nid;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn card_ordinal_already_exists(&self, card: &Card) -> bool {
+        self.existing_cards
+            .contains(&(card.note_id, card.template_idx))
+    }
+
+    fn add_card(&mut self, card: &mut Card) -> Result<()> {
+        card.usn = self.usn;
+        self.remap_deck_ids(card);
+        self.remap_template_index(card);
+        card.shift_collection_relative_dates(self.collection_delta);
+        let old_id = self.uniquify_card_id(card);
+
+        self.target_col.add_card_if_unique_undoable(card)?;
+        self.existing_card_ids.insert(card.id);
+        self.imported_cards.insert(old_id, card.id);
+
+        Ok(())
+    }
+
+    fn uniquify_card_id(&mut self, card: &mut Card) -> CardId {
+        let original = card.id;
+        while self.existing_card_ids.contains(&card.id) {
+            card.id.0 += 999;
+        }
+        original
+    }
+
+    fn remap_deck_ids(&self, card: &mut Card) {
+        if let Some(did) = self.remapped_decks.get(&card.deck_id) {
+            card.deck_id = *did;
+        }
+        if let Some(did) = self.remapped_decks.get(&card.original_deck_id) {
+            card.original_deck_id = *did;
+        }
+    }
+
+    fn remap_template_index(&self, card: &mut Card) {
+        card.template_idx = self
+            .notetype_map
+            .get(&card.note_id)
+            .and_then(|ntid| self.remapped_templates.get(ntid))
+            .and_then(|map| map.get(&card.template_idx))
+            .copied()
+            .unwrap_or(card.template_idx);
+    }
+}
+
+impl Card {
+    /// `delta` is the number days the card's source collection is ahead of the
+    /// target collection.
+    fn shift_collection_relative_dates(&mut self, delta: i32) {
+        if self.due_in_days_since_collection_creation() {
+            self.due -= delta;
+
+=== import_export/package/apkg/import/cards.rs :: fn shift_collection_relative_dates @5691 ===
+on is ahead of the
+    /// target collection.
+    fn shift_collection_relative_dates(&mut self, delta: i32) {
+        if self.due_in_days_since_collection_creation() {
+            self.due -= delta;
+        }
+        if self.original_due_in_days_since_collection_creation() && self.original_due != 0 {
+            self.original_due -= delta;
+        }
+    }
+
+    fn due_in_days_since_collection_creation(&self) -> bool {
+        matches!(self.queue, CardQueue::Review | CardQueue::DayLearn)
+            || self.ctype == CardType::Review
+    }
+
+    fn original_due_in_days_since_collection_creation(&self) -> bool {
+        self.ctype == CardType::Review
+    }
+}
+
+
+=== collection/mod.rs :: fn collection_delta @-1 ===
+NONE
+
+=== notes/mod.rs :: pub(crate) fn prepare_for_update @5192 ===
+o the database. Does not mark it as modified.
+    pub(crate) fn prepare_for_update(&mut self, nt: &Notetype, normalize_text: bool) -> Result<()> {
+        assert_eq!(nt.id, self.notetype_id);
+        let notetype_field_count = nt.fields.len().max(1);
+        require!(
+            notetype_field_count == self.fields.len(),
+            "note has {} fields, expected {notetype_field_count}",
+            self.fields.len()
+        );
+
+        for field in self.fields_mut() {
+            normalize_field(field, normalize_text);
+        }
+
+        let field1_nohtml = strip_html_preserving_media_filenames(&self.fields()[0]);
+        let checksum = field_checksum(field1_nohtml.as_ref());
+        let sort_field = if nt.config.sort_field_idx == 0 {
+            field1_nohtml
+        } else {
+            strip_html_preserving_media_filenames(
+                self.fields
+                    .get(nt.config.sort_field_idx as usize)
+                    .map(AsRef::as_ref)
+                    .unwrap_or(""),
+            )
+        };
+        self.sort_field = Some(sort_field.into());
+        self.checksum = Some(checksum);
+        Ok(())
+    }
+
+    #[inline]
+    pub(crate) fn set_modified_with_mtime(&mut self, usn: Usn, mtime: TimestampSecs) {
+        self.mtime = mtime;
+        self.usn = usn;
+    }
+
+    pub(crate) fn set_modified(&mut self, usn: Usn) {
+        self.set_modified_with_mtime(usn, TimestampSecs::now())
+    }
+
+    pub(crate) fn nonempty_fields<'a>(&self, fields: &'a [NoteField]) -> HashSet<&'a str> {
+        self.fields
+            .iter()
+            .enumerate()
+            .filter_map(|(ord, s)| {
+                if field_is_empty(s) {
+                    None
+                } else {
+                    fields.get(ord).map(|f| f.name.as_str())
+                }
+            })
+            .collect()
+    }
+
+    pub(crate) f
+
+=== revlog/mod.rs :: fn add_revlog_entry @-1 ===
+NONE
+
+=== storage/revlog/mod.rs :: fn add_revlog_entry @1931 ===
+fn add_revlog_entry(
+        &self,
+        entry: &RevlogEntry,
+        uniquify: bool,
+    ) -> Result<Option<RevlogId>> {
+        let added = self
+            .db
+            .prepare_cached(include_str!("add.sql"))?
+            .execute(params![
+                uniquify,
+                entry.id,
+                entry.cid,
+                entry.usn,
+                entry.button_chosen,
+                entry.interval,
+                entry.last_interval,
+                entry.ease_factor,
+                entry.taken_millis,
+                entry.review_kind as u8
+            ])?;
+        Ok((added > 0).then(|| RevlogId(self.db.last_insert_rowid())))
+    }
+
+    pub(crate) fn get_revlog_entry(&self, id: RevlogId) -> Result<Option<RevlogEntry>> {
+        self.db
+            .prepare_cached(concat!(include_str!("get.sql"), " where id=?"))?
+            .query_and_then([id], row_to_revlog_entry)?
+            .next()
+            .transpose()
+    }
+
+    /// Determine the the last review tim
+
+=== scheduler/mod.rs :: fn scheduler_version @-1 ===
+NONE
+
+=== scheduler/upgrade.rs :: fn upgrade_to_v2 @878 ===
+fn upgrade_to_v2(&mut self, filtered_info: Option<V1FilteredDeckInfo>) {
+        // relearning cards have their own type
+        if self.ctype == CardType::Review
+            && matches!(self.queue, CardQueue::Learn | CardQueue::DayLearn)
+        {
+            self.ctype = CardType::Relearn;
+        }
+
+        // filtered deck handling
+        if let Some(info) = filtered_info {
+            // cap remaining count to home deck
+            if let Some(step_count) = info.original_step_count {
+                self.remaining_steps = self.remaining_steps.min(step_count);
+            }
+
+            if info.reschedule {
+                // only new cards should be in the new queue
+                if self.queue == CardQueue::New && self.ctype != CardType::New {
+                    self.restore_queue_from_type();
+                }
+            } else {
+                // preview cards start in the review queue in v2
+                if self.queue == CardQueue::New {
+                    self.queue = CardQueue::Review;
+                }
+
+                // to ensure learning cards are reset to new on exit, we must
+                // make them new now
+                if self.ctype == CardType::Learn {
+                    self.queue = CardQueue::PreviewRepeat;
+                    self.ctype = CardType::New;
+                }
+            }
+        }
+    }
+}
+
+fn get_filter_info_for_card(
+    card: &Card,
+    decks: &HashMap<DeckId, Deck>,
+    configs: &HashMap<DeckConfigId, DeckConfig>,
+) -> Option<V1FilteredDeckInfo> {
+    if card.original_deck_id.0 == 0 {
+        None
+    } else {
+        let (had_custom_steps, reschedule) = {
+            let deck = decks.get(&card.deck_id)?;
+            if let DeckKind::Filtered(filtered) = &deck.kind {
+                (!filtered.delays.is_empty(), fil
+
+=== scheduler/upgrade.rs :: fn upgrade_revlog_to_v2 @-1 ===
+NONE
+
+=== import_export/package/apkg/import/mod.rs :: fn import_anki_package @-1 ===
+NONE
+
+=== storage/note/mod.rs :: fn row_to_note @12932 ===
+fn row_to_note(row: &Row) -> Result<Note> {
+    Ok(Note::new_from_storage(
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        row.get(3)?,
+        row.get(4)?,
+        split_tags(row.get_ref_unwrap(5).as_str()?)
+            .map(Into::into)
+            .collect(),
+        split_fields(row.get_ref_unwrap(6).as_str()?),
+        Some(row.get(7)?),
+        Some(row.get(8).unwrap_or_default()),
+    ))
+}
+
+fn row_to_note_tags(row: &Row) -> Result<NoteTags> {
+    Ok(NoteTags {
+        id: row.get(0)?,
+        mtime: row.get(1)?,
+        usn: row.get(2)?,
+        tags: row.get(3)?,
+
+
+=== storage/note/mod.rs :: INSERT INTO notes @-1 ===
+NONE

@@ -1,0 +1,495 @@
+{
+  "generatedAt": "2026-12-31T16:56:39.565Z",
+  "realApi": {
+    "baseHost": "ai.xbmodel.cn:18443",
+    "model": "deepseek-v4.1-flash-1214"
+  },
+  "xss": {
+    "genRequests": 2,
+    "reviewRequests": 1,
+    "snapshot": {
+      "status": "done",
+      "genAttempt": 2,
+      "reviewAttempt": 1,
+      "machinePoolLeft": 2,
+      "reviewPoolLeft": 3,
+      "reviewMeta": {
+        "attempts": 1,
+        "score": 0.9
+      }
+    },
+    "dom": {
+      "hasCard": true,
+      "cardStatus": "done",
+      "hasSvg": true,
+      "svgSnippet": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M8.00192 6.64454C8.75026 6.64454 9.35732 7.25169 9.35739 8.00001C9.35739 8.74838 8.7503 9.35548 ",
+      "banned": 0,
+      "onAttrs": [],
+      "extHref": false,
+      "htmlHasXss": false
+    },
+    "leakedMarker": null,
+    "pageErrors": []
+  },
+  "samples": [
+    {
+      "sampleId": "s1-meteo",
+      "topic": "冷暖锋气旋",
+      "sessionId": "sess-item2-s1-meteo",
+      "messageId": "r-s1-meteo",
+      "outcome": "failed",
+      "elapsedMs": 55517,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "provider_error",
+      "machinePoolLeft": 1,
+      "reviewPoolLeft": 3,
+      "failInfo": null,
+      "failInfoCheck": {
+        "ok": false,
+        "why": "no failInfo persisted"
+      },
+      "firstPass": false,
+      "screenshot": "sample-s1-meteo-failed-retry.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 2,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 2,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 22048
+        },
+        {
+          "attempt": 2,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 1,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 32065
+        }
+      ],
+      "snapshotFailInfo": null,
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 186845,
+          "hasDone": true,
+          "tail": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+        },
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 199939,
+          "hasDone": true,
+          "tail": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+        },
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 168884,
+          "hasDone": false,
+          "tail": "obs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"679d22e7-10d9-9a22-b7f2-67839c4e4385\",\"object\":\"chat.completion.chunk\",\"created\":1798736226,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\" cx=\\\"80\\\" cy=\\\"\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"679d22e7-10d9-9a22-b7f2-67839c4e4385\",\"object\":\"chat.completion.chunk\",\"created\":1798736226,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"1200\\\" r=\\\"12\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s2-math",
+      "topic": "相似三角形",
+      "sessionId": "sess-item2-s2-math",
+      "messageId": "r-s2-math",
+      "outcome": "failed",
+      "elapsedMs": 15358,
+      "genAttempt": 1,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "provider_error",
+      "machinePoolLeft": 3,
+      "reviewPoolLeft": 3,
+      "failInfo": null,
+      "failInfoCheck": {
+        "ok": false,
+        "why": "no failInfo persisted"
+      },
+      "firstPass": false,
+      "screenshot": "sample-s2-math-failed-retry.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 6014
+        },
+        {
+          "attempt": 2,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 8018
+        }
+      ],
+      "snapshotFailInfo": null,
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 137060,
+          "hasDone": false,
+          "tail": ",\"created\":1798736237,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"=\\\"10,5\\\"/>\\n \"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"c3afb925-3489-9bfd-a2dc-f430fcb8cb03\",\"object\":\"chat.completion.chunk\",\"created\":1798736237,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\" <text x=\\\"455\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"c3afb925-3489-9bfd-a2dc-f430fcb8cb03\",\"object\":\"chat.completion.chunk\",\"created\":1798736237,\"model\":\"deepseek-v4"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s3-phys",
+      "topic": "力的分解",
+      "sessionId": "sess-item2-s3-phys",
+      "messageId": "r-s3-phys",
+      "outcome": "failed",
+      "elapsedMs": 11354,
+      "genAttempt": 1,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "provider_error",
+      "machinePoolLeft": 3,
+      "reviewPoolLeft": 3,
+      "failInfo": null,
+      "failInfoCheck": {
+        "ok": false,
+        "why": "no failInfo persisted"
+      },
+      "firstPass": false,
+      "screenshot": "sample-s3-phys-failed-retry.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 6017
+        },
+        {
+          "attempt": 2,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 4013
+        }
+      ],
+      "snapshotFailInfo": null,
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 95128,
+          "hasDone": false,
+          "tail": ",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\" fill=\\\"#1f2d\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"11cafc75-01d7-9a33-867f-3c8b53471445\",\"object\":\"chat.completion.chunk\",\"created\":1798736248,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"3d\\\">• 雨\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"11cafc75-01d7-9a33-867f-3c8b53471445\",\"object\":\"chat.completion.chunk\",\"created\":1798736248,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s4-bio",
+      "topic": "光合作用",
+      "sessionId": "sess-item2-s4-bio",
+      "messageId": "r-s4-bio",
+      "outcome": "failed",
+      "elapsedMs": 23456,
+      "genAttempt": 1,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "provider_error",
+      "machinePoolLeft": 3,
+      "reviewPoolLeft": 3,
+      "failInfo": null,
+      "failInfoCheck": {
+        "ok": false,
+        "why": "no failInfo persisted"
+      },
+      "firstPass": false,
+      "screenshot": "sample-s4-bio-failed-retry.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 10019
+        },
+        {
+          "attempt": 2,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 12085
+        }
+      ],
+      "snapshotFailInfo": null,
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 130214,
+          "hasDone": true,
+          "tail": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+        },
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 423
+          },
+          "bytes": 50237,
+          "hasDone": false,
+          "tail": "flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\" 146,224 A \"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"750e68b3-ddba-99fb-a750-801fb9b4477d\",\"object\":\"chat.completion.chunk\",\"created\":1798736260,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"31,31 0 \"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"750e68b3-ddba-99fb-a750-801fb9b4477d\",\"object\":\"chat.completion.chunk\",\"created\":1798736260,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\""
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s5-hist",
+      "topic": "工业革命",
+      "sessionId": "sess-item2-s5-hist",
+      "messageId": "r-s5-hist",
+      "outcome": "failed",
+      "elapsedMs": 15319,
+      "genAttempt": 1,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "provider_error",
+      "machinePoolLeft": 3,
+      "reviewPoolLeft": 3,
+      "failInfo": null,
+      "failInfoCheck": {
+        "ok": false,
+        "why": "no failInfo persisted"
+      },
+      "firstPass": false,
+      "screenshot": "sample-s5-hist-failed-retry.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 8022
+        },
+        {
+          "attempt": 2,
+          "outcome": "failed",
+          "reason": "provider_error",
+          "genAttempt": 1,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 3,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": null,
+          "elapsedMs": 6016
+        }
+      ],
+      "snapshotFailInfo": null,
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://ai.xbmodel.cn:18443/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream",
+          "req": {
+            "model": "deepseek-v4.1-flash-1214",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 92209,
+          "hasDone": false,
+          "tail": "pletion.chunk\",\"created\":1798736266,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"三框到\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"5b7149e4-53e8-96a2-8516-bc0b916374c3\",\"object\":\"chat.completion.chunk\",\"created\":1798736266,\"model\":\"deepseek-v4.1-flash-1214\",\"system_fingerprint\":null,\"choices\":[{\"index\":0,\"delta\":{\"content\":\"性质\"},\"logprobs\":null,\"finish_reason\":null}],\"usage\":null}\n\ndata: {\"id\":\"5b7149e4-53e8-96a2-8516-bc0b916374c3\",\"object\":\"chat.completion.chunk\",\"created\":1798736266,\"model\":\"deepseek-v4.1-flash-"
+        }
+      ],
+      "consoleErrs": []
+    }
+  ],
+  "firstRoundPass": 0,
+  "threeRoundPass": 0,
+  "failInfoAttribution": {
+    "total": 5,
+    "attributable": 0,
+    "valid": 0
+  },
+  "totals": {
+    "elapsedMs": 127911
+  },
+  "errors": []
+}

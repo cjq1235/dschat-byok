@@ -5,8 +5,9 @@ import fs from 'fs'
 import path from 'path'
 import os from 'os'
 import { createRequire } from 'module'
+import { fileURLToPath } from 'url'
 
-const here = path.dirname(new URL(import.meta.url).pathname)
+const here = path.dirname(fileURLToPath(import.meta.url))
 export const repoRoot = path.join(here, '..')
 
 export const DEFAULT_DIST = path.join(repoRoot, 'web', 'dist')

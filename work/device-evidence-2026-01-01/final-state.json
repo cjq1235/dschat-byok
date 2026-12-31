@@ -1,0 +1,1 @@
+{"ok":true,"value":{"svgLoop":{"svgReviewLoopEnabled":true,"svgTimeoutResetEnabled":true,"svgMaxLoopRounds":3,"svgMaxTimeoutResetsTotal":4,"svgMaxTotalDurationSec":900,"svgStreamStallTimeoutSec":60,"genBaseTimeoutSec":900,"genTimeoutStepSec":60,"genMaxTimeoutSec":900,"reviewBaseTimeoutSec":120,"reviewTimeoutStepSec":30,"reviewMaxTimeoutSec":240},"now":1798745871537}}

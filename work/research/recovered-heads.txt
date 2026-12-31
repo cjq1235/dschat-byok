@@ -1,0 +1,104 @@
+[L288] 本地沙箱样本已暴露两类不同失败：一类卡在「非完整闭合 SVG」解析阶段，另一类卡在 AI 审查对几何角度/向量方向的极致挑刺。我再核对真机 A-04a 的失败明细和布局探测代码。
+
+[L289] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L291] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L292] 代码层面已发现一个高度可疑的 SVG 放行率根因：生成者提示词把回复要点截断到 **200 字**，而审查者拿到 **1000 字**上下文并核对“是否缺关键步骤”；另外布局探测对未显式写 `font-size` 属性的文字默认按 16px 算，手机等效字号约 6.9px 必然判不过。我再确认能否从留存 probe 的内存里只读取到真实 `draftIssues`（审查打回原因），同时拉取 Anki 官方导入器源码做对照。
+
+[L293] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L294] 已确认你说的 1–4 是上一轮清单里的：**① TD-030/031 复习调度、② TD-035 SVG 审查循环放行率、③ TD-034 手机 `.apkg` 导出、④ TD-032 `backText` 转义**。技术参数我会替你给出有依据的推荐值，不让你拍代码细节；下面继续核对复习/SVG/导出代码与 Anki 官方仓库实现。
+
+[L295] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L297] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L299] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L300] 发现关键事实：AnkiDroid 2.18+ 的 APKG 导入/导出已委托给 Anki 官方 Rust 后端（`libanki` / `BackendImportExport`），因此 Anki 仓库 `rslib/src/import_export/package/apkg/` 是两端共同的权威实现。由于 Git 稀疏拉取单 blob 网络不稳，改用带重试的 raw 文件下载读取这些源码，同时核对 sql.js 1.17 的 `wasmBinary` 分支。
+
+[L301] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L303] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L305] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L306] TD-032 侧又确认了一个比「吞字」更本质的事实：DeepChat 卡片的 `backText` 是 **Markdown 源码**（App 内用 `<Markdown>` 组件渲染），而安基的字段是 **HTML**（安基不会替你渲染 Markdown 的 `**粗体**`、代码块，字段里的 `\n` 在 HTML 中也会塌成空格）。所以第 3 项最合理的做法不是简单加一个 HTML 白名单解析器，而是在 APKG 导出边界把 Markdown 正确转成语义 HTML 并做白名单净化，媒体 `<img>` 最后拼装。下面验证项目现有 Markdown 管线、sql.js 本地包和 Anki 官方源码。
+
+[L307] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L308] 已确认 4 项就是验收报告 §7 的四条。这里有一个重要发现：SVG 失败草稿和审查意见只存在内存 `Map`（`peekDebug` 可读），`persistFailed` 只写 `status: 'failed'` 不落盘意见，所以第 2 项「调阅留存审查意见与草稿」要先确认 probe 进程内是否还留着，并把「失败诊断信息可观测/留存」一并纳入方案。接下来核对 Markdown/布局探测细节，并实测能否拉取 Anki 官方仓库源码。
+
+[L309] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L311] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L312] 接下来查 Anki 官方仓库（ankitects/anki）与 AnkiDroid 2.18.4 对应源码，重点核对：字段 HTML/媒体渲染口径、导入器对 due/revlog 的处理（用于回归核对），以及卡片浏览器摘要为何吞 `<...>`。
+
+[L313] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L314] 关键发现：AnkiDroid 2.18.4 的 `.apkg` 导入走的是 Anki Rust 后端（`anki-android-backend:0.1.38-anki24.04.1`），即对应 Anki `24.04.1` 的 Rust 导入器。我现在下载 Anki `24.04.1` 源码，并读取 AnkiDroid 卡片浏览器列计算逻辑。
+
+[L315] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L316] 本地已有两份源码：AnkiDroid `2.18.4` 与 Anki 源码树。另外发现一个关键线索：A-04a 三次失败全程仅约 15 秒（单轮生成+审查仅 3–4 秒），比纯生成 24.3s 还快，说明多数打回很可能发生在 AI 审查之前的机器审查/离屏布局探测；而现有 `persistFailed` 似乎没把打回意见和草稿落盘。正在核实这两点。
+
+[L317] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L319] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+[L320] 确认了你说的「1–4」对应上一轮编号列出的四项：**① TD-030/TD-031 复习调度 Bug；② TD-035 SVG 审查循环放行率；③ TD-034 手机 `.apkg` 导出（含 `.zip` 桥决策）；④ TD-032 `backText` 转义边界**。我已据此核对代码；接下来只读调研 Anki / AnkiDroid 官方源码和本地已留存证据，出完整方案供你审，不改产品代码、不碰真机。
+
+[L321] <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>

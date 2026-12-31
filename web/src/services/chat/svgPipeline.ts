@@ -14,7 +14,11 @@ import type { SvgLayoutProbePort } from '../../learning/ports/svgLayoutProbe.js'
 import type { TimerPort } from '../adapters/timer.js'
 import { parseSvgIllustration, type SvgReviewResult } from './svgPrompt.js'
 import type { SvgFailReason, SvgJob } from './svgJobTypes.js'
+import type { SvgFailInfo, SvgFailStage } from './types.js'
 import type { SvgGeneratorPort, SvgReviewerPort } from './svgPorts.js'
+
+/** 失败诊断序列化总预算（字符）。 */
+export const SVG_FAIL_INFO_MAX_CHARS = 4_096
 
 export interface SvgPipelineContext {
   question: string
@@ -95,8 +99,65 @@ async function runStage<T>(
   }
 }
 
-const contextTextOf = (context: SvgPipelineContext): string =>
-  [context.question, context.answer, ...context.priorContext].filter(Boolean).join('\n')
+/** 构造失败诊断摘要：issues ≤8 条 × ≤300 字、fixHints ≤2000 字；超 4KB 先丢 fixHints 再截短 issues。 */
+export function buildSvgFailInfo(input: {
+  reason: SvgFailReason
+  stage: SvgFailStage
+  job: Pick<SvgJob, 'genAttempt' | 'reviewPoolLeft' | 'machinePoolLeft' | 'reviewMeta'>
+  issues: string[]
+  fixHints: string
+  at?: number
+}): SvgFailInfo {
+  const info: SvgFailInfo = {
+    reason: input.reason,
+    stage: input.stage,
+    genAttempt: input.job.genAttempt,
+    reviewPoolLeft: input.job.reviewPoolLeft,
+    machinePoolLeft: input.job.machinePoolLeft,
+    issues: input.issues.slice(0, 8).map((issue) => issue.slice(0, 300)),
+    fixHints: input.fixHints.slice(0, 2_000),
+    at: input.at ?? Date.now(),
+  }
+  if (input.job.reviewMeta?.score !== undefined) {
+    info.score = input.job.reviewMeta.score
+  }
+  if (JSON.stringify(info).length > SVG_FAIL_INFO_MAX_CHARS) {
+    info.fixHints = ''
+  }
+  if (JSON.stringify(info).length > SVG_FAIL_INFO_MAX_CHARS) {
+    info.issues = info.issues.map((issue) => issue.slice(0, 120))
+  }
+  while (info.issues.length > 0 && JSON.stringify(info).length > SVG_FAIL_INFO_MAX_CHARS) {
+    info.issues = info.issues.slice(0, -1)
+  }
+  return info
+}
+
+/** 布局探测失败的可执行修改提示（逐 issue 给出对应修法，而非单句泛话）。 */
+export function buildProbeFixHints(issues: string[]): string {
+  const hints = issues.map((issue) => {
+    if (issue.includes('字号')) {
+      return `字号过小：${issue} → 所有 <text> 显式 font-size≥24，viewBox 宽控制在 720 左右（≤760）。`
+    }
+    if (issue.includes('叠字')) {
+      return `文字重叠：${issue} → 拉开重叠 <text> 的 y/x 坐标间距（至少留 1.4 倍字号行距），必要时加宽 viewBox 或分行。`
+    }
+    if (issue.includes('边界')) {
+      return `元素越界：${issue} → 将超出边界的元素坐标与宽高收回 viewBox 范围内（四周预留 ≥16 单位边距）。`
+    }
+    if (issue.includes('留白')) {
+      return `留白过多：${issue} → 放大主体图形与字号或收紧 viewBox 宽高，使内容包围盒覆盖 ≥15% 画布。`
+    }
+    if (issue.includes('引用')) {
+      return `悬空引用：${issue} → 补齐被引用的 id 定义，或删除多余的 href/url(#…) 引用。`
+    }
+    if (issue.includes('少于 2')) {
+      return `内容过少：${issue} → 补充核心节点、连线与标注文本，避免空图或单元素图。`
+    }
+    return `修正：${issue}`
+  })
+  return hints.join('\n').slice(0, 2_000)
+}
 
 export function createSvgPipeline(deps: SvgPipelineDeps) {
   const fail = (job: SvgJob, reason: SvgFailReason) => {
@@ -105,20 +166,50 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
     deps.onFailed(job, reason)
   }
 
-  /** 审查打回：扣审查修订池；耗尽则 `review_rejected_exhausted`，否则准备下一轮重画。
-   *  `continueReview` 手动保留草稿重审：不重画，打回即耗尽。 */
-  const rejectFlow = (job: SvgJob, issues: string[], fixHints: string): boolean => {
+  /**
+   * 打回分账：
+   * - AI 打回只扣 `reviewPoolLeft`（耗尽报 `review_rejected_exhausted`）；
+   * - 解析 / 机器审查 / 布局探测失败只扣 `machinePoolLeft`（耗尽报 `machine_rejected_exhausted`），不动 `reviewPoolLeft`；
+   * - `continueReview` 手动保留草稿重审维持原逻辑：打回即 `review_rejected_exhausted`。
+   */
+  const rejectFlow = (
+    job: SvgJob,
+    kind: 'machine' | 'ai',
+    stage: SvgFailStage,
+    issues: string[],
+    fixHints: string
+  ): boolean => {
+    job.draftIssues = issues
+    job.draftFixHints = fixHints
     if (job.mode === 'continueReview') {
-      job.draftIssues = issues
-      job.draftFixHints = fixHints
+      job.failInfo = buildSvgFailInfo({
+        reason: 'review_rejected_exhausted',
+        stage,
+        job,
+        issues,
+        fixHints,
+        at: deps.timer.now(),
+      })
       fail(job, 'review_rejected_exhausted')
       return false
     }
-    job.reviewPoolLeft -= 1
-    job.draftIssues = issues
-    job.draftFixHints = fixHints
-    if (job.reviewPoolLeft <= 0) {
-      fail(job, 'review_rejected_exhausted')
+    if (kind === 'ai') {
+      job.reviewPoolLeft -= 1
+    } else {
+      job.machinePoolLeft -= 1
+    }
+    if ((kind === 'ai' ? job.reviewPoolLeft : job.machinePoolLeft) <= 0) {
+      const reason: SvgFailReason =
+        kind === 'ai' ? 'review_rejected_exhausted' : 'machine_rejected_exhausted'
+      job.failInfo = buildSvgFailInfo({
+        reason,
+        stage,
+        job,
+        issues,
+        fixHints,
+        at: deps.timer.now(),
+      })
+      fail(job, reason)
       return false
     }
     job.genAttempt += 1
@@ -206,7 +297,17 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
         }
         svg = parseSvgIllustration(genRes.value) as string
         if (!svg) {
-          if (!rejectFlow(job, ['非完整闭合 SVG 或超过 256KB。'], '输出完整闭合、未超长的 SVG。')) {
+          const raw = genRes.value
+          const locate = `输出共 ${raw.length} 字，首段「${raw.slice(0, 40)}」…尾段「${raw.slice(-40)}」`
+          if (
+            !rejectFlow(
+              job,
+              'machine',
+              'parse',
+              [`非完整闭合 SVG 或超过 256KB（${locate}）。`],
+              '输出须包含一个完整闭合的 <svg>…</svg> 块（可附简短说明文字，系统自动提取首个完整块）；不要 Markdown 围栏或多余代码块标签，控制在 20000 字内。'
+            )
+          ) {
             return
           }
           continue
@@ -214,7 +315,7 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
         // —— 机器硬审查：开循环跑 viewBox/比例审美项；关循环仅安全底线（§13.7.6）——
         const markup = cfg.svgReviewLoopEnabled ? reviewSvgMarkup(svg) : reviewSvgSafetyMarkup(svg)
         if (!markup.pass) {
-          if (!rejectFlow(job, markup.issues, markup.fixHints)) {
+          if (!rejectFlow(job, 'machine', 'markup', markup.issues, markup.fixHints)) {
             return
           }
           continue
@@ -239,7 +340,7 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
         }
         if (!probeRes.pass) {
           stage = 'gen'
-          if (!rejectFlow(job, probeRes.issues, '按探测意见调整坐标 / 字号 / 布局。')) {
+          if (!rejectFlow(job, 'machine', 'probe', probeRes.issues, buildProbeFixHints(probeRes.issues))) {
             return
           }
           continue
@@ -258,7 +359,7 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
           remainingReviewMs
         )
         const revRes = await runStage(job, reviewMs, cfg.svgStreamStallTimeoutSec * 1000, deps.timer, (signal, onActivity) =>
-          deps.reviewer.review(contextTextOf(context), svg, job.draftIssues ?? [], signal, onActivity)
+          deps.reviewer.review(context, svg, job.draftIssues ?? [], signal, onActivity)
         )
         if (revRes.kind === 'aborted') {
           fail(job, 'aborted')
@@ -284,7 +385,7 @@ export function createSvgPipeline(deps: SvgPipelineDeps) {
         job.reviewMeta = { attempts: job.reviewAttemptForCurrentDraft, score: review.score }
         if (!review.pass) {
           stage = 'gen'
-          if (!rejectFlow(job, review.issues, review.fixHints)) {
+          if (!rejectFlow(job, 'ai', 'ai', review.issues, review.fixHints)) {
             return
           }
           continue

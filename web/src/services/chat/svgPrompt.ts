@@ -5,14 +5,16 @@
 
 /** SVG 源码字符上限（≤256KB，§13.2.A）。 */
 export const SVG_MAX_CHARS = 256_000
+/** 被否草稿注入与送审草稿字符上限（超出由机器审查前置打回）。 */
+export const SVG_DRAFT_MAX_CHARS = 20_000
+/** 审查上下文结构化摘录总预算（字符）。 */
+export const REVIEW_CONTEXT_MAX_CHARS = 4_200
 /** 审查意见 fixHints 截断长度（§13.2.B）。 */
 const FIX_HINTS_MAX_CHARS = 2_000
 /** 生成者提示词总长度上限（防超窗口）。 */
-const PROMPT_MAX_CHARS = 14_000
+const PROMPT_MAX_CHARS = 26_000
 /** 单条上下文摘录长度。 */
-const CONTEXT_EXCERPT_MAX = 200
-/** 被否草稿注入长度上限。 */
-const DRAFT_MAX_CHARS = 20_000
+const CONTEXT_EXCERPT_MAX = 1_000
 
 export interface SvgGenerateInput {
   /** 用户问题（摘录）。 */
@@ -31,15 +33,43 @@ export interface SvgReviewFeedback {
 const clip = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.trim().slice(0, max) : ''
 
+/** 生成与审查两侧共用的结构化上下文摘录：question / answer 各 ≤1000 字。 */
+export function buildSvgContextExcerpt(input: {
+  question: string
+  answer: string
+  priorContext?: string[]
+}): { question: string; answer: string; priorContext: string[] } {
+  const question = clip(input.question, CONTEXT_EXCERPT_MAX)
+  const answer = clip(input.answer, CONTEXT_EXCERPT_MAX)
+  const remaining = Math.max(0, REVIEW_CONTEXT_MAX_CHARS - question.length - answer.length - 64)
+  const perPriorMax = Math.min(CONTEXT_EXCERPT_MAX, Math.floor(remaining / 2))
+  const priorContext = (input.priorContext ?? [])
+    .slice(-2)
+    .map((item) => clip(item, perPriorMax))
+  return { question, answer, priorContext }
+}
+
+/** 剥离最外层 ``` 围栏（契约仅允许纯内容或最外层围栏透明剥离）。 */
+const stripFence = (raw: string): string => {
+  const trimmed = raw.trim()
+  if (!trimmed.startsWith('```')) {
+    return trimmed
+  }
+  const firstNewline = trimmed.indexOf('\n')
+  const body = firstNewline === -1 ? trimmed.slice(3) : trimmed.slice(firstNewline + 1)
+  return body.replace(/```\s*$/, '').trim()
+}
+
 const SVG_OUTPUT_CONTRACT = [
-  '只输出一个完整闭合的 SVG 源码，以 `<svg` 开头、`</svg>` 结尾；不要 Markdown 围栏、解释文字、代码块标签或其他字段。',
-  '画布：viewBox 宽取 600–760、宽高比 0.5–2.4；所有 `<text>` 字号 ≥22px，保证在 330px 手机宽度下等效字号 ≥10px。',
+  '输出一个完整闭合的 SVG 源码块（`<svg` … `</svg>`）；允许有简短说明文字包裹，系统会自动提取第一个完整 SVG 块；不要 Markdown 围栏、代码块标签或其他字段。',
+  '画布：viewBox 宽推荐取 720（允许 600–760）、宽高比 0.5–2.4；所有 `<text>` 必须显式写 `font-size` 且 ≥24px（手机等效字号 ≥10px）。',
+  `篇幅：SVG 总字符数控制在 ${SVG_DRAFT_MAX_CHARS} 字以内，精简装饰与重复坐标，不要输出半张截断图。`,
   '配色克制：主色 2–4 种，箭头与节点层级分明；不要渐变、滤镜、阴影、重复纹样。',
   '禁止外部资源：不得引用外部图片 / 外链位图、`<image href="http…">`、`data:image/svg+xml`、脚本、SMIL 动画（animate / set / animateMotion / animateTransform）、`<style>`、`url(…)`、`javascript:` URI、事件属性（on*）。',
   '只用纯色填充与描边；内部需要区分元素时用纯色或纹理描边，不要生成渐变或滤镜引用。',
 ]
 
-/** 生成者提示词（初次生成与打回修订共用；打回时附被否草稿与全部 issues / fixHints）。 */
+/** 生成者提示词（初次生成与打回修订共用；修订轮顺序：上下文 → 意见 → 修订指令 → 被否草稿）。 */
 export function buildSvgGeneratePrompt(
   input: SvgGenerateInput,
   priorDraft?: string,
@@ -51,24 +81,24 @@ export function buildSvgGeneratePrompt(
     ...SVG_OUTPUT_CONTRACT,
   ].join('\n')
 
-  const prior = input.priorContext.slice(-2).map((item) => clip(item, CONTEXT_EXCERPT_MAX))
+  const excerpt = buildSvgContextExcerpt(input)
   const userParts: string[] = [
     JSON.stringify({
       task: 'teaching_svg',
-      question: clip(input.question, CONTEXT_EXCERPT_MAX),
-      answer: clip(input.answer, CONTEXT_EXCERPT_MAX),
-      priorContext: prior,
+      question: excerpt.question,
+      answer: excerpt.answer,
+      priorContext: excerpt.priorContext,
     }),
   ]
   if (priorDraft && feedback) {
     userParts.push(
       JSON.stringify({
-        rejectedDraft: clip(priorDraft, DRAFT_MAX_CHARS),
         issues: feedback.issues.map((issue) => clip(issue, 300)),
         fixHints: clip(feedback.fixHints, FIX_HINTS_MAX_CHARS),
       })
     )
     userParts.push('上一版草稿存在上述问题，请保留正确部分、按意见修正后重新输出完整 SVG。')
+    userParts.push(JSON.stringify({ rejectedDraft: clip(priorDraft, SVG_DRAFT_MAX_CHARS) }))
   }
   let user = userParts.join('\n\n')
   if (user.length > PROMPT_MAX_CHARS) {
@@ -77,9 +107,9 @@ export function buildSvgGeneratePrompt(
   return { system, user }
 }
 
-/** 审查者提示词：独立 system prompt 与全新上下文，不带生成者推理过程。 */
+/** 审查者提示词：独立 system prompt 与全新上下文，与生成侧共用同一份结构化摘录。 */
 export function buildSvgReviewPrompt(
-  contextText: string,
+  context: SvgGenerateInput,
   svg: string,
   prevIssues?: string[]
 ): { system: string; user: string } {
@@ -90,26 +120,49 @@ export function buildSvgReviewPrompt(
     '`pass` 仅在准确性、图文对应、可读性与布局均达标时为 true；任一关键项不达标即 false。`score` 取 0–100 的有限数；`issues` 为字符串数组；`fixHints` 为简明修改建议。',
   ].join('\n')
   const user = JSON.stringify({
-    context: clip(contextText, 1_000),
-    svg: clip(svg, DRAFT_MAX_CHARS),
+    context: buildSvgContextExcerpt(context),
+    svg: clip(svg, SVG_DRAFT_MAX_CHARS),
     prevIssues: (prevIssues ?? []).map((issue) => clip(issue, 300)),
   })
   return { system, user }
 }
 
 /**
- * 解析生成者输出：trim 后须 `<svg` 开头、`</svg>` 结尾且字符数 ≤256KB；
- * 否则返回 null，零修补、零猜测。
+ * 散文包裹提取（TD-035）：从模型输出中提取首个完整 `<svg …>…</svg>` 块。
+ * 词法级提取、不做修补：`<svg` 起始须紧跟空白 / `>` / `/` 边界（避免 `<svgx` 等误匹配），
+ * 闭合取其后首个 `</svg>`；嵌套 `<svg>` 罕见，取首个闭合即可。多块并存时取第一个。
+ * 无完整块返回 null；大小上限与安全/机器审查仍由调用方统一把关，提取不改变防线。
+ */
+export function extractSvgBlock(text: string): string | null {
+  if (typeof text !== 'string' || text.length === 0) {
+    return null
+  }
+  const open = /<svg(?=[\s>/])/.exec(text)
+  if (!open) {
+    return null
+  }
+  const closeIndex = text.indexOf('</svg>', open.index + 4)
+  if (closeIndex === -1) {
+    return null
+  }
+  return text.slice(open.index, closeIndex + '</svg>'.length).trim()
+}
+
+/**
+ * 解析生成者输出：先剥离最外层 ``` 围栏；纯 `<svg` 开头、`</svg>` 结尾的输出直接放行，
+ * 否则尝试提取首个完整 `<svg>…</svg>` 块（散文 / 围栏包裹治理，TD-035）；提取结果与
+ * 直接输出同样要求字符数 ≤256KB，其余坏格式一律返回 null。机器审查与安全守卫不变。
  */
 export function parseSvgIllustration(text: string | null | undefined): string | null {
   if (typeof text !== 'string') {
     return null
   }
-  const svg = text.trim()
-  if (!svg.startsWith('<svg') || !svg.endsWith('</svg>')) {
-    return null
-  }
-  if (svg.length > SVG_MAX_CHARS) {
+  const stripped = stripFence(text)
+  const svg =
+    stripped.startsWith('<svg') && stripped.endsWith('</svg>')
+      ? stripped
+      : extractSvgBlock(stripped)
+  if (!svg || svg.length > SVG_MAX_CHARS) {
     return null
   }
   return svg
@@ -120,17 +173,6 @@ export interface SvgReviewResult {
   score: number
   issues: string[]
   fixHints: string
-}
-
-/** 剥离最外层 ```json / ``` 围栏（契约仅允许纯 JSON 或最外层围栏透明剥离）。 */
-const stripFence = (raw: string): string => {
-  const trimmed = raw.trim()
-  if (!trimmed.startsWith('```')) {
-    return trimmed
-  }
-  const firstNewline = trimmed.indexOf('\n')
-  const body = firstNewline === -1 ? trimmed.slice(3) : trimmed.slice(firstNewline + 1)
-  return body.replace(/```\s*$/, '').trim()
 }
 
 const asStringArray = (value: unknown): string[] | null =>

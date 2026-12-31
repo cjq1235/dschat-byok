@@ -22,6 +22,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.util.Base64;
 import com.selfdeep.chat.BuildConfig;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -48,6 +49,9 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     private static final int REQUEST_FILE_CHOOSER = 1001;
     private static final int REQUEST_RECORD_AUDIO = 1002;
+    /** 二进制导出上限：base64 文本 ≤70MB（约 52MB 解码）、解码后 ≤50MB，与 Web 侧同口径。 */
+    private static final int MAX_BINARY_BASE64_LENGTH = 70_000_000;
+    private static final int MAX_BINARY_BYTES = 50 * 1024 * 1024;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -91,6 +95,32 @@ public class MainActivity extends Activity {
                 boolean saved = saveTextDownload(fileName, mimeType, content);
                 runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         saved ? "导出已保存" : "导出失败", Toast.LENGTH_SHORT).show());
+            }
+
+            /**
+             * 二进制导出桥（TD-034）：`.apkg` / `.zip` 走 base64 入参，MediaStore 落盘并弹 Toast。
+             * 返回值供 Web 侧感知失败；落盘结果以原生 Toast 为准，不在 Web 侧重复提示。
+             */
+            @JavascriptInterface
+            public boolean saveBinaryFile(String fileName, String mimeType, String base64) {
+                if (!localPage || base64 == null || base64.isEmpty()
+                        || base64.length() > MAX_BINARY_BASE64_LENGTH
+                        || !isAllowedBinaryDownload(fileName, mimeType)) {
+                    return false;
+                }
+                final byte[] bytes;
+                try {
+                    bytes = Base64.decode(base64, Base64.DEFAULT);
+                } catch (IllegalArgumentException error) {
+                    return false;
+                }
+                if (bytes.length > MAX_BINARY_BYTES) {
+                    return false;
+                }
+                boolean saved = saveDownload(fileName, mimeType, bytes);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        saved ? "导出已保存" : "导出失败", Toast.LENGTH_SHORT).show());
+                return saved;
             }
         }, "DeepChatDownload");
 
@@ -155,7 +185,21 @@ public class MainActivity extends Activity {
                 || "text/csv;charset=utf-8".equals(mimeType);
     }
 
+    /** 二进制白名单：文件名同一正则，扩展名与 MIME 必须配对（防任意二进制写入）。 */
+    private boolean isAllowedBinaryDownload(String fileName, String mimeType) {
+        if (fileName == null || !fileName.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")) {
+            return false;
+        }
+        return (fileName.endsWith(".apkg") && "application/octet-stream".equals(mimeType))
+                || (fileName.endsWith(".zip") && "application/zip".equals(mimeType));
+    }
+
     private boolean saveTextDownload(String fileName, String mimeType, String content) {
+        return saveDownload(fileName, mimeType, content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** MediaStore Downloads 写盘公共实现（API 29+ IS_PENDING 原子发布；旧版落 app 私有目录）。 */
+    private boolean saveDownload(String fileName, String mimeType, byte[] data) {
         ContentResolver resolver = getContentResolver();
         Uri pendingUri = null;
         try {
@@ -173,7 +217,7 @@ public class MainActivity extends Activity {
                     if (stream == null) {
                         throw new IOException("Unable to open download destination");
                     }
-                    stream.write(content.getBytes(StandardCharsets.UTF_8));
+                    stream.write(data);
                 }
                 values.clear();
                 values.put(MediaStore.Downloads.IS_PENDING, 0);
@@ -186,7 +230,7 @@ public class MainActivity extends Activity {
                     return false;
                 }
                 try (OutputStream stream = new FileOutputStream(new File(directory, fileName))) {
-                    stream.write(content.getBytes(StandardCharsets.UTF_8));
+                    stream.write(data);
                 }
             }
             return true;

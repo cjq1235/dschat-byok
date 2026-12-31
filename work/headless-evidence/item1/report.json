@@ -1,0 +1,113 @@
+{
+  "checks": [
+    {
+      "name": "A 复习队列按 due 顺序逐张出现",
+      "ok": true,
+      "detail": "[\"easy\",\"hard\",\"good\",\"again\"]"
+    },
+    {
+      "name": "A a-easy 评分落库",
+      "ok": true,
+      "detail": "interval=345600000 status=review ease=2.65 reps=1 lapses=0 due-updatedAt=345600000 hist=[\"easy\"]"
+    },
+    {
+      "name": "A a-hard 评分落库",
+      "ok": true,
+      "detail": "interval=86400000 status=review ease=2.35 reps=1 lapses=0 due-updatedAt=86400000 hist=[\"hard\"]"
+    },
+    {
+      "name": "A a-good 评分落库",
+      "ok": true,
+      "detail": "interval=86400000 status=review ease=2.5 reps=1 lapses=0 due-updatedAt=86400000 hist=[\"good\"]"
+    },
+    {
+      "name": "A a-again 评分落库",
+      "ok": true,
+      "detail": "interval=600000 status=learning ease=2.3 reps=1 lapses=1 due-updatedAt=600000 hist=[\"again\"]"
+    },
+    {
+      "name": "B 复习页显示组内 active 卡",
+      "ok": true,
+      "detail": "组卡B-1显示答案|组卡B-2显示答案"
+    },
+    {
+      "name": "B 组头含「连续组」（cardIds 计数含 candidate，已知展示偏差不判等值）",
+      "ok": true,
+      "detail": "连续组 3 张组卡B-1显示答案组卡B-2显示答案忘记困难认识轻松"
+    },
+    {
+      "name": "B 组状态 passed（candidate 未计入判定）",
+      "ok": true,
+      "detail": "state=passed failedRounds=0"
+    },
+    {
+      "name": "B c1/c2 按组间隔同步调度",
+      "ok": true,
+      "detail": "c1.interval=1512000000 c2.interval=1512000000 exp=1512000000"
+    },
+    {
+      "name": "B c1/c2 history 增 rating=good",
+      "ok": true,
+      "detail": "c1.hist=[\"good\"] c2.hist=[\"good\"]"
+    },
+    {
+      "name": "B candidate 原样保留（TD-030 核心）",
+      "ok": true,
+      "detail": "status=candidate interval=0 reps=0 lapses=0 histLen=0"
+    },
+    {
+      "name": "B 候选页签仍显示 candidate 卡",
+      "ok": true,
+      "detail": "记忆卡片复习候选管理学习工作区预览确认成卡丢弃候选卡Bback问答"
+    },
+    {
+      "name": "C 组 failedRounds+1 且回到 reviewing",
+      "ok": true,
+      "detail": "state=reviewing failedRounds=1"
+    },
+    {
+      "name": "C active 卡按 again 重排（learning/10min/lapses+1/ease2.3）",
+      "ok": true,
+      "detail": "c3=learning/600000/lapses1/ease2.3 c4=learning/600000"
+    },
+    {
+      "name": "C history 末条 rating=again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E 组状态 passed",
+      "ok": true,
+      "detail": "state=passed"
+    },
+    {
+      "name": "E c5 interval=25d（未被 20d 污染中位数拉偏）",
+      "ok": true,
+      "detail": "c5.interval=2160000000 exp=2160000000 polluted=1944000000"
+    },
+    {
+      "name": "E c6 interval=62.5d（按 25d 组间隔收敛）",
+      "ok": true,
+      "detail": "c6.interval=5400000000 exp=5400000000 polluted=5184000000"
+    },
+    {
+      "name": "E 软删卡 c7 未被调度（deletedAt/history 不变）",
+      "ok": true,
+      "detail": "deletedAt=1798734528831 interval=1728000000 histLen=0 status=review"
+    },
+    {
+      "name": "D 全候选组语义",
+      "ok": true,
+      "detail": "UI 不可达（candidate 不进复习队列）；由 node:test 单测覆盖，本项仅作记录"
+    }
+  ],
+  "screenshots": [
+    "a-after-ratings.png",
+    "b-group-before.png",
+    "b-candidates-tab.png",
+    "c-after-fail.png",
+    "e-after-pass.png"
+  ],
+  "errors": [],
+  "failures": []
+}

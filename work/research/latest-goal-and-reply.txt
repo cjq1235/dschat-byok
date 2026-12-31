@@ -1,0 +1,977 @@
+USER 0: <timestamp>Wednesday, Dec 30, 2026, 10:04 PM (UTC+8)</timestamp>
+<user_query>
+你能继续吗？出个方案
+</user_query>
+[Image]
+---
+USER 2: <timestamp>Wednesday, Dec 30, 2026, 10:04 PM (UTC+8)</timestamp>
+<user_query>
+你能继续吗？出个方案
+</user_query>
+[Image]
+---
+USER 4: <timestamp>Wednesday, Dec 30, 2026, 10:04 PM (UTC+8)</timestamp>
+<user_query>
+你能继续吗？出个方案
+</user_query>
+[Image]
+---
+USER 6: <timestamp>Wednesday, Dec 30, 2026, 10:04 PM (UTC+8)</timestamp>
+<user_query>
+你能继续吗？出个方案
+</user_query>
+[Image]
+---
+USER 8: <timestamp>Wednesday, Dec 30, 2026, 10:04 PM (UTC+8)</timestamp>
+<user_query>
+你能继续吗？出个方案
+</user_query>
+[Image]
+---
+USER 11: <timestamp>Wednesday, Dec 30, 2026, 10:29 PM (UTC+8)</timestamp>
+<user_query>
+注意你的上下文有限。有什么结论、线索、思路及时固化成文档，后期可补充修改，不要等探索完了在回头——你会迷失在上下文中、陷入无限循环
+</user_query>
+---
+USER 13: <timestamp>Wednesday, Dec 30, 2026, 10:29 PM (UTC+8)</timestamp>
+<user_query>
+注意你的上下文有限。有什么结论、线索、思路及时固化成文档，后期可补充修改，不要等探索完了在回头——你会迷失在上下文中、陷入无限循环
+</user_query>
+---
+USER 15: <timestamp>Wednesday, Dec 30, 2026, 10:29 PM (UTC+8)</timestamp>
+<user_query>
+注意你的上下文有限。有什么结论、线索、思路及时固化成文档，后期可补充修改，不要等探索完了在回头——你会迷失在上下文中、陷入无限循环
+</user_query>
+---
+USER 28: <timestamp>Wednesday, Dec 30, 2026, 10:53 PM (UTC+8)</timestamp>
+<user_query>
+先讨论一下。现在要做的是合并pr对吧？你说的那个原来的apk是我的同事提交pr的时候自己编译发给我试用的。那么你根据他提交的pr，自行编译，理论上应该没问题，而且你也只能根据现有项目继续推进，没必要纠结原版app
+</user_query>
+---
+USER 32: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 34: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 36: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 38: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 40: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 42: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 44: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 46: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 48: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 50: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 52: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 54: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 56: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 58: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 60: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 62: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 64: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 66: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 68: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 70: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 72: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 74: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 76: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 78: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 80: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 82: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 84: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 86: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 88: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 90: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 92: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 94: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 96: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 98: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 100: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 102: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 104: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 106: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 108: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 110: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 112: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 114: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 116: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 118: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 120: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 122: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 124: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 126: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 128: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 130: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 132: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 134: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 136: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 138: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 140: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 142: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 144: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 146: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 148: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 150: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 152: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 154: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 156: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 158: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 160: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 162: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 164: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 166: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 168: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 170: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 172: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 174: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 176: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 178: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 180: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 182: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 184: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 186: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 188: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 190: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 192: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 194: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 196: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 198: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 200: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 202: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 204: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 206: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 208: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 210: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 212: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 214: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 216: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 218: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 220: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 222: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 224: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 226: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 228: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 230: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 232: <timestamp>Wednesday, Dec 30, 2026, 10:59 PM (UTC+8)</timestamp>
+<user_query>
+同意。注意你的上下文有限，注意及时固化断言和计划，你可以继续探索但是固化能让你避免迷失在上下文循环中。
+</user_query>
+---
+USER 244: <timestamp>Thursday, Dec 31, 2026, 7:58 AM (UTC+8)</timestamp>
+<user_query>
+讨论：pr合并了是吗？
+</user_query>
+---
+USER 251: <timestamp>Thursday, Dec 31, 2026, 11:01 AM (UTC+8)</timestamp>
+<user_query>
+现在本地未跟踪的这些有必要git化吗？然后要做好索引不要变成孤儿，本地文档结构什么的有必要做一次整理。注意你的上下文有限，如果有断言和计划需要及时固化避免陷入上下文迷失循环里。
+</user_query>
+---
+USER 253: <timestamp>Thursday, Dec 31, 2026, 11:01 AM (UTC+8)</timestamp>
+<user_query>
+现在本地未跟踪的这些有必要git化吗？然后要做好索引不要变成孤儿，本地文档结构什么的有必要做一次整理。注意你的上下文有限，如果有断言和计划需要及时固化避免陷入上下文迷失循环里。
+</user_query>
+---
+USER 255: <timestamp>Thursday, Dec 31, 2026, 11:01 AM (UTC+8)</timestamp>
+<user_query>
+现在本地未跟踪的这些有必要git化吗？然后要做好索引不要变成孤儿，本地文档结构什么的有必要做一次整理。注意你的上下文有限，如果有断言和计划需要及时固化避免陷入上下文迷失循环里。
+</user_query>
+---
+USER 267: <timestamp>Thursday, Dec 31, 2026, 11:22 AM (UTC+8)</timestamp>
+<user_query>
+同意。处置完了吗，项目结构、知识库结构需要重构吗？
+</user_query>
+---
+USER 274: <timestamp>Thursday, Dec 31, 2026, 11:25 AM (UTC+8)</timestamp>
+<user_query>
+同意，提交。
+</user_query>
+---
+USER 278: <timestamp>Thursday, Dec 31, 2026, 3:26 AM (UTC+0)</timestamp>
+<user_query>
+推送远端。
+</user_query>
+---
+USER 284: <timestamp>Thursday, Dec 31, 2026, 11:50 AM (UTC+8)</timestamp>
+<user_query>
+讨论一下，这个项目现在还有什么技术债、或者需要推进的吗？
+</user_query>
+---
+USER 289: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 291: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 293: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 295: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 297: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 299: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 301: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 303: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 305: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 307: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 309: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 311: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 313: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 315: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 317: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 319: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 321: <timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+---
+USER 323: <timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+---
+USER 325: <timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+---
+USER 327: <timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+---
+USER 329: <timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+---
+USER 331: <timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+---
+USER 333: <timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+---
+ASSISTANT 343: 结构是 `{role, message:{content}}`，刚才过滤条件取错了字段。修正后重新提取。
+
+Structure is `{role, message: {content: [{type, text}]}}` — `msg` was `o.message`, which has `content` but `o.message.role` might not exist (role is at `o.role`)! That's why my filter `msg.role !== 'assistant'` skipped everything.
+
+Also look: subagent `a9f1befc` started at **1:03 PM** — that's a research subagent for item 1 (SM-2)! And `C:\Users\cjq\AppData\Local\Temp\deepchat-oss-research\anki` (commit `fd8bcb4...`) exists locally!
+
+So after 12:56, I (or a parallel session? No — it's this session's transcript dir) spawned subagents for research items. Their results are in those subagent files! Let me fix the script to use `o.role` and `o.message.content`, and also check `work/research` or other places for completed research outputs. Let me re-run extraction.
+
+
+---
+ASSISTANT 344: `recovered-main.txt` is 117KB with 54 blocks! And `subagent-a9f1befc.txt` is 23KB with 18 blocks. Let me read them — `recovered-main.txt` has all my thinking and text from this session (both outer and possibly nested if assistant messages are top-level in the JSONL). Let me check its structure by reading the tail of `recovered-main.txt` (most recent rounds) and grep for item summaries.
+
+
+---
+ASSISTANT 345: That subagent report (SM-2 scheduler facts) is very detailed and high quality! Let me also check the other two subagents (`2f6e3e70` 2.5KB, `4cac27a0` 3.1KB — small, likely early-terminated or summaries), and check whether there are Task tool results in the main JSONL lines 288+ (user messages containing tool results with subagent final outputs, or Task results). Also check `work/_tmp-session-tail.txt` / `_tmp-session-274plus.txt` (129KB, created during earlier recovery — might contain the 12:17–12:56 assistant thinking with research conclusions!).
+
+Let me search the main transcript JSONL for tool results from `Task` calls and any text containing `TD-035` or `review_rejected_exhausted` or `learning` conclusions after line 288. Also check what happened in the 12:17–12:56 window (lines 288 to end of main JSONL). Let me inspect lines 288+ of main JSONL roles and tool call names.
+
+---
+ASSISTANT 346: Only 35 index lines for lines 288–323? Many lines are `summary` type or something else. Let me read `tail-index.txt` and also inspect the types of lines 288–323.
+
+
+---
+ASSISTANT 347: 找到上下文循环的原因了：12:17–12:56 之间发生了约 20 次压缩，结论都写在嵌套的 `<conversation_summary>` 里没落盘。我现在把这些嵌套摘要里的全部助手思考与结论解出来去重，一次性写入调研固化文档。
+
+The JSONL transcript is ONLY recording `user` `<conversation_summary>` messages (one per compaction, ~20 compactions between 12:17 and 12:56!). That's why the assistant was getting lost in context loops — it compacted ~20 times in 40 minutes without writing findings to disk!
+
+Each `<conversation_summary>` has either a short note or "Durable recent conversation state:" containing nested messages (assistant thinking + tool results!). Lines 290, 296, 298, 302, 304, 310, 318 are ~12–13KB of `Durable recent conversation state` — those contain the nested assistant `thinking` and `text` from those rounds!
+
+Let me extract ALL assistant `thinking` and `text` from inside those `<conversation_summary>` blocks (lines 288, 290, 292, 294, 296, 298, 300, 302, 304, 306, 308, 310, 312, 314, 316, 318, 320) and save them cleanly to `work/research/recovered-summaries-insights.txt` so I can read every insight I already discovered. That will recover:
+- TD-030/031 findings
+- TD-035 root causes (200字 vs 1000字 truncation, font-size 16px vs 6.9px, 15s failure < machine review before AI review, etc.)
+- TD-034 / TD-032 findings (Markdown source in backText vs HTML field, AnkiDroid uses Rust backend `0.1.38-anki24.04.1`, card browser summary stripping, etc.)
+
+Let me write a script to extract all nested `"kind":"assistant"` text and thinking strings from those lines (handling nested escaped JSON by recursive unescaping / regex on decoded strings) and deduplicate them.
+
+
+---
+ASSISTANT 348: 87KB in 18 blocks — the "Durable recent conversation state" blocks are giant single messages (containing whole message chains in `text`? Or a single JSON string with many messages). Let me inspect `recovered-summaries-insights.txt` sizes and content, plus also extract the plain `<conversation_summary>` narrative notes (the 200-400 char ones — those are the most distilled insights!). My script above did `addText('summary-head', body)` for ALL lines, including the 12KB ones and the 300-char ones. Why only 18 blocks? Because `seen` key was first 120 chars, and many shared prefixes. Let me dedupe by full text hash instead and also extract all short summaries separately into a clean file. And in `Durable recent conversation state`, the content is a JSON array of messages embedded as text — let me extract ALL `"thinking":"..."` strings via a string-aware scanner rather than only `"kind":"assistant"` objects (in case the JSON structure has thinking as a separate field on the message object: `{"kind":"assistant","text":"","thinking":"..."}` — my brace matcher started at `slice.indexOf('{')` which could be a nested `{` inside... no, `m.index` is at `"kind"`, which is inside the object after `{`, so `firstBrace = slice.indexOf('{')` finds the NEXT `{` (e.g. inside arguments JSON!), completely misaligning the brace matching!).
+
+That's the bug! `m.index` points at `"kind"`, not the opening `{` of the object. `slice.indexOf('{')` finds the next opening brace somewhere later.
+
+Simpler robust approach: just extract `"text":"..."` and `"thinking":"..."` string literals directly using a string-literal parser at each occurrence of `"text":` or `"thinking":` within a window. Let me rewrite cleanly.
+
+
+---
+ASSISTANT 349: Only 1 detail? Let me read `recovered-heads.txt` first — those are 27 distilled summaries, which is probably the cleanest source. Also check why details=1: in the Durable recent conversation state string, quotes are `\"` (escaped) so my regex `"text"\s*:` didn't match `\"text\":`. My `un1` replaced `\"` → `"` but `decodeJsonStringAt` then unescaped once — the inner content is double-escaped (`\\\"`). Let's read `recovered-heads.txt` and also run scanLevel on multi-level unescaped variants.
+
+
+---
+ASSISTANT 350: 摘要里大多数助手消息体是空的（内容在工具调用和工具结果里），但关键代码都在本地。我先快速取出少数非空文本，再做定点代码核对拿到精确行号。
+
+Now I see the exact format of `Durable recent conversation state`: it's a JSON-array fragment starting mid-JSON (e.g. `     fields: ... },"is_error":false}},{"message_id":...`). Because it's sliced mid-object, I can wrap it or find `"kind":"assistant","text":"...","thinking":"..."` via string scanning. Let me extract all `"thinking":"` and `"text":"` inside those `Durable recent conversation state` strings (using `decodeJsonStringAt` directly on the raw `body` string — note `body` was already JSON-decoded once from `lines[i]`, so the inner strings have `\"` for quotes; in `body` above we see `{"kind":"assistant","text":"","thinking":""` — plain unescaped quotes! Only `\n` inside code is literal `\n` two-char sequence). So `decodeJsonStringAt` with `JSON.parse('"'+raw+'"')` works directly on `body`!
+
+Why did `details` return only 1? Because `scanLevel` regex `"(text|thinking)"\s*:\s*"` — in `body` it's `"text":""` which matches, and `decodeJsonStringAt` on `"thinking":"..."` — inside `thinking`, newlines are encoded as `\n`, and `\\n` in regex... wait: `decodeJsonStringAt` builds `raw` and does `JSON.parse('"'+raw+'"')`. For inner `\\n` (two chars `\` `n`), `raw` gets `\` + `n` → `JSON.parse` converts to newline — fine. It should have matched many! Unless `thinking` is mostly empty (`"thinking":""`) and `text` is mostly empty (`"text":""`) and the real content is in `tool_calls` arguments and `tool_result` content!
+
+Looking at the sample: `"content":{"kind":"assistant","text":"","thinking":"","tool_round_id":...,"tool_calls":[...]}` — both text and thinking are EMPTY in these messages, and the actual content is in `tool_result` `content`! And my filter skipped `length < 25` — so empty text/thinking skipped, and tool_result content wasn't `text`/`thinking` fields.
+
+So to recover the detailed evidence, I should read the tool results and assistant texts in those Durable blocks. But even simpler and cleaner: I already have all the key source code locally (`web/src/...`, Anki 24.04.1 in `Temp/anki-tag-24.04.1-src`, AnkiDroid 2.18.4 in `Temp/anki-research/Anki-Android-2.18.4`, plus `Temp/deepchat-oss-research/anki` git repo). Rather than spend many rounds parsing messy nested JSON, I can:
+1. Extract the non-empty assistant text/thinking blocks from all `Durable recent conversation state` blocks (there might be a few valuable ones — let me grab them with length >= 40 without deduping on 200 chars).
+2. Do a few targeted reads of local code (TD-030/031 in `cardsStore`/scheduler; TD-035 SVG pipeline/prompt/layout probe; TD-034 `initSqlJs` and download bridge; TD-032 backText export & Markdown renderer & AnkiDroid summary stripping) to get exact file:line citations.
+3. Write a comprehensive, durable findings + plan document into `docs/2026-12-31-td030-035-four-items-plan.md` (and/or a companion research notes file in `docs/` or `work/research/`), updating §0, §1 checkboxes, §2 分项方案, §3 日志.
+
+Let me first grab non-empty assistant texts from Durable blocks properly (extracting every `"text":` occurrence with `decodeJsonStringAt` on raw body). Also check the two small subagents `2f6e3e70` and `4cac27a0` — their JSONL lines had different structure? They had 0 assistant blocks; let me check their raw content quickly.
+
+---
+ASSISTANT 351: 遵守本机规则：Node 逻辑写 `.cjs` 文件执行，不用 PowerShell 内联引号。
+
+Right — PowerShell inline node quoting breaks. Write `.cjs` script file instead (as the STATE.md rules warned).
+
+
+---
+ASSISTANT 352: 没有更多隐藏的助手散文结论了——之前 20 次压缩都卡在纯工具调用循环里，这正是 Owner 提醒要避免的情况。我现在改为「子任务直接把报告写盘 + 我只做定点核对并汇总进方案文档」的方式，彻底落盘闭环。
+
+`count 0` — because inside `body` (after JSON.parse of the outer line), inner quotes are `\"`? No: earlier `console.log(l290.slice(0,2500))` showed plain `"` — e.g. `{"message_id":...,"content":{"kind":"assistant","text":"","thinking":""...`. So `/"text":"/` should match `"text":""` (empty) — maybe ALL assistant text/thinking inside the summaries are empty strings (`""`)! Indeed the model during that phase emitted tool calls with empty thinking/text (only tool calls). So there are NO hidden assistant prose conclusions beyond the 27 heads I already read!
+
+Good — that's clean and saves time. The 27 heads + the detailed SM-2 subagent report (`subagent-a9f1befc.txt`) + the Anki `cards.rs`/`mod.rs` code already in context give me a solid base. Now I need to do focused verification on local code for items 1, 2, 3, 4 so the plan has exact file paths/lines and concrete recommended parameters. Let me delegate two independent bounded research tracks to explore subagents (so I don't burn my own context and avoid compaction loops) OR do direct greps myself. Given the user's explicit warning about context limits, delegating heavy file reading to subagents and writing their reports straight to disk is the safest pattern.
+
+Let me check what I already know from the summary heads:
+- **Item 1 (TD-030/031)**: SM-2 subagent report done (`subagent-a9f1befc.txt` has full exact facts and line numbers at commit `fd8bcb4`). Need local code facts: `activeCards` in group grading, `schedule()` with `gInterval=null` → easy gives `round(0*ease*1.3)=0`.
+- **Item 2 (TD-035)**: Heads found:
+  - Generator prompt truncates reply key points to 200 chars, reviewer gets 1000 chars context and checks "missing key steps".
+  - Layout probe defaults text without explicit `font-size` attribute to 16px; on phone equivalent font-size ~6.9px → fails.
+  - A-04a three failures took only ~15s total (3–4s per gen+review round), faster than 24.3s pure generation → many rejections happen in machine review / offscreen layout probe BEFORE AI review.
+  - Sandbox samples had two failure classes: non-fully-closed SVG parse failure, and AI reviewer nitpicking geometry angles/vector directions.
+  - Failed drafts & review issues only in memory Map (`peekDebug`), `persistFailed` only writes `status: 'failed'` without persisting issues → add observability/persistence of failure diagnostics to plan.
+- **Item 3 (TD-034)**:
+  - AnkiDroid 2.18.4 `.apkg` import uses Anki Rust backend (`anki-android-backend:0.1.38-anki24.04.1`) → Anki 24.04.1 `rslib/src/import_export/package/apkg/` is authoritative for both.
+  - sql.js 1.17 has `wasmBinary` branch (can init with `wasmBinary` directly instead of `fetch(wasmUrl)`!).
+  - Existing bridge `DeepChatDownload.saveTextFile` supports JSON/Markdown/CSV MIME; need to check how to extend for binary (`saveBinaryFile` or base64 `saveBase64File`) and `.zip` decision.
+  - A-16 due observations explained by Anki 24.04.1 `cards.rs`:
+    - Review card `due: 0 → 1337`: `shift_collection_relative_dates` shifts `due` by `collection_delta` when `queue` is Review/DayLearn or `ctype == Review`.
+    - Learning card `due: 1798653712338(ms) → 0`: Anki due for learning is epoch seconds in official Anki, NOT ms! Our exporter wrote ms (`1798653712338`) into learning `due` — that's a BUG in our exporter (wrote epoch ms instead of epoch seconds, or for review due offset). Need to check our exporter code! And why did it become `0`? Let's check Anki 24.04.1 `notes.rs`/`cards.rs` — in `cards.rs` there was NO normalization of learning due to 0! `due` for learning queue is untouched by `shift_collection_relative_dates`. So `due` became `0` either from our exporter or from `maybe_fix_invalid_ids` or AnkiDroid post-import step? Let me verify our exporter's `scheduling` field values and what `gather_data`/`cards.rs` does. In A-16 `post-apkg-extra-inspect.json` it said learning card `due: 1798653712338(ms) → 0` — source pkg had `1798653712338`? Or source had ms and AnkiDroid normalized? I can check `work/device-validation/.../04-anki/` package inspection or our exporter code.
+- **Item 4 (TD-032)**:
+  - `backText` is Markdown source rendered by `<Markdown>` in App, but Anki fields are HTML. Best fix: at APKG export boundary convert Markdown to semantic HTML + whitelist sanitize, and assemble media `<img>` tags last (instead of an HTML whitelist parser on a Markdown string). Also `\n` collapses in HTML (`<br>` needed).
+  - Need AnkiDroid card browser column summary logic (why `< b & c >` swallowed): in AnkiDroid 2.18.4 source at `Temp/anki-research/Anki-Android-2.18.4`, find CardBrowser column calculation / `stripHtml` / `HtmlUtils`.
+
+Let me launch 3 parallel explore subagents to verify exact local code facts + targeted upstream facts and WRITE their reports directly to files on disk (`work/research/item1-local.md`, `item2-local.md`, `item3-4-local.md`), while I mys
+---
+ASSISTANT 363: We need figure out exact task state from recovered files/summaries. User said 继续 after compaction. We have work/_tmp-* and work/research/ and docs/2026-12-31-td030-035-four-items-plan.md. Let's inspect work files and recent research outputs to understand what research deliverable was being written. Use Shell or Read. Avoid using shell for file reading? Tool instruction says use specialized tools for reading, though earlier used node. Let's use Read/Glob.
+
+
+
+
+---
+ASSISTANT 364: The earlier docs tidy task was completed (git baseline moved to `b7f8744` which included docs tidy commit — "产品代码与 4800fdd 相同，仅多文档整理提交"). Now the active task is the four-item governance plan: `docs/2026-12-31-td030-035-four-items-plan.md`. We are in the research phase, filling in findings from Anki official source, AnkiDroid 2.18.4 source, and local code.
+
+Let's check `work/research/` files which contain subagent reports and recovered facts. Let's read `official-apkg-import-facts.md`, `official-sm2-facts.md`, `recovered-details.txt`, `subout-*.txt`, and `insights-tail.txt` — or better, let's check sizes and tails to find the most recent state and what remains un-researched.
+
+
+
+---
+ASSISTANT 365: Excellent — `official-sm2-facts.md` and `official-apkg-import-facts.md` are very detailed and complete. Now let's read the remaining subagent outputs: `subout-2f6e3e70.txt` (12KB), `subout-3bd44a5a.txt` (8.7KB), `subout-087f9bcb.txt` (3KB), `subout-b4b63378.txt` (4.4KB), `subout-a9f1befc.txt` (25KB — probably SVG loop research or local code research?), `4cac-last.txt` (29KB — last message of subagent 4cac), `2f6e-last.txt` (4KB). Also `main-tail-280plus.txt` (155KB) and `insights-tail.txt` (30KB) are transcripts of our own prior session's tail — reading the last part of `main-tail-280plus.txt` (e.g. last 200 lines or tail text messages) will tell us exactly where we left off and what remained to verify!
+
+Let's read `2f6e-last.txt`, `subout-087f9bcb.txt`, `subout-3bd44a5a.txt`, `subout-b4b63378.txt`, and tail of `main-tail-280plus.txt`.
+
+
+
+
+
+---
+ASSISTANT 366: Now I understand the full picture! Previous turn hit Kimi 429 quota error. Before that, we launched subagents to write reports into `work/research/item1-facts.md`, `item2-facts.md`, `item34-facts.md` — did those files get written? Earlier Glob of `work/research/**/*` did NOT list `item1-facts.md`, `item2-facts.md`, `item34-facts.md`! Let's check whether they exist now (Glob earlier was cached or maybe subagents failed/were interrupted by 429). Let's check.
+
+Also check `recovered-heads.txt` (the 27 distilled summary heads) and `subout-4cac27a0.txt` / `subout-a9f1befc.txt` — `subout-4cac27a0.txt` (62KB) might contain 4cac's thinking/text blocks! Let's check if `item*.md` exist and read `recovered-heads.txt`.
+
+
+
+---
+ASSISTANT 367: The subagents that were launched to write `item1-facts.md`, `item2-facts.md`, `item34-facts.md` did NOT produce those files — `subout-087f9bcb.txt` and `subout-b4b63378.txt` are those failed subagents (`087f9bcb` for item1, `b4b63378` for item34, `3bd44a5a` for item2). They all appear to have been cut off by the 429 error or ended early without writing their files! Let's verify `subout-3bd44a5a.txt` tail and check whether `item*.md` exist anywhere (we saw Glob no matches).
+
+So we cannot rely on those subagent report files. Instead, we have:
+1. `official-sm2-facts.md` — complete official SM-2 facts.
+2. `official-apkg-import-facts.md` — complete official `.apkg` and AnkiDroid import facts (withScheduling, due shift, schedule_as_new, csum, sfld, flds separator, models keys, revlog, card queues).
+3. `subout-3bd44a5a.txt` TEXTS (text 2, 5, 7) — useful leads on TD-035 code (font-size from getComputedStyle = body 14px, viewBox 670 → 6.9px; generator clips 200, reviewer context 1000; SVG DRAFT_MAX_CHARS 20_000; a04 evidence files).
+4. Local code is all in `d:\deepchat` and AnkiDroid 2.18.4 + Anki sources are in Temp.
+
+Strategy to avoid context loss and loops:
+Do focused, batched code verification ourselves with compact Node `.cjs` scripts written to `work/research/` (or via Grep/Read tools directly — direct Read/Grep is reliable and outputs line numbers). Immediately write each item's verified facts into durable research markdown files in `work/research/` (e.g. `local-item1-facts.md`, `local-item2-facts.md`, `local-item34-facts.md`, `local-item4-anki-facts.md`), and then write the complete plan into `docs/2026-12-31-td030-035-four-items-plan.md`.
+
+We can parallelize 4 independent bounded research tasks via `Task` (generalPurpose) with instructions to WRITE reports straight to `work/research/local-itemN-*.md` using Write tool (and NOT use Shell inline node, avoid failing Shell — note subagents 3bd44a5a and b4b63378 reported Shell tool returning blank output! Why? Probably sandbox PowerShell issue or shell tool failing in subagents. They had Read/Grep/Glob/Write working).
+
+Wait — `3bd44a5a` text 4 said "Shell tool returning empty every time". And `b4b63378` text 0 noted PowerShell issues. So if we spawn subagents, we should tell them: **use Read / Grep / Glob tools (not Shell for searching), and write the final report with the Write tool**. That avoids Shell issues and compaction loss.
+
+Let's check if Shell works for us right now (it worked above: `node -e ...` printed subout TEXTS fine!). Yes, our main session Shell works. Subagent Shell might have had transient issue, or permission. To be safe, instruct subagents to primarily use Grep/Read/Glob and use Write for the report.
+
+We have 4 independent items:
+- Item 1: local TD-030/031 code (`cardsStore.ts`, srs scheduler pure functions, `gInterval`, existing tests `web/test/`), write `work/research/local-item1.md`.
+- Item 2: TD-035 local code + local留存证据 (`svgPipeline.ts`, `svgJobStore.ts`, `svgPorts.ts`, `svgLayout*`, prompts, `SvgIllustrationCard.tsx`, `SafeSvg`, global CSS font-size, `work/device-validation/.../a04*`, R2 sandbox reports), write `work/research/local-item2.md`.
+- Item 3: TD-034 local code (`initSqlJs` / sql.js adapter & `sql-wasm.js` wasmBinary branch, apkg exporter fields/due/ivl/factor/revlog/media/models, existing download bridge `DeepChatDownload.saveTextFile` and `MainActivity.java`, `.zip` export path, `web/package.json` sql.js version), write `work/research/local-item3.md`.
+- Item 4: TD-032 local code + AnkiDroid CardBrowser summary stripping (`backText` generation/source in card composer, Markdown renderer pipeline & available pure md→html converter or existing sanitizer in web, `stripHtml`/`escapeAnkiField` C5 implementation, apkg field writing for front/back/cloze, AnkiDroid 2.18.4 CardBrowserColumn / CardBrowserViewModel / HtmlUtils summary stripping and Anki `strip_html_preserving_media_filenames` in `rslib/src/text.rs`), write `work/research/local-item4.md`.
+
+Anki official `text.rs` and `template.rs` filters (`text` vs `type` filter, `cloze` filter, `strip_html_preserving_media_filenames`) we should also verify for item 4 — can be part of item 4 subagent prompt (give exact paths: tarball at `C:/Users/cjq/AppData/Local/Temp/anki-src-fd8bcb4/anki-fd8bcb46cefe2f8178b28b181c06e73e36d994ec/rslib/src/` has `text.rs`? Let's check via Glob quickly before launching, or let subagent find it).
+
+Also important: user asked for a **plan** ("先出方案") with recommended technical parameters (Owner doesn't decide tech params) grounded in Anki open-source facts, and requires Owner approval before code changes ("方案先审核"). Final deliverable:
+1. Complete `docs/2026-12-31-td030-035-four-items-plan.md` (§0 verified assertions, §1 research checklist checked, §2 detailed per-item plan with root cause + exact file:line + recommended parameters + test cases + acceptance gates + evidence-layer labels + what can/can't close in sandbox vs real device, §3 log).
+2. Also updat
+---
+ASSISTANT 368: 上一轮子代理因模型额度 429 中断，`item1/2/34-facts.md` 均未写盘。我已确认两份官方源码核查报告（SM-2 调度、`.apkg` 格式与导入）已落盘。现在改为 4 个并行子任务直接把本地核对报告写入 `work/research/`，完成后我再汇总进方案文档，避免上下文压缩丢失结论。
+
+All target files located. Now launch 4 parallel `generalPurpose` subagents, each with explicit instructions:
+- Use Read/Grep/Glob (reliable). Shell works if simple commands, but prefer Grep/Read. Write report with Write tool to specific `work/research/local-itemN.md`.
+- No modifications to anything except that ONE report file. No git write. No network. No ADB. No web access needed (local Anki sources provided).
+- Include exact `file:line` citations and short snippets.
+- Return final response <200 chars.
+
+Let's craft each prompt carefully with the known leads so subagents don't waste rounds rediscovering.
+
+Item 1 subagent:
+- Read `web/src/learning/services/srs.ts`, `web/src/learning/state/cardsStore.ts` (activeCards, gradeGroup, group state machine, candidate, deletedAt, suspended etc.), config defaults for `gInterval` (search gInterval across web/src), group status pure functions (search `activeCards` and `failed` in learning domain).
+- Official SM-2 reference already in `d:/deepchat/work/research/official-sm2-facts.md` — read it for Anki parameters (new easy = graduating_interval_easy 4d, good 1d, learn steps [1,10] min, hard on first step average of step0 and step1 = 5.5m or cite official learning hard formula, review hard min = scheduled+1, good min = hard+1, easy min = good+1, factor 2500 etc.). Also can read `official-sm2-facts.md` and cite it plus verify local.
+- Existing tests in `web/test/` covering srs / cardsStore / group grading — list exact test files and what's covered/missing; propose pure-function test cases input→expected output for TD-030 and TD-031 (and check hard button mapping too since hard/easy both untested on device).
+- Recommend concrete fix values consistent with Anki SM-2 AND minimal change to project semantics (Owner doesn't pick params — give single recommended value + rationale). E.g., for new card easy: Anki uses fixed graduating_interval_easy=4 days (ease stays 2.5, no 1.3 multiplier), independent of gInterval. Check whether project gInterval represents initial ease interval or graduation interval (good gives 1d per A-11: "认识→interval 1d"). Read srs.ts carefully to understand what good/hard/again/easy currently do!
+
+Item 2 subagent:
+- Files: `web/src/services/chat/svgPipeline.ts`, `svgPrompt.ts`, `svgPorts.ts`, `svgJobTypes.ts`, `svgJobStore.ts`, `web/src/services/adapters/svgLayoutProbeBrowser.ts`, `web/src/learning/services/svgReview.ts`, `svgSanitize.ts`, `svgPurifyConfig.ts`, `web/src/components/learning/SvgIllustrationCard.tsx`, `SafeSvg.tsx` + `.module.css`, global CSS font-size (grep `--ds-font-size-m`), settings defaults for `svgReviewLoopEnabled` / `svgMaxLoopRounds`.
+- Verify 5 clues with nuance (font-size from getComputedStyle inherited body 14px vs fallback 16; viewBox width -> mobile scale; prompt truncation 200 vs reviewer 1000; DRAFT_MAX_CHARS 20_000 truncation of SVG; A-04a timing ~15s total — read local `work/device-validation/2026-12-30-pr4-10-r1/` JSON files like summary.json / a04*.json using Glob to locate since earlier Glob `work/device-validation/**/*a04*` failed — note Glob brace/pattern quirks, try `**/*a04*` or list dir via Shell).
+- Read `work/device-validation/2026-12-30-pr4-10-r1/` relevant json/txt/md files (read-only) to extract exact A-04a failure codes, durations, any draftIssues captured; also R2 sandbox evidence reports (search `work/` for `review_rejected_exhausted` or R2 report md/json).
+- State machine: order of machine parse/sanitize → layout probe → AI review, revise vs redraw on retry, timeouts, `svgMaxLoopRounds` consumption, `review_rejected_exhausted` condition, failure persistence (`persistFailed`, in-memory debug Map `peekDebug`).
+- Recommend concrete parameter/prompt/pipeline changes (single recommended set) + pure-function unit tests + headless/real-device validation gates (with expected first-pass rate target e.g. ≥80% or ≥4/5 on fixed sample set, no loosening of XSS security sanitizer).
+
+Item 3 subagent:
+- `web/src/learning/storage/sqlJsAdapter.ts`, `web/src/learning/ports/sqlitePort.ts`, `web/package.json` sql.js version, `web/node_modules/sql.js/dist/sql-wasm.js` (verify `wasmBinary` branch and whether passing `wasmBinary` bypasses fetch — give exact line numbers from sql-wasm.js or unminified logic), how wasm is bundled/copied (`web/rspack.config.*` or vite config, public dir, `web/dist`), `apkgExport.ts`, `apkgAssembler.ts`, `apkgMapping.ts`, `apkgSchedule.ts`, `apkgMedia.ts`, `exportCards.ts`, `exportArchive.ts` and zip writer (`zipWriter` grep).
+- Existing download bridge: grep `DeepChatDownload`, `saveTextFile` in `web/src` and `shell-android/` (`MainActivity.java` or `.kt`), how JSON/MD/CSV saves to Downloads and shows Toast, and `.zip` export path (does `.zip` also go through `saveTextFile` or blob anchor download?).
+- Check our `.apkg` zip entries: `collection.ank
+---
+ASSISTANT 370: The previous attempt to launch 4 sub-agents failed due to quota (429). It's now 8:14 PM — the 5-hour window has probably reset. User is saying "continue".
+
+Options: retry sub-agents (now that quota has reset), or work directly. Given past context-loop problems, delegating report writing to disk via sub-agents is the pattern chosen in the previous session. But quota issues could recur. Let me first check whether local-item files exist (one sub-agent might have partially executed — the first one returned "model stopped before completing the response"). Then retry the tasks — either launching in smaller batches (2-3 at a time) to reduce quota consumption would be good. The Task tool guidance says 1-3 sub-agents by default. Previously I launched 4, but the rule says up to 3 unless user requests more. Let me launch 3 in parallel (items 1, 2, 3), then item 4 afterwards. Or, to save quota, work directly myself? The parent session is also consuming quota. Sub-agents that write reports to disk are more persistent.
+
+First check the state, then launch 3 sub-agents.
+
+---
+ASSISTANT 371: 
+
+
+
+---
+ASSISTANT 414: Let's understand the current state and what task we are continuing.
+We have a summary: "现在直接读取第 3 项涉及的本项目文件（sqlJsAdapter、apkg 五个模块、导出落盘函数、MainActivity 桥、A-16 留档）。" (Now directly read the project files involved in item 3 (sqlJsAdapter, the five apkg modules, export-to-disk function, MainActivity bridge, A-16 archive).)
+
+User query: "继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中" (Continue, switch to single agent completing one by one. Note your context is limited, promptly solidify assertions and plans, avoid getting lost in context loops.)
+
+Let's check the plan file `docs/2026-12-31-td030-035-four-items-plan.md` and `docs/tech-debt.md` or relevant docs to know what items 1..N are and which one is item 3, and what items 1 and 2 status are! Let's read the plan file and check git status / recent changes.
+
+Let's make parallel Read calls to gather exact context efficiently.
+
+
+
+---
+ASSISTANT 415: There's a `work/research/STATE.md` and `local-item1.md`, `local-item2.md`, `official-apkg-import-facts.md`, `official-sm2-facts.md`, and various verify-item3* files. Let's read `STATE.md` first — that's our persisted state anchor! Also let's read `official-apkg-import-facts.md` and check what verify-item3 outputs contain.
+
+
+
+---
+USER 417: <timestamp>Thursday, Dec 31, 2026, 9:51 PM (UTC+8)</timestamp>
+<user_query>
+告诉我你收到的总目标，和你现在进展到那个小目标
+</user_query>
+---
+ASSISTANT 418: The user asks: "告诉我你收到的总目标，和你现在进展到那个小目标" (Tell me the overall goal you received, and which small goal you are currently progressing on).
+
+Let's check `verify-out1.txt` briefly or other files to see if item 3 research has actually progressed further since STATE.md was written at 20:36 (there are verify-item3*.cjs/out.txt files up to 21:48). Let's quickly inspect the tail of verify-out1.txt or check what those scripts are so our answer is accurate and up-to-date. Keep it fast and minimal to preserve context.
+
+---
+ASSISTANT 419: ### 我收到的总目标
+为四项技术债产出一份**可直接提交 Owner 审核的完整治理方案**，写入 `docs/2026-12-31-td030-035-four-items-plan.md`（并同步 `docs/README.md` 状态文字）：
+1. **第 1 项**：TD-030 + TD-031（复习调度两个逻辑 Bug：候选卡混入组状态判定、新卡评 Easy 间隔算成 0）。
+2. **第 2 项**：TD-035（SVG 默认审查循环 0/3 全部失败放行的根因与最小治理参数）。
+3. **第 3 项**：TD-034（手机端 `.apkg` 导出 wasm 加载失败 + 二进制落盘桥缺失，含 `.zip` 是否同批接桥的唯一结论）。
+4. **第 4 项**：TD-032（导出 `backText` 中裸 `<>&` 转义与合法 `<img>` 等媒体/格式标签保留的字段级规则）。
+
+方案要求：结合 Anki 官方开源仓库与 AnkiDroid 源码事实，所有技术参数由方案给出**唯一推荐值 + 依据**，Owner 只需整体批准或提异议；范围**不含 U6**。全程硬约束：**不改产品代码、不 commit/push、不碰真机 ADB**，证据分层标注。
+
+执行方式按你最新指令：**单 agent 顺序逐个完成，及时把断言和计划落盘**，防止上下文循环。
+
+### 当前进展到哪个小目标
+- **已完成的准备与第 1、2 项（均已落盘在 `work/research/`）**：
+  - Anki 官方 SM-2 事实（`official-sm2-facts.md`）、官方 `.apkg` 打包与 AnkiDroid 2.18.4 导入事实（`official-apkg-import-facts.md`）。
+  - 第 1 项本地核对结论：`local-item1.md`。
+  - 第 2 项本地核对结论：`local-item2.md`。
+  - 防漂移总台账：`work/research/STATE.md`（记录于 20:36）。
+- **当前正在做的小目标：第 3 项（TD-034 `.apkg` 导出落盘）的本地代码核对收尾**。
+  - 磁盘上已有多份第 3 项核查脚本与原始输出（`verify-item3*-out.txt`、`verify-item3d-out.txt` 等，最晚到 21:38），已确认 sql.js 内部逻辑支持传入 `wasmBinary` 从而完全跳过 `fetch`（也可走 XHR 拿 ArrayBuffer 注入）。
+  - **缺口**：这些原始核对结果还没汇总固化成 `work/research/local-item3.md`，A-16 的 due 数值解释、字段单位核对、`saveBinaryFile` 桥与 `.zip` 同批决策还需在 `local-item3.md` 中定稿。
+- **第 3 项之后的剩余步骤**：
+  1. 完成并落盘第 4 项核对 `local-item4.md`（`backText` 来源、C5 转义现状、Anki `text.rs` 剥标签与 AD18 摘要逻辑的原始抓取已在 `verify-out1.txt` 中备好）。
+  2. 回填 `docs/2026-12-31-td030-035-four-items-plan.md` 的 §1 勾选、§2 四项详细方案、§3 日志，状态改为「调研完成，待 Owner 审核」。
+  3. 每完成一项立即更新 `work/research/STATE.md` 台账。
+
+如果你确认，我下一步就先把第 3 项已有的原始核查输出收拢成 `local-item3.md` 并更新 `STATE.md`，不重新做大范围检索。
+
+Good. So the previous context did do quite a bit of investigation for Item 3 (sql.js wasm loading internals — `k.wasmBinary` / `Ca` is checked before fetch! That's a key finding: if `wasmBinary` is passed to `initSqlJs`, `Sa(a)` skips fetch entirely!). And Item 4 official source verification (Anki `text.rs` strip html regex, `HtmlUtils` in AD18, etc.) was also partially fetched in verify-out1.txt, but `local-item3.md` and `local-item4.md` are NOT yet written to disk, and the final plan doc `docs/2026-12-31-td030-035-four-items-plan.md` is still skeleton.
+
+Now answer the user's question concisely and clearly in Chinese:
+1. 总目标 (Overall goal): Produce a research + review-ready governance plan for 4 items (TD-030/031, TD-035, TD-034, TD-032; U6 excluded), with Anki official open-source facts as reference, unique recommended technical parameters, written into `docs/2026-12-31-td030-035-four-items-plan.md`, for Owner approval before any code change. Hard constraints: no product code changes, no commit/push, no ADB/real device, layered evidence.
+2. Current progress:
+- Done & persisted to disk:
+  - Official SM-2 facts (`official-sm2-facts.md`) and official .apkg / AnkiDroid import facts (`official-apkg-import-facts.md`).
+  - Item 1 (TD-030/031) local check → `local-item1.md` complete.
+  - Item 2 (TD-035 SVG loop) local check → `local-item2.md` complete.
+- In progress right now: Item 3 (TD-034 `.apkg` export landing + `.zip` bridge decision) local verification — raw verification outputs for sql.js (`wasmBinary` bypassing fetch, XHR fallback) etc. have been generated (`verify-item3*-out.txt`, `verify-out1.txt`), but conclusions have NOT yet been consolidated into `local-item3.md`.
+- Remaining after Item 3: Item 4 (TD-032 `backText` escaping) consolidation into `local-item4.md` (official `text.rs` / AD18 `HtmlUtils` evidence already fetched), then backfill §1/§2/§3 of the plan doc and mark "调研完成，待 Owner 审核", updating `work/research/STATE.md` along the way. Execution mode: single agent sequentially (no parallel subagents), persist assertions frequently.
+---
+USER 421: <timestamp>Thursday, Dec 31, 2026, 9:56 PM (UTC+8)</timestamp>
+<user_query>
+先把当前成果固化。然后把12项执行收尾吧。
+</user_query>

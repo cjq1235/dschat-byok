@@ -25,7 +25,7 @@
 2. **可测才进主路径**：业务规则/协议归一写成可在 Node 下单测的纯函数；无法在沙箱闭环验证的原生栈改动不进主路径。
 3. **分层单向依赖**：展示层 → 领域层 → 协议层；协议层不碰页面，领域层不直连底层 HTTP。
 4. **凭据不下发**：Key/自定义头只走本机私有通道；诊断与导出一律脱敏。
-5. **证据分层，不伪造**：代码完成 / 本地单测 / 无头测试 / 真实模型 / APK 构建 / 真机验证分开标注；沙箱无 Android 运行时，真机项一律标「待验证」。
+5. **证据分层，不伪造**：代码完成 / 本地单测 / 无头 Chromium（Playwright）/ 安卓模拟器 WebView / 真实模型 / APK 构建 / 真机验证分开标注；未做真机时真机项标「待验证」。无头 Chromium 或模拟器 WebView 可以闭环 Web 侧与安卓 WebView 运行时验证，但不得写成「真机验证」，也不能自动外推到华为 WebView `12.1.2.326`（Chrome/92）等特定设备组合。
 6. **不引后端**：不做账号、云端同步、推送、服务端留存；这些需要后端，超出本工程边界。
 ## 5. 本机命令
 ```bash
@@ -46,9 +46,16 @@ pnpm format
 bash shell-android/build-apk.sh
 ```
 - Node 22.18+、pnpm 11；JDK17、Android SDK 34；构建/SDK 命令先 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY`。
-- 安卓构建统一先执行 `source work/android-build-env.sh`（隔离导出绿色 JDK17 `/home/user/jdk17/jdk-17.0.21.1+2`、SDK `/home/user/android-sdk` 与本地 Java SSL 信任库 `~/.config/dschat-android/cacerts.jks`，避免网关 CA 引起 `lintDebug` PKIX 失败；不修改全局 Java 配置，详见 `docs/device-environment.md` §8）。
+- 安卓构建统一先执行 `source work/android-build-env.sh`（隔离导出绿色 JDK17 `/home/user/jdk17/jdk-17.0.21.1+2`、SDK `/home/user/android-sdk` 与本地 Java SSL 信任库 `~/.config/dschat-android/cacerts.jks`，避免网关 CA 引起 `lintDebug` PKIX 失败；不修改全局 Java 配置，详见 `docs/device-environment.md` §8）。**本机 Windows + WSL 环境按 §5.1 覆盖 `ANDROID_HOME=/opt/android-sdk`。**
   （Node 底线 22.18 由 `@babel/parser@8.1.9` 的 engines 决定：ports 契约单测依赖它，低于 22.18 会触发引擎警告。）
 - 纯函数单测只跑 `web/test/`；组件层无 jsdom 环境，不做组件单测（见 TD-001）。
+
+### 5.1 本机 WSL 环境（2026-12-31 Windows 侧实测）
+- 当前工作区在 Windows `d:\deepchat`，同时**已安装 WSL**：默认发行版 `Ubuntu-24.04`（WSL1，默认用户 `root`），WSL 内工程路径为 `/mnt/d/deepchat`。PowerShell 调用方式：`wsl.exe -d Ubuntu-24.04 -e bash -lc '<cmd>'`。
+- WSL 内已具备工具链：OpenJDK 17（`JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`）、Node `v22.24.0`（`/usr/local/bin/node`）、pnpm `11.29.1`、Android SDK `/opt/android-sdk`（含 `platforms;android-34`、`build-tools;34.0.0`、`platform-tools/adb`、cmdline-tools 的 `sdkmanager` / `avdmanager`）。`web/node_modules` 为 Linux 依赖，适合在 WSL 内直接跑 `pnpm test` / `pnpm type` / 构建。
+- **SDK 路径覆盖**：WSL 的 SDK 在 `/opt/android-sdk`，而 `shell-android/build-apk.sh` 与 `work/android-build-env.sh` 默认回退 `/home/user/android-sdk`（本 WSL 不存在）。在 WSL 构建或调 SDK 前必须先 `export ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk`（并按需 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY`）；JDK17 会被 `ensure-jdk17.sh` 自动命中 `/usr/lib/jvm/java-17-openjdk-amd64`。`work/android-build-env.sh` 默认读取的 `/home/user/jdk17` 与 `docs/device-environment.md` 的 `/home/user/...` 路径属旧 Linux 沙箱环境，本 WSL 以本节实测路径为准。
+- **模拟器现状与限制**：当前 WSL 为 WSL1（内核 4.4），**无 `/dev/kvm`**；SDK 内**尚未安装** `emulator`、系统镜像（`system-images`）与任何 AVD。要用 Android 模拟器 WebView 验收，需先安装 emulator + 对应 API 系统镜像并解决虚拟化加速（例如升级/改用支持 KVM 的 WSL2，或在 Windows 侧用 Hypervisor/WHPX 跑模拟器）。另外 D 盘剩余空间仅约 3.5 GB，安装系统镜像或跑 Gradle 前必须先检查磁盘空间。
+
 ## 6. 决策入口（见 docs/decisions.md）
 ADR-005 已定稿技术路线、平台、产品名 / 包名、双通道与语音 / 附件 / 历史取舍；学习域当前口径见 ADR-012（AI 整理成卡、软删显式恢复、Anki 导入契约）。新方案仍需先审核，不把历史待拍板清单当作未决状态。
 - **评审遗留收口与未做项分层执行方案（v3，已独立审核 PASS；C1–C7/K2/K3/D3 已随 PR #10 合入 main）**：`docs/2026-12-30-post-review-cleanup-plan.md`。含 C1（K1 SVG 入口可用性对齐）/C2–C7、K2 符号锚点自检、K3 动态单测基线门禁、全条目「能否闭环」三档标注及 U1–U8 分层（U1–U8 与 TD-030/031 仍按各自拍板边界执行）。

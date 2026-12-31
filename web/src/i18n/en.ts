@@ -349,6 +349,7 @@ export const en = {
   svgStatusFailedStageTimeout: 'Stage timeout, please retry',
   svgStatusFailedTotalTimeout: 'Total task duration timeout',
   svgStatusFailedReviewRejected: 'Review rejected after exhausting rounds',
+  svgStatusFailedMachineRejected: 'Failed format/layout checks after repeated attempts',
   svgStatusFailedReviewTimeout: 'Review timeout, retries exhausted',
   svgActionRetryReviewKeepDraft: 'Retry review only (keep draft, no regen)',
   svgActionDiscardAndRegenerate: 'Discard draft and regenerate',

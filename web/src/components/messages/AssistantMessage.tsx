@@ -127,7 +127,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const onGenerateSvg = () => {
     svgJobs.start(sessionId, message.id, 'fresh', {
       question: questionContent,
-      answer: responseText.slice(0, 500),
+      answer: responseText.slice(0, 1000),
       priorContext: [],
     })
   }

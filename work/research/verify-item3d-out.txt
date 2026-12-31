@@ -1,0 +1,497 @@
+=== SQLJS Ca= @50943 ===
+.path},id:d+1};return d.parent=d},Qb(){return Array.from(Eb.entries()).filter(([,d])=>d).map(([d])=>d.toString())}};return b}},"/proc/self/fd")})();k.noExitRuntime&&(Wa=k.noExitRuntime);k.print&&(Ba=k.print);k.printErr&&(C=k.printErr);k.wasmBinary&&(Ca=k.wasmBinary);k.thisProgram&&(ua=k.thisProgram);var gd=k.preInit;
+if(gd)for(typeof gd==="function"&&(k.preInit=gd=[gd]);gd.length>0;)gd.shift()();k.stackSave=()=>pa();k.stackRestore=a=>ra(a);k.stackAlloc=a=>oa(a);k.cwrap=(a,b,d,c)=>{var f=!d||d.every(g=>g==="number"||g==="boolean");return b!=="string"&&f&&!c?k["_"+a]:(...g)=>ad(a,b,d,g)};k.addFunction=ta;k.removeFunction=la;k.UTF8ToString=A;k.lengthBytesUTF8=l;k.stringToNewUTF8=ja;k.writeArrayToMemory=(a,b)=>{v.set(a,b)};
+var fa,ha,ib,hd,ra,oa,pa,Ga,Z,jd={a:(a,b,d,c)=>Oa(`Assertion failed: ${A(a)}, at: `+[b?A(b):"unknown filename",d,c?A(c):"unknown function"]),i:function(a,b){try{return a=A(a),cc(a,b),0}catch(d){if(typeof Y==="undefined"|
+
+=== SQLJS Ca) @33445 ===
+of a==="function"&&(a=[a]),Na.push(...a));for(a=Na;a.length>0;)a.shift()(k)}
+function Oa(a){k.onAbort?.(a);a=`Aborted(${a})`;C(a);Da=!0;throw new WebAssembly.RuntimeError(a+". Build with -sASSERTIONS for more info.");}var Qa;async function Sa(a){if(!Ca)try{return await xa(a)}catch{}if(a==Qa&&Ca)a=new Uint8Array(Ca);else if(ya)a=ya(a);else throw"both async and sync fetching of the wasm failed";return a}async function Ta(a,b){try{var d=await Sa(a);return await WebAssembly.instantiate(d,b)}catch(c){C(`failed to asynchronously prepare wasm: ${c}`),Oa(c)}}
+async function Ua(a){var b=Qa;if(!Ca)try{var d=fetch(b,{credentials:"same-origin"});return await WebAssembly.instantiateStreaming(d,a)}catch(c){C(`wasm streaming compile failed: ${c}`),C("falling back to ArrayBuffer instantiation")}return Ta(b,a)}class Va{name="ExitStatus";constructor(a){this.message=`Program terminated with exit(${a})`;this.status=a}}
+var v,Na=[],La=[],Wa=!0,E,Xa=new Text
+
+=== SQLJS Ca) @33488 ===
+or(a=Na;a.length>0;)a.shift()(k)}
+function Oa(a){k.onAbort?.(a);a=`Aborted(${a})`;C(a);Da=!0;throw new WebAssembly.RuntimeError(a+". Build with -sASSERTIONS for more info.");}var Qa;async function Sa(a){if(!Ca)try{return await xa(a)}catch{}if(a==Qa&&Ca)a=new Uint8Array(Ca);else if(ya)a=ya(a);else throw"both async and sync fetching of the wasm failed";return a}async function Ta(a,b){try{var d=await Sa(a);return await WebAssembly.instantiate(d,b)}catch(c){C(`failed to asynchronously prepare wasm: ${c}`),Oa(c)}}
+async function Ua(a){var b=Qa;if(!Ca)try{var d=fetch(b,{credentials:"same-origin"});return await WebAssembly.instantiateStreaming(d,a)}catch(c){C(`wasm streaming compile failed: ${c}`),C("falling back to ArrayBuffer instantiation")}return Ta(b,a)}class Va{name="ExitStatus";constructor(a){this.message=`Program terminated with exit(${a})`;this.status=a}}
+var v,Na=[],La=[],Wa=!0,E,Xa=new TextDecoder,Ya=(a,b,d,c)=>{d=b+d;if(c)return d;
+
+=== SQLJS Ca) @33508 ===
+a.shift()(k)}
+function Oa(a){k.onAbort?.(a);a=`Aborted(${a})`;C(a);Da=!0;throw new WebAssembly.RuntimeError(a+". Build with -sASSERTIONS for more info.");}var Qa;async function Sa(a){if(!Ca)try{return await xa(a)}catch{}if(a==Qa&&Ca)a=new Uint8Array(Ca);else if(ya)a=ya(a);else throw"both async and sync fetching of the wasm failed";return a}async function Ta(a,b){try{var d=await Sa(a);return await WebAssembly.instantiate(d,b)}catch(c){C(`failed to asynchronously prepare wasm: ${c}`),Oa(c)}}
+async function Ua(a){var b=Qa;if(!Ca)try{var d=fetch(b,{credentials:"same-origin"});return await WebAssembly.instantiateStreaming(d,a)}catch(c){C(`wasm streaming compile failed: ${c}`),C("falling back to ArrayBuffer instantiation")}return Ta(b,a)}class Va{name="ExitStatus";constructor(a){this.message=`Program terminated with exit(${a})`;this.status=a}}
+var v,Na=[],La=[],Wa=!0,E,Xa=new TextDecoder,Ya=(a,b,d,c)=>{d=b+d;if(c)return d;for(;a[b]&&!(b>=d);)
+
+=== SQLJS Ca) @33787 ===
+hrow"both async and sync fetching of the wasm failed";return a}async function Ta(a,b){try{var d=await Sa(a);return await WebAssembly.instantiate(d,b)}catch(c){C(`failed to asynchronously prepare wasm: ${c}`),Oa(c)}}
+async function Ua(a){var b=Qa;if(!Ca)try{var d=fetch(b,{credentials:"same-origin"});return await WebAssembly.instantiateStreaming(d,a)}catch(c){C(`wasm streaming compile failed: ${c}`),C("falling back to ArrayBuffer instantiation")}return Ta(b,a)}class Va{name="ExitStatus";constructor(a){this.message=`Program terminated with exit(${a})`;this.status=a}}
+var v,Na=[],La=[],Wa=!0,E,Xa=new TextDecoder,Ya=(a,b,d,c)=>{d=b+d;if(c)return d;for(;a[b]&&!(b>=d);)++b;return b},A=(a,b,d)=>a?Xa.decode(E.subarray(a,Ya(E,a,b,d))):"",Za=(a,b)=>{for(var d=0,c=a.length-1;c>=0;c--){var f=a[c];f==="."?a.splice(c,1):f===".."?(a.splice(c,1),d++):d&&(a.splice(c,1),d--)}if(b)for(;d;d--)a.unshift("..");return a},$a=a=>{var b=a.charAt(0)==="/",d=a.slic
+
+=== SQLJS Ca; @60773 ===
+qlite3_column_blob=c.ua;k._sqlite3_column_bytes=c.va;k._sqlite3_column_double=c.wa;k._sqlite3_bind_blob=c.xa;k._sqlite3_bind_double=
+c.ya;k._sqlite3_bind_int=c.za;k._sqlite3_bind_int64=c.Aa;k._sqlite3_bind_text=c.Ba;k._sqlite3_bind_parameter_index=c.Ca;k._sqlite3_sql=c.Da;k._sqlite3_normalized_sql=c.Ea;k._sqlite3_changes=c.Fa;k._sqlite3_close_v2=c.Ga;k._sqlite3_create_function_v2=c.Ha;k._sqlite3_update_hook=c.Ia;k._sqlite3_extended_errcode=c.Ja;k._sqlite3_open=c.Ka;fa=k._malloc=c.La;ha=k._free=c.Ma;k._RegisterExtensionFunctions=c.Na;ib=c.Oa;hd=c.Pa;ra=c.Qa;oa=c.Ra;pa=c.Sa;Ga=c.O;Z=c.Q;Fa();return ld}var b={a:jd},d=k.instantiateWasm;
+if(d)return new Promise(c=>{d(b,f=>c(a(f)))});Qa??=k.locateFile?k.locateFile("sql-wasm-browser.wasm",wa):wa+"sql-wasm-browser.wasm";return function(c){return a(c.instance)}(await Ua(b))})().then(()=>kd());
+
+
+        // The shell-pre.js and emcc-generated code goes above
+        return Module;
+    }); // The 
+
+=== SQLJS function Ua @33759 ===
+a);else if(ya)a=ya(a);else throw"both async and sync fetching of the wasm failed";return a}async function Ta(a,b){try{var d=await Sa(a);return await WebAssembly.instantiate(d,b)}catch(c){C(`failed to asynchronously prepare wasm: ${c}`),Oa(c)}}
+async function Ua(a){var b=Qa;if(!Ca)try{var d=fetch(b,{credentials:"same-origin"});return await WebAssembly.instantiateStreaming(d,a)}catch(c){C(`wasm streaming compile failed: ${c}`),C("falling back to ArrayBuffer instantiation")}return Ta(b,a)}class Va{name="ExitStatus";constructor(a){this.message=`Program terminated with exit(${a})`;this.status=a}}
+var v,Na=[],La=[],Wa=!0,E,Xa=new TextDecoder,Ya=(a,b,d,c)=>{d=b+d;if(c)return d;for(;a[b]&&!(b>=d);)++b;return b},A=(a,b,d)=>a?Xa.decode(E.subarray(a,Ya(E,a,b,d))):"",Za=(a,b)=>{for(var d=0,c=a.length-1;c>=0;c--){var f=a[c];f==="."?a.splice(c,1):f===".."?(a.splice(c,1),d++):d&&(a.splice(c,1),d--)}if(b)for(;d;d--)a.unshift("..");return a},$a=a=>{var 
+
+=== SQLJS Ua= @36233 ===
+.Ta.fb}},file:{node:{cb:M.Ua.cb,hb:M.Ua.hb},stream:{fb:M.Ta.fb,read:M.Ta.read,write:M.Ta.write,Ab:M.Ta.Ab,Bb:M.Ta.Bb}},link:{node:{cb:M.Ua.cb,hb:M.Ua.hb,nb:M.Ua.nb},stream:{}},Tb:{node:{cb:M.Ua.cb,hb:M.Ua.hb},stream:fb}});
+d=gb(a,b,d,c);P(d.mode)?(d.Ua=M.gb.dir.node,d.Ta=M.gb.dir.stream,d.Ya={}):(d.mode&61440)===32768?(d.Ua=M.gb.file.node,d.Ta=M.gb.file.stream,d.Za=0,d.Ya=M.rc??(M.rc=new Uint8Array(0))):(d.mode&61440)===40960?(d.Ua=M.gb.link.node,d.Ta=M.gb.link.stream):(d.mode&61440)===8192&&(d.Ua=M.gb.Tb.node,d.Ta=M.gb.Tb.stream);d.jb=d.ab=d.$a=Date.now();a&&(a.Ya[b]=d,a.jb=a.ab=a.$a=d.jb);return d},Ua:{cb(a){var b={};b.oc=(a.mode&61440)===8192?a.id:1;b.zc=a.id;b.mode=a.mode;b.Cc=1;b.uid=0;b.yc=0;b.wb=a.wb;P(a.mode)?
+b.size=4096:(a.mode&61440)===32768?b.size=a.Za:(a.mode&61440)===40960?b.size=a.link.length:b.size=0;b.jb=new Date(a.jb);b.ab=new Date(a.ab);b.$a=new Date(a.$a);b.kc=4096;b.lc=Math.ceil(b.size/b.kc);return b},hb(a,b){for(va
+
+=== SQLJS Ua= @36306 ===
+read,write:M.Ta.write,Ab:M.Ta.Ab,Bb:M.Ta.Bb}},link:{node:{cb:M.Ua.cb,hb:M.Ua.hb,nb:M.Ua.nb},stream:{}},Tb:{node:{cb:M.Ua.cb,hb:M.Ua.hb},stream:fb}});
+d=gb(a,b,d,c);P(d.mode)?(d.Ua=M.gb.dir.node,d.Ta=M.gb.dir.stream,d.Ya={}):(d.mode&61440)===32768?(d.Ua=M.gb.file.node,d.Ta=M.gb.file.stream,d.Za=0,d.Ya=M.rc??(M.rc=new Uint8Array(0))):(d.mode&61440)===40960?(d.Ua=M.gb.link.node,d.Ta=M.gb.link.stream):(d.mode&61440)===8192&&(d.Ua=M.gb.Tb.node,d.Ta=M.gb.Tb.stream);d.jb=d.ab=d.$a=Date.now();a&&(a.Ya[b]=d,a.jb=a.ab=a.$a=d.jb);return d},Ua:{cb(a){var b={};b.oc=(a.mode&61440)===8192?a.id:1;b.zc=a.id;b.mode=a.mode;b.Cc=1;b.uid=0;b.yc=0;b.wb=a.wb;P(a.mode)?
+b.size=4096:(a.mode&61440)===32768?b.size=a.Za:(a.mode&61440)===40960?b.size=a.link.length:b.size=0;b.jb=new Date(a.jb);b.ab=new Date(a.ab);b.$a=new Date(a.$a);b.kc=4096;b.lc=Math.ceil(b.size/b.kc);return b},hb(a,b){for(var d of["mode","atime","mtime","ctime"])b[d]!=null&&(a[d]=b[d]);b.size!==v
+
+=== SQLJS Ua= @36416 ===
+e:{cb:M.Ua.cb,hb:M.Ua.hb},stream:fb}});
+d=gb(a,b,d,c);P(d.mode)?(d.Ua=M.gb.dir.node,d.Ta=M.gb.dir.stream,d.Ya={}):(d.mode&61440)===32768?(d.Ua=M.gb.file.node,d.Ta=M.gb.file.stream,d.Za=0,d.Ya=M.rc??(M.rc=new Uint8Array(0))):(d.mode&61440)===40960?(d.Ua=M.gb.link.node,d.Ta=M.gb.link.stream):(d.mode&61440)===8192&&(d.Ua=M.gb.Tb.node,d.Ta=M.gb.Tb.stream);d.jb=d.ab=d.$a=Date.now();a&&(a.Ya[b]=d,a.jb=a.ab=a.$a=d.jb);return d},Ua:{cb(a){var b={};b.oc=(a.mode&61440)===8192?a.id:1;b.zc=a.id;b.mode=a.mode;b.Cc=1;b.uid=0;b.yc=0;b.wb=a.wb;P(a.mode)?
+b.size=4096:(a.mode&61440)===32768?b.size=a.Za:(a.mode&61440)===40960?b.size=a.link.length:b.size=0;b.jb=new Date(a.jb);b.ab=new Date(a.ab);b.$a=new Date(a.$a);b.kc=4096;b.lc=Math.ceil(b.size/b.kc);return b},hb(a,b){for(var d of["mode","atime","mtime","ctime"])b[d]!=null&&(a[d]=b[d]);b.size!==void 0&&(b=b.size,a.Za!=b&&(d=a.Ya,a.Ya=new Uint8Array(b),a.Ya.set(d.subarray(0,Math.min(b,a.Za))),a.Za=b))},ub
+
+=== SQLJS Ua= @36483 ===
+Ua=M.gb.dir.node,d.Ta=M.gb.dir.stream,d.Ya={}):(d.mode&61440)===32768?(d.Ua=M.gb.file.node,d.Ta=M.gb.file.stream,d.Za=0,d.Ya=M.rc??(M.rc=new Uint8Array(0))):(d.mode&61440)===40960?(d.Ua=M.gb.link.node,d.Ta=M.gb.link.stream):(d.mode&61440)===8192&&(d.Ua=M.gb.Tb.node,d.Ta=M.gb.Tb.stream);d.jb=d.ab=d.$a=Date.now();a&&(a.Ya[b]=d,a.jb=a.ab=a.$a=d.jb);return d},Ua:{cb(a){var b={};b.oc=(a.mode&61440)===8192?a.id:1;b.zc=a.id;b.mode=a.mode;b.Cc=1;b.uid=0;b.yc=0;b.wb=a.wb;P(a.mode)?
+b.size=4096:(a.mode&61440)===32768?b.size=a.Za:(a.mode&61440)===40960?b.size=a.link.length:b.size=0;b.jb=new Date(a.jb);b.ab=new Date(a.ab);b.$a=new Date(a.$a);b.kc=4096;b.lc=Math.ceil(b.size/b.kc);return b},hb(a,b){for(var d of["mode","atime","mtime","ctime"])b[d]!=null&&(a[d]=b[d]);b.size!==void 0&&(b=b.size,a.Za!=b&&(d=a.Ya,a.Ya=new Uint8Array(b),a.Ya.set(d.subarray(0,Math.min(b,a.Za))),a.Za=b))},ub(){M.Ib||(M.Ib=new O(44),M.Ib.stack="<generic error, no stack>");th
+
+=== SQLJS Ua= @40410 ===
+b={},O=class{name="ErrnoError";constructor(a){this.Wa=a}},Jb=class{shared={};node=null;get flags(){return this.shared.flags}set flags(a){this.shared.flags=a}get position(){return this.shared.position}set position(a){this.shared.position=a}},Kb=class{Ua=
+{};Ta={};qb=null;constructor(a,b,d,c){a||=this;this.parent=a;this.kb=a.kb;this.id=Fb++;this.name=b;this.mode=d;this.wb=c;this.jb=this.ab=this.$a=Date.now()}get read(){return(this.mode&365)===365}set read(a){a?this.mode|=365:this.mode&=-366}get write(){return(this.mode&146)===146}set write(a){a?this.mode|=146:this.mode&=-147}Ec(){}};
+function B(a,b={}){if(!a)throw new O(44);b.Jb??(b.Jb=!0);a.charAt(0)==="/"||(a="//"+a);var d=0;a:for(;d<40;d++){a=a.split("/").filter(t=>!!t);for(var c=Cb,f="/",g=0;g<a.length;g++){var m=g===a.length-1;if(m&&b.parent)break;if(a[g]!==".")if(a[g]==="..")if(f=ab(f),c===c.parent){a=f+"/"+a.slice(g+1).join("/");d--;continue a}else c=c.parent;else{f=$a(f+"/"+a[g]);
+
+=== SQLJS Ua= @50623 ===
+8Array(1024),b=0,d=()=>{b||(Bb(a),b=a.byteLength);return a[--b]};X("random",d);X("urandom",d);W("/dev/shm");W("/dev/shm/tmp")})();
+(function(){W("/proc");var a=W("/proc/self");W("/proc/self/fd");Vb({kb(){var b=gb(a,"fd",16895,73);b.Ta={fb:M.Ta.fb};b.Ua={ub(d,c){d=+c;var f=R(d);d={parent:null,kb:{$b:"fake"},Ua:{nb:()=>f.path},id:d+1};return d.parent=d},Qb(){return Array.from(Eb.entries()).filter(([,d])=>d).map(([d])=>d.toString())}};return b}},"/proc/self/fd")})();k.noExitRuntime&&(Wa=k.noExitRuntime);k.print&&(Ba=k.print);k.printErr&&(C=k.printErr);k.wasmBinary&&(Ca=k.wasmBinary);k.thisProgram&&(ua=k.thisProgram);var gd=k.preInit;
+if(gd)for(typeof gd==="function"&&(k.preInit=gd=[gd]);gd.length>0;)gd.shift()();k.stackSave=()=>pa();k.stackRestore=a=>ra(a);k.stackAlloc=a=>oa(a);k.cwrap=(a,b,d,c)=>{var f=!d||d.every(g=>g==="number"||g==="boolean");return b!=="string"&&f&&!c?k["_"+a]:(...g)=>ad(a,b,d,g)};k.addFunction=ta;k.removeFunction=la;
+
+=== SQLJS XMLHttpRequest @32504 ===
+Error;g.prototype.getRowsModified=g.prototype.wc;g.prototype.create_function=g.prototype.nc;g.prototype.create_aggregate=g.prototype.mc;g.prototype.updateHook=g.prototype.Hc;k.Database=g;k.constants=Object.freeze(da)};
+var ua="./this.program",va=globalThis.document?.currentScript?.src;ba&&(va=self.location.href);var wa="",xa,ya;if(aa||ba){try{wa=(new URL(".",va)).href}catch{}ba&&(ya=a=>{var b=new XMLHttpRequest;b.open("GET",a,!1);b.responseType="arraybuffer";b.send(null);return new Uint8Array(b.response)});xa=async a=>{a=await fetch(a,{credentials:"same-origin"});if(a.ok)return a.arrayBuffer();throw Error(a.status+" : "+a.url);}}var Ba=console.log.bind(console),C=console.error.bind(console),Ca,Da=!1,Ea;
+function Fa(){if(!v?.buffer?.resizable){var a=Ga.buffer;v=new Int8Array(a);Ha=new Int16Array(a);E=new Uint8Array(a);H=new Int32Array(a);I=new Uint32Array(a);Ia=new Float32Array(a);Ja=new Float64Array(a);J=new BigInt64Array(a)}}function Ka(){var a=k.preRun;a&&(typeof a==="function"&&(a=[a]),La.push(...a));for(a=La;a.length>0;)a.shift()(k)}function Ma(){var a=k.postRun;a&&(typeof a==="f
+
+=== fn scheduler_version( in /config/mod.rs @6049 ===
+s)
+            .map(|_| ())
+    }
+
+    pub(crate) fn scheduler_version(&self) -> SchedulerVersion {
+        self.get_config_optional(ConfigKey::SchedulerVersion)
+            .unwrap_or(SchedulerVersion::V1)
+    }
+
+    pub fn v2_enabled(&self) -> bool {
+        self.scheduler_version() == SchedulerVersion::V2
+    }
+
+    pub fn v3_enabled(&self) -> bool {
+        self.scheduler_version() == SchedulerVersion::V2 && self.get_config_bool(BoolKey::Sched2021)
+    }
+
+    /// Caution: this only updates the config setting.
+    pub(crate) fn set_scheduler_version_config_key(&mut self, ver: SchedulerVersion) -> Result<()> {
+        self.state.scheduler_info = None;
+        self.set_config(ConfigKey::SchedulerVersion, &ver)
+            .map(|_| ())
+    
+
+=== fn upgrade_revlog_to_v2 in /storage/revlog/mod.rs @7171 ===
+  })?
+            .collect()
+    }
+    pub(crate) fn upgrade_revlog_to_v2(&self) -> Result<()> {
+        self.db
+            .execute_batch(include_str!("v2_upgrade.sql"))
+            .map_err(Into::into)
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use std::path::Path;
+
+    use anki_i18n::I18n;
+
+    use super::*;
+    use crate::card::Card;
+
+    fn create_test_storage() -> SqliteStorage {
+        SqliteStorage::open_or_create(Path::new(":memory:"), &I18n::template_only(), false, false)
+            .unwrap()
+    }
+
+    /// A revlog entry with a fixed card id, used where the card is irrelevant.
+    fn revlog(id: i64, kind: RevlogReviewKind, taken_millis: u32) -> RevlogEntry {
+        RevlogEntry {
+            id: RevlogId(id),
+            cid: CardId(1),
+            button_chosen: 3,
+            taken_millis,
+            review_kind: kind,
+            ..Default::default()
+        }
+    }
+
+    fn review_for_card(id: i64, cid: CardId, button_chosen: u8) -> RevlogEntry {
+        RevlogEntry {
+            id: RevlogId(id),
+            cid,
+            button_chosen,
+            review_kind: RevlogReviewKind::Review,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn add_revlog_entry_returns_new_id_and_persists_unique_entry() {
+        let storage = create_test_storage();
+        let entry = revlog(1000, RevlogReviewKind::Review, 42);
+
+        let added = storage.add_revlog_entry(&entry, false).unwrap();
+
+        assert_eq!(added, Some(RevlogId(1000)));
+        assert_eq!(
+            storage.get_revlog_entry(RevlogId(100
+
+=== fn add_note(&mut self in /import_export/package/apkg/import/notes.rs @15101 ===
+existing.id);
+        }
+        Ok(())
+    }
+
+    fn add_note(&mut self, mut note: Note) -> Result<()> {
+        self.munge_media(&mut note)?;
+        self.target_col.canonify_note_tags(&mut note, self.usn)?;
+        let notetype = self.get_expected_notetype(note.notetype_id)?;
+        note.prepare_for_update(&notetype, self.normalize_notes)?;
+        note.usn = self.usn;
+        let old_id = self.uniquify_note_id(&mut note);
+
+        self.target_col.add_note_only_with_id_undoable(&mut note)?;
+        self.target_ids.insert(note.id);
+        self.imports.log_new(note, old_id);
+
+        Ok(())
+    }
+
+    fn uniquify_note_id(&mut self, note: &mut Note) -> NoteId {
+        let original = note.id;
+        while self.target_ids.contains(&note.id) {
+            note.id.0 += 999;
+        }
+        original
+    }
+
+    fn get_expected_notetype(&mut self, ntid: NotetypeId) -> Result<Arc<Notetype>> {
+        self.target_col.get_notetype(ntid)?.or_not_found(ntid)
+    }
+
+    fn get_expected_note(&mut self, nid: NoteId) -> Result<Note> {
+        self.target_col.storage.get_note(nid)?.or_not_found(nid)
+    }
+
+    fn update_note(&mut self, mut note: Note, target_id: NoteId) -> Result<()> {
+        let source_id = note.id;
+        note.id = target
+
+=== fn add_note(&mut self in /import_export/text/import.rs @12518 ===
+_log_note()),
+        }
+        Ok(())
+    }
+
+    fn add_note(&mut self, ctx: NoteContext, log: &mut NoteLog) -> Result<()> {
+        let mut note = Note::new(&ctx.notetype);
+        let mut cards = ctx
+            .note
+            .into_native(&mut note, ctx.deck_id, &self.timing, ctx.global_tags);
+        self.prepare_note(&mut note, &ctx.notetype)?;
+        self.col.add_note_only_undoable(&mut note)?;
+        self.add_cards(&mut cards, &note, ctx.deck_id, ctx.notetype)?;
+
+        if ctx.dupes.is_empty() {
+            log.new.push(note.into_log_note());
+        } else {
+            log.first_field_match.push(note.into_log_note());
+        }
+
+        Ok(())
+    }
+
+    fn add_cards(
+        &mut self,
+        cards: &mut [Card],
+        note: &Note,
+        deck_id: DeckId,
+        notetype: Arc<Notetype>,
+    ) -> Result<()> {
+        self.import_cards(cards, note.id)?;
+        self.generate_missing_cards(notetype, deck_id, note)
+    }
+
+    fn update_with_note(&mut self, ctx: NoteContext, log: &mut NoteLog) -> Result<()> {
+        let mut update_result = DuplicateUpdateResult::None;
+        for dupe in ctx.dupes {
+            if dupe.note.notetype_id != ctx.notetype.id {
+                update_result.update(DuplicateUpdateResult
+
+=== fn add_note(&mut self in /import_export/text/import.rs @23121 ===
+fault::default()
+            }
+        }
+
+        fn add_note(&mut self, fields: &[&str]) {
+            self.notes.push(ForeignNote {
+                fields: fields.iter().map(ToString::to_string).map(Some).collect(),
+                ..Default::default()
+            });
+        }
+    }
+
+    #[test]
+    fn should_always_add_note_if_dupe_mode_is_add() {
+        let mut col = Collection::new();
+        let mut data = ForeignData::with_defaults();
+        data.add_note(&["same", "old"]);
+        data.dupe_resolution = DupeResolution::Duplicate;
+
+        let progress = col.new_progress_handler();
+        data.clone().import(&mut col, progress).unwrap();
+        let progress = col.new_progress_handler();
+        data.import(&mut col, progress).unwrap();
+        assert_eq!(col.storage.notes_table_len(), 2);
+    }
+
+    #[test]
+    fn should_add_or_ignore_note_if_dupe_mode_is_ignore() {
+        let mut col = Collection::new();
+        let mut data = ForeignData::with_defaults();
+        data.add_note(&["same", "old"]);
+        data.dupe_resolution = DupeResolution::Preserve;
+        let progress = col.new_progress_handler();
+        data.clone().import(&mut col, progress).unwrap();
+        assert_eq!(col.storage.notes_table_len(), 1);
+
+   
+
+=== fn add_note(&mut self in /notes/mod.rs @2263 ===
+d),
+        })
+    }
+}
+
+impl Collection {
+    pub fn add_note(&mut self, note: &mut Note, did: DeckId) -> Result<OpOutput<usize>> {
+        self.transact(Op::AddNote, |col| col.add_note_inner(note, did))
+    }
+
+    pub fn add_notes(&mut self, requests: &mut [AddNoteRequest]) -> Result<OpOutput<()>> {
+        self.transact(Op::AddNote, |col| {
+            for request in requests {
+                col.add_note_inner(&mut request.note, request.deck_id)?;
+            }
+
+            Ok(())
+        })
+    }
+
+    /// Remove provided notes, and any cards that use them.
+    pub fn remove_notes(&mut self, nids: &[NoteId]) -> Result<OpOutput<usize>> {
+        let usn = self.usn()?;
+        self.transact(Op::RemoveNote, |col| col.remove_notes_inner(nids, usn))
+    }
+
+    /// Update cards and field cache after notes modified externally.
+    /// If gencards is false, skip card generation.
+    pub fn after_note_updates(
+        &mut self,
+        nids: &[NoteId],
+        generate_cards: bool,
+        mark_notes_modified: bool,
+    ) -> Result<OpOutput<usize>> {
+        self.transact(Op::UpdateNote, |col| {
+            col.after_note_updates_inner(nids, generate_cards, mark_notes_modified)
+        })
+    }
+}
+
+/// Information required for updating
+
+=== fn normalize_field in /import_export/text/import.rs @20217 ===
+fn normalize_fields(&mut self, normalize_text: bool) {
+        for field in self.fields.iter_mut().flatten() {
+            normalize_field(field, normalize_text);
+        }
+    }
+
+    /// Expects normalized form.
+    fn equal_fields_and_tags(&self, other: &Note) -> bool {
+        self.tags.as_ref().map_or(true, |tags| *tags == other.tags)
+            && self
+                .fields
+                .iter()
+                .zip(other.fields())
+                .all(|(opt, field)| opt.as_ref().map(|s| s == field).unwrap_or(true))
+    }
+
+    fn first_field_stripped(&self) -> Option<Cow<'_, str>> {
+        self.fields
+            .first()
+            .and_then(|s| s.as_ref())
+            .map(|field| strip_html_preserving_media_filenames(field.as_str()))
+    }
+
+    /// If the first field is set, returns its checksum. Field is expected to be
+    /// normalized.
+    fn checksum(&self) -> Option<
+
+=== fn normalize_field in /notes/mod.rs @7986 ===
+fn normalize_field(field: &mut String, normalize_text: bool) {
+    if field.contains(invalid_char_for_field) {
+        *field = field.replace(invalid_char_for_field, "");
+    }
+    if normalize_text {
+        ensure_string_in_nfc(field);
+    }
+}
+
+impl From<Note> for anki_proto::notes::Note {
+    fn from(n: Note) -> Self {
+        anki_proto::notes::Note {
+            id: n.id.0,
+            guid: n.guid,
+            notetype_id: n.notetype_id.0,
+            mtime_secs: n.mtime.0 as u32,
+            usn: n.usn.0,
+            tags: n.tags,
+            fields: n.fields,
+        }
+    }
+}
+
+impl From<anki_proto::notes::Note> for Note {
+    fn from(n: anki_proto::notes::Note) -> Self {
+        Note {
+            id: NoteId(n.id),
+            guid: n.guid,
+            notetype_id: NotetypeId(n.notetype_id),
+            mtime: TimestampSecs(n.mtime_secs as i64),
+            usn: Usn(n.usn),
+    
+
+=== fn field_checksum in /notes/mod.rs @9133 ===
+fn field_checksum(text: &str) -> u32 {
+    let mut hash = Sha1::new();
+    hash.update(text);
+    let digest = hash.finalize();
+    u32::from_be_bytes(digest[..4].try_into().unwrap())
+}
+
+pub(crate) fn base91_u64() -> String {
+    anki_base91(rand::random())
+}
+
+fn anki_base91(n: u64) -> String {
+    to_base_n(
+        n,
+        b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\
+0123456789!#$%&()*+,-./:;<=>?@[]^_`{|}~",
+    )
+}
+
+pub fn to_base_n(mut n: u64, table: &[u8]) -> String {
+    let mut buf = String::new();
+    while n > 0 {
+        let tablelen = table.len() as u64;
+        let (q, r) = (n / tablelen, n % tablelen);
+        buf.push(table[r as usize] as char);
+        n = q;
+   
+
+=== fn strip_html_preserving_media_filenames in /text.rs @10470 ===
+fn strip_html_preserving_media_filenames(html: &str) -> Cow<'_, str> {
+    HTML_MEDIA_TAGS
+        .replace_all(html, r" ${1}${2}${3} ")
+        .map_cow(strip_html)
+}
+
+pub fn contains_media_tag(html: &str) -> bool {
+    HTML_MEDIA_TAGS.is_match(html)
+}
+
+#[allow(dead_code)]
+pub(crate) fn sanitize_html(html: &str) -> String {
+    ammonia::clean(html)
+}
+
+pub(crate) fn sanitize_html_no_images(html: &str) -> String {
+    ammonia::Builder::default()
+        .rm_tags(&["img"])
+        .clean(html)
+        .to_string()
+}
+
+pub(crate) fn normalize_to_nfc(s: &str) -> Cow<'_, str> {
+    match is_nfc(s) {
+        false => s.chars().nfc().collect::<String>().into(),
+        true => s.into(),
+    }
+}
+
+pub(crate) fn ensure_string_in_nfc(s: &mut String) {
+    if !is_nfc(s) {
+        *s = s.chars().nfc().collect()
+    }
+}
+
+static EXTRA_NO_COMBINING_REPLACEMENTS: phf::Map<char, &str> = phf::phf_map! {
+'€'
+
+NOT FOUND: fn import_anki_package_inner
+
+NOT FOUND: INSERT INTO revlog
+
+=== revlog/add.sql ===
+INSERT
+  OR IGNORE INTO revlog (
+    id,
+    cid,
+    usn,
+    ease,
+    ivl,
+    lastIvl,
+    factor,
+    time,
+    type
+  )
+VALUES (
+    (
+      CASE
+        WHEN ?1
+        AND ?2 IN (
+          SELECT id
+          FROM revlog
+        ) THEN (
+          SELECT max(id) + 1
+          FROM revlog
+        )
+        ELSE ?2
+      END
+    ),
+    ?,
+    ?,
+    ?,
+    ?,
+    ?,
+    ?,
+    ?,
+    ?
+  )
+
+=== A-16 time math ===
+pkg days_elapsed=0 target days_elapsed=1337 diff=-1337

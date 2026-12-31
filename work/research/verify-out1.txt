@@ -1,0 +1,1132 @@
+===== schema11.sql =====
+CREATE TABLE col (
+  id integer PRIMARY KEY,
+  crt integer NOT NULL,
+  mod integer NOT NULL,
+  scm integer NOT NULL,
+  ver integer NOT NULL,
+  dty integer NOT NULL,
+  usn integer NOT NULL,
+  ls integer NOT NULL,
+  conf text NOT NULL,
+  models text NOT NULL,
+  decks text NOT NULL,
+  dconf text NOT NULL,
+  tags text NOT NULL
+);
+CREATE TABLE notes (
+  id integer PRIMARY KEY,
+  guid text NOT NULL,
+  mid integer NOT NULL,
+  mod integer NOT NULL,
+  usn integer NOT NULL,
+  tags text NOT NULL,
+  flds text NOT NULL,
+  -- The use of type integer for sfld is deliberate, because it means that integer values in this
+  -- field will sort numerically.
+  sfld integer NOT NULL,
+  csum integer NOT NULL,
+  flags integer NOT NULL,
+  data text NOT NULL
+);
+CREATE TABLE cards (
+  id integer PRIMARY KEY,
+  nid integer NOT NULL,
+  did integer NOT NULL,
+  ord integer NOT NULL,
+  mod integer NOT NULL,
+  usn integer NOT NULL,
+  type integer NOT NULL,
+  queue integer NOT NULL,
+  due integer NOT NULL,
+  ivl integer NOT NULL,
+  factor integer NOT NULL,
+  reps integer NOT NULL,
+  lapses integer NOT NULL,
+  left integer NOT NULL,
+  odue integer NOT NULL,
+  odid integer NOT NULL,
+  flags integer NOT NULL,
+  data text NOT NULL
+);
+CREATE TABLE revlog (
+  id integer PRIMARY KEY,
+  cid integer NOT NULL,
+  usn integer NOT NULL,
+  ease integer NOT NULL,
+  ivl integer NOT NULL,
+  lastIvl integer NOT NULL,
+  factor integer NOT NULL,
+  time integer NOT NULL,
+  type integer NOT NULL
+);
+CREATE TABLE graves (
+  usn integer NOT NULL,
+  oid integer NOT NULL,
+  type integer NOT NULL
+);
+-- syncing
+CREATE INDEX ix_notes_usn ON notes (usn);
+CREATE INDEX ix_cards_usn ON cards (usn);
+CREATE INDEX ix_revlog_usn ON revlog (usn);
+-- card spacing, etc
+CREATE INDEX ix_cards_nid ON cards (nid);
+-- scheduling and deck limiting
+CREATE INDEX ix_cards_sched ON cards (did, queue, due);
+-- revlog by card
+CREATE INDEX ix_revlog_cid ON revlog (cid);
+-- field uniqueness
+CREATE INDEX ix_notes_csum ON notes (csum);
+INSERT INTO col
+VALUES (
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    '{}',
+    '{}',
+    '{}',
+    '{}',
+    '{}'
+  );
+
+===== import cards.rs 1-280 =====
+// Copyright: Anki Software, LLC and contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+use std::collections::HashMap;
+use std::collections::HashSet;
+use std::mem;
+
+use super::Context;
+use super::TemplateMap;
+use crate::card::CardQueue;
+use crate::card::CardType;
+use crate::config::SchedulerVersion;
+use crate::prelude::*;
+use crate::revlog::RevlogEntry;
+
+type CardAsNidAndOrd = (NoteId, u16);
+
+struct CardContext<'a> {
+    target_col: &'a mut Collection,
+    usn: Usn,
+
+    imported_notes: &'a HashMap<NoteId, NoteId>,
+    notetype_map: &'a HashMap<NoteId, NotetypeId>,
+    remapped_templates: &'a HashMap<NotetypeId, TemplateMap>,
+    remapped_decks: &'a HashMap<DeckId, DeckId>,
+
+    /// The number of days the source collection is ahead of the target
+    /// collection
+    collection_delta: i32,
+    scheduler_version: SchedulerVersion,
+    existing_cards: HashSet<CardAsNidAndOrd>,
+    existing_card_ids: HashSet<CardId>,
+
+    imported_cards: HashMap<CardId, CardId>,
+}
+
+impl<'c> CardContext<'c> {
+    fn new<'a: 'c>(
+        usn: Usn,
+        days_elapsed: u32,
+        target_col: &'a mut Collection,
+        imported_notes: &'a HashMap<NoteId, NoteId>,
+        notetype_map: &'a HashMap<NoteId, NotetypeId>,
+        remapped_templates: &'a HashMap<NotetypeId, TemplateMap>,
+        imported_decks: &'a HashMap<DeckId, DeckId>,
+    ) -> Result<Self> {
+        let existing_cards = target_col.storage.all_cards_as_nid_and_ord()?;
+        let collection_delta = target_col.collection_delta(days_elapsed)?;
+        let scheduler_version = target_col.scheduler_info()?.version;
+        let existing_card_ids = target_col.storage.get_all_card_ids()?;
+        Ok(Self {
+            target_col,
+            usn,
+            imported_notes,
+            notetype_map,
+            remapped_templates,
+            remapped_decks: imported_decks,
+            existing_cards,
+            collection_delta,
+            scheduler_version,
+            existing_card_ids,
+            imported_cards: HashMap::new(),
+        })
+    }
+}
+
+impl Collection {
+    /// How much `days_elapsed` is ahead of this collection.
+    fn collection_delta(&mut self, days_elapsed: u32) -> Result<i32> {
+        Ok(days_elapsed as i32 - self.timing_today()?.days_elapsed as i32)
+    }
+}
+
+impl Context<'_> {
+    pub(super) fn import_cards_and_revlog(
+        &mut self,
+        imported_notes: &HashMap<NoteId, NoteId>,
+        notetype_map: &HashMap<NoteId, NotetypeId>,
+        remapped_templates: &HashMap<NotetypeId, TemplateMap>,
+        imported_decks: &HashMap<DeckId, DeckId>,
+    ) -> Result<()> {
+        let mut ctx = CardContext::new(
+            self.usn,
+            self.data.days_elapsed,
+            self.target_col,
+            imported_notes,
+            notetype_map,
+            remapped_templates,
+            imported_decks,
+        )?;
+        if ctx.scheduler_version == SchedulerVersion::V1 {
+            return Err(AnkiError::SchedulerUpgradeRequired);
+        }
+        ctx.import_cards(mem::take(&mut self.data.cards))?;
+        ctx.import_revlog(mem::take(&mut self.data.revlog))
+    }
+}
+
+impl CardContext<'_> {
+    fn import_cards(&mut self, mut cards: Vec<Card>) -> Result<()> {
+        for card in &mut cards {
+            if self.map_to_imported_note(card) && !self.card_ordinal_already_exists(card) {
+                self.add_card(card)?;
+            }
+            // TODO: could update existing card
+        }
+        Ok(())
+    }
+
+    fn import_revlog(&mut self, revlog: Vec<RevlogEntry>) -> Result<()> {
+        for mut entry in revlog {
+            if let Some(cid) = self.imported_cards.get(&entry.cid) {
+                entry.cid = *cid;
+                entry.usn = self.usn;
+                self.target_col.add_revlog_entry_if_unique_undoable(entry)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn map_to_imported_note(&self, card: &mut Card) -> bool {
+        if let Some(nid) = self.imported_notes.get(&card.note_id) {
+            card.note_id = *nid;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn card_ordinal_already_exists(&self, card: &Card) -> bool {
+        self.existing_cards
+            .contains(&(card.note_id, card.template_idx))
+    }
+
+    fn add_card(&mut self, card: &mut Card) -> Result<()> {
+        card.usn = self.usn;
+        self.remap_deck_ids(card);
+        self.remap_template_index(card);
+        card.shift_collection_relative_dates(self.collection_delta);
+        let old_id = self.uniquify_card_id(card);
+
+        self.target_col.add_card_if_unique_undoable(card)?;
+        self.existing_card_ids.insert(card.id);
+        self.imported_cards.insert(old_id, card.id);
+
+        Ok(())
+    }
+
+    fn uniquify_card_id(&mut self, card: &mut Card) -> CardId {
+        let original = card.id;
+        while self.existing_card_ids.contains(&card.id) {
+            card.id.0 += 999;
+        }
+        original
+    }
+
+    fn remap_deck_ids(&self, card: &mut Card) {
+        if let Some(did) = self.remapped_decks.get(&card.deck_id) {
+            card.deck_id = *did;
+        }
+        if let Some(did) = self.remapped_decks.get(&card.original_deck_id) {
+            card.original_deck_id = *did;
+        }
+    }
+
+    fn remap_template_index(&self, card: &mut Card) {
+        card.template_idx = self
+            .notetype_map
+            .get(&card.note_id)
+            .and_then(|ntid| self.remapped_templates.get(ntid))
+            .and_then(|map| map.get(&card.template_idx))
+            .copied()
+            .unwrap_or(card.template_idx);
+    }
+}
+
+impl Card {
+    /// `delta` is the number days the card's source collection is ahead of the
+    /// target collection.
+    fn shift_collection_relative_dates(&mut self, delta: i32) {
+        if self.due_in_days_since_collection_creation() {
+            self.due -= delta;
+        }
+        if self.original_due_in_days_since_collection_creation() && self.original_due != 0 {
+            self.original_due -= delta;
+        }
+    }
+
+    fn due_in_days_since_collection_creation(&self) -> bool {
+        matches!(self.queue, CardQueue::Review | CardQueue::DayLearn)
+            || self.ctype == CardType::Review
+    }
+
+    fn original_due_in_days_since_collection_creation(&self) -> bool {
+        self.ctype == CardType::Review
+    }
+}
+
+
+===== storage/card/mod.rs row map =====
+
+fn row_to_card_entry(row: &Row) -> Result<CardEntry> {
+    Ok(CardEntry {
+        id: row.get(0)?,
+        note_id: row.get(1)?,
+        deck_id: row.get(2)?,
+        template_idx: row.get(3)?,
+        notetype_id: row.get(4)?,
+    })
+}
+
+fn row_to_new_card(row: &Row) -> result::Result<NewCard, rusqlite::Error> {
+    Ok(NewCard {
+        id: row.get(0)?,
+        note_id: row.get(1)?,
+        template_index: row.get(2)?,
+        mtime: row.get(3)?,
+        current_deck_id: row.get(4)?,
+        original_deck_id: row.get(5)?,
+        hash: 0,
+    })
+}
+
+impl super::SqliteStorage {
+    pub fn get_card(&self, cid: CardId) -> Result<Option<Card>> {
+        self.db
+            .prepare_cached(concat!(include_str!("get_card.sql"), " where id = ?"))?
+            .query_row(params![cid], row_to_card)
+            .optional()
+            .map_err(Into::into)
+    }
+
+    pub(crate) fn get_all_card_entries(&self) -> Result<Vec<CardEntry>> {
+        self.db
+            .prepare_cached(include_str!("get_card_entry.sql"))?
+            .query_and_then([], row_to_card_entry)?
+            .collect()
+    }
+
+    pub(crate) fn update_card(&self, card: &Card) -> Result<()> {
+        let mut stmt = self.db.prepare_cached(include_str!("update_card.sql"))?;
+        stmt.execute(params![
+            card.note_id,
+            card.deck_id,
+            card.template_idx,
+            card.mtime,
+            card.usn,
+            card.ctype as u8,
+            card.queue as i8,
+            card.due,
+            card.interval,
+            card.ease_factor,
+            card.reps,
+            card.lapses,
+            card.remaining_steps,
+            card.original_due,
+            card.original_deck_id,
+            card.flags,
+            CardData::from_card(card).convert_to_json()?,
+            card.id,
+        ])?;
+        Ok(())
+    }
+
+    pub(crate) fn add_card(&self, card: &mut Card) -> Result<()> {
+        let now = TimestampMillis::now().0;
+        let mut stmt = self.db.prepare_cached(include_str!("add_card.sql"))?;
+        stmt.execute(params![
+            now,
+            card.note_id,
+            card.deck_id,
+            card.template_idx,
+            card.mtime,
+            card.usn,
+            card.ctype as u8,
+            card.queue as i8,
+            card.due,
+            card.interval,
+            card.ease_factor,
+            card.reps,
+            card.lapses,
+            card.remaining_steps,
+            card.original_due,
+            card.original_deck_id,
+            card.flags,
+            CardData::from_card(card).convert_to_json()?,
+        ])?;
+        card.id = CardId(self.db.last_insert_rowid());
+        Ok(())
+    }
+
+===== import revlog.rs =====
+MISSING: C:/Users/cjq/AppData/Local/Temp/anki-src-fd8bcb4/anki-fd8bcb46cefe2f8178b28b181c06e73e36d994ec/rslib/src/import_export/package/apkg/import/revlog.rs
+
+===== collection_timestamps.rs =====
+// Copyright: Anki Software, LLC and contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+use rusqlite::params;
+
+use super::SqliteStorage;
+use crate::collection::timestamps::CollectionTimestamps;
+use crate::prelude::*;
+
+impl SqliteStorage {
+    pub(crate) fn get_collection_timestamps(&self) -> Result<CollectionTimestamps> {
+        self.db
+            .prepare_cached("select mod, scm, ls from col")?
+            .query_row([], |row| {
+                Ok(CollectionTimestamps {
+                    collection_change: row.get(0)?,
+                    schema_change: row.get(1)?,
+                    last_sync: row.get(2)?,
+                })
+            })
+            .map_err(Into::into)
+    }
+
+    pub(crate) fn set_schema_modified_time(&self, stamp: TimestampMillis) -> Result<()> {
+        self.db
+            .prepare_cached("update col set scm = ?")?
+            .execute([stamp])?;
+        Ok(())
+    }
+
+    pub(crate) fn set_last_sync(&self, stamp: TimestampMillis) -> Result<()> {
+        self.db.prepare("update col set ls = ?")?.execute([stamp])?;
+        Ok(())
+    }
+
+    pub(crate) fn set_modified_time(&self, stamp: TimestampMillis) -> Result<()> {
+        self.db
+            .prepare_cached("update col set mod=?")?
+            .execute(params![stamp])?;
+        Ok(())
+    }
+
+    // Creation timestamp is used less frequently, and has separate accessor
+
+    pub(crate) fn creation_stamp(&self) -> Result<TimestampSecs> {
+        self.db
+            .prepare_cached("select crt from col")?
+            .query_row([], |row| row.get(0))
+            .map_err(Into::into)
+    }
+
+    pub(crate) fn set_creation_stamp(&self, stamp: TimestampSecs) -> Result<()> {
+        self.db
+            .prepare("update col set crt = ?")?
+            .execute([stamp])?;
+        Ok(())
+    }
+}
+
+
+===== notes/mod.rs 195-235 & 315-345 =====
+        let notetype_field_count = nt.fields.len().max(1);
+        require!(
+            notetype_field_count == self.fields.len(),
+            "note has {} fields, expected {notetype_field_count}",
+            self.fields.len()
+        );
+
+        for field in self.fields_mut() {
+            normalize_field(field, normalize_text);
+        }
+
+        let field1_nohtml = strip_html_preserving_media_filenames(&self.fields()[0]);
+        let checksum = field_checksum(field1_nohtml.as_ref());
+        let sort_field = if nt.config.sort_field_idx == 0 {
+            field1_nohtml
+        } else {
+            strip_html_preserving_media_filenames(
+                self.fields
+                    .get(nt.config.sort_field_idx as usize)
+                    .map(AsRef::as_ref)
+                    .unwrap_or(""),
+            )
+        };
+        self.sort_field = Some(sort_field.into());
+        self.checksum = Some(checksum);
+        Ok(())
+    }
+
+    #[inline]
+    pub(crate) fn set_modified_with_mtime(&mut self, usn: Usn, mtime: TimestampSecs) {
+        self.mtime = mtime;
+        self.usn = usn;
+    }
+
+    pub(crate) fn set_modified(&mut self, usn: Usn) {
+        self.set_modified_with_mtime(usn, TimestampSecs::now())
+    }
+
+    pub(crate) fn nonempty_fields<'a>(&self, fields: &'a [NoteField]) -> HashSet<&'a str> {
+        self.fields
+---
+    }
+}
+
+/// Text must be passed to strip_html_preserving_media_filenames() by
+/// caller prior to passing in here.
+pub(crate) fn field_checksum(text: &str) -> u32 {
+    let mut hash = Sha1::new();
+    hash.update(text);
+    let digest = hash.finalize();
+    u32::from_be_bytes(digest[..4].try_into().unwrap())
+}
+
+pub(crate) fn base91_u64() -> String {
+    anki_base91(rand::random())
+}
+
+fn anki_base91(n: u64) -> String {
+    to_base_n(
+        n,
+        b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\
+0123456789!#$%&()*+,-./:;<=>?@[]^_`{|}~",
+    )
+}
+
+pub fn to_base_n(mut n: u64, table: &[u8]) -> String {
+    let mut buf = String::new();
+    while n > 0 {
+        let tablelen = table.len() as u64;
+        let (q, r) = (n / tablelen, n % tablelen);
+        buf.push(table[r as usize] as char);
+
+===== text.rs =====
+// Copyright: Anki Software, LLC and contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+use std::borrow::Cow;
+use std::sync::LazyLock;
+
+use percent_encoding_iri::percent_decode_str;
+use percent_encoding_iri::utf8_percent_encode;
+use percent_encoding_iri::AsciiSet;
+use percent_encoding_iri::CONTROLS;
+use regex::Captures;
+use regex::Regex;
+use unicase::eq as uni_eq;
+use unicode_normalization::char::is_combining_mark;
+use unicode_normalization::is_nfc;
+use unicode_normalization::is_nfkd_quick;
+use unicode_normalization::IsNormalized;
+use unicode_normalization::UnicodeNormalization;
+
+pub trait Trimming {
+    fn trim(self) -> Self;
+}
+
+impl Trimming for Cow<'_, str> {
+    fn trim(self) -> Self {
+        match self {
+            Cow::Borrowed(text) => text.trim().into(),
+            Cow::Owned(text) => {
+                let trimmed = text.as_str().trim();
+                if trimmed.len() == text.len() {
+                    text.into()
+                } else {
+                    trimmed.to_string().into()
+                }
+            }
+        }
+    }
+}
+
+pub(crate) trait CowMapping<'a, B: ?Sized + 'a + ToOwned> {
+    /// Returns [self]
+    /// - unchanged, if the given function returns [Cow::Borrowed]
+    /// - with the new value, if the given function returns [Cow::Owned]
+    fn map_cow(self, f: impl FnOnce(&B) -> Cow<B>) -> Self;
+    fn get_owned(self) -> Option<B::Owned>;
+}
+
+impl<'a, B: ?Sized + 'a + ToOwned> CowMapping<'a, B> for Cow<'a, B> {
+    fn map_cow(self, f: impl FnOnce(&B) -> Cow<B>) -> Self {
+        if let Cow::Owned(o) = f(&self) {
+            Cow::Owned(o)
+        } else {
+            self
+        }
+    }
+
+    fn get_owned(self) -> Option<B::Owned> {
+        match self {
+            Cow::Borrowed(_) => None,
+            Cow::Owned(s) => Some(s),
+        }
+    }
+}
+
+pub(crate) fn strip_utf8_bom(s: &str) -> &str {
+    s.strip_prefix('\u{feff}').unwrap_or(s)
+}
+
+#[derive(Debug, PartialEq)]
+pub enum AvTag {
+    SoundOrVideo(String),
+    TextToSpeech {
+        field_text: String,
+        lang: String,
+        voices: Vec<String>,
+        speed: f32,
+        other_args: Vec<String>,
+    },
+}
+
+static HTML: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(concat!(
+        "(?si)",
+        // wrapped text
+        r"(<!--.*?-->)|(<style.*?>.*?</style>)|(<script.*?>.*?</script>)",
+        // html tags
+        r"|(<.*?>)",
+    ))
+    .unwrap()
+});
+static HTML_LINEBREAK_TAGS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?xsi)
+            </?
+            (?:
+                br|address|article|aside|blockquote|canvas|dd|div
+                |dl|dt|fieldset|figcaption|figure|footer|form
+                |h[1-6]|header|hr|li|main|nav|noscript|ol
+                |output|p|pre|section|table|tfoot|ul|video
+            )
+            >
+        "#,
+    )
+    .unwrap()
+});
+
+pub static HTML_MEDIA_TAGS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?xsi)
+            # the start of the image, audio, object, or source tag
+            <\b(?:img|audio|video|object|source)\b
+
+            # any non-`>`, except inside `"` or `'`
+            (?:
+                [^>]
+            |
+                "[^"]+?"
+            |
+                '[^']+?'
+            )+?
+
+            # capture `src` or `data` attribute
+            \b(?:src|data)\b=
+            (?:
+                    # 1: double-quoted filename
+                    "
+                    ([^"]+?)
+                    "
+                    [^>]*>                    
+                |
+                    # 2: single-quoted filename
+                    '
+                    ([^']+?)
+                    '
+                    [^>]*>
+                |
+                    # 3: unquoted filename
+                    ([^ >]+?)
+                    (?:
+                        # then either a space and the rest
+                        \x20[^>]*>
+                        |
+                        # or the tag immediately ends
+                        >
+                    )
+            )
+            "#,
+    )
+    .unwrap()
+});
+
+// videos are also in sound tags
+static AV_TAGS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?xs)
+            \[sound:(.+?)\]     # 1 - the filename in a sound tag
+            ",
+    )
+    .unwrap()
+});
+
+static PERSISTENT_HTML_SPACERS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)<br\s*/?>|<div>|\n").unwrap());
+
+static TYPE_TAG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\[type:[^]]+\]\]").unwrap());
+pub(crate) static SOUND_TAG: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\[sound:([^]]+)\]").unwrap());
+
+/// Files included in CSS with a leading underscore.
+static UNDERSCORED_CSS_IMPORTS: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?xi)
+            (?:@import\s+           # import statement with a bare
+                "(_[^"]*.css)"      # double quoted
+                |                   # or
+                '(_[^']*.css)'      # single quoted css filename
+            )
+            |                       # or
+            (?:url\(\s*             # a url function with a
+                "(_[^"]+)"          # double quoted
+                |                   # or
+                '(_[^']+)'          # single quoted
+                |                   # or
+                (_.+?)              # unquoted filename
+            \s*\))
+    "#,
+    )
+    .unwrap()
+});
+
+/// Strings, src and data attributes with a leading underscore.
+static UNDERSCORED_REFERENCES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?x)
+                \[sound:(_[^]]+)\]  # a filename in an Anki sound tag
+            |                       # or
+                "(_[^"]+)"          # a double quoted
+            |                       # or
+                '(_[^']+)'          # single quoted string
+            |                       # or
+                \b(?:src|data)      # a 'src' or 'data' attribute
+                =                   # followed by
+                (_[^ >]+)           # an unquoted value
+    "#,
+    )
+    .unwrap()
+});
+
+pub fn is_html(text: impl AsRef<str>) -> bool {
+    HTML.is_match(text.as_ref())
+}
+
+pub fn html_to_text_line(html: &str, preserve_media_filenames: bool) -> Cow<'_, str> {
+    let (html_stripper, sound_rep): (fn(&str) -> Cow<'_, str>, _) = if preserve_media_filenames {
+        (strip_html_preserving_media_filenames, "$1")
+    } else {
+        (strip_html, "")
+    };
+    PERSISTENT_HTML_SPACERS
+        .replace_all(html, " ")
+        .map_cow(|s| TYPE_TAG.replace_all(s, ""))
+        .map_cow(|s| SOUND_TAG.replace_all(s, sound_rep))
+        .map_cow(html_stripper)
+        .trim()
+}
+
+pub fn strip_html(html: &str) -> Cow<'_, str> {
+    strip_html_preserving_entities(html).map_cow(decode_entities)
+}
+
+pub fn strip_html_preserving_entities(html: &str) -> Cow<'_, str> {
+    HTML.replace_all(html, "")
+}
+
+pub fn decode_entities(html: &str) -> Cow<'_, str> {
+    if html.contains('&') {
+        match htmlescape::decode_html(html) {
+            Ok(text) => text.replace('\u{a0}', " ").into(),
+            Err(_) => html.into(),
+        }
+    } else {
+        // nothing to do
+        html.into()
+    }
+}
+
+pub(crate) fn newlines_to_spaces(text: &str) -> Cow<'_, str> {
+    if text.contains('\n') {
+        text.replace('\n', " ").into()
+    } else {
+        text.into()
+    }
+}
+
+pub fn strip_html_for_tts(html: &str) -> Cow<'_, str> {
+    HTML_LINEBREAK_TAGS
+        .replace_all(html, " ")
+        .map_cow(strip_html)
+}
+
+/// Truncate a String on a valid UTF8 boundary.
+pub(crate) fn truncate_to_char_boundary(s: &mut String, mut max: usize) {
+    if max >= s.len() {
+        return;
+    }
+    while !s.is_char_boundary(max) {
+        max -= 1;
+    }
+    s.truncate(max);
+}
+
+#[derive(Debug)]
+pub(crate) struct MediaRef<'a> {
+    pub full_ref: &'a str,
+    pub fname: &'a str,
+    /// audio files may have things like &amp; that need decoding
+    pub fname_decoded: Cow<'a, str>,
+}
+
+pub(crate) fn extract_media_refs(text: &str) -> Vec<MediaRef<'_>> {
+    let mut out = vec![];
+
+    for caps in HTML_MEDIA_TAGS.captures_iter(text) {
+        let fname = caps
+            .get(1)
+            .or_else(|| caps.get(2))
+            .or_else(|| caps.get(3))
+            .unwrap()
+            .as_str();
+        let fname_decoded = decode_entities(fname);
+        out.push(MediaRef {
+            full_ref: caps.get(0).unwrap().as_str(),
+            fname,
+            fname_decoded,
+        });
+    }
+
+    for caps in AV_TAGS.captures_iter(text) {
+        if let Some(m) = caps.get(1) {
+            let fname = m.as_str();
+            let fname_decoded = decode_entities(fname);
+            out.push(MediaRef {
+                full_ref: caps.get(0).unwrap().as_str(),
+                fname,
+                fname_decoded,
+            });
+        }
+    }
+
+    out
+}
+
+/// Calls `replacer` for every media reference in `text`, and optionally
+/// replaces it with something else. [None] if no reference was found.
+pub fn replace_media_refs(
+    text: &str,
+    mut replacer: impl FnMut(&str) -> Option<String>,
+) -> Option<String> {
+    let mut rep = |caps: &Captures| {
+        let whole_match = caps.get(0).unwrap().as_str();
+        let old_name = caps.iter().skip(1).find_map(|g| g).unwrap().as_str();
+        let old_name_decoded = decode_entities(old_name);
+
+        if let Some(mut new_name) = replacer(&old_name_decoded) {
+            if matches!(old_name_decoded, Cow::Owned(_)) {
+                new_name = htmlescape::encode_minimal(&new_name);
+            }
+            whole_match.replace(old_name, &new_name)
+        } else {
+            whole_match.to_owned()
+        }
+    };
+
+    HTML_MEDIA_TAGS
+        .replace_all(text, &mut rep)
+        .map_cow(|s| AV_TAGS.replace_all(s, &mut rep))
+        .get_owned()
+}
+
+pub(crate) fn extract_underscored_css_imports(text: &str) -> Vec<&str> {
+    UNDERSCORED_CSS_IMPORTS
+        .captures_iter(text)
+        .map(extract_match)
+        .collect()
+}
+
+pub(crate) fn extract_underscored_references(text: &str) -> Vec<&str> {
+    UNDERSCORED_REFERENCES
+        .captures_iter(text)
+        .map(extract_match)
+        .collect()
+}
+
+/// Returns the first matching group as a str. This is intended for regexes
+/// where exactly one group matches, and will panic for matches without matching
+/// groups.
+fn extract_match(caps: Captures<'_>) -> &str {
+    caps.iter().skip(1).find_map(|g| g).unwrap().as_str()
+}
+
+pub fn strip_html_preserving_media_filenames(html: &str) -> Cow<'_, str> {
+    HTML_MEDIA_TAGS
+        .replace_all(html, r" ${1}${2}${3} ")
+        .map_cow(strip_html)
+}
+
+pub fn contains_media_tag(html: &str) -> bool {
+    HTML_MEDIA_TAGS.is_match(html)
+}
+
+#[allow(dead_code)]
+pub(crate) fn sanitize_html(html: &str) -> String {
+    ammonia::clean(html)
+}
+
+pub(crate) fn sanitize_html_no_images(html: &str) -> String {
+    ammonia::Builder::default()
+        .rm_tags(&["img"])
+        .clean(html)
+        .to_string()
+}
+
+pub(crate) fn normalize_to_nfc(s: &str) -> Cow<'_, str> {
+    match is_nfc(s) {
+        false => s.chars().nfc().collect::<String>().into(),
+        true => s.into(),
+    }
+}
+
+pub(crate) fn ensure_string_in_nfc(s: &mut String) {
+    if !is_nfc(s) {
+        *s = s.chars().nfc().collect()
+    }
+}
+
+static EXTRA_NO_COMBINING_REPLACEMENTS: phf::Map<char, &str> = phf::phf_map! {
+'€'  =>  "E",
+'Æ'  =>  "AE",
+'Ð'  =>  "D",
+'Ø'  =>  "O",
+'Þ'  =>  "TH",
+'ß'  =>  "s",
+'æ'  =>  "ae",
+'ð'  =>  "d",
+'ø'  =>  "o",
+'þ'  =>  "th",
+'Đ'  =>  "D",
+'đ'  =>  "d",
+'Ħ'  =>  "H",
+'ħ'  =>  "h",
+'ı'  =>  "i",
+'ĸ'  =>  "k",
+'Ł'  =>  "L",
+'ł'  =>  "l",
+'Ŋ'  =>  "N",
+'ŋ'  =>  "n",
+'Œ'  =>  "OE",
+'œ'  =>  "oe",
+'Ŧ'  =>  "T",
+'ŧ'  =>  "t",
+'Ə'  =>  "E",
+'ǝ'  =>  "e",
+'ɑ'  =>  "a",
+};
+
+/// Convert provided string to NFKD form and strip combining characters.
+pub(crate) fn without_combining(s: &str) -> Cow<'_, str> {
+    // if the string is already normalized
+    if matches!(is_nfkd_quick(s.chars()), IsNormalized::Yes) {
+       
+
+===== template.rs escape lines =====
+    let details = htmlescape::encode_minimal(&localized_template_error(tr, err));
+        existing_text.push_str(text)
+            ParsedNode::Text(text) => buf.push_str(text),
+                buf.push_str(COMMENT_START);
+                buf.push_str(text);
+                buf.push_str(COMMENT_END);
+
+===== meta.rs =====
+// Copyright: Anki Software, LLC and contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+use std::fs::File;
+use std::io;
+use std::io::Read;
+
+pub(super) use anki_proto::import_export::package_metadata::Version;
+pub(super) use anki_proto::import_export::PackageMetadata as Meta;
+use prost::Message;
+use zip::ZipArchive;
+use zstd::stream::copy_decode;
+
+use crate::import_export::ImportError;
+use crate::prelude::*;
+use crate::storage::SchemaVersion;
+
+pub(super) trait VersionExt {
+    fn collection_filename(&self) -> &'static str;
+    fn schema_version(&self) -> SchemaVersion;
+}
+
+impl VersionExt for Version {
+    fn collection_filename(&self) -> &'static str {
+        match self {
+            Version::Unknown => unreachable!(),
+            Version::Legacy1 => "collection.anki2",
+            Version::Legacy2 => "collection.anki21",
+            Version::Latest => "collection.anki21b",
+        }
+    }
+
+    /// Latest schema version that is supported by all clients supporting
+    /// this package version.
+    fn schema_version(&self) -> SchemaVersion {
+        match self {
+            Version::Unknown => unreachable!(),
+            Version::Legacy1 | Version::Legacy2 => SchemaVersion::V11,
+            Version::Latest => SchemaVersion::V18,
+        }
+    }
+}
+
+pub(in crate::import_export) trait MetaExt: Sized {
+    fn new() -> Self;
+    fn new_legacy() -> Self;
+    fn from_archive(archive: &mut ZipArchive<File>) -> Result<Self>;
+    fn collection_filename(&self) -> &'static str;
+    fn schema_version(&self) -> SchemaVersion;
+    fn zstd_compressed(&self) -> bool;
+    fn media_list_is_hashmap(&self) -> bool;
+    fn is_legacy(&self) -> bool;
+    fn copy(&self, reader: &mut impl Read, writer: &mut impl io::Write) -> io::Result<()>;
+}
+
+impl MetaExt for Meta {
+    fn new() -> Self {
+        Self {
+            version: Version::Latest as i32,
+        }
+    }
+
+    fn new_legacy() -> Self {
+        Self {
+            version: Version::Legacy2 as i32,
+        }
+    }
+
+    /// Extracts meta data from an archive and checks if its version is
+    /// supported.
+    fn from_archive(archive: &mut ZipArchive<File>) -> Result<Self> {
+        let meta_bytes = archive.by_name("meta").ok().and_then(|mut meta_file| {
+            let mut buf = vec![];
+            meta_file.read_to_end(&mut buf).ok()?;
+            Some(buf)
+        });
+        let meta = if let Some(bytes) = meta_bytes {
+            let meta: Meta = Message::decode(&*bytes)?;
+            if meta.version() == Version::Unknown {
+                return Err(AnkiError::ImportError {
+                    source: ImportError::TooNew,
+                });
+            }
+            meta
+        } else {
+            Meta {
+                version: if archive.by_name("collection.anki21").is_ok() {
+                    Version::Legacy2
+                } else {
+                    Version::Legacy1
+                } as i32,
+            }
+        };
+        Ok(meta)
+    }
+
+    fn collection_filename(&self) -> &'static str {
+        self.version().collection_filename()
+    }
+
+    /// Latest schema version that is supported by all clients supporting
+    /// this package version.
+    fn schema_version(&self) -> SchemaVersion {
+        self.version().schema_version()
+    }
+
+    fn zstd_compressed(&self) -> bool {
+        !self.is_legacy()
+    }
+
+    fn media_list_is_hashmap(&self) -> bool {
+        self.is_legacy()
+    }
+
+    fn is_legacy(&self) -> bool {
+        matches!(self.version(), Version::Legacy1 | Version::Legacy2)
+    }
+
+    fn copy(&self, reader: &mut impl Read, writer: &mut impl io::Write) -> io::Result<()> {
+        if self.zstd_compressed() {
+            copy_decode(reader, writer)
+        } else {
+            io::copy(reader, writer).map(|_| ())
+        }
+    }
+}
+
+
+===== AD18 CardBrowserColumn.kt (C:/Users/cjq/AppData/Local/Temp/anki-research/Anki-Android-2.18.4/AnkiDroid/src/main/java/com/ichi2/anki/browser/CardBrowserColumn.kt) =====
+
+
+===== AD18 HtmlUtils.kt (C:/Users/cjq/AppData/Local/Temp/anki-research/Anki-Android-2.18.4/AnkiDroid/src/main/java/com/ichi2/utils/HtmlUtils.kt) =====
+/*
+ *  Copyright (c) 2020 David Allison <davidallisongithub@gmail.com>
+ *
+ *  This program is free software; you can redistribute it and/or modify it under
+ *  the terms of the GNU General Public License as published by the Free Software
+ *  Foundation; either version 3 of the License, or (at your option) any later
+ *  version.
+ *
+ *  This program is distributed in the hope that it will be useful, but WITHOUT ANY
+ *  WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+ *  PARTICULAR PURPOSE. See the GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License along with
+ *  this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+package com.ichi2.utils
+
+import android.text.TextUtils
+
+object HtmlUtils {
+    // #5188 - compat.fromHtml converts newlines into spaces.
+    fun convertNewlinesToHtml(html: String?): String? {
+        if (html == null) {
+            return null
+        }
+        val withoutWindowsLineEndings = html.replace("\r\n", "<br/>")
+        // replace unix line endings
+        return withoutWindowsLineEndings.replace("\n", "<br/>")
+    }
+
+    fun escape(html: String): String {
+        return TextUtils.htmlEncode(html)
+    }
+}

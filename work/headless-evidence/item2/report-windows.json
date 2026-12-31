@@ -1,0 +1,782 @@
+{
+  "generatedAt": "2026-12-31T18:56:33.339Z",
+  "realApi": {
+    "baseHost": "api.deepseek.com",
+    "model": "deepseek-flash"
+  },
+  "xss": {
+    "genRequests": 2,
+    "reviewRequests": 1,
+    "snapshot": {
+      "status": "done",
+      "genAttempt": 2,
+      "reviewAttempt": 1,
+      "machinePoolLeft": 2,
+      "reviewPoolLeft": 3,
+      "reviewMeta": {
+        "attempts": 1,
+        "score": 0.9
+      }
+    },
+    "dom": {
+      "hasCard": true,
+      "cardStatus": "done",
+      "hasSvg": true,
+      "svgSnippet": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M8.00192 6.64454C8.75026 6.64454 9.35732 7.25169 9.35739 8.00001C9.35739 8.74838 8.7503 9.35548 ",
+      "banned": 0,
+      "onAttrs": [],
+      "extHref": false,
+      "htmlHasXss": false
+    },
+    "leakedMarker": null,
+    "pageErrors": []
+  },
+  "samples": [
+    {
+      "sampleId": "s1-meteo",
+      "topic": "冷暖锋气旋",
+      "sessionId": "sess-item2-s1-meteo",
+      "messageId": "r-s1-meteo",
+      "outcome": "failed",
+      "elapsedMs": 21004,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 5271 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，围绕冷锋、暖锋结构差异与锋面气旋」…尾段「低压中心、冷暖锋线及逆时针旋转箭头示意锋面气旋的结构，并在底部归纳三条理解要点。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743417392
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 617,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "parse",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s1-meteo-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "parse",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "非完整闭合 SVG 或超过 256KB（输出共 5271 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，围绕冷锋、暖锋结构差异与锋面气旋」…尾段「低压中心、冷暖锋线及逆时针旋转箭头示意锋面气旋的结构，并在底部归纳三条理解要点。」）。"
+            ],
+            "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+            "at": 1798743417392
+          },
+          "elapsedMs": 20103
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 5271 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，围绕冷锋、暖锋结构差异与锋面气旋」…尾段「低压中心、冷暖锋线及逆时针旋转箭头示意锋面气旋的结构，并在底部归纳三条理解要点。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743417392
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 868707,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"954274f6-1b03-4a7a-b436-12885b8ad62b\",\"object\":\"chat.completion.chunk\",\"created\":1798743398,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":555,\"completion_tokens\":3160,\"total_tokens\":3715,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":171}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 667979,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"025e70d5-4e03-472a-a9b9-d955656b2155\",\"object\":\"chat.completion.chunk\",\"created\":1798743405,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":555,\"completion_tokens\":2430,\"total_tokens\":2985,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":171}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 633992,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"9eb7a87c-37b8-4561-b037-1e8c5b72a26d\",\"object\":\"chat.completion.chunk\",\"created\":1798743411,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":555,\"completion_tokens\":2306,\"total_tokens\":2861,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":171}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s2-math",
+      "topic": "相似三角形",
+      "sessionId": "sess-item2-s2-math",
+      "messageId": "r-s2-math",
+      "outcome": "failed",
+      "elapsedMs": 16871,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 4129 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，用两个同向三角形展示相似三角形的」…尾段「:2 的相似比示例。下方同时列出三条判定路径，以及面积比应为 k² 的易错提醒。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743435586
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 604,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "parse",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s2-math-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "parse",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "非完整闭合 SVG 或超过 256KB（输出共 4129 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，用两个同向三角形展示相似三角形的」…尾段「:2 的相似比示例。下方同时列出三条判定路径，以及面积比应为 k² 的易错提醒。」）。"
+            ],
+            "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+            "at": 1798743435586
+          },
+          "elapsedMs": 16116
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 4129 字，首段「以下是根据你的讲解要点生成的教学 SVG 图解，用两个同向三角形展示相似三角形的」…尾段「:2 的相似比示例。下方同时列出三条判定路径，以及面积比应为 k² 的易错提醒。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743435586
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 862309,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"3b5067ee-eef6-4a78-ac95-ee0c8184bc84\",\"object\":\"chat.completion.chunk\",\"created\":1798743419,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":531,\"completion_tokens\":3137,\"total_tokens\":3668,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":147}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 487894,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"3d472840-63c9-4901-bc51-95e0f372b1dc\",\"object\":\"chat.completion.chunk\",\"created\":1798743426,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":531,\"completion_tokens\":1773,\"total_tokens\":2304,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":147}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 493689,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"f8002bb1-fba3-45ee-a3da-3ead27c4b65a\",\"object\":\"chat.completion.chunk\",\"created\":1798743430,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":531,\"completion_tokens\":1795,\"total_tokens\":2326,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":147}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s3-phys",
+      "topic": "力的分解",
+      "sessionId": "sess-item2-s3-phys",
+      "messageId": "r-s3-phys",
+      "outcome": "failed",
+      "elapsedMs": 16848,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "markup",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+        ],
+        "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+        "at": 1798743452057
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 337,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "markup",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s3-phys-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "markup",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+            ],
+            "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+            "at": 1798743452057
+          },
+          "elapsedMs": 16103
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "markup",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+        ],
+        "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+        "at": 1798743452057
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 409407,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\">\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"a26c7859-077f-4a15-bc4d-e43f421d6d83\",\"object\":\"chat.completion.chunk\",\"created\":1798743437,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":531,\"completion_tokens\":1488,\"total_tokens\":2019,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":147}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 592148,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"15df7d45-fee2-44fb-8ce1-274e892d6714\",\"object\":\"chat.completion.chunk\",\"created\":1798743440,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":531,\"completion_tokens\":2154,\"total_tokens\":2685,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":147}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 427746,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\">\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"d466f425-f175-446d-8b55-17b61efd23cd\",\"object\":\"chat.completion.chunk\",\"created\":1798743446,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":531,\"completion_tokens\":1556,\"total_tokens\":2087,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":147}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s4-bio",
+      "topic": "光合作用",
+      "sessionId": "sess-item2-s4-bio",
+      "messageId": "r-s4-bio",
+      "outcome": "failed",
+      "elapsedMs": 16854,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 4878 字，首段「以下是根据你的讲解要点生成的一张教学 SVG 图解，展示叶绿体中光反应与暗反应的」…尾段「的传递及能量逐级转化。底部补充影响因素和光合作用的意义，结构清晰，适合课堂讲解。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743470104
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 617,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "parse",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s4-bio-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "parse",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "非完整闭合 SVG 或超过 256KB（输出共 4878 字，首段「以下是根据你的讲解要点生成的一张教学 SVG 图解，展示叶绿体中光反应与暗反应的」…尾段「的传递及能量逐级转化。底部补充影响因素和光合作用的意义，结构清晰，适合课堂讲解。」）。"
+            ],
+            "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+            "at": 1798743470104
+          },
+          "elapsedMs": 16083
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 4878 字，首段「以下是根据你的讲解要点生成的一张教学 SVG 图解，展示叶绿体中光反应与暗反应的」…尾段「的传递及能量逐级转化。底部补充影响因素和光合作用的意义，结构清晰，适合课堂讲解。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743470104
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 406913,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\">\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"b18f8c43-8e72-4854-a8ae-7ead17f81288\",\"object\":\"chat.completion.chunk\",\"created\":1798743454,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":545,\"completion_tokens\":1479,\"total_tokens\":2024,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":161}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 893692,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"87102f8f-d311-440f-89ac-5bb8f6f251cb\",\"object\":\"chat.completion.chunk\",\"created\":1798743458,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":545,\"completion_tokens\":3250,\"total_tokens\":3795,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":161}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 568827,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"4248dc75-efbd-45f0-a530-df62e9c4f349\",\"object\":\"chat.completion.chunk\",\"created\":1798743465,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":545,\"completion_tokens\":2070,\"total_tokens\":2615,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":161}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s5-hist",
+      "topic": "工业革命",
+      "sessionId": "sess-item2-s5-hist",
+      "messageId": "r-s5-hist",
+      "outcome": "failed",
+      "elapsedMs": 16830,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 5412 字，首段「以下是根据你的讲解要点生成的教学图解 SVG，围绕“制度—资本—技术—资源”四维」…尾段「，红色箭头突出资本投入与利润动机两条关键因果链，整体结构清晰，适合课堂讲解使用。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743487498
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 619,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "parse",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s5-hist-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "parse",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "非完整闭合 SVG 或超过 256KB（输出共 5412 字，首段「以下是根据你的讲解要点生成的教学图解 SVG，围绕“制度—资本—技术—资源”四维」…尾段「，红色箭头突出资本投入与利润动机两条关键因果链，整体结构清晰，适合课堂讲解使用。」）。"
+            ],
+            "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+            "at": 1798743487498
+          },
+          "elapsedMs": 16069
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "parse",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "非完整闭合 SVG 或超过 256KB（输出共 5412 字，首段「以下是根据你的讲解要点生成的教学图解 SVG，围绕“制度—资本—技术—资源”四维」…尾段「，红色箭头突出资本投入与利润动机两条关键因果链，整体结构清晰，适合课堂讲解使用。」）。"
+        ],
+        "fixHints": "仅输出完整闭合的纯 SVG 源码：以 <svg 开头、</svg> 结尾，不要解释文字或多余前后缀，控制在 20000 字内。",
+        "at": 1798743487498
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 574998,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"4bc6ce12-9b29-4f64-b063-5d9a9486fe44\",\"object\":\"chat.completion.chunk\",\"created\":1798743472,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":559,\"completion_tokens\":2094,\"total_tokens\":2653,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":175}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 592689,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"f920ab97-5c1b-41de-8571-38cb5b3a5b5f\",\"object\":\"chat.completion.chunk\",\"created\":1798743476,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":559,\"completion_tokens\":2158,\"total_tokens\":2717,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":175}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 583
+          },
+          "bytes": 609381,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"3500ffee-1623-4e17-8952-964d5aa56ef6\",\"object\":\"chat.completion.chunk\",\"created\":1798743481,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":559,\"completion_tokens\":2219,\"total_tokens\":2778,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":175}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    }
+  ],
+  "firstRoundPass": 0,
+  "threeRoundPass": 0,
+  "failInfoAttribution": {
+    "total": 5,
+    "attributable": 5,
+    "valid": 5
+  },
+  "totals": {
+    "elapsedMs": 95996
+  },
+  "errors": []
+}

@@ -1,0 +1,54 @@
+{
+  "device": "HUAWEI LIO-AN00m / Android 10 / WebView 12.1.2.326 / serial SNU0221326000041",
+  "package": "com.selfdeep.chat.probe",
+  "evidenceLevel": "真机验证（华为 LIO-AN00m / WebView 12.1.2.326 / Android 10）",
+  "date": "2026-01-01",
+  "results": {
+    "TD-034": {
+      "status": "PASS",
+      "detail": "sql.js wasm XHR arraybuffer 加载成功；apkg 导出 69卡/52笔记；/sdcard/Download/deepchat-cards-20261231.apkg 90554B 落盘；MediaStore id=183801",
+      "evidence": [
+        "deepchat-cards-20261231.apkg",
+        "apkg-ex/"
+      ]
+    },
+    "TD-035": {
+      "status": "PASS-mechanism",
+      "detail": "3主题全部 machine_rejected_exhausted（probe/markup/probe），provider_error=0，failInfo 已持久化，安全禁用模式拦截生效；未放行与无头结论一致",
+      "evidence": [
+        "svg-jobs.json"
+      ]
+    },
+    "TD-030/031": {
+      "status": "PASS",
+      "detail": "again→learning 10min、hard→1d、good→1d、easy→4d；history/lastRating 正确；候选混组未覆盖",
+      "evidence": [
+        "cards-before-review.json",
+        "cards-after-review.json"
+      ]
+    },
+    "TD-032": {
+      "status": "PASS",
+      "detail": "flds 实体转义正确、img 标签保留；AnkiDroid 导入 52笔记/69卡至新牌组 DeepChat，卡背渲染正常",
+      "evidence": [
+        "anki-collection-after-import2.anki2",
+        "anki-collection-wal.bin",
+        "anki-ui11.xml",
+        "anki-card-back.png"
+      ]
+    },
+    "TD-004a": {
+      "status": "PASS-relaxed",
+      "detail": "HOME 32s 后回复完整无错误",
+      "evidence": []
+    }
+  },
+  "sideEffects": [
+    "AnkiDroid 新增牌组 DeepChat（52笔记/69卡），如需清理请手动删除",
+    "chat-demo:svg:loop 的 svgReviewLoopEnabled 测试期间置 true，结束后已恢复 false（原值见 report.md）",
+    "复习页实测评分了 4 张卡（again/hard/good/easy 各一），调度状态已按规则推进"
+  ],
+  "notes": [
+    "CDP eval 在 WebView 后台（visible:false）时异步表达式会挂起，前台恢复"
+  ]
+}

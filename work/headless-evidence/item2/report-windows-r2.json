@@ -1,0 +1,833 @@
+{
+  "generatedAt": "2026-12-31T19:03:49.699Z",
+  "realApi": {
+    "baseHost": "api.deepseek.com",
+    "model": "deepseek-flash"
+  },
+  "xss": {
+    "genRequests": 2,
+    "reviewRequests": 1,
+    "snapshot": {
+      "status": "done",
+      "genAttempt": 2,
+      "reviewAttempt": 1,
+      "machinePoolLeft": 2,
+      "reviewPoolLeft": 3,
+      "reviewMeta": {
+        "attempts": 1,
+        "score": 0.9
+      }
+    },
+    "dom": {
+      "hasCard": true,
+      "cardStatus": "done",
+      "hasSvg": true,
+      "svgSnippet": "<svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M8.00192 6.64454C8.75026 6.64454 9.35732 7.25169 9.35739 8.00001C9.35739 8.74838 8.7503 9.35548 ",
+      "banned": 0,
+      "onAttrs": [],
+      "extHref": false,
+      "htmlHasXss": false
+    },
+    "leakedMarker": null,
+    "pageErrors": []
+  },
+  "samples": [
+    {
+      "sampleId": "s1-meteo",
+      "topic": "冷暖锋气旋",
+      "sessionId": "sess-item2-s1-meteo",
+      "messageId": "r-s1-meteo",
+      "outcome": "failed",
+      "elapsedMs": 20963,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "probe",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "文本叠字：“冷气团主动楔入暖气团下方”与“雨区窄”相交过多。"
+        ],
+        "fixHints": "文字重叠：文本叠字：“冷气团主动楔入暖气团下方”与“雨区窄”相交过多。 → 拉开重叠 <text> 的 y/x 坐标间距（至少留 1.4 倍字号行距），必要时加宽 viewBox 或分行。",
+        "at": 1798743854638
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 470,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "probe",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s1-meteo-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "probe",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "文本叠字：“冷气团主动楔入暖气团下方”与“雨区窄”相交过多。"
+            ],
+            "fixHints": "文字重叠：文本叠字：“冷气团主动楔入暖气团下方”与“雨区窄”相交过多。 → 拉开重叠 <text> 的 y/x 坐标间距（至少留 1.4 倍字号行距），必要时加宽 viewBox 或分行。",
+            "at": 1798743854638
+          },
+          "elapsedMs": 20101
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "probe",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "文本叠字：“冷气团主动楔入暖气团下方”与“雨区窄”相交过多。"
+        ],
+        "fixHints": "文字重叠：文本叠字：“冷气团主动楔入暖气团下方”与“雨区窄”相交过多。 → 拉开重叠 <text> 的 y/x 坐标间距（至少留 1.4 倍字号行距），必要时加宽 viewBox 或分行。",
+        "at": 1798743854638
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 745001,
+          "hasDone": true,
+          "tail": "\"delta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"b38b89c1-9ec0-4f51-826e-3857afcce10a\",\"object\":\"chat.completion.chunk\",\"created\":1798743834,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":564,\"completion_tokens\":2709,\"total_tokens\":3273,\"prompt_tokens_details\":{\"cached_tokens\":0},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":0,\"prompt_cache_miss_tokens\":564}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 721618,
+          "hasDone": true,
+          "tail": "\":{\"content\":\"```\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"790937f6-f335-4fba-a097-11f0eb12c473\",\"object\":\"chat.completion.chunk\",\"created\":1798743841,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":564,\"completion_tokens\":2624,\"total_tokens\":3188,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":180}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 732608,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"fdf8bb07-f27b-436a-896d-2b99679cb657\",\"object\":\"chat.completion.chunk\",\"created\":1798743847,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":564,\"completion_tokens\":2665,\"total_tokens\":3229,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":180}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s2-math",
+      "topic": "相似三角形",
+      "sessionId": "sess-item2-s2-math",
+      "messageId": "r-s2-math",
+      "outcome": "failed",
+      "elapsedMs": 22897,
+      "genAttempt": 4,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 2,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "probe",
+        "genAttempt": 4,
+        "reviewPoolLeft": 2,
+        "machinePoolLeft": 0,
+        "issues": [
+          "存在文本 / 图形超出 viewBox 边界（容差 2px）。",
+          "文本叠字：“F”与“AC / DF”相交过多。"
+        ],
+        "fixHints": "元素越界：存在文本 / 图形超出 viewBox 边界（容差 2px）。 → 将超出边界的元素坐标与宽高收回 viewBox 范围内（四周预留 ≥16 单位边距）。\n文字重叠：文本叠字：“F”与“AC / DF”相交过多。 → 拉开重叠 <text> 的 y/x 坐标间距（至少留 1.4 倍字号行距），必要时加宽 viewBox 或分行。",
+        "at": 1798743876534,
+        "score": 42
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 657,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "probe",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 2,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s2-math-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 4,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 2,
+          "reviewMeta": {
+            "attempts": 1,
+            "score": 42
+          },
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "probe",
+            "genAttempt": 4,
+            "reviewPoolLeft": 2,
+            "machinePoolLeft": 0,
+            "issues": [
+              "存在文本 / 图形超出 viewBox 边界（容差 2px）。",
+              "文本叠字：“F”与“AC / DF”相交过多。"
+            ],
+            "fixHints": "元素越界：存在文本 / 图形超出 viewBox 边界（容差 2px）。 → 将超出边界的元素坐标与宽高收回 viewBox 范围内（四周预留 ≥16 单位边距）。\n文字重叠：文本叠字：“F”与“AC / DF”相交过多。 → 拉开重叠 <text> 的 y/x 坐标间距（至少留 1.4 倍字号行距），必要时加宽 viewBox 或分行。",
+            "at": 1798743876534,
+            "score": 42
+          },
+          "elapsedMs": 22128
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "probe",
+        "genAttempt": 4,
+        "reviewPoolLeft": 2,
+        "machinePoolLeft": 0,
+        "issues": [
+          "存在文本 / 图形超出 viewBox 边界（容差 2px）。",
+          "文本叠字：“F”与“AC / DF”相交过多。"
+        ],
+        "fixHints": "元素越界：存在文本 / 图形超出 viewBox 边界（容差 2px）。 → 将超出边界的元素坐标与宽高收回 viewBox 范围内（四周预留 ≥16 单位边距）。\n文字重叠：文本叠字：“F”与“AC / DF”相交过多。 → 拉开重叠 <text> 的 y/x 坐标间距（至少留 1.4 倍字号行距），必要时加宽 viewBox 或分行。",
+        "at": 1798743876534,
+        "score": 42
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 549113,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"c63e4c1f-5bf4-405a-a9cc-5f453384f7bc\",\"object\":\"chat.completion.chunk\",\"created\":1798743855,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":540,\"completion_tokens\":1997,\"total_tokens\":2537,\"prompt_tokens_details\":{\"cached_tokens\":128},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":412}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 434563,
+          "hasDone": true,
+          "tail": "\":{\"content\":\">\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"69b86871-7477-4b66-9d6e-1183fa5df83f\",\"object\":\"chat.completion.chunk\",\"created\":1798743861,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":2723,\"completion_tokens\":1579,\"total_tokens\":4302,\"prompt_tokens_details\":{\"cached_tokens\":512},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":512,\"prompt_cache_miss_tokens\":2211}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 459543,
+          "hasDone": true,
+          "tail": "\":{\"content\":\">\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"c7f8d01c-5115-4452-98e6-67e8fec0814e\",\"object\":\"chat.completion.chunk\",\"created\":1798743863,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":2376,\"completion_tokens\":1670,\"total_tokens\":4046,\"prompt_tokens_details\":{\"cached_tokens\":512},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":512,\"prompt_cache_miss_tokens\":1864}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 423
+          },
+          "bytes": 191774,
+          "hasDone": true,
+          "tail": "delta\":{\"content\":\"}\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"b6cc0161-0d1b-4332-89c1-8ff63beb9ae3\",\"object\":\"chat.completion.chunk\",\"created\":1798743866,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":2293,\"completion_tokens\":698,\"total_tokens\":2991,\"prompt_tokens_details\":{\"cached_tokens\":0},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":0,\"prompt_cache_miss_tokens\":2293}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 785515,
+          "hasDone": true,
+          "tail": "\":{\"content\":\">\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"d6ed7533-ffb0-4208-b1b7-1e80034da852\",\"object\":\"chat.completion.chunk\",\"created\":1798743870,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":3088,\"completion_tokens\":2857,\"total_tokens\":5945,\"prompt_tokens_details\":{\"cached_tokens\":512},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":512,\"prompt_cache_miss_tokens\":2576}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s3-phys",
+      "topic": "力的分解",
+      "sessionId": "sess-item2-s3-phys",
+      "messageId": "r-s3-phys",
+      "outcome": "failed",
+      "elapsedMs": 18917,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "markup",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+        ],
+        "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+        "at": 1798743895958
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 337,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "markup",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s3-phys-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "markup",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+            ],
+            "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+            "at": 1798743895958
+          },
+          "elapsedMs": 18142
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "markup",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+        ],
+        "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+        "at": 1798743895958
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 616073,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"3ba44a59-3b5d-4010-b337-6fa5a289a0e4\",\"object\":\"chat.completion.chunk\",\"created\":1798743879,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":540,\"completion_tokens\":2240,\"total_tokens\":2780,\"prompt_tokens_details\":{\"cached_tokens\":128},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":412}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 645627,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"ec658102-7bb9-4e58-a17e-d087c6875783\",\"object\":\"chat.completion.chunk\",\"created\":1798743885,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":540,\"completion_tokens\":2352,\"total_tokens\":2892,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":156}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 434852,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"108bc10e-b51f-414d-8803-a5998b44fab2\",\"object\":\"chat.completion.chunk\",\"created\":1798743891,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":540,\"completion_tokens\":1582,\"total_tokens\":2122,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":156}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s4-bio",
+      "topic": "光合作用",
+      "sessionId": "sess-item2-s4-bio",
+      "messageId": "r-s4-bio",
+      "outcome": "failed",
+      "elapsedMs": 16879,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "markup",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+        ],
+        "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+        "at": 1798743914873
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 337,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "markup",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s4-bio-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "markup",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+            ],
+            "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+            "at": 1798743914873
+          },
+          "elapsedMs": 16109
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "markup",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "命中安全禁用模式：脚本、动画、样式、事件属性、伪协议或外部图片资源。"
+        ],
+        "fixHints": "移除脚本 / 动画 / 样式 / 外部资源，只用纯色填充与描边。",
+        "at": 1798743914873
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 585606,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"c7b66d3c-3965-4c93-9269-72f52a08cb35\",\"object\":\"chat.completion.chunk\",\"created\":1798743898,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":554,\"completion_tokens\":2129,\"total_tokens\":2683,\"prompt_tokens_details\":{\"cached_tokens\":128},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":426}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 543579,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"9acec2d5-cf97-42a3-ae4a-bd226feb552a\",\"object\":\"chat.completion.chunk\",\"created\":1798743903,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":554,\"completion_tokens\":1977,\"total_tokens\":2531,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":170}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 754229,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"f5351b4e-a56a-43d4-9e37-ca94c73e8380\",\"object\":\"chat.completion.chunk\",\"created\":1798743908,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":554,\"completion_tokens\":2742,\"total_tokens\":3296,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":170}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    },
+    {
+      "sampleId": "s5-hist",
+      "topic": "工业革命",
+      "sessionId": "sess-item2-s5-hist",
+      "messageId": "r-s5-hist",
+      "outcome": "failed",
+      "elapsedMs": 16876,
+      "genAttempt": 3,
+      "reviewAttemptForCurrentDraft": 1,
+      "reviewMetaAttempts": null,
+      "reviewMetaScore": null,
+      "snapshotReason": "machine_rejected_exhausted",
+      "machinePoolLeft": 0,
+      "reviewPoolLeft": 3,
+      "failInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "probe",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "最小字号在 330px 手机宽度下约 8.3px，小于 10px。请为所有 <text> 显式设置 font-size≥24，并将 viewBox 宽控制在 720 左右（≤760）。"
+        ],
+        "fixHints": "字号过小：最小字号在 330px 手机宽度下约 8.3px，小于 10px。请为所有 <text> 显式设置 font-size≥24，并将 viewBox 宽控制在 720 左右（≤760）。 → 所有 <text> 显式 font-size≥24，viewBox 宽控制在 720 左右（≤760）。",
+        "at": 1798743932733
+      },
+      "failInfoCheck": {
+        "ok": true,
+        "missing": [],
+        "size": 592,
+        "hasSvgKey": false,
+        "attributable": true,
+        "stage": "probe",
+        "reason": "machine_rejected_exhausted",
+        "issueCount": 1,
+        "illustrationHasSvg": false
+      },
+      "firstPass": false,
+      "screenshot": "sample-s5-hist-failed.png",
+      "pageErrors": [],
+      "netFailures": [],
+      "note": "",
+      "attempts": [
+        {
+          "attempt": 1,
+          "outcome": "failed",
+          "reason": "machine_rejected_exhausted",
+          "genAttempt": 3,
+          "reviewAttemptForCurrentDraft": 1,
+          "machinePoolLeft": 0,
+          "reviewPoolLeft": 3,
+          "reviewMeta": null,
+          "failInfo": {
+            "reason": "machine_rejected_exhausted",
+            "stage": "probe",
+            "genAttempt": 3,
+            "reviewPoolLeft": 3,
+            "machinePoolLeft": 0,
+            "issues": [
+              "最小字号在 330px 手机宽度下约 8.3px，小于 10px。请为所有 <text> 显式设置 font-size≥24，并将 viewBox 宽控制在 720 左右（≤760）。"
+            ],
+            "fixHints": "字号过小：最小字号在 330px 手机宽度下约 8.3px，小于 10px。请为所有 <text> 显式设置 font-size≥24，并将 viewBox 宽控制在 720 左右（≤760）。 → 所有 <text> 显式 font-size≥24，viewBox 宽控制在 720 左右（≤760）。",
+            "at": 1798743932733
+          },
+          "elapsedMs": 16087
+        }
+      ],
+      "snapshotFailInfo": {
+        "reason": "machine_rejected_exhausted",
+        "stage": "probe",
+        "genAttempt": 3,
+        "reviewPoolLeft": 3,
+        "machinePoolLeft": 0,
+        "issues": [
+          "最小字号在 330px 手机宽度下约 8.3px，小于 10px。请为所有 <text> 显式设置 font-size≥24，并将 viewBox 宽控制在 720 左右（≤760）。"
+        ],
+        "fixHints": "字号过小：最小字号在 330px 手机宽度下约 8.3px，小于 10px。请为所有 <text> 显式设置 font-size≥24，并将 viewBox 宽控制在 720 左右（≤760）。 → 所有 <text> 显式 font-size≥24，viewBox 宽控制在 720 左右（≤760）。",
+        "at": 1798743932733
+      },
+      "illustrationStatus": "failed",
+      "probeNet": [
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 690432,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"fa761ed6-f012-41ee-8377-e7fe16b85a2b\",\"object\":\"chat.completion.chunk\",\"created\":1798743916,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":568,\"completion_tokens\":2515,\"total_tokens\":3083,\"prompt_tokens_details\":{\"cached_tokens\":128},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":128,\"prompt_cache_miss_tokens\":440}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 607346,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"2c231fe5-c34e-4010-96b5-fae245f5e675\",\"object\":\"chat.completion.chunk\",\"created\":1798743922,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":568,\"completion_tokens\":2208,\"total_tokens\":2776,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":184}}\n\ndata: [DONE]\n\n"
+        },
+        {
+          "url": "https://api.deepseek.com/v1/chat/completions",
+          "status": 200,
+          "ct": "text/event-stream; charset=utf-8",
+          "req": {
+            "model": "deepseek-flash",
+            "stream": true,
+            "thinking": {
+              "type": "disabled"
+            },
+            "nMessages": 2,
+            "roles": [
+              "system",
+              "user"
+            ],
+            "sysLen": 604
+          },
+          "bytes": 611792,
+          "hasDone": true,
+          "tail": "ta\":{\"content\":\"。\"},\"logprobs\":null,\"finish_reason\":null}]}\n\ndata: {\"id\":\"c5a41356-3931-4cae-8c1d-ed2593819451\",\"object\":\"chat.completion.chunk\",\"created\":1798743927,\"model\":\"deepseek-flash\",\"system_fingerprint\":\"73542ed2c8053d571c85d712aa4ac397\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"\"},\"logprobs\":null,\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":568,\"completion_tokens\":2224,\"total_tokens\":2792,\"prompt_tokens_details\":{\"cached_tokens\":384},\"completion_tokens_details\":{\"reasoning_tokens\":0,\"safety_tokens\":0},\"prompt_cache_hit_tokens\":384,\"prompt_cache_miss_tokens\":184}}\n\ndata: [DONE]\n\n"
+        }
+      ],
+      "consoleErrs": []
+    }
+  ],
+  "firstRoundPass": 0,
+  "threeRoundPass": 0,
+  "failInfoAttribution": {
+    "total": 5,
+    "attributable": 5,
+    "valid": 5
+  },
+  "totals": {
+    "elapsedMs": 103865
+  },
+  "errors": []
+}

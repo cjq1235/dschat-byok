@@ -6,6 +6,8 @@
 
 interface SqlJsConfig {
   locateFile?: (file: string, scriptUrl?: string) => string
+  /** 预读 wasm 字节；非空时 sql.js 完全跳过内部 fetch（file:// WebView 兼容，TD-034）。 */
+  wasmBinary?: Uint8Array
 }
 
 interface SqlJsDatabase {

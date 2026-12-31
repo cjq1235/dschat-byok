@@ -43,12 +43,30 @@ export type UserMessage = MessageBranch & {
   createdAt: number
 }
 
+import type { SvgFailReason } from './svgJobTypes.js'
+
+export type SvgFailStage = 'parse' | 'markup' | 'probe' | 'ai'
+
+/** 失败诊断落盘摘要（绝不包含草稿 SVG 源码；issues ≤8×300 字、fixHints ≤2000 字、序列化 ≤4KB）。 */
+export type SvgFailInfo = {
+  reason: SvgFailReason
+  stage: SvgFailStage
+  genAttempt: number
+  reviewPoolLeft: number
+  machinePoolLeft: number
+  issues: string[]
+  fixHints: string
+  score?: number
+  at: number
+}
+
 /** SVG 教学图解（F4）：仅 `status:'done'` 时持久化放行 `svg`；在途 / 草稿 / 失败不写 svg 字段。 */
 export type SvgIllustration = {
   status: 'generating' | 'done' | 'failed'
   svg?: string
   generatedAt: number
   reviewMeta?: { attempts: number; score?: number }
+  failInfo?: SvgFailInfo
 }
 
 /** 思考块：thinking_delta 累积，签名随 signature_delta 到达；历史轮次的思考服务端会丢弃，不回传 */

@@ -1,0 +1,149 @@
+PROMPT:
+<timestamp>Thursday, Dec 31, 2026, 1:03 PM (UTC+8)</timestamp>
+<user_query>
+只读调研任务（禁止修改任何文件、禁止网络写操作）。本地已有 Anki 官方仓库克隆：C:\Users\cjq\AppData\Local\Temp\deepchat-oss-research\anki（commit fd8bcb46cefe2f8178b28b181c06e73e36d994ec）。注意 PowerShell 环境。搜索深度 medium。
+
+我们要为自有学习卡片 SM-2 调度 bug 修复提供权威依据。请精确回答并给出 **相对文件路径 + 行号区间**（以及关键代码片段，每段不超过 15 行）：
+1. SM-2 新卡（learning/new）的默认学习步长 `learning_steps`（分钟数）、毕业间隔（good 键间隔，`graduating_interval` / good interval 默认值，单位天）、easy 间隔（`easy_interval` 默认值，单位天）、easy bonus / interval factor（easy 键相对 good 间隔的倍数，默认是否 1.3 或其他值）。
+2. 新卡直接点 easy 时的精确分支逻辑：是否直接取 `easy_interval`（还是乘 ease / 乘初始 interval），公式是什么？点 good 时如何取学习步长最后一个间隔或毕业间隔？点 again 时如何重置步长与 ease？
+3. 复习卡（review）点 again / hard / good / easy 的间隔公式：hard factor（默认多少，是否 1.2）、ease factor 增减量（easy +0.15? hard -0.15? again -0.2?）、最低 ease（1.3）、最小间隔下限（如 hard/good 至少比上次多 1 天之类规则）、间隔上限（max interval，默认 36500？）、fuzz（模糊天数范围与开关）分别是如何计算的？
+4. ease 字段在数据库中的存储缩放（如 2500 = 2.5，250 = 0.25? 确认 factor 字段含义）。
+5. 新卡 day 上限 / 学习卡与复习卡的 due 单位简述（秒/天）如顺手看到可附一句。
+
+输出要求：中文、结构化、精炼（总长度控制在 1500 字内），只陈述源码中核实的事实；若某文件不存在或找不到，明确说未找到，不要凭记忆编造行号。
+</user_query>
+
+TEXTS (18):
+--- text 0 ---
+Let's inspect the local Anki repository. We need read-only tools: Grep, Glob, Read, and Shell for read-only git or search if needed (avoid modifying). PowerShell environment. Let's start with Glob and Grep in C:\Users\cjq\AppData\Local\Temp\deepchat-oss-research\anki.
+
+Anki scheduler code is likely in rslib/src/scheduler/ (e.g. rslib/src/scheduler/sm2.rs or mod.rs, learning.rs, review.rs, etc.). Let's search.
+--- text 1 ---
+The path might be slightly different or folder structure differs. Let's check what exists in C:\Users\cjq\AppData\Local\Temp\deepchat-oss-research\anki.
+--- text 2 ---
+Empty output? That's odd. Maybe the path doesn't exist or Get-ChildItem returned nothing? Let's test Test-Path.
+--- text 3 ---
+The directory exists. Maybe it's bare or checked out in a subdirectory, or empty? Let's list with cmd /c dir to avoid PowerShell formatting swallowing.
+--- text 4 ---
+Only files and no subdirectories? Only 2 directories (. and ..) and no .git, no rslib, no pylib! The checkout seems incomplete — directories weren't extracted or maybe they are hidden? No, cmd /c dir without /a shows hidden files too? Actually cmd dir without /a doesn't show hidden files (.git). But rslib, pylib are not hidden! Why only root files? Let's run dir /a /s /b or check .git.
+--- text 5 ---
+The git repo is there with .git, and commit fd8bcb46cefe2f8178b28b181c06e73e36d994ec — likely partial checkout or sparse checkout or checkout was still in progress, OR files were deleted from working tree. We can read directly from git objects via `git show` (read-only!). Let's check `git status`, `git rev-parse HEAD`, and `git ls-tree` for the commit. Using `git show <commit>:<path>` does not modify any files. Let's run that.
+--- text 6 ---
+The git object store has the full tree at commit fd8bcb46cefe2f8178b28b181c06e73e36d994ec (HEAD matches), even though working tree subdirectories aren't materialized yet. We can use `git ls-tree` and `git grep <commit>` (read-only, searches git objects without touching working tree). `git grep <pattern> <commit> -- <path>` works great and gives line numbers. And `git show <commit>:<file>` to read contents. We can also pipe to Select-Object or use PowerShell line numbering, or read exact line ranges via git show | Select-Object -Skip X -First Y.
+
+Let's list scheduler files in the commit tree.
+--- text 7 ---
+In modern Anki (SM-2), the next-card intervals for answering are computed in `rslib/src/scheduler/states/new.rs`, `learning.rs`, `review.rs`, `relearning.rs`, `steps.rs`, `fuzz.rs`, and defaults in `rslib/src/deckconfig/mod.rs` or similar (let's search for `graduating_interval`, `easy_interval`, `new_intervals`, `legacy` etc.). Also `pylib/anki/scheduler/v2.py`? It listed legacy.py and v3.py (v2 removed or renamed). Let's check `pylib/anki/scheduler/base.py` and `rslib/src/scheduler/answering/learning.rs` & `review.rs` too, plus where defaults come from.
+
+Let's write a small read-only helper approach in PowerShell: a function to print `git show` with line numbers for a given path and optional range. Let's run `git grep` on the commit for relevant symbols first.
+--- text 8 ---
+Now let's inspect the key files:
+- `rslib/src/deckconfig/mod.rs` lines 30–110 (defaults)
+- `rslib/src/scheduler/states/new.rs` (full file or relevant parts)
+- `rslib/src/scheduler/states/learning.rs`
+- `rslib/src/scheduler/states/review.rs`
+- `rslib/src/scheduler/states/steps.rs`
+- `rslib/src/scheduler/states/fuzz.rs`
+- `rslib/src/scheduler/answering/learning.rs`, `review.rs` (how states map to card. interval / due / ease factor / factor 1000 vs 2500)
+
+Let's define a PowerShell helper inline per command to dump files with line numbers. Note: `git show` outputs lines; to number them reliably we can iterate with a counter. Let's read `new.rs`, `learning.rs`, `review.rs` first.
+--- text 9 ---
+Important correction already found:
+- `graduating_interval_easy` default = 4 (not `easy_interval` — in newer Anki, easy graduating interval is 4 days, and `easy_multiplier` 1.3 is the easy bonus on review cards, whereas on new/learning cards Easy jumps directly to `graduating_interval_easy` = 4 days).
+- `maximum_review_interval` = 36_500 (not 36500 — same number! 36_500 = 36500, 100 years). Good.
+- `learn_steps` default = `[1.0, 10.0]` (1 min, 10 min). Note `DEFAULT_DECK_CONFIG_INNER` sets empty and `DeckConfig::default()` sets `learn_steps: vec![1.0, 10.0]`. Also check schema11 default or deck config default in proto? Let's verify `relearn_steps` = [10.0].
+
+Now let's read `learning.rs`, `review.rs`, `relearning.rs`, `steps.rs`, `fuzz.rs` in `rslib/src/scheduler/states/`, and `answering/learning.rs`, `answering/review.rs`.
+--- text 10 ---
+Also need new card state transitions (NewState -> LearnState on again/hard/good) — likely in `states/mod.rs` or `NewState::next_states`? Let's check `states/mod.rs` and `steps.rs`. Also `review.rs`, `fuzz.rs`, and `answering` for how `ease_factor` is applied and stored (`factor` on card: 2500 = 2.5? Let's check).
+--- text 11 ---
+Let's read lines 220–420 of `review.rs` plus `fuzz.rs` and `mod.rs` (for StateContext: min_and_max_review_intervals, with_review_fuzz, hard_multiplier, etc., and how NewState handles buttons). Also check how NewState answers again/hard/good — maybe in `answering/current.rs` or `states/mod.rs` via `NewState` -> `LearnState`? Let's search `NewState` in `states/mod.rs` and `answering/`.
+--- text 12 ---
+Let's read `fuzz.rs` lines 90–180 (for `constrained_fuzz_bounds`), and `mod.rs` for `StateContext` (fuzz_factor generation — seeded random? disabled? `min_and_max_review_intervals`), and how `NewState` handles answers (probably in `answering/current.rs` or `states/mod.rs` where `NewState` is converted to `LearnState` before `next_states` is called). Also need `ease` DB storage scaling (`factor` column: 2500 = 2.5, stored as integer `ease_factor * 1000.0`). Let's check `card` conversion and `answering/review.rs`. And check `pylib/anki/scheduler/legacy.py` — is that the old v1/v2 SM-2? In Anki 23.10+ legacy.py is v1 scheduler. Default scheduler for SM-2 is v2 in Python? Let's check `pylib/anki/scheduler/__init__.py` and `rslib/src/scheduler/answering/mod.rs` to confirm SM-2 is v2 handled in Rust. Also check `due` semantics and `learning_steps` unit (minutes -> seconds). Let's batch these reads.
+--- text 13 ---
+Let's read `states/mod.rs` lines 80–165, and find where `NewState` is handled for next_states (probably `impl CardState { pub fn next_states }` in `states/normal.rs` or `answering/current.rs`). And find `ease_factor` to card `factor` conversion and `fuzz_factor` generation (e.g. `get_fuzz_factor`). Let's run.
+--- text 14 ---
+Let's read `card/mod.rs` around line 215–235 and where `ease_factor` (card field) is written into DB (`factor` column in cards table) — check storage schema (`cards` table `factor` integer). Also read `answering/mod.rs` lines 80–115 (StateContext setup) and 660–710 (fuzz factor generation & disabling fuzz? Note: `get_fuzz_factor` — is there a setting to disable fuzz? Let's check). And `answering/learning.rs` (how learning answer applies card.due in seconds vs days, `type` field = 1 learning, 0 new, 2 review; `due` in learning queue is timestamp seconds). Also check `answering/review.rs` lines 1–40. Let's batch.
+--- text 15 ---
+Note: in PowerShell `2>/dev/null` fails (writes to C:\dev\null). Avoid Unix redirection in PowerShell. Let's find card DB field name (`factor` column) and due application logic in `answering/learning.rs` and `answering/review.rs` and `card/mod.rs` default ease_factor = 2500. Let's run clean PowerShell.
+--- text 16 ---
+We have almost everything. Let's quickly read `answering/review.rs` lines 1–50 (it printed only line 1? Because `git show` lines variable might be empty if path issue? No, it printed line 1 copyright and stopped — maybe the output got cut off or `git show` failed? Actually `Show-GitFile` reads all lines; why only line 1? Maybe `$lines` got overwritten or `git show` returned an error for `answering/review.rs`? No, earlier git grep found `rslib/src/scheduler/answering/review.rs:21`. Possibly the output was truncated or `Show-GitFile` returned only 1 line because `$lines` variable conflict? No, in PowerShell `$lines` is local to function. Maybe the background shell transition truncated output). Let's re-run `answering/review.rs` lines 1-45 and also check `revlog.rs` for `interval_kind` due units and `maybe_as_days` (e.g. 1-day learning steps converted to days if >= 1 day? Let's check `interval_kind.rs`). Also verify `lapse_multiplier` default = 0.0 (in deckconfig line 50: `lapse_multiplier: 0.0`, `minimum_lapse_interval: 1`, `relearn_steps: vec![10.0]`).
+
+Also double-check `pylib` SM-2 vs v3 naming: is SM-2 "v2"? In `pylib/anki/scheduler/v3.py` — Anki's current Python scheduler v3 wraps the Rust scheduler; legacy.py is v1. Just to be sure, check `rslib/src/scheduler/answering/mod.rs` or proto for SM-2 vs v2 — not strictly needed, the question is about SM-2 behavior, which in modern Anki is `states/review.rs` when `fsrs_next_states` is None. Let's confirm there isn't another separate `v2` implementation still used for SM-2. Earlier grep found `graduating_interval_good` in `rslib/src/scheduler/answering/mod.rs` and `states/`, so SM-2 definitely uses `states/` (`ctx.fsrs_next_states` is `None` for SM-2). Good.
+
+Let's run final check on `answering/review.rs`, `interval_kind.rs`, and `revlog.rs` for `lastIvl`/`ivl`.
+--- text 17 ---
+以下结论均核自提交 `fd8bcb46cefe2f8178b28b181c06e73e36d994ec` 的源码（注：本地工作区子目录尚未检出到磁盘，以下通过只读 `git show`/`git grep` 读取该提交对象，行号与提交内文件一致）。现代 Anki 的 SM-2 走 Rust 侧 `states/` 状态机（`fsrs_next_states` 为 `None` 的分支），`easy_interval` 在代码中名为 `graduating_interval_easy`。
+
+## 1. 默认参数
+`rslib/src/deckconfig/mod.rs:44-55, 95-97`：
+- `learn_steps` = `[1.0, 10.0]`（分钟，第 40 行注释说明常量 `DEFAULT_DECK_CONFIG_INNER` 不设默认步长，由 `Default` 在 96 行填入）；`relearn_steps` = `[10.0]` 分钟。
+- 毕业间隔（Good）：`graduating_interval_good = 1` 天（54 行）。
+- 新卡 Easy 间隔：`graduating_interval_easy = 4` 天（55 行）。
+- `initial_ease = 2.5`（47 行）、`easy_multiplier = 1.3`（48 行，仅作用于复习卡 Easy 公式）、`hard_multiplier = 1.2`（49 行）、`interval_multiplier = 1.0`（51 行）、`maximum_review_interval = 36_500`（52 行，即 36500 天）。
+
+## 2. 新卡 / 学习卡按键逻辑
+新卡先按“失败学习卡”构造 `LearnState` 再复用学习卡分支：`rslib/src/scheduler/states/normal.rs:42-55`（`remaining_steps` 置为全部步数）。
+
+**Easy**（`rslib/src/scheduler/states/learning.rs:180-195`）：SM-2 分支直接取 `graduating_interval_easy`（4 天），**不乘 ease（2.5）也不乘 `easy_multiplier`（1.3）**，随后做 review fuzz 并 clamp，初始 ease 仍为 `initial_ease_factor`（2.5）。注意 4 ≥ 2.5 会触发 fuzz，最小下限此处传的是 1（`good + 1` 下限只在 FSRS 分支 184 行设置）：
+```rust
+} else { ctx.graduating_interval_easy };
+ReviewState { scheduled_days: ctx.with_review_fuzz(interval as f32, minimum, maximum),
+    ease_factor: ctx.initial_ease_factor, ..Default::default() }
+```
+
+**Good**（`learning.rs:133-178`、`rslib/src/scheduler/states/steps.rs:68-71, 78-81`）：`good_delay_secs` 取 `idx + 1` 处步长（分钟×60 转秒，`steps.rs:12-14`）。以 `[1,10]` 分钟为例：首步点 Good 进入下一步 10 分钟（600 秒）；最后一步点 Good 无下一步，毕业为 `ReviewState`，间隔 `graduating_interval_good`（1 天），ease = 初始 2.5。
+
+**Again**（`learning.rs:39-48`、`steps.rs:34-36, 83-85`）：`remaining_steps` 重置为 `steps.len()`，回到第 0 步（60 秒）。若步长为空则回退到 1 天毕业间隔（`learning.rs:49-82`）。学习阶段 Again **不扣减 ease**，毕业/复习状态初始 ease 均取 `initial_ease_factor`。
+
+## 3. 复习卡（非提前复习）公式
+常量在 `rslib/src/scheduler/states/review.rs:16-20`：初始 2.5、最低 1.3、Again `-0.2`、Hard `-0.15`、Easy `+0.15`（Good 不变）。
+
+公式见 `review.rs:220-254`（`current = max(scheduled_days, 1)`，`late = max(days_late(), 0)`）：
+- **Hard**：`current * hard_factor(1.2)`；下限 `hard_minimum = scheduled_days + 1`（若 `hard_factor <= 1` 则为 0，226-230 行）。
+- **Good**：`(current + late/2) * ease_factor`；下限 `good_minimum = hard_interval + 1`（`hard_factor <= 1` 时为 `scheduled_days + 1`，234-238 行）。
+- **Easy**：`(current + late) * ease_factor * easy_multiplier(1.3)`；下限 `good_interval + 1`（246-251 行）。
+
+三者统一经 `constrain_passing_interval`（`review.rs:309-321`）：先乘 `interval_multiplier`（1.0），再 `with_review_fuzz`，最后夹在 `[min(minimum, max_ivl), max_ivl]` 内，其中 `minimum` 至少为 1 天，`max_ivl = maximum_review_interval.max(1)`（`rslib/src/scheduler/states/mod.rs:121-124`）。
+
+**Again**（`review.rs:85-127`）：间隔 = `max(scheduled_days,1) * lapse_multiplier`（`lapse_multiplier` 默认 `0.0`，`minimum_lapse_interval` 默认 `1` 天，故默认 lapse 间隔为 1 天并做 fuzz）；`lapses + 1`，ease `max(ease - 0.2, 1.3)`。若默认 `relearn_steps = [10]` 非空则进入重学首步 10 分钟（117-126 行）。
+
+**Fuzz**（`rslib/src/scheduler/states/fuzz.rs:16-32, 65-77, 103-139`）：
+- 分段比例：`[2.5,7)` 为 0.15，`[7,20)` 为 0.1，`[20,∞)` 为 0.05；`fuzz_delta` 基准 1.0 天累加各段重叠量，`interval < 2.5` 时 delta 为 0（132-139 行）。
+- 上下界：`(interval ± delta).round()` 后 clamp 到 `[minimum, maximum]`；取值 `floor(lower + fuzz_factor * (1 + upper - lower))`。
+- 开关与种子：正常运行默认开启，种子为 `card.id + card.reps` 经 `StdRng` 生成 `0.0..1.0` 浮点；仅在单测环境（`cfg!(test)` / Python 单测）为 `None` 关闭（`rslib/src/scheduler/answering/mod.rs:684-697`）。启用负载均衡（load balancer）时会优先由其选间隔（`fuzz.rs:36-42`）。
+
+## 4. ease 在数据库中的缩放
+存于 `cards.factor` 整型列，**缩放 1000**：`2500 = 2.5`（不是 250 = 0.25）。
+- 读卡：`rslib/src/card/mod.rs:226-229` `ease_factor() = self.ease_factor as f32 / 1000.0`。
+- 写卡：`rslib/src/scheduler/answering/review.rs:21` `self.card.ease_factor = (next.ease_factor * 1000.0).round() as u16`。
+- 列映射：`rslib/src/storage/card/mod.rs:86, 152` 将 SQL `factor` 列读写至 `card.ease_factor`。
+
+## 5. 新卡上限与 due 单位（附带）
+- 默认每日上限：`new_per_day = 20`，`reviews_per_day = 200`（`rslib/src/deckconfig/mod.rs:44-45`）。
+- `due` 单位：新卡（`CardQueue::New`）存队列位置序号；当日学习卡（`CardQueue::Learn`）存 Unix 秒时间戳（当前秒数 + 学习秒数，另加最多 `min(25%*secs, 300s)` 的学习 fuzz，`rslib/src/scheduler/answering/learning.rs:56-59, 78-90`）；跨日学习卡（`CardQueue::DayLearn`）和复习卡（`CardQueue::Review`）存相对收藏创建日的天数偏移（`days_elapsed + days`，`answering/learning.rs:62`、`answering/review.rs:20`）。若秒级学习间隔超过距下次日切（rollover）的秒数，会转为按天学习卡（`rslib/src/scheduler/states/interval_kind.rs:11-23`）。revlog 的 `ivl` 字段正数表天数、负数表 `-秒数`（`interval_kind.rs:32-37`）。
+
+We have all verified facts with exact paths and line numbers at commit `fd8bcb46cefe2f8178b28b181c06e73e36d994ec`.
+
+Also note about working tree: only root files were materialized on disk, so all findings came from git object store of that exact commit (read-only `git show` / `git grep`), line numbers match the committed blobs. Worth a 1-line note at the top so the user knows why paths aren't on disk yet.
+
+Let's double check question items to make sure nothing missed:
+1. `learning_steps` default: `vec![1.0, 10.0]` minutes -> `deckconfig/mod.rs:95-97` (note comment on line 40 says DEFAULT_DECK_CONFIG_INNER doesn't set default steps; line 42 sets `Vec::new()` and `Default` impl overrides to `[1.0, 10.0]`). graduating good default = 1 day (`:54`), graduating easy = 4 days (`:55`, named `graduating_interval_easy` not `easy_interval`). easy bonus / easy multiplier = 1.3 (`easy_multiplier: 1.3` at `:48`), but this multiplier only applies to **review** cards' easy interval, not learning/new cards' easy!
+2. New card directly pressing Easy: `normal.rs:42-55` treats New as LearnState with full `remaining_steps`; `learning.rs:180-195` `answer_easy`: SM-2 branch (`else`) takes `ctx.graduating_interval_easy` (4 days) directly — does NOT multiply by ease (2.5) or `easy_multiplier` (1.3). Then `with_review_fuzz(interval, minimum, maximum)` (fuzz delta = 0 for <2.5 days, so 4 days gets fuzz! Wait: 4 days is >= 2.5, so 4 days DOES get fuzz applied! Important nuance: `answer_easy` on SM-2 calls `ctx.with_review_fuzz(interval as f32, minimum, maximum)` where minimum from `min_and_max_review_intervals(1)` = 1 (not good+1 in SM-2; good+1 only set in FSRS branch line 184!). And initial ease stays `ctx.initial_ease_factor` (2.5).
+   - Good: `learning.rs:133-178` & `steps.rs:68-71`: `good_delay_secs(remaining_steps)` = step at `idx + 1`; for [1,10] min: first Good from New (remaining=2) gives step index 1 = 600s (10 min); on last step (remaining=1, `idx+1` out of bounds -> None), graduates to `graduating_interval_good` (1 day), `ReviewState` with ease = `initial_ease_factor` (2.5), `with_review_fuzz` applied (`learning.rs:166-170`, though 1 day < 2.5 so fuzz_delta = 0).
+   - Again: `learning.rs:39-48` & `steps.rs:34-36,83-85`: resets `remaining_steps` to `steps.len()` (all steps) and `scheduled_secs` to step 0 (60s); if learning steps are empty (`again_delay_secs_learn()` is None), SM-2 falls back to ReviewState of `graduating_interval_good` days (1 day) with `initial_ease_factor` (`learning.rs:49-82`) — note: pressing Again on a new/learning card does NOT reduce ease factor below initial 2.5 (ease stays `initial_ease_factor`, and during learning card's `ease_factor` field is not updated at all until graduating).
+   - Also mention Hard on first step special case briefly if useful (not asked directly for learning hard formula, skip to save word count).
+3. Review intervals (`review.rs:220-254`, non-early, SM-2):
+   - `current_interval = max(scheduled_days, 1)`, `days_late = max(elapsed - scheduled, 0)`.
+   - Hard: `constrain_passing_interval(current * hard_factor, hard_minimum)` with `hard_factor` = 1.2 default; `hard_minimum = scheduled_days + 1` if hard_factor > 1.0 else 0 (`review.rs:225-232`).
+   - Good: `(current + days_late/2) * ease_factor`, `good_minimum = hard_interval + 1` (when hard_factor>1) (`review.rs:234-244`).
+   - Easy: `(current + days_late) * ease_factor * easy_multiplier` (easy_multiplier = 1.3), `easy_minimum = good_interval + 1` (`review.rs:246-251`).
+   - All three multiplied by `interval_multiplier` (default 1.0) inside `constrain_passing_interval` (`review.rs:309-320`), fuzzed, clamped to `[min(minimum, maximum), maximum]` where `maximum = max(maximum_review_interval, 1)` (default 36_500 days = 36,500 days! Note: 36_500 is 36,500 (100 years), which equals 36500 — user wrote "36500?" so confirm 36,500 days, and min interval >= 1 day via `min_and_max_review_intervals`).
+   - Ease deltas (`review.rs:16-20`): initial 2.5, min 1.3; again -0.2, hard -0.15, good +0 (unchanged), easy +0.15. Again clamped to `.max(1.3)` (`review.rs:102`), hard `.max(1.3)` (`:142`), easy unclamped above (`:161`). Review Again interval (`review.rs:85-91`): `(scheduled_days.max(1)) * lapse_multiplier` (lapse_multiplier default 0.0!), fuzzed, min `minimum_lapse_interval` (default 1 day), then if relearn_steps non-empty (default `[10.0]` min) enters Relearning with first step 10 min (`review.rs:117-127`), `lapses + 1`, ease -0.2.
+   - Fuzz: `fuzz.rs:16-32` ranges: [2.5,7): 0.15, [7,20): 0.1, [20,∞): 0.05; `fuzz_delta` starts at 1.0 and sums `factor * overlap`, 0 if interval < 2.5 (`fuzz.rs:132-139`). Bounds `(interval - delta).round()` to `(interval + delta).round()`, clamped to `[minimum, maximum]` (`:103-126`), selection `floor(lower + fuzz_factor * (1 + upper - lower))` (`:71-76`). Enabled by deterministic seed `card.id + card.reps` via StdRng -> `0.0..1.0` in normal runs; `None` (off) only in unit tests (`answering/mod.rs:684-697`). Note load balancer (`load_balancer_ctx`) can override if enabled (`fuzz.rs:36-42`) — mention briefly.
+4. DB ease storage: column `factor` in `cards` table, integer scaled by 1000 (not 250 = 0.25 — 2500 = 2.5). Evidence: `card/mod.rs:226-229` `ease_factor() = self.ease_factor / 1000.0`; `answering/review.rs:21` `self.card.ease_factor = (next.ease_factor * 1000.0).round() as u16`; `storage/card/mod.rs:86` reads column `factor` into `ease_factor`, `:152` binds to param `factor`; `storage/card/fix_low_ease.sql:2` `SET factor = 2500`. Default `ease_factor: 2500` at `storage/card/mod.rs:1073` (test default) / `card/mod.rs` default 2500 — let's not cite test line as prod default; `INITIAL_EASE_FACTOR = 2.5` and `initial_ease = 2.5` cover it.
+5. New card per-day limit & due units: `new_per_day: 20`, `reviews_per_day: 200` (`deckconfig/mod.rs:44-45`). `due` units: New card `due` = position index (queue New); intraday learning (`CardQueue::Learn`, type Learn) `due` = Unix epoch seconds timestamp (`TimestampSecs::now() + secs` in `answering/learning.rs:57-59, 78-80`); day-learning (`CardQueue::DayLearn`, crosses rollover) and review cards `due` = days since collection creation epoch (`days_elapsed + days` in `answering/learning.rs:62` and `answering/review.rs:20`). Revlog interval field: positive = days, negative = -seconds (`interval_kind.rs:32-37`). Learning steps are configured in minutes, converted to seconds via `(v * 60.0) as u32` (`steps.rs:8-14`). Note `maybe_as_days`: if a learning step in seconds >= seconds until day rollover, it becomes day-learn (`interval_kind.rs:11-23`).
+
+Length limit: 1500 Chinese characters (总长度控制在 1500 字内). We must be concise and structured! Code snippets count toward length, so keep snippets tiny (2-6 lines each) and combine with prose. Let's write compactly in Chinese, with clear file paths + line numbers (paths can be abbreviated after defining `rslib/src/` prefix — better give full relative paths on first mention and use short forms after, or give relative paths clearly). Let's aim for ~1400 Chinese chars (excluding or including code, try to keep tight overall).
+
+Also mention the working-tree caveat briefly in 1 sentence. No need for UpdateCurrentStep since we're a subagent answering a bounded task — actually we can just output the final answer directly. Let's compose carefully.

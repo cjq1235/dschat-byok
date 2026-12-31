@@ -18,14 +18,14 @@ export interface RoundVerdict {
   outcome: RoundOutcome
   failedIds: string[]
   passedIds: string[]
-  /** 排除出本轮计数的卡：孤儿 / 暂停 / 软删 / 缺失。 */
+  /** 排除出本轮计数的卡：孤儿 / 暂停 / 软删 / 候选 / 缺失。 */
   excludedIds: string[]
   /** 组登记了但当前记录缺失的卡。 */
   missingIds: string[]
   note: string
 }
 
-/** 本轮参与判定的 active 卡：未软删、非孤儿、非暂停。 */
+/** 本轮参与判定的 active 卡：未软删、非孤儿、非暂停、非待确认候选。 */
 export function activeCards(group: CardGroup, cards: FlashCard[]): FlashCard[] {
   const ids = new Set(group.cardIds)
   return cards.filter(
@@ -33,7 +33,8 @@ export function activeCards(group: CardGroup, cards: FlashCard[]): FlashCard[] {
       ids.has(c.id) &&
       c.deletedAt == null &&
       !c.orphan &&
-      c.status !== 'suspended'
+      c.status !== 'suspended' &&
+      c.status !== 'candidate'
   )
 }
 
@@ -134,7 +135,7 @@ export interface ApplyResult {
  *  - passed：整组进入 passed，active 卡按组间隔靠拢；
  *  - failed：整组 failed、failedRounds +1，active 卡按本轮 again / hard 档位重排置顶，随后回到 reviewing；
  *    未答卡按 again 处理。
- * 单卡不在本函数内被悄悄推进；模式 B 独立卡走单卡调度。
+ * 单卡不在本函数内被悄悄推进；候选等非 active 卡原样保留；模式 B 独立卡走单卡调度。
  */
 export function applyRoundResult(
   group: CardGroup,
@@ -142,20 +143,22 @@ export function applyRoundResult(
   verdict: RoundVerdict,
   ratings: Readonly<Record<string, Rating>>,
   now: number,
-  gInterval: number | null = groupInterval(cards)
+  gInterval?: number | null
 ): ApplyResult {
   const active = activeCards(group, cards)
+  // 默认组主间隔只统计 active 卡（排除软删/孤儿/暂停/候选），避免非 active 卡拉偏中位数。
+  const resolvedGroupInterval = gInterval === undefined ? groupInterval(active) : gInterval
   const updatedCards = cards.map((card) => {
     if (!active.some((a) => a.id === card.id)) {return card}
 
     if (verdict.outcome === 'passed') {
-      const scheduled = schedule(card, 'good', now, gInterval)
+      const scheduled = schedule(card, 'good', now, resolvedGroupInterval)
       return { ...card, ...scheduled } as FlashCard
     }
 
     // 失败卡：沿用本轮评分档位；未答 / 缺评分按 again 重排置顶。
     const failedRating: Rating = ratings[card.id] === 'hard' ? 'hard' : 'again'
-    const scheduled = schedule(card, failedRating, now, gInterval)
+    const scheduled = schedule(card, failedRating, now, resolvedGroupInterval)
     return { ...card, ...scheduled } as FlashCard
   })
 

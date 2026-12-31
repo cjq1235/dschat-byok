@@ -1,0 +1,449 @@
+
+=== fn maybe_fix_invalid_ids in /dbcheck.rs @14839 ===
+set_next_card_position(pos)
+    }
+
+    pub(crate) fn maybe_fix_invalid_ids(&mut self) -> Result<usize> {
+        let now = TimestampMillis::now();
+        let tomorrow = now.adding_secs(24 * 60 * 60).0;
+        let num_invalid_ids = self.storage.invalid_ids(tomorrow)?;
+        if num_invalid_ids > 0 {
+            self.storage.fix_invalid_ids(tomorrow, now.0)?;
+            self.set_schema_modified()?;
+        }
+        Ok(num_invalid_ids)
+    }
+    fn add_missing_field_tags(&mut self, nt: &mut Notetype) -> Result<()> {
+        // we only try to fix I/O, as the other notetypes have been in circulation too
+        // long, and there's too much of a risk that the user has reordered the fields
+        // already. We could try to match on field name in the future though.
+        let usn = self.usn()?;
+        if let OriginalStockKind::ImageOcclusion = nt.config.original_stock_kind() {
+            let mut changed = false;
+            if nt.fields.len() >= 5 {
+                for i in 0..5 {
+                    let conf = &mut nt.fields[i].config;
+                    if !conf.prevent_deletion {
+                        changed = true;
+                        conf.prevent_deletion = i != ImageOcclusionField::Comments as usize;
+                        conf.tag = Some(i as u32);
+                    }
+                }
+            }
+            if changed {
+                nt.set_modified(usn);
+                self.add_or_update_notetype_with_existing_id_inner(nt, None, usn, true)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use crate::decks::DeckId;
+    use crate::search::SortMode;
+
+    #[test]
+    fn cards() -> Result<()> {
+        let mut col = Collection::new();
+        let nt = col.get_notetype_by_name("Basic")?.unwrap();
+        let mut note = nt.new_note();
+        col.add_n
+
+=== fn fix_invalid_ids in /storage/dbcheck/mod.rs @770 ===
+ lower or equal to `max_valid_id`.
+    pub(crate) fn fix_invalid_ids(&self, max_valid_id: i64, new_id: i64) -> Result<()> {
+        require!(new_id <= max_valid_id, "new_id is invalid");
+        for (source_table, foreign_table) in [
+            ("notes", Some(("cards", "nid"))),
+            ("cards", Some(("revlog", "cid"))),
+            ("revlog", None),
+        ] {
+            self.setup_invalid_ids_table(source_table, max_valid_id, new_id)?;
+            self.update_invalid_ids_from_table(source_table, "id")?;
+            if let Some((target_table, id_column)) = foreign_table {
+                self.update_invalid_ids_from_table(target_table, id_column)?;
+            }
+        }
+        self.db.execute(include_str!("invalid_ids_drop.sql"), [])?;
+        Ok(())
+    }
+
+    fn setup_invalid_ids_table(
+        &self,
+        source_table: &str,
+        max_valid_id: i64,
+        new_id: i64,
+    ) -> Result<()> {
+        self.db.execute_batch(&format!(
+            include_str!("invalid_ids_create.sql"),
+            source_table = source_table,
+            max_valid_id = max_valid_id,
+            new_id = new_id,
+        ))?;
+        Ok(())
+    }
+
+    /// Fix the invalid ids in `id_column` of `target_table` using the map from
+    /// the invalid ids temporary table.
+    fn update_invalid_ids_from_table(&self, target_table: &str, id_column: &str) -> Result<()> {
+        self.db.execute_batch(&format!(
+            include_str!("invalid_ids_update.sql"),
+            target_table = target_table,
+            id_column = id_column,
+        ))?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use crate::prelude::*;
+
+    #[test]
+    fn any_invalid_ids() {
+        let mut col = Collection::new();
+        assert_eq!(col.storage.invalid_ids(0).unwrap(), 0);
+        NoteAdder::basic(&mut col).add(&mut col);
+        // 1 card and 
+
+=== fn upgrade_to_v2_scheduler in /scheduler/upgrade.rs @3745 ===
+ansaction. No-op if already on v2.
+    pub(crate) fn upgrade_to_v2_scheduler(&mut self) -> Result<()> {
+        if self.scheduler_version() == SchedulerVersion::V2 {
+            // nothing to do
+            return Ok(());
+        }
+        self.storage.upgrade_revlog_to_v2()?;
+        self.upgrade_cards_to_v2()?;
+        self.set_scheduler_version_config_key(SchedulerVersion::V2)?;
+
+        // enable new timezone code by default
+        let created = self.storage.creation_stamp()?;
+        if self.get_creation_utc_offset().is_none() {
+            self.set_creation_utc_offset(Some(local_minutes_west_for_stamp(created)?))?;
+        }
+
+        // force full sync
+        self.set_schema_modified()
+    }
+
+    fn upgrade_cards_to_v2(&mut self) -> Result<()> {
+        let guard = self.search_cards_into_table(
+            // can't add 'is:learn' here, as it matches on card type, not card queue
+            "deck:filtered OR is:review",
+            SortMode::NoOrder,
+        )?;
+        if guard.cards > 0 {
+            let decks = guard.col.storage.get_decks_map()?;
+            let configs = guard.col.storage.get_deck_config_map()?;
+            guard.col.storage.for_each_card_in_search(|mut card| {
+                let filtered_info = get_filter_info_for_card(&card, &decks, &configs);
+                card.upgrade_to_v2(filtered_info);
+                guard.col.storage.update_card(&card)
+            })?;
+        }
+        Ok(())
+    }
+}
+#[cfg(test)]
+mod test {
+    use super::*;
+
+    #[test]
+    fn v2_card() {
+        let mut c = Card {
+            ctype: CardType::Review,
+            queue: CardQueue::DayLearn,
+            ..Default::default()
+        };
+        // relearning cards should be reclassified
+        c.upgrade_to_v2(None);
+        assert_eq!(c.ctype, CardType::Relearn);
+
+        // check step capping
+        c.remaining_steps = 5005;
+        c.upgrade_to_v2(Some(V1FilteredDeckInfo {
+            reschedule: true,
+            original_step_count: Some(2),
+        }));
+        assert_eq!(c.remaining_steps, 2);
+
+        // with rescheduling off, relearning cards don't need changing
+        c.upgrade_to_v2(Some(V1FilteredDeckInfo {
+            reschedule: false,
+            original_step_count: None,
+        }));
+        assert_eq!(c.ctype, CardType::Relearn);
+        assert_eq!(c.queue, CardQueue::DayLearn);
+
+        // but learning cards are reset to new
+        c.ctype = CardType::Learn;
+        c.upgrade_to_v2(Some(V1FilteredDeckInfo {
+            reschedule: false,
+            original_step_count: None,
+ 
+
+=== impl FromSql for CardData in /storage/card/data.rs @3604 ===
+  *value = (*value * factor).round() / factor;
+}
+
+impl FromSql for CardData {
+    /// Infallible; invalid/missing data results in the default value.
+    fn column_result(value: ValueRef<'_>) -> std::result::Result<Self, FromSqlError> {
+        if let ValueRef::Text(s) = value {
+            Ok(serde_json::from_slice(s).unwrap_or_default())
+        } else {
+            Ok(Self::default())
+        }
+    }
+}
+
+/// Serialize the JSON `data` for a card.
+pub(crate) fn card_data_string(card: &Card) -> String {
+    CardData::from_card(card).convert_to_json().unwrap()
+}
+
+fn meta_is_empty(s: &str) -> bool {
+    matches!(s, "" | "{}")
+}
+
+fn validate_custom_data(json_str: &str) -> Result<()> {
+    if !meta_is_empty(json_str) {
+        let object: HashMap<&str, Value> =
+            serde_json::from_str(json_str).or_invalid("custom data not an object")?;
+        require!(
+            object.keys().all(|k| k.len() <= 8),
+            "custom data keys must be <= 8 bytes"
+        );
+        require!(
+            json_str.len() <= 100,
+            "serialized custom data must be under 100 bytes"
+        );
+    }
+    Ok(())
+}
+
+impl Card {
+    pub(crate) fn validate_custom_data(&self) -> Result<()> {
+        validate_custom_data(&self.custom_data)
+    
+
+=== fn new_from_storage in /notes/mod.rs @4323 ===
+allow(clippy::too_many_arguments)]
+    pub(crate) fn new_from_storage(
+        id: NoteId,
+        guid: String,
+        notetype_id: NotetypeId,
+        mtime: TimestampSecs,
+        usn: Usn,
+        tags: Vec<String>,
+        fields: Vec<String>,
+        sort_field: Option<String>,
+        checksum: Option<u32>,
+    ) -> Self {
+        Self {
+            id,
+            guid,
+            notetype_id,
+            mtime,
+            usn,
+            tags,
+            fields,
+            sort_field,
+            checksum,
+        }
+    }
+
+    pub fn fields_mut(&mut self) -> &mut Vec<String> {
+        self.mark_dirty();
+        &mut self.fields
+    }
+
+    // Ensure we get an error if caller forgets to call prepare_for_update().
+    fn mark_dirty(&mut self) {
+        self.sort_field = None;
+        self.checksum = None;
+    }
+
+    /// Prepare note for saving to the database. Does not mark it as modified.
+    pub(crate) fn prepare_for_update(&mut self, nt: &Notetype, normalize_text: bool) -> Result<()> {
+        assert_eq!(nt.id, self.not
+
+=== fn add_revlog_entry_if_unique_undoable in /revlog/undo.rs @1344 ===
+revlog entry, if its ID is unique.
+    pub(crate) fn add_revlog_entry_if_unique_undoable(&mut self, entry: RevlogEntry) -> Result<()> {
+        if self.storage.add_revlog_entry(&entry, false)?.is_some() {
+            self.save_undo(UndoableRevlogChange::Added(Box::new(entry)));
+        }
+        Ok(())
+    }
+}
+
+
+=== fn scheduler_info in /scheduler/mod.rs @767 ===
+g: SchedTimingToday,
+}
+
+impl Collection {
+    pub fn scheduler_info(&mut self) -> Result<SchedulerInfo> {
+        let now = TimestampSecs::now();
+        if let Some(mut info) = self.state.scheduler_info {
+            if now < info.timing.next_day_at {
+                info.timing.now = now;
+                return Ok(info);
+            }
+        }
+        let version = self.scheduler_version();
+        let timing = self.timing_for_timestamp(now)?;
+        let info = SchedulerInfo { version, timing };
+        self.state.scheduler_info = Some(info);
+        Ok(info)
+    }
+
+    pub fn timing_today(&mut self) -> Result<SchedTimingToday> {
+        self.scheduler_info().map(|info| info.timing)
+    }
+
+    pub fn current_due_day(&mut self, delta: i32) -> Result<u32> {
+        Ok(((self.timing_today()?.days_elapsed as i32) + delta).max(0) as u32)
+    }
+
+    pub(crate) fn timing_for_timestamp(&mut self, now: TimestampSecs) -> Result<SchedTimingToday> {
+        let current_utc_offset = self.local_utc_offset_for_user()?;
+
+        let rollover_hour
+
+=== decks/schema11.rs head ===
+// Copyright: Anki Software, LLC and contributors
+// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html
+
+use std::collections::HashMap;
+
+use anki_proto::decks::deck::normal::DayLimit;
+use phf::phf_set;
+use phf::Set;
+use serde::Deserialize;
+use serde::Serialize;
+use serde_json::Value;
+use serde_tuple::Serialize_tuple;
+
+use super::DeckCommon;
+use super::FilteredDeck;
+use super::FilteredSearchTerm;
+use super::NormalDeck;
+use crate::notetype::schema11::parse_other_fields;
+use crate::prelude::*;
+use crate::serde::default_on_invalid;
+use crate::serde::deserialize_bool_from_anything;
+use crate::serde::deserialize_number_from_string;
+
+#[derive(Serialize, PartialEq, Debug, Clone)]
+#[serde(untagged)]
+pub enum DeckSchema11 {
+    Normal(NormalDeckSchema11),
+    Filtered(FilteredDeckSchema11),
+}
+
+// serde doesn't support integer/bool enum tags, so we manually pick the correct
+// variant
+mod dynfix {
+    use serde::de;
+    use serde::de::Deserialize;
+    use serde::de::Deserializer;
+    use serde_json::Map;
+    use serde_json::Value;
+
+    use super::DeckSchema11;
+    use super::FilteredDeckSchema11;
+    use super::NormalDeckSchema11;
+
+    impl<'de> Deserialize<'de> for DeckSchema11 {
+        fn deserialize<D>(deserializer: D) -> Result<DeckSchema11, D::Error>
+        where
+            D: Deserializer<'de>,
+        {
+            let mut map = Map::deserialize(deserializer)?;
+
+            let (is_dyn, needs_fix) = map
+                .get("dyn")
+                .ok_or_else(|| de::Error::missing_field("dyn"))
+                .and_then(|v| {
+                    Ok(match v {
+                        Value::Bool(b) => (*b, true),
+                        Value::Number(n) => (n.as_i64().unwrap_or(0) == 1, false),
+                        _ => {
+                            // invalid type
+                            return Err(de::Error::custom("dyn was wrong type"));
+                        }
+                    })
+                })?;
+
+            if needs_fix {
+                map.insert("dyn".into(), Value::Number(u8::from(is_dyn).into()));
+            }
+
+            // remove an obsolete key
+            map.remove("return");
+
+            let rest = Value::Object(map);
+            if is_dyn {
+                FilteredDeckSchema11::deserialize(rest)
+                    .map(DeckSchema11::Filtered)
+                    .map_err(de::Error::custom)
+            } else {
+                NormalDeckSchema11::deserialize(rest)
+                    .map(DeckSchema11::Normal)
+                    .map_err(de::Error::custom)
+            }
+        }
+    }
+}
+
+fn is_false(b: &bool) -> bool {
+    !b
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Eq, Debug, Clone)]
+pub struct DeckCommonSchema11 {
+    #[serde(deserialize_with = "deserialize_number_from_string")]
+    pub(crate) id: DeckId,
+    #[serde(
+        rename = "mod",
+        deserialize_with = "deserialize_number_from_string",
+        default
+    )]
+    pub(crate) mtime: TimestampSecs,
+    pub(crate) name: String,
+    pub(crate) usn: Usn,
+    #[serde(flatten)]
+    pub(crate) today: DeckTodaySchema11,
+    #[serde(rename = "collapsed")]
+    study_collapsed: bool,
+    #[serde(default, rename = "browserCollapsed")]
+    browser_collapsed: bool,
+    #[serde(default)]
+    desc: String,
+    #[serde(default, rename = "md", skip_serializing_if = "is_false")]
+    markdown_description: bool,
+    #[serde(rename = "dyn")]
+    dynamic: u8,
+    #[serde(flatten)]
+    other: HashMap<String, Value>,
+}
+
+#[derive(Serialize, Deserialize, PartialEq, Eq, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct NormalDeckSchema11 {
+    #[serde(flatten)]
+    pub(crate) common: DeckCommonSchema11,
+
+    #[serde(deserialize_with = "deserialize_number_from_string")]
+    pub(crate) conf: i64,
+    #[serde(default, deserialize_with = "default_on_invalid")]
+    extend_new: i32,
+    #[serde(default, deserialize_with = "default_on_invalid")]
+    extend_rev: i32,
+    #[serde(default, deserialize_with = "default_on_inv

@@ -6,6 +6,8 @@ import {
   mapCardScheduling,
   mapRevlogEntries,
   intervalToDays,
+  intervalToRevlogIvl,
+  startOfLocalDay,
 } from '../src/learning/services/apkg/apkgSchedule.js'
 import {
   mimeToExt,
@@ -26,19 +28,21 @@ test('调度：new 卡 type/queue=0，due=序位，ivl=0', () => {
   assert.equal(sched.queue, 0)
   assert.equal(sched.due, 1)
   assert.equal(sched.ivl, 0)
-  assert.equal(sched.factor, 2500)
+  assert.equal(sched.factor, 0) // 从未评分新卡 factor=0，对齐官方 Card::default
   assert.equal(sched.reps, 0)
   assert.equal(sched.lapses, 0)
   assert.equal(sched.left, 0)
 })
 
-test('调度：learning 卡 type/queue=1，due 为 epoch ms 直译不 clamp', () => {
+test('调度：learning 卡 type/queue=1，due 为 Unix 秒（毫秒写入会超 i32 被归 0）', () => {
   const due = NOW + 10 * 60 * 1000
   const card = makeCard({ status: 'learning', reps: 1, interval: 10 * 60 * 1000, due, createdAt: NOW })
   const sched = mapCardScheduling(card, 1, NOW)
   assert.equal(sched.type, 1)
   assert.equal(sched.queue, 1)
-  assert.equal(sched.due, due)
+  // 官方 queue=1 due 是 TimestampSecs（约 1.8e9）；epoch ms（1.7e12）超出 i32 被静默归 0。
+  assert.equal(sched.due, Math.floor(due / 1000))
+  assert.ok(sched.due > 0 && sched.due < 2_147_483_647, 'due 秒值必须落在 i32 范围内')
   assert.equal(sched.ivl, 0) // 亚日间隔四舍五入为 0 天
 })
 
@@ -91,9 +95,13 @@ test('调度：suspended 未学过卡按 new 兜底，type=0', () => {
   assert.equal(sched.due, 4)
 })
 
-test('调度：factor 下限 1000，ease 归一', () => {
-  assert.equal(mapCardScheduling(makeCard({ status: "new", ease: 1.3 }), 0, NOW).factor, 1300)
-  assert.equal(mapCardScheduling(makeCard({ status: "new", ease: 0 }), 0, NOW).factor, 2500)
+test('调度：factor 下限 1000，ease 归一；新卡恒 0', () => {
+  const reviewed = { status: 'review' as const, reps: 1, interval: DAY }
+  assert.equal(mapCardScheduling(makeCard({ ...reviewed, ease: 1.3 }), 0, NOW).factor, 1300)
+  assert.equal(mapCardScheduling(makeCard({ ...reviewed, ease: 0 }), 0, NOW).factor, 2500)
+  // 底层 type=NEW（reps=0）的卡不论 status / ease，factor 一律 0 对齐官方。
+  assert.equal(mapCardScheduling(makeCard({ status: 'new', ease: 1.3 }), 0, NOW).factor, 0)
+  assert.equal(mapCardScheduling(makeCard({ status: 'new', ease: 0 }), 0, NOW).factor, 0)
 })
 
 // —— revlog 映射 ——
@@ -114,12 +122,52 @@ test('revlog：rating 映射 1-4，type 按 interval 阈值，ivl/lastIvl 换算
   assert.equal(entries[0].lastIvl, 0)
   assert.equal(entries[1].ease, 1)
   assert.equal(entries[1].type, 0) // 10 分钟间隔 → learning
-  assert.equal(entries[1].ivl, 0)
-  assert.equal(entries[1].lastIvl, 1)
+  // revlog.ivl/lastIvl：正数=天、负数=秒（官方 IntervalKind::InSecs → -secs）。
+  assert.equal(entries[1].ivl, -600) // 10 分钟 → -600 秒
+  assert.equal(entries[1].lastIvl, 1) // 前一条 1 天间隔 → +1 天
 })
 
 test('revlog：无 history 返回空数组', () => {
   assert.equal(mapRevlogEntries(makeCard({})).length, 0)
+})
+
+test('revlog：intervalToRevlogIvl 亚日写负秒、跨天写正天数、0 不产 -0', () => {
+  assert.equal(intervalToRevlogIvl(10 * 60 * 1000), -600)
+  assert.equal(intervalToRevlogIvl(60 * 1000), -60)
+  assert.equal(intervalToRevlogIvl(DAY), 1)
+  assert.equal(intervalToRevlogIvl(10 * DAY), 10)
+  assert.equal(intervalToRevlogIvl(0), 0)
+  assert.equal(intervalToRevlogIvl(Number.NaN), 0)
+  // 亚日但不足 0.5 秒 → 0（实现用 secs>0 三元，不产生 -0；strict equal 下 -0 !== 0）。
+  assert.equal(intervalToRevlogIvl(400), 0)
+  assert.equal(Object.is(intervalToRevlogIvl(400), -0), false)
+})
+
+test('调度：suspended-learning 底层卡 due 同样写 Unix 秒', () => {
+  const due = NOW + 5 * 60 * 1000
+  const card = makeCard({
+    status: 'suspended',
+    reps: 1,
+    interval: 5 * 60 * 1000,
+    due,
+    createdAt: NOW,
+  })
+  const sched = mapCardScheduling(card, 0, NOW)
+  assert.equal(sched.queue, -1)
+  assert.equal(sched.type, 1)
+  assert.equal(sched.due, Math.floor(due / 1000))
+})
+
+test('调度：startOfLocalDay 归一到本地 0 点', () => {
+  const noon = new Date(NOW)
+  noon.setHours(12, 34, 56, 789)
+  const day0 = startOfLocalDay(noon.getTime())
+  const check = new Date(day0)
+  assert.equal(check.getHours(), 0)
+  assert.equal(check.getMinutes(), 0)
+  assert.equal(check.getSeconds(), 0)
+  assert.equal(check.getMilliseconds(), 0)
+  assert.ok(day0 <= noon.getTime() && noon.getTime() - day0 < DAY)
 })
 
 // —— 媒体纯函数 ——

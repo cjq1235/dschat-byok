@@ -20,6 +20,8 @@
 - [`2026-12-30-pr4-10-device-validation-plan.md`](2026-12-30-pr4-10-device-validation-plan.md) — 上述验收的断言方案（A-00～A-19 判据与边界）。
 - [`2026-12-30-post-review-cleanup-plan.md`](2026-12-30-post-review-cleanup-plan.md) — 评审遗留收口与未做项分层执行方案 v3（C1–C7/K2/K3/D3 已随 PR #10 合入；U1–U8 与 TD-030/031 按各自边界执行）。
 - [`2026-12-31-worktree-docs-tidy-plan.md`](2026-12-31-worktree-docs-tidy-plan.md) — 未跟踪文件与文档结构整理方案及执行记录（含「哪些 git 化、哪些本地保留」口径与防孤儿自检）。
+- [`2026-12-31-td030-035-four-items-plan.md`](2026-12-31-td030-035-four-items-plan.md) — TD-030/031、TD-035、TD-034、TD-032 四项治理方案与执行台账（四项均已实施并经无头+华为真机验收；TD-035 放行率瓶颈=模型质量待 Owner 决策；含 Anki 官方源码依据）。
+- [`2026-12-31-headless-item1-item2-validation.md`](2026-12-31-headless-item1-item2-validation.md) — 第 1、2 项无头 Chromium 验收报告（WSL/Windows 双环境、SSE 截断根因定位）与 2026-01-01 华为真机验收汇总（TD-030~035 + TD-004a）。
 
 各增量实现说明与独立审核报告（`review/`）：
 

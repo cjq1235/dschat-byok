@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 760" width="720" height="760">
+  <rect x="0" y="0" width="720" height="760" fill="#F4F6F8"/>
+
+  <!-- 标题 -->
+  <text x="360" y="46" font-size="26" font-weight="bold" fill="#1E2A32" text-anchor="middle">核心本质</text>
+
+  <!-- 核心框 -->
+  <rect x="80" y="64" width="560" height="86" rx="12" fill="#1E2A32"/>
+  <text x="360" y="100" font-size="23" font-weight="bold" fill="#FFFFFF" text-anchor="middle">以自我需求为唯一坐标</text>
+  <text x="360" y="132" font-size="23" fill="#DDE6ED" text-anchor="middle">把自己升格为“唯一决策者”</text>
+
+  <!-- 中央节点 -->
+  <rect x="220" y="188" width="280" height="62" rx="10" fill="#2E6F8E"/>
+  <text x="360" y="214" font-size="22" font-weight="bold" fill="#FFFFFF" text-anchor="middle">对抗场景中的处理方式</text>
+  <text x="360" y="240" font-size="22" fill="#D8EAF2" text-anchor="middle">对方 = 需要应对的行为源</text>
+
+  <!-- 从中央到三条的连线 -->
+  <line x1="360" y1="150" x2="360" y2="188" stroke="#1E2A32" stroke-width="3"/>
+  <polygon points="360,184 354,174 366,174" fill="#1E2A32"/>
+
+  <line x1="360" y1="250" x2="360" y2="300" stroke="#55636E" stroke-width="2.5"/>
+
+  <!-- 分叉 -->
+  <line x1="140" y1="300" x2="580" y2="300" stroke="#55636E" stroke-width="2.5"/>
+  <line x1="140" y1="300" x2="140" y2="330" stroke="#55636E" stroke-width="2.5"/>
+  <line x1="360" y1="300" x2="360" y2="330" stroke="#55636E" stroke-width="2.5"/>
+  <line x1="580" y1="300" x2="580" y2="330" stroke="#55636E" stroke-width="2.5"/>
+
+  <!-- 左节点 -->
+  <rect x="30" y="330" width="220" height="130" rx="10" fill="#FFFFFF" stroke="#2E6F8E" stroke-width="2.5"/>
+  <text x="140" y="362" font-size="22" font-weight="bold" fill="#1E2A32" text-anchor="middle">不认事实</text>
+  <text x="140" y="390" font-size="22" fill="#2E6F8E" text-anchor="middle">只认位置</text>
+  <text x="140" y="418" font-size="22" fill="#55636E" text-anchor="middle">谁定义事实</text>
+  <text x="140" y="444" font-size="22" fill="#55636E" text-anchor="middle">谁掌握节奏</text>
+
+  <!-- 中节点 -->
+  <rect x="250" y="330" width="220" height="130" rx="10" fill="#FFFFFF" stroke="#2E6F8E" stroke-width="2.5"/>
+  <text x="360" y="362" font-size="22" font-weight="bold" fill="#1E2A32" text-anchor="middle">不接对方逻辑</text>
+  <text x="360" y="390" font-size="22" fill="#2E6F8E" text-anchor="middle">只输出自己逻辑</text>
+  <text x="360" y="418" font-size="22" fill="#55636E" text-anchor="middle">对话不是交流</text>
+  <text x="360" y="444" font-size="22" fill="#55636E" text-anchor="middle">是节奏争夺</text>
+
+  <!-- 右节点 -->
+  <rect x="470" y="330" width="220" height="130" rx="10" fill="#FFFFFF" stroke="#2E6F8E" stroke-width="2.5"/>
+  <text x="580" y="362" font-size="22" font-weight="bold" fill="#1E2A32" text-anchor="middle">不评估对方</text>
+  <text x="580" y="390" font-size="22" fill="#2E6F8E" text-anchor="middle">只看条件与结果</text>
+  <text x="580" y="418" font-size="22" fill="#55636E" text-anchor="middle">以结果归责</text>
+  <text x="580" y="444" font-size="22" fill="#55636E" text-anchor="middle">取代动机理解</text>
+
+  <!-- 三条汇总线 -->
+  <line x1="140" y1="460" x2="140" y2="500" stroke="#55636E" stroke-width="2.5"/>
+  <line x1="360" y1="460" x2="360" y2="500" stroke="#55636E" stroke-width="2.5"/>
+  <line x1="580" y1="460" x2="580" y2="500" stroke="#55636E" stroke-width="2.5"/>
+  <line x1="140" y1="500" x2="580" y2="500" stroke="#55636E" stroke-width="2.5"/>
+  <line x1="360" y1="500" x2="360" y2="528" stroke="#55636E" stroke-width="2.5"/>
+  <polygon points="360,524 354,514 366,514" fill="#55636E"/>
+
+  <!-- 操作方式汇总 -->
+  <rect x="90" y="528" width="540" height="86" rx="10" fill="#E3EDF3" stroke="#2E6F8E" stroke-width="2"/>
+  <text x="360" y="560" font-size="22" font-weight="bold" fill="#1E2A32" text-anchor="middle">用节奏控制权取代事实共识</text>
+  <text x="360" y="590" font-size="22" fill="#2E6F8E" text-anchor="middle">用结果是归责取代动机理解 · 用不退缩取代自我校准</text>
+
+  <!-- 向下箭头 -->
+  <line x1="360" y1="614" x2="360" y2="652" stroke="#1E2A32" stroke-width="3"/>
+  <polygon points="360,648 354,638 366,638" fill="#1E2A32"/>
+
+  <!-- 结果框 -->
+  <rect x="180" y="652" width="360" height="62" rx="10" fill="#1E2A32"/>
+  <text x="360" y="684" font-size="24" font-weight="bold" fill="#FFFFFF" text-anchor="middle">自我需求成为唯一坐标</text>
+  <text x="360" y="712" font-size="22" fill="#DDE6ED" text-anchor="middle">对方降格为行为源</text>
+</svg>

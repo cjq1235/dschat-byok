@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { TimerPort } from '../src/services/adapters/timer.js'
 import type { SvgGeneratorPort } from '../src/services/chat/svgPorts.js'
-import type { Session, SvgIllustration } from '../src/services/chat/types.js'
+import type { Session, SvgFailInfo, SvgIllustration } from '../src/services/chat/types.js'
 
 ;(globalThis as Record<string, unknown>).__API_ORIGIN__ = 'http://test.local'
 
@@ -23,9 +23,22 @@ const realTimer: TimerPort = {
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-const makeJobDeps = (generator: SvgGeneratorPort) => {
+const makeJobDeps = (
+  generator: SvgGeneratorPort,
+  over: Partial<{
+    readConfig: ReturnType<typeof defaultSvgLoopConfig>
+    hasPriorDone: () => boolean
+    reviewPass: boolean
+    probePass: boolean
+  }> = {}
+) => {
   const done: Array<{ sessionId: string; messageId: string; illustration: SvgIllustration }> = []
-  const failed: Array<{ sessionId: string; messageId: string; hadPriorDone: boolean }> = []
+  const failed: Array<{
+    sessionId: string
+    messageId: string
+    hadPriorDone: boolean
+    failInfo?: SvgFailInfo
+  }> = []
   return {
     done,
     failed,
@@ -34,21 +47,30 @@ const makeJobDeps = (generator: SvgGeneratorPort) => {
       generator,
       reviewer: {
         async review() {
-          return { pass: true, score: 90, issues: [], fixHints: '' }
+          return { pass: over.reviewPass ?? true, score: 90, issues: over.reviewPass === false ? ['AI 认为不准确'] : [], fixHints: '' }
         },
       },
       probe: {
         async probe() {
-          return { pass: true, issues: [] }
+          return { pass: over.probePass ?? true, issues: over.probePass === false ? ['存在文本超出 viewBox 边界（容差 2px）。'] : [] }
         },
       },
-      readConfig: () => ({ ...defaultSvgLoopConfig(), svgReviewLoopEnabled: false }),
-      hasPriorDone: () => false,
+      readConfig: () => ({
+        ...defaultSvgLoopConfig(),
+        svgReviewLoopEnabled: false,
+        ...over.readConfig,
+      }),
+      hasPriorDone: over.hasPriorDone ?? (() => false),
       persistDone: (sessionId: string, messageId: string, illustration: SvgIllustration) => {
         done.push({ sessionId, messageId, illustration })
       },
-      persistFailed: (sessionId: string, messageId: string, hadPriorDone: boolean) => {
-        failed.push({ sessionId, messageId, hadPriorDone })
+      persistFailed: (
+        sessionId: string,
+        messageId: string,
+        hadPriorDone: boolean,
+        failInfo?: SvgFailInfo
+      ) => {
+        failed.push({ sessionId, messageId, hadPriorDone, failInfo })
       },
     },
   }
@@ -184,4 +206,92 @@ test('setSvgIllustration：目标会话已被 LRU 逐出 sessionCache 时重新�
       streaming: originalState.streaming,
     })
   }
+})
+
+const waitFor = async (cond: () => boolean, timeoutMs = 500) => {
+  const start = Date.now()
+  while (!cond() && Date.now() - start < timeoutMs) {
+    await sleep(10)
+  }
+}
+
+test('svgJobStore：机器解析失败扣 machinePool 耗尽后 failInfo 落盘且不含草稿 svg', async () => {
+  const rawOutput = '抱歉，我无法绘制此图：' + '解'.repeat(120)
+  const generator: SvgGeneratorPort = {
+    async generate() {
+      return rawOutput
+    },
+  }
+  const persisted = new Map<string, SvgIllustration>()
+  const { deps, failed } = makeJobDeps(generator, {
+    readConfig: { ...defaultSvgLoopConfig(), svgReviewLoopEnabled: true, svgMaxLoopRounds: 5 },
+  })
+  const basePersistFailed = deps.persistFailed
+  deps.persistFailed = (sessionId, messageId, hadPriorDone, failInfo) => {
+    basePersistFailed(sessionId, messageId, hadPriorDone, failInfo)
+    if (!hadPriorDone) {
+      persisted.set(messageId, { status: 'failed', generatedAt: Date.now(), ...(failInfo ? { failInfo } : {}) })
+    }
+  }
+  const store = createSvgJobStore(deps)
+  store.start('s1', 'm1', 'fresh', context)
+  await waitFor(() => failed.length === 1)
+
+  assert.equal(failed.length, 1)
+  assert.equal(failed[0].failInfo?.reason, 'machine_rejected_exhausted')
+  assert.equal(failed[0].failInfo?.stage, 'parse')
+  assert.equal(failed[0].failInfo?.machinePoolLeft, 0)
+  assert.equal(store.getSnapshot('m1')?.machinePoolLeft, 0)
+  assert.equal(store.getSnapshot('m1')?.reviewPoolLeft, 5)
+  const record = persisted.get('m1')
+  assert.equal(record?.status, 'failed')
+  assert.equal(record?.failInfo?.reason, 'machine_rejected_exhausted')
+  assert.equal('svg' in (record ?? {}), false)
+  assert.equal(JSON.stringify(record).includes(rawOutput), false)
+  assert.equal(JSON.stringify(record).includes('不是 SVG 输出'), false)
+})
+
+test('svgJobStore：done 路径写入的 illustration 不带 failInfo 字段', async () => {
+  const generator: SvgGeneratorPort = {
+    async generate() {
+      return GOOD_SVG
+    },
+  }
+  const { deps, done, failed } = makeJobDeps(generator)
+  const store = createSvgJobStore(deps)
+  store.start('s1', 'm1', 'fresh', context)
+  await waitFor(() => done.length === 1)
+  assert.equal(failed.length, 0)
+  assert.equal('failInfo' in done[0].illustration, false)
+  assert.equal(store.getSnapshot('m1')?.failInfo, undefined)
+})
+
+test('svgJobStore：hadPriorDone=true 失败不覆盖旧版放行图', async () => {
+  const prior: SvgIllustration = { status: 'done', svg: GOOD_SVG, generatedAt: 111 }
+  const persisted = new Map<string, SvgIllustration>([['m1', prior]])
+  const generator: SvgGeneratorPort = {
+    async generate() {
+      return 'bad svg'
+    },
+  }
+  const { deps, failed } = makeJobDeps(generator, {
+    hasPriorDone: () => true,
+    readConfig: { ...defaultSvgLoopConfig(), svgReviewLoopEnabled: true, svgMaxLoopRounds: 2 },
+  })
+  const basePersistFailed = deps.persistFailed
+  deps.persistFailed = (sessionId, messageId, hadPriorDone, failInfo) => {
+    basePersistFailed(sessionId, messageId, hadPriorDone, failInfo)
+    if (hadPriorDone) {
+      return
+    }
+    persisted.set(messageId, { status: 'failed', generatedAt: Date.now(), ...(failInfo ? { failInfo } : {}) })
+  }
+  const store = createSvgJobStore(deps)
+  store.start('s1', 'm1', 'fresh', context)
+  await waitFor(() => failed.length === 1)
+
+  assert.equal(failed.length, 1)
+  assert.equal(failed[0].hadPriorDone, true)
+  assert.equal(persisted.get('m1'), prior)
+  assert.equal(persisted.get('m1')?.svg, GOOD_SVG)
 })

@@ -21,6 +21,8 @@ export const STATUSES: Record<'NEW' | 'LEARNING' | 'REVIEW' | 'SUSPENDED', CardS
 }
 
 export const DAY = 24 * 3600 * 1000
+/** 新卡无组间隔时评 easy 的毕业间隔：固定 4 天（对齐官方 graduating_interval_easy=4）。 */
+export const EASY_GRADUATE_INTERVAL = 4 * DAY
 /** 同会话成组封口：距首条 96h 后不再追加。 */
 export const WINDOW_MS = 96 * 3600 * 1000
 /** 组间隔渐进收敛系数。 */
@@ -258,10 +260,14 @@ export function schedule(
     case RATINGS.HARD:
       c.interval = Math.max(DAY, Math.round(c.interval * 1.2))
       c.ease = Math.max(MIN_EASE, c.ease - 0.15)
+      if (c.reps <= 1) {c.status = STATUSES.REVIEW}
       break
     case RATINGS.EASY:
-      c.interval =
-        c.reps <= 1 && gInterval ? Math.round(gInterval * 0.5) : Math.round(c.interval * c.ease * 1.3)
+      if (c.reps <= 1) {
+        c.interval = gInterval ? Math.round(gInterval * 0.5) : EASY_GRADUATE_INTERVAL
+      } else {
+        c.interval = Math.max(DAY, Math.round(c.interval * c.ease * 1.3))
+      }
       c.ease = c.ease + 0.15
       c.status = STATUSES.REVIEW
       break
@@ -271,7 +277,7 @@ export function schedule(
         // 新卡起步：组内已有稳定卡时取组主间隔一半，否则 1 天。
         c.interval = gInterval ? clamp(Math.round(gInterval * 0.5), DAY, gInterval) : DAY
       } else {
-        c.interval = Math.round(c.interval * c.ease)
+        c.interval = Math.max(DAY, Math.round(c.interval * c.ease))
       }
       c.status = STATUSES.REVIEW
       break

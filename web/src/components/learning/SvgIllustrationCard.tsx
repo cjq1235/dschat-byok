@@ -35,6 +35,7 @@ const reasonText: Record<SvgFailReason, TranslationKey> = {
   stage_timeout: 'svgStatusFailedStageTimeout',
   timeout_total: 'svgStatusFailedTotalTimeout',
   review_rejected_exhausted: 'svgStatusFailedReviewRejected',
+  machine_rejected_exhausted: 'svgStatusFailedMachineRejected',
   review_timeout_exhausted: 'svgStatusFailedReviewTimeout',
   aborted: 'svgStatusAborted',
   provider_error: 'svgStatusFailedGeneric',
@@ -129,7 +130,7 @@ export const SvgIllustrationCard = ({ sessionId, messageId, message, questionCon
 
   const context = {
     question: questionContent,
-    answer: answer.slice(0, 500),
+    answer: answer.slice(0, 1000),
     priorContext: [] as string[],
   }
 

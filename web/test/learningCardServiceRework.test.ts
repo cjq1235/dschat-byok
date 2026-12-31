@@ -136,6 +136,48 @@ test('会话卡组形态：缺省 B；写入 A 后持久化读取一致', async 
   assert.equal(readGroupMode('s1', kv), 'A')
 })
 
+test('TD-030 服务层集成：半自动候选与正式卡混组，组评分不推进候选且候选后续可确认', async () => {
+  const { port, service } = setup()
+  const first = await service.digestRound(round())
+  const cand1 = (await port.listCandidates())[0]
+  assert.ok(cand1)
+  await service.confirmCandidate(cand1.id)
+
+  await service.digestRound(round(nextReply('r2', '第二轮产生待确认候选。')))
+  const cand2 = (await port.listCandidates()).find((c) => c.id !== cand1.id)
+  assert.ok(cand2, '第二轮应产生新的待确认候选')
+  const formal = await port.getCard(cand1.id)
+  assert.ok(formal?.groupId)
+  const groupId = formal.groupId
+  assert.equal(cand2.groupId, groupId)
+  assert.equal(first.outcome, 'created')
+
+  const before = await port.getCard(cand2.id)
+  const result = await service.gradeGroup(groupId, { [formal.id]: 'good' })
+  assert.ok(result)
+  assert.equal(result.group.state, 'passed')
+  const after = await port.getCard(cand2.id)
+  assert.ok(after)
+  assert.deepEqual(after, before)
+  assert.equal(after.status, 'candidate')
+  assert.equal(after.reps, 0)
+  assert.ok((await port.listCandidates()).some((c) => c.id === cand2.id))
+
+  // 候选丢弃 → 恢复后仍回候选列表，调度字段仍初始。
+  await service.discardCandidate(cand2.id)
+  assert.ok(!(await port.listCandidates()).some((c) => c.id === cand2.id))
+  await port.restoreCard(cand2.id)
+  assert.ok((await port.listCandidates()).some((c) => c.id === cand2.id))
+  const restored = await port.getCard(cand2.id)
+  assert.ok(restored)
+  assert.equal(restored.reps, 0)
+  assert.equal(restored.interval, 0)
+
+  const confirmed = await service.confirmCandidate(cand2.id)
+  assert.ok(confirmed)
+  assert.equal(confirmed.status, 'new')
+})
+
 test('自动候选撤销：候选丢弃后不进复习队列，恢复后回到候选', async () => {
   const { port, service } = setup()
   await service.digestRound(round())

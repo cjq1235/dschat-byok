@@ -3,11 +3,21 @@ import assert from 'node:assert/strict'
 import {
   buildSvgGeneratePrompt,
   buildSvgReviewPrompt,
+  extractSvgBlock,
   parseSvgIllustration,
   parseSvgReviewResult,
+  SVG_DRAFT_MAX_CHARS,
   SVG_MAX_CHARS,
 } from '../src/services/chat/svgPrompt.js'
-import { reviewSvgMarkup, reviewSvgSafetyMarkup, parseViewBox } from '../src/learning/services/svgReview.js'
+import {
+  reviewSvgMarkup,
+  reviewSvgSafetyMarkup,
+  parseViewBox,
+  computeMobileFontSize,
+  findTextsMissingFontSize,
+  resolveSvgFontSize,
+} from '../src/learning/services/svgReview.js'
+import { buildSvgFailInfo } from '../src/services/chat/svgPipeline.js'
 import { decodeXmlEntities, securitySvgGuard } from '../src/learning/services/svgSanitize.js'
 import { svgIllustrationContent, isSvgFilterOnly } from '../src/services/chat/svgContent.js'
 import { toSessionFile } from '../src/services/chat/history/toArchive.js'
@@ -20,8 +30,45 @@ const GOOD_SVG =
 
 // ---------- parseSvgIllustration ----------
 
-test('parseSvgIllustration：合法闭合 SVG 原样返回', () => {
-  assert.equal(parseSvgIllustration(`  ${GOOD_SVG}\n`), GOOD_SVG)
+test('parseSvgIllustration：仅剥离最外层 ```svg / ``` 围栏，其余零修补', () => {
+  assert.equal(parseSvgIllustration('```svg\n' + GOOD_SVG + '\n```'), GOOD_SVG)
+  assert.equal(parseSvgIllustration('```\n' + GOOD_SVG + '\n```'), GOOD_SVG)
+  assert.equal(parseSvgIllustration('```svg\n<svg viewBox="0 0 600 400"><text font-size="24">未闭合'), null)
+})
+
+// ---------- extractSvgBlock / 散文包裹提取（TD-035） ----------
+
+test('extractSvgBlock：散文前后包裹提取首个完整块，边界防 <svgx 误匹配', () => {
+  assert.equal(extractSvgBlock('以下是 SVG 图解：\n' + GOOD_SVG + '\n希望对你有帮助'), GOOD_SVG)
+  assert.equal(extractSvgBlock('前缀文字' + GOOD_SVG + '尾注'), GOOD_SVG)
+  assert.equal(extractSvgBlock('<svgx>不是</svgx>' + GOOD_SVG), GOOD_SVG)
+  assert.equal(extractSvgBlock('<div><svg viewBox="0 0 1 1"><rect width="1" height="1"/></svg></div>'), '<svg viewBox="0 0 1 1"><rect width="1" height="1"/></svg>')
+})
+
+test('extractSvgBlock：多块并存取第一个；无完整闭合返回 null', () => {
+  const other = '<svg viewBox="0 0 100 100"><rect width="10" height="10"/></svg>'
+  assert.equal(extractSvgBlock('甲' + GOOD_SVG + '乙' + other + '丙'), GOOD_SVG)
+  assert.equal(extractSvgBlock('只有开标签 <svg viewBox="0 0 600 400"> 没有闭合'), null)
+  assert.equal(extractSvgBlock('只有闭合 </svg> 没有开标签'), null)
+  assert.equal(extractSvgBlock(''), null)
+  assert.equal(extractSvgBlock('<svg'), null)
+})
+
+test('parseSvgIllustration：散文 / 围栏包裹经提取放行，提取后仍过原大小与安全检查', () => {
+  // 散文包裹与「散文+围栏」两种形态都能提取。
+  assert.equal(parseSvgIllustration('以下是根据讲解要点生成的教学 SVG 图解：\n' + GOOD_SVG + '\n图解完毕。'), GOOD_SVG)
+  assert.equal(parseSvgIllustration('这是图解：\n```svg\n' + GOOD_SVG + '\n```'), GOOD_SVG)
+  // 多 svg 取第一个。
+  const other = '<svg viewBox="0 0 100 100"><rect width="10" height="10"/></svg>'
+  assert.equal(parseSvgIllustration('甲' + GOOD_SVG + '乙' + other), GOOD_SVG)
+  // 提取结果仍受 256KB 上限约束。
+  const oversizedBlock = `<svg viewBox="0 0 600 400">${'a'.repeat(SVG_MAX_CHARS)}</svg>`
+  assert.equal(parseSvgIllustration('说明' + oversizedBlock + '说明'), null)
+  // 提取出的含脚本块仍会被机器审查拦截（防线不变）。
+  const evil = '说明文字<svg viewBox="0 0 600 400"><script>alert(1)</script></svg>尾注'
+  const extracted = parseSvgIllustration(evil)
+  assert.equal(extracted, '<svg viewBox="0 0 600 400"><script>alert(1)</script></svg>')
+  assert.equal(extracted !== null && reviewSvgMarkup(extracted).pass, false)
 })
 
 test('parseSvgIllustration：非字符串 / 缺前缀 / 缺后缀 / 超长一律 null', () => {
@@ -129,7 +176,7 @@ test('buildSvgGeneratePrompt：长上下文被摘录，返回 system/user 两段
   const long = '要点'.repeat(500)
   const { system, user } = buildSvgGeneratePrompt({ question: long, answer: long, priorContext: [long] })
   assert.equal(system.includes('教学图解绘制器'), true)
-  assert.equal(user.length <= 14_000, true)
+  assert.equal(user.length <= 26_000, true)
   assert.equal(user.includes('teaching_svg'), true)
 })
 
@@ -143,11 +190,136 @@ test('buildSvgGeneratePrompt：打回时附被否草稿与 issues / fixHints', (
   assert.equal(user.includes('箭头方向反了'), true)
 })
 
+test('生成与审查共用同一结构化摘录：1500 字 answer 两侧逐字节相等且为 1000 字', () => {
+  const answer = '甲'.repeat(1500)
+  const question = '冷锋与暖锋区别？'
+  const input = { question, answer, priorContext: ['前文摘录'] }
+  const genUser = JSON.parse(buildSvgGeneratePrompt(input).user) as { answer: string; question: string }
+  const revUser = JSON.parse(buildSvgReviewPrompt(input, GOOD_SVG).user) as {
+    context: { answer: string; question: string }
+  }
+  assert.equal(genUser.answer.length, 1000)
+  assert.equal(revUser.context.answer.length, 1000)
+  assert.equal(genUser.answer, revUser.context.answer)
+  assert.equal(genUser.question, revUser.context.question)
+})
+
+test('buildSvgGeneratePrompt 修订顺序与预算：20k 草稿 + 2k fixHints 不挤掉意见与修订指令', () => {
+  const draftPrefix = '<svg viewBox="0 0 720 480">'
+  const draftSuffix = '</svg>'
+  const priorDraft =
+    draftPrefix +
+    'x'.repeat(SVG_DRAFT_MAX_CHARS - draftPrefix.length - draftSuffix.length) +
+    draftSuffix
+  assert.equal(priorDraft.length, SVG_DRAFT_MAX_CHARS)
+  const fixHints = '修'.repeat(2_000)
+  const { user } = buildSvgGeneratePrompt(
+    { question: '问'.repeat(1_000), answer: '答'.repeat(1_000), priorContext: [] },
+    priorDraft,
+    { issues: Array.from({ length: 8 }, (_, i) => `问题${i}：` + 'x'.repeat(290)), fixHints }
+  )
+  assert.equal(user.length <= 26_000, true)
+  assert.equal(user.includes(fixHints), true)
+  assert.equal(user.includes('上一版草稿存在上述问题，请保留正确部分、按意见修正后重新输出完整 SVG。'), true)
+  const contextIdx = user.indexOf('"task":"teaching_svg"')
+  const issuesIdx = user.indexOf('"issues"')
+  const instructionIdx = user.indexOf('上一版草稿存在上述问题')
+  const draftIdx = user.indexOf('rejectedDraft')
+  assert.equal(contextIdx >= 0 && contextIdx < issuesIdx && issuesIdx < instructionIdx && instructionIdx < draftIdx, true)
+  assert.equal(user.endsWith('}'), false)
+})
+
 test('buildSvgReviewPrompt：独立审查者 system，上下文与 SVG 进 user', () => {
-  const { system, user } = buildSvgReviewPrompt('冷暖锋', GOOD_SVG, ['旧意见'])
+  const { system, user } = buildSvgReviewPrompt({ question: '冷暖锋', answer: '要点', priorContext: [] }, GOOD_SVG, ['旧意见'])
   assert.equal(system.includes('独立的 SVG 教学图解审查者'), true)
   assert.equal(user.includes('冷暖锋'), true)
   assert.equal(user.includes('旧意见'), true)
+})
+
+// ---------- 机器审查 20k / font-size 与字号纯函数 ----------
+
+const svgOfExactLength = (target: number, textTag: string): string => {
+  const prefix = '<svg viewBox="0 0 720 480" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="200" height="100"/>'
+  const suffix = '</svg>'
+  const fillLen = target - prefix.length - textTag.length - suffix.length
+  assert.equal(fillLen >= 7, true)
+  const comment = '<!--' + 'a'.repeat(fillLen - 7) + '-->'
+  return prefix + textTag + comment + suffix
+}
+
+test('reviewSvgMarkup：20000 字放行边界与 20001 字打回（issue 明确含 20000）', () => {
+  const textTag = '<text x="20" y="40" font-size="24">字号合规</text>'
+  const exact = svgOfExactLength(20_000, textTag)
+  assert.equal(exact.length, 20_000)
+  assert.equal(reviewSvgMarkup(exact).pass, true)
+
+  const over = exact.replace('</svg>', 'x</svg>')
+  assert.equal(over.length, 20_001)
+  const verdict = reviewSvgMarkup(over)
+  assert.equal(verdict.pass, false)
+  assert.equal(verdict.issues.some((issue) => issue.includes('20000')), true)
+  // 关循环路径只做安全底线，不受 20k 审美上限影响（保持 A-04b 口径）。
+  assert.equal(reviewSvgSafetyMarkup(over).pass, true)
+})
+
+test('reviewSvgMarkup：缺 font-size 的 <text> 打回并列出文本摘要；findTextsMissingFontSize 准确', () => {
+  const svg =
+    '<svg viewBox="0 0 720 480"><rect x="10" y="10" width="100" height="50"/>' +
+    '<text x="20" y="40">未标字号节点甲</text>' +
+    '<text x="20" y="80" font-size="24">已标字号</text></svg>'
+  assert.deepEqual(findTextsMissingFontSize(svg), ['未标字号节点甲'])
+  const verdict = reviewSvgMarkup(svg)
+  assert.equal(verdict.pass, false)
+  assert.equal(verdict.issues.some((issue) => issue.includes('未标字号节点甲') && issue.includes('font-size')), true)
+  assert.equal(reviewSvgSafetyMarkup(svg).pass, true)
+})
+
+test('手机等效字号纯函数：缺 attr 按 16 计；760 宽 + 24px 过、22px 不过', () => {
+  assert.equal(resolveSvgFontSize(null), 16)
+  assert.equal(resolveSvgFontSize('abc'), 16)
+  assert.equal(resolveSvgFontSize('24px'), 24)
+  const fallback = computeMobileFontSize([null], 720)
+  assert.equal(fallback.minFont, 16)
+  assert.equal(fallback.pass, false)
+
+  const ok = computeMobileFontSize(['24'], 760)
+  assert.equal(Number(ok.mobileFont.toFixed(1)), 10.4)
+  assert.equal(ok.pass, true)
+
+  const tooSmall = computeMobileFontSize(['22'], 760)
+  assert.equal(Number(tooSmall.mobileFont.toFixed(1)), 9.6)
+  assert.equal(tooSmall.pass, false)
+})
+
+test('buildSvgFailInfo：条数/字数上限与超 4KB 先丢 fixHints 再截短 issues，且不含草稿', () => {
+  const job = { genAttempt: 4, reviewPoolLeft: 2, machinePoolLeft: 0, reviewMeta: { attempts: 2, score: 35 } }
+  const capped = buildSvgFailInfo({
+    reason: 'machine_rejected_exhausted',
+    stage: 'probe',
+    job,
+    issues: ['长问题：' + 'x'.repeat(400), ...Array.from({ length: 9 }, (_, i) => `问题${i}：` + 'y'.repeat(110))],
+    fixHints: '修'.repeat(2_500),
+    at: 1_700_000_000_000,
+  })
+  assert.equal(capped.issues.length, 8)
+  assert.equal(capped.issues[0].length, 300)
+  assert.equal(capped.issues.every((issue) => issue.length <= 300), true)
+  assert.equal(capped.fixHints.length, 2_000)
+  assert.equal(JSON.stringify(capped).length <= 4_096, true)
+  assert.equal('svg' in capped, false)
+
+  const droppedHints = buildSvgFailInfo({
+    reason: 'review_rejected_exhausted',
+    stage: 'ai',
+    job,
+    issues: Array.from({ length: 8 }, (_, i) => `第${i}条` + 'y'.repeat(297)),
+    fixHints: '修'.repeat(2_000),
+    at: 1_700_000_000_000,
+  })
+  assert.equal(droppedHints.fixHints, '')
+  assert.equal(droppedHints.issues.length, 8)
+  assert.equal(droppedHints.issues[0].length, 300)
+  assert.equal(JSON.stringify(droppedHints).length <= 4_096, true)
 })
 
 // ---------- done-only 透传 ----------
@@ -294,7 +466,7 @@ for (const [label, svg] of extraRejectSvgs) {
 
 test('securitySvgGuard：内部 use href="#id" 与 xlink:href="#id" 仍放行', () => {
   const useSvg =
-    '<svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><defs><g id="box"><rect width="20" height="20"/></g></defs><use href="#box" x="10" y="10"/><use xlink:href="#box" x="50" y="10"/><text x="10" y="80">ok</text></svg>'
+    '<svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><defs><g id="box"><rect width="20" height="20"/></g></defs><use href="#box" x="10" y="10"/><use xlink:href="#box" x="50" y="10"/><text x="10" y="80" font-size="24">ok</text></svg>'
   assert.deepEqual(securitySvgGuard(useSvg), { ok: true })
   assert.equal(reviewSvgMarkup(useSvg).pass, true)
 })

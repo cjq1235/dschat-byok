@@ -22,6 +22,7 @@ import { reviewCandidates, type CandidateEditInput } from '../services/cardServi
 import { askWorkspaceQuestion, listWorkspaceQas } from '../services/workspaceQa.js'
 import { prepareApkg } from '../services/apkg/apkgExport.js'
 import { buildApkg, type ApkgBuildSummary } from '../services/apkg/apkgAssembler.js'
+import { startOfLocalDay } from '../services/apkg/apkgSchedule.js'
 import { createSqlJsPort, probeSqlWasm } from '../storage/sqlJsAdapter.js'
 import { loadStoredFile } from '../../services/chat/store.js'
 
@@ -270,8 +271,14 @@ export const useCardsStore = create<CardsState>((set, get) => ({
       const port = getCardPort()
       const cards = await port.listCards()
       const nowMs = Date.now()
-      const { input } = await prepareApkg(cards, { loadImageBlob: loadStoredFile }, nowMs)
-      const { blob, summary } = await buildApkg(input, { sqlite: createSqlJsPort(), nowMs })
+      // crt 基准统一为本地 0 点：mapCardsToApkg 的 review due 与 buildApkg 的 col.crt 同源（TD-034）。
+      const crtMs = startOfLocalDay(nowMs)
+      const { input } = await prepareApkg(cards, { loadImageBlob: loadStoredFile }, crtMs)
+      const { blob, summary } = await buildApkg(input, {
+        sqlite: createSqlJsPort(),
+        nowMs,
+        crtMs,
+      })
       set({ apkgSummary: summary })
       return blob
     } catch (error) {

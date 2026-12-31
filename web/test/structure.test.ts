@@ -185,6 +185,7 @@ const PURE_MODULES = [
   'services/chat/drafts.ts',
   'services/chat/latestReminder.ts',
   'services/chat/sessionGroups.ts',
+  'services/chat/svgPrompt.ts',
   'services/chat/view.ts',
   'services/chat/history/format.ts',
   'services/chat/history/paths.ts',
@@ -215,6 +216,7 @@ const PURE_MODULES = [
   'learning/services/exportCards.ts',
   'learning/services/archiveMapping.ts',
   'learning/services/svgSanitize.ts',
+  'learning/services/apkg/apkgBackSanitize.ts',
   'learning/ports/cardPort.ts',
   'learning/protocol/diagramBlock.ts',
 ]

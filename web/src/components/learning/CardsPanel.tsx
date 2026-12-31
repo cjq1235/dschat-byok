@@ -26,6 +26,7 @@ import { Markdown } from '../markdown/Markdown.js'
 import { formatClozeFront } from '../../learning/services/clozeView.js'
 import { filterSafeWebSources } from '../../learning/services/cardEvidence.js'
 import { loadStoredFile } from '../../services/chat/store.js'
+import { APKG_MIME, saveBinaryOrDownload } from '../../services/download/binaryDownload.js'
 import { createImageEntryCycle, type ImageEntry } from '../../learning/storage/imageEntries.js'
 import styles from './CardsPanel.module.css'
 
@@ -190,14 +191,16 @@ function ExportMenu() {
       return
     }
     const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `deepchat-cards-${stamp}.apkg`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
+    try {
+      // TD-034：壳内走 DeepChatDownload.saveBinaryFile 二进制桥（MediaStore 落盘），
+      // 无桥环境回退 <a download>；校验 / 50MB 上限 / 分块 base64 收口在纯函数层。
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      saveBinaryOrDownload(`deepchat-cards-${stamp}.apkg`, APKG_MIME, bytes)
+    } catch (error) {
+      showToast(
+        t('cardsApkgError', { message: error instanceof Error ? error.message : String(error) })
+      )
+    }
   }
 
   const apkgDisabled = apkgBusy || apkgSupported === false || apkgSupported === null

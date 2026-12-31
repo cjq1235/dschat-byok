@@ -2,7 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ALPHA,
+  DAY as SRS_DAY,
   DEFAULT_EASE,
+  EASY_GRADUATE_INTERVAL,
   MAX_NEW_PER_DAY,
   MIN_EASE,
   SYNC_TOL,
@@ -156,6 +158,85 @@ test('shouldAppend：96h 窗口内可追加；超窗 / 空组首条不可追加'
   assert.equal(shouldAppend({ firstAt: NOW - WINDOW_MS + 1000 }, NOW), true)
   assert.equal(shouldAppend({ firstAt: NOW - WINDOW_MS - 1000 }, NOW), false)
   assert.equal(shouldAppend(null, NOW), false)
+})
+
+test('TD-031：新卡 easy 无组固定回退 4 天，不再出现 0 间隔立即复到期', () => {
+  assert.equal(EASY_GRADUATE_INTERVAL, 4 * DAY)
+  assert.equal(SRS_DAY, DAY)
+  const next = schedule({ status: 'new', reps: 0, interval: 0, ease: 2.5 }, RATINGS.EASY, NOW, null)
+  assert.equal(next.interval, 4 * DAY)
+  assert.equal(next.due, NOW + 4 * DAY)
+  assert.equal(next.status, 'review')
+  assert.ok(Math.abs(next.ease - 2.65) < 1e-9)
+  assert.equal(next.reps, 1)
+})
+
+test('TD-031：新卡 easy 有组间隔 20d 时先取一半再经组同步收敛到 15d', () => {
+  const next = schedule({ status: 'new', reps: 0, interval: 0, ease: 2.5 }, RATINGS.EASY, NOW, 20 * DAY)
+  assert.equal(next.interval, 15 * DAY)
+  assert.ok(Math.abs(next.ease - 2.65) < 1e-9)
+  assert.equal(next.status, 'review')
+})
+
+test('TD-031：新卡 good / again 真机已验口径保持锁定', () => {
+  const good = schedule({ status: 'new', reps: 0, interval: 0 }, RATINGS.GOOD, NOW, null)
+  assert.equal(good.interval, DAY)
+  assert.equal(good.status, 'review')
+  assert.equal(good.ease, 2.5)
+
+  const again = schedule({ status: 'new', reps: 0, interval: 0, ease: 2.5 }, RATINGS.AGAIN, NOW, null)
+  assert.equal(again.interval, 600_000)
+  assert.equal(again.status, 'learning')
+  assert.ok(Math.abs(again.ease - 2.3) < 1e-9)
+  assert.equal(again.lapses, 1)
+})
+
+test('TD-031：新卡 hard 以 1d 毕业进入 review，不再残留 new 状态', () => {
+  const next = schedule({ status: 'new', reps: 0, interval: 0, ease: 2.5 }, RATINGS.HARD, NOW, null)
+  assert.equal(next.interval, DAY)
+  assert.equal(next.status, 'review')
+  assert.ok(Math.abs(next.ease - 2.35) < 1e-9)
+  assert.equal(next.lapses, 0)
+})
+
+test('TD-031：复习卡 good/easy/hard 精确间隔与下限 clamp', () => {
+  const base = { status: 'review' as const, interval: 10 * DAY, ease: 2.5, reps: 3 }
+  const good = schedule(base, RATINGS.GOOD, NOW, null)
+  assert.equal(good.interval, 25 * DAY)
+  assert.equal(good.ease, 2.5)
+  assert.equal(good.due, NOW + 25 * DAY)
+
+  const easy = schedule(base, RATINGS.EASY, NOW, null)
+  assert.equal(easy.interval, 32.5 * DAY)
+  assert.ok(Math.abs(easy.ease - 2.65) < 1e-9)
+
+  const hard = schedule(base, RATINGS.HARD, NOW, null)
+  assert.equal(hard.interval, 12 * DAY)
+  assert.ok(Math.abs(hard.ease - 2.35) < 1e-9)
+  assert.equal(hard.status, 'review')
+
+  const again = schedule(base, RATINGS.AGAIN, NOW, null)
+  assert.equal(again.interval, 600_000)
+  assert.equal(again.status, 'learning')
+
+  const zeroGood = schedule({ status: 'review', interval: 0, ease: 2.5, reps: 2 }, RATINGS.GOOD, NOW, null)
+  assert.equal(zeroGood.interval, DAY)
+  const zeroEasy = schedule({ status: 'review', interval: 0, ease: 2.5, reps: 2 }, RATINGS.EASY, NOW, null)
+  assert.equal(zeroEasy.interval, DAY)
+
+  // learning 10m 卡 good 毕业最少 1 天（修复前 10m×2.5=25m）。
+  const learningGood = schedule({ status: 'learning', interval: 600_000, ease: 2.5, reps: 1 }, RATINGS.GOOD, NOW, null)
+  assert.equal(learningGood.interval, DAY)
+  assert.equal(learningGood.status, 'review')
+})
+
+test('TD-031：easy 上浮无上限与 review 卡 hard 不改状态口径锁定', () => {
+  const easyHigh = schedule({ status: 'review', reps: 3, interval: 10 * DAY, ease: 3.0 }, RATINGS.EASY, NOW, null)
+  assert.ok(Math.abs(easyHigh.ease - 3.15) < 1e-9)
+
+  const learningHard = schedule({ status: 'learning', interval: DAY, ease: 2.5, reps: 2 }, RATINGS.HARD, NOW, null)
+  assert.equal(learningHard.status, 'learning')
+  assert.equal(learningHard.interval, Math.round(DAY * 1.2))
 })
 
 test('pickNewCards：只取 new 卡、按创建时间升序、默认上限 20', () => {

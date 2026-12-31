@@ -4,13 +4,58 @@
  * 编排组合器在 service 层（svgJobStore 流水线）调用。
  */
 
-import { SVG_MAX_CHARS, parseSvgIllustration } from '../../services/chat/svgPrompt.js'
+import { SVG_DRAFT_MAX_CHARS, SVG_MAX_CHARS, parseSvgIllustration } from '../../services/chat/svgPrompt.js'
 import { securitySvgGuard } from './svgSanitize.js'
 
 export interface SvgMarkupVerdict {
   pass: boolean
   issues: string[]
   fixHints: string
+}
+
+/** 手机探测等效字号常数（10px 阈值与 330px 宽口径不变）。 */
+export const MOBILE_PROBE_WIDTH = 330
+export const MIN_MOBILE_FONT_SIZE = 10
+export const FALLBACK_FONT_SIZE = 16
+
+/** 是否为合法的非负 font-size 属性值（如 "24"、"24px"）。 */
+export function isValidFontSizeAttr(attr: string | null): boolean {
+  if (attr === null || attr.trim() === '') {
+    return false
+  }
+  const value = Number.parseFloat(attr)
+  return Number.isFinite(value) && value >= 0
+}
+
+/** 解析 `<text>` 的 font-size 属性：缺失或非法时确定性按 16 计（不继承 body 字号）。 */
+export function resolveSvgFontSize(attr: string | null): number {
+  return isValidFontSizeAttr(attr) ? Number.parseFloat(attr as string) : FALLBACK_FONT_SIZE
+}
+
+/** 手机等效字号纯计算：minFont × (330 / viewBoxWidth)。 */
+export function computeMobileFontSize(
+  attrs: Array<string | null>,
+  viewBoxWidth: number
+): { minFont: number; mobileFont: number; pass: boolean } {
+  const fontSizes = attrs.map((attr) => resolveSvgFontSize(attr))
+  const minFont = fontSizes.length ? Math.min(...fontSizes) : FALLBACK_FONT_SIZE
+  const mobileFont = viewBoxWidth > 0 ? (minFont * MOBILE_PROBE_WIDTH) / viewBoxWidth : 0
+  return { minFont, mobileFont, pass: mobileFont >= MIN_MOBILE_FONT_SIZE }
+}
+
+/** 找出缺少显式 `font-size` 属性的 `<text>` 文本摘要。 */
+export function findTextsMissingFontSize(svg: string): string[] {
+  const missing: string[] = []
+  const re = /<text\b([^>]*?)(?:\/>|>([\s\S]*?)<\/text\s*>)/gi
+  for (const match of svg.matchAll(re)) {
+    const attrs = match[1] ?? ''
+    if (/(?:^|\s)font-size\s*=/.test(attrs)) {
+      continue
+    }
+    const text = (match[2] ?? '').replace(/<[^>]+>/g, '').trim()
+    missing.push(text ? text.slice(0, 40) : '（空文本 <text>）')
+  }
+  return missing
 }
 
 /** viewBox 宽高比允许区间（§13.2.A）。 */
@@ -96,7 +141,7 @@ export function reviewSvgMarkup(text: string | null | undefined): SvgMarkupVerdi
   if (!viewBox) {
     return reject(
       ['缺少合法 viewBox：须提供四个数值且宽高均 >0。'],
-      '补充 viewBox="0 0 宽 高"，宽取 600–760。'
+      '补充 viewBox="0 0 宽 高"，宽推荐取 720（允许 600–760）。'
     )
   }
   const ratio = viewBox.w / viewBox.h
@@ -104,6 +149,25 @@ export function reviewSvgMarkup(text: string | null | undefined): SvgMarkupVerdi
     return reject(
       [`viewBox 宽高比 ${ratio.toFixed(2)} 超出 ${MIN_RATIO}–${MAX_RATIO} 区间，画面会极端细长或扁平。`],
       `调整 viewBox 宽高比到 ${MIN_RATIO}–${MAX_RATIO} 之间。`
+    )
+  }
+  if (svg.length > SVG_DRAFT_MAX_CHARS) {
+    return reject(
+      [
+        `SVG 源码共 ${svg.length} 字，超过 20000 字上限（送审草稿上限 ${SVG_DRAFT_MAX_CHARS} 字），过长会被截断成半张图。`,
+      ],
+      `精简图形元素、合并重复文本或将 SVG 压缩到 ${SVG_DRAFT_MAX_CHARS} 字以内，同时保持完整闭合。`
+    )
+  }
+  const missingFontTexts = findTextsMissingFontSize(svg)
+  if (missingFontTexts.length > 0) {
+    return reject(
+      [
+        `存在未显式标注 font-size 的 <text>（共 ${missingFontTexts.length} 个）：${missingFontTexts
+          .map((text) => `「${text}」`)
+          .join('、')}。`,
+      ],
+      '为每一个 <text> 显式添加 font-size="24"（或更大）属性，不要依赖默认继承字号。'
     )
   }
   return { pass: true, issues: [], fixHints: '' }

@@ -18,29 +18,35 @@
  * 2. `baseType`（suspended 与历史 type 推断用）：`reps===0` → 0（new）；
  *    否则 `interval >= DAY` → 2（review），`interval < DAY` → 1（learning）。
  *
- * 3. `due` 按队列分形（spec §3.1 / 计划 §8 #1，已经官方 `import_anki_package` 回读对账）：
+ * 3. `due` 按队列分形（spec §3.1 / 计划 §8 #1，对照官方 `import_anki_package` 源码）：
  *    - new：`due = index + 1`（`index` 为 createdAt 稳定升序后的 0 基序位）。
- *    - learning：`due = card.due`（ epoch ms 直译；Anki 学习卡 due 为毫秒时间戳。
- *      注意：官方导入器对 learning 卡可能把 due 归一化为 0，属导入器归一化，回读差异如实记录）。
+ *    - learning（含 suspended-learning）：`due = Math.floor(card.due / 1000)`（**Unix 秒**；
+ *      官方 `queue=1` 的 due 是 `TimestampSecs` 约 1.8e9，写毫秒会超出 rusqlite i32 范围
+ *      被 `row.get().ok().unwrap_or_default()` 静默归 0——即真机 A-16 `1798653712338→0` 根因）。
  *    - review：`due = Math.max(0, Math.floor((card.due - crtMs) / DAY))`（**自 collection 创建日
  *      `col.crt` 起的相对天数偏移**；`crtMs` 与写入 `col.crt` 的毫秒基准严格一致，避免边界 1ms 偏差；
- *      逾期 `dueMs < crtMs`  clamp 到 0，不得出现负 due）。
- *    - suspended：沿用其底层 `baseType` 对应的 due 公式（new→序位 / learning→epoch / review→相对 crt 偏移）。
+ *      逾期 `dueMs < crtMs` clamp 到 0，不得出现负 due）。调用方传 `startOfLocalDay(nowMs)`
+ *      使基准对齐本地 0 点，与官方 `days_elapsed` 口径边界误差最小。
+ *    - suspended：沿用其底层 `baseType` 对应的 due 公式（new→序位 / learning→Unix 秒 / review→相对 crt 偏移）。
  *
- * 4. `ivl`（天）：`intervalDays = Math.max(0, Math.round(intervalMs / DAY))`；
+ * 4. `ivl`（`cards.ivl`，天）：`intervalDays = Math.max(0, Math.round(intervalMs / DAY))`；
  *    review 卡再 `Math.max(1, intervalDays)`（复习卡至少 1 天）。learning / new 的亚日间隔
- *    四舍五入为 0 天；`cards.ivl` 与 `revlog.ivl/lastIvl` 共用同一换算，保持自洽。
+ *    四舍五入为 0 天。
  *
- * 5. `factor = Math.max(1000, Math.round(ease * 1000))`；默认 ease 2.5 → 2500。
+ * 5. `factor`：`ease * 1000` 千分比（下限 1000）；**从未评分的新卡（底层 type=NEW）写 0**
+ *    对齐官方 `Card::default` / `schedule_as_new`（`ease_factor=0`）。
  *    `reps / lapses` 直译；`left=0`、`odue=0`、`odid=0`、`flags=0`、`data=''`。
  *
  * 6. revlog（每条 history 一行）：
  *    - `ease`：again→1, hard→2, good→3, easy→4（1–4 有效值）；
  *    - `usn=-1`（无同步）；`time=0`；
- *    - `type`：该条 `interval >= DAY` → 1（review），否则 → 0（learning）；
- *    - `ivl`：该条 interval 按第 4 条换算；`lastIvl`：前一条 interval 换算，首条为 0；
+ *    - `type`：该条 `interval >= DAY` → 1（Review），否则 → 0（Learning）；
+ *    - `ivl` / `lastIvl`：**正数=天、负数=秒**（官方 `IntervalKind::InSecs → -secs`，
+ *      10 分钟学习步长 = `-600`）；`interval >= DAY` 写 `max(1, round(ms/DAY))` 天，
+ *      亚日写 `-max(0, round(ms/1000))` 秒；`lastIvl` 首条无上一间隔写 0；
  *    - `factor`：沿用当前卡 ease 换算（history 未留存历史 ease）；
- *    - `id`：组装层按 seed + 行序生成唯一递增 id；`cid` 关联到该卡 `cards.id`；`did=DECK_ID`。
+ *    - `id`：组装层用 `entry.at`（复习 epoch ms）作主键、冲突 `+1ms` 避让；
+ *      `cid` 关联到该卡 `cards.id`；`did=DECK_ID`。
  */
 
 import { DAY } from '../../services/srs.js'
@@ -100,10 +106,30 @@ export interface RevlogEntry {
   at: number
 }
 
-/** interval ms → 天（四舍五入，下限 0）。 */
+/** interval ms → 天（四舍五入，下限 0）；`cards.ivl` 用。 */
 export function intervalToDays(intervalMs: number): number {
   const ms = Number.isFinite(intervalMs) ? intervalMs : 0
   return Math.max(0, Math.round(ms / DAY))
+}
+
+/**
+ * interval ms → revlog `ivl` / `lastIvl` 编码（官方 `IntervalKind`）：
+ * `>= DAY` 写正天数（下限 1），亚日写**负秒**（10 分钟 → `-600`）；0 / 非有限 → 0。
+ */
+export function intervalToRevlogIvl(intervalMs: number): number {
+  const ms = Number.isFinite(intervalMs) ? intervalMs : 0
+  if (ms >= DAY) {
+    return Math.max(1, Math.round(ms / DAY))
+  }
+  const secs = Math.max(0, Math.round(ms / 1000))
+  return secs > 0 ? -secs : 0
+}
+
+/** 导出基准：本地 0 点（epoch ms）。`col.crt` 与 review `due` 相对偏移同源，消除时刻边界误差。 */
+export function startOfLocalDay(ms: number): number {
+  const date = new Date(Number.isFinite(ms) ? ms : 0)
+  date.setHours(0, 0, 0, 0)
+  return date.getTime()
 }
 
 /** 由 reps / interval 推断底层 type（suspended 保留原队列语义用）。 */
@@ -129,8 +155,9 @@ export function factorOf(ease: number): number {
 export function mapCardScheduling(card: SchedulingInput, ordinal: number, crtMs: number): CardScheduling {
   const reps = card.reps ?? 0
   const lapses = card.lapses ?? 0
-  const factor = factorOf(card.ease)
   const underlying = baseType(card)
+  // 从未评分的新卡（底层 type=NEW）factor 写 0，对齐官方 Card::default / schedule_as_new。
+  const factor = underlying === CARD_TYPE_NEW ? 0 : factorOf(card.ease)
 
   let type: number
   let queue: number
@@ -141,7 +168,8 @@ export function mapCardScheduling(card: SchedulingInput, ordinal: number, crtMs:
     case 'learning':
       type = CARD_TYPE_LEARNING
       queue = CARD_QUEUE_LEARNING
-      due = Number.isFinite(card.due) ? card.due : 0
+      // 官方 queue=1 的 due 是 Unix 秒（TimestampSecs）；写毫秒会超 i32 被静默归 0。
+      due = Number.isFinite(card.due) ? Math.floor(card.due / 1000) : 0
       ivl = intervalToDays(card.interval)
       break
     case 'review':
@@ -157,7 +185,7 @@ export function mapCardScheduling(card: SchedulingInput, ordinal: number, crtMs:
         due = Math.max(0, Math.floor((card.due - crtMs) / DAY))
         ivl = Math.max(1, intervalToDays(card.interval))
       } else if (underlying === CARD_TYPE_LEARNING) {
-        due = Number.isFinite(card.due) ? card.due : 0
+        due = Number.isFinite(card.due) ? Math.floor(card.due / 1000) : 0
         ivl = intervalToDays(card.interval)
       } else {
         due = ordinal + 1
@@ -188,8 +216,8 @@ export function mapRevlogEntries(card: SchedulingInput): RevlogEntry[] {
     const ease = RATING_EASE[entry.rating] ?? 3
     // revlog type：亚日间隔判为 Learning(0)，跨天判为 Review(1)。
     const type = entry.interval >= DAY ? 1 : 0
-    const ivl = intervalToDays(entry.interval)
-    const lastIvl = intervalToDays(prevInterval)
+    const ivl = intervalToRevlogIvl(entry.interval)
+    const lastIvl = intervalToRevlogIvl(prevInterval)
     prevInterval = entry.interval
     return {
       rating: entry.rating,

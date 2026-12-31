@@ -30,6 +30,7 @@ import {
   type ThemePreference,
 } from '../../services/settings.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
+import { saveBinaryOrDownload, ZIP_MIME } from '../../services/download/binaryDownload.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
@@ -617,12 +618,9 @@ const ExportHistory = ({ disabled }: { disabled: boolean }) => {
     setStatus(null)
     try {
       const { name, blob } = await exportHistory()
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = name
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      // TD-034：与 .apkg 同一条二进制落盘通道——壳内走 saveBinaryFile 桥，PC 回退 <a download>。
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      saveBinaryOrDownload(name, ZIP_MIME, bytes)
     } catch (error) {
       setStatus(errorStatus('historyExportFailed', error))
     } finally {

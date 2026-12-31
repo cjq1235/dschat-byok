@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" width="720" height="560" role="img" aria-label="教学图解：区分老子、庄子哲学文本与乙木五行概念，并展示乙木象意与类比边界">
+  <rect x="0" y="0" width="720" height="560" fill="#F7F4EC"/>
+
+  <text x="360" y="42" text-anchor="middle" font-size="28" font-weight="700" fill="#2F3B32">“庄子更适合乙木”？先分层再看</text>
+
+  <rect x="48" y="72" width="300" height="118" rx="12" fill="#FFFFFF" stroke="#5C7A63" stroke-width="3"/>
+  <text x="198" y="108" text-anchor="middle" font-size="23" font-weight="700" fill="#2F3B32">哲学文本与思想</text>
+  <text x="198" y="140" text-anchor="middle" font-size="22" fill="#33453A">老子 · 道德经</text>
+  <text x="198" y="170" text-anchor="middle" font-size="22" fill="#33453A">庄子 · 南华经</text>
+
+  <rect x="372" y="72" width="300" height="118" rx="12" fill="#FFFFFF" stroke="#8B6F47" stroke-width="3"/>
+  <text x="522" y="108" text-anchor="middle" font-size="23" font-weight="700" fill="#2F3B32">命理 / 五行框架</text>
+  <text x="522" y="140" text-anchor="middle" font-size="22" fill="#33453A">乙木：阴木的象意</text>
+  <text x="522" y="170" text-anchor="middle" font-size="22" fill="#33453A">柔韧 · 曲折 · 依附而上升</text>
+
+  <line x1="348" y1="132" x2="372" y2="132" stroke="#66756B" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="360" y="214" text-anchor="middle" font-size="22" font-weight="700" fill="#8B4A3A">不是同一套语言</text>
+
+  <rect x="48" y="236" width="624" height="86" rx="12" fill="#EAF1EA" stroke="#5C7A63" stroke-width="2"/>
+  <text x="360" y="268" text-anchor="middle" font-size="22" font-weight="700" fill="#2F3B32">先拆开：文本思想 ≠ 五行概念</text>
+  <text x="360" y="300" text-anchor="middle" font-size="22" fill="#33453A">可以说“有启发性的类比”，不宜直接说“更适合”</text>
+
+  <rect x="48" y="344" width="290" height="150" rx="12" fill="#FFFFFF" stroke="#5C7A63" stroke-width="3"/>
+  <text x="193" y="378" text-anchor="middle" font-size="23" font-weight="700" fill="#2F3B32">乙木象意可类比处</text>
+  <text x="193" y="412" text-anchor="middle" font-size="22" fill="#33453A">柔韧、灵活变通</text>
+  <text x="193" y="442" text-anchor="middle" font-size="22" fill="#33453A">不硬碰硬、善于借势</text>
+  <text x="193" y="472" text-anchor="middle" font-size="22" fill="#33453A">敏感细腻、文艺气质</text>
+
+  <rect x="382" y="344" width="290" height="150" rx="12" fill="#FFFFFF" stroke="#8B6F47" stroke-width="3"/>
+  <text x="527" y="378" text-anchor="middle" font-size="23" font-weight="700" fill="#2F3B32">仍需注意的边界</text>
+  <text x="527" y="412" text-anchor="middle" font-size="22" fill="#33453A">“适合”先要定义</text>
+  <text x="527" y="442" text-anchor="middle" font-size="22" fill="#33453A">庄子文本不只用乙木式表达</text>
+  <text x="527" y="472" text-anchor="middle" font-size="22" fill="#33453A">类比只能作启发，不是定论</text>
+
+  <line x1="338" y1="419" x2="382" y2="419" stroke="#66756B" stroke-width="3"/>
+  <polygon points="382,419 370,412 370,426" fill="#66756B"/>
+
+  <rect x="132" y="514" width="456" height="30" rx="15" fill="#F0E7D8" stroke="#8B6F47" stroke-width="1.5"/>
+  <text x="360" y="536" text-anchor="middle" font-size="22" font-weight="700" fill="#5F4A2F">结论：可作类比，不可直接下“更适合”的断言</text>
+</svg>

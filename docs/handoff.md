@@ -1,9 +1,20 @@
 # 维护者交接与当前状态
 
-> 最后核对：2026-12-31（PR #4～#10 已合入 `main` `4800fdd` 并完成合并后真机验收，结论与待拍板项见下方「最新状态速览」）；2026-12-29 成卡与导出增强交接；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
+> 最后核对：2026-01-01（TD-030～035 四项治理 + TD-032/034 已实施并经华为真机验收，见「最新状态速览」）；2026-12-31（PR #4～#10 已合入 `main` `4800fdd` 并完成合并后真机验收）；2026-12-29 成卡与导出增强交接；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
 > 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
 
-## 最新状态速览（2026-12-31，优先于下方历史小节）
+## 最新状态速览（2026-01-01，优先于下方历史小节）
+
+- **TD-030～035 四项治理全部实施并完成真机验收**（probe APK，华为 LIO-AN00m / Android 10 / WebView 12.1.2.326，CDP 驱动；证据 `work/device-evidence-2026-01-01/`，无头证据 `work/headless-evidence/`，方案与台账 `docs/2026-12-31-td030-035-four-items-plan.md`、`docs/tech-debt.md`）：
+  - **TD-031 / TD-032 / TD-034 已闭环**：SRS 四键（easy→4d/hard→1d/good→1d/again→10min）真机实测全对；backText 字段级白名单转义（`apkgBackSanitize.ts`）+ AnkiDroid 实机导入渲染正常；手机 `.apkg` 导出双因阻塞修复（sql.js XHR→wasmBinary 回退 + 壳 `saveBinaryFile` 二进制桥 + due/revlog/crt 时区字段修正），真机导出 90KB 落盘 `/sdcard/Download/`。
+  - **TD-030 部分闭环**：candidate 排除组判定本地+无头+真机四键已验；「混组含 candidate」真机复核未覆盖（卡 groupId 全 null）。
+  - **TD-035 机制闭环、放行率待 Owner 决策**：治理（双侧 1000 字上下文、26k 意见优先、散文提取 `extractSvgBlock`、池分账、failInfo、字号兜底）在无头+真机全部正确归因；真实放行率 0/5 的瓶颈是 deepseek-flash SVG 内容质量（叠字/越界/禁用模式/字号），非治理缺陷。待拍板：接受现状 / 换更强模型 / 放宽 probe 阈值。
+  - **TD-004a 已闭环（宽松）**：后台 32s 回前台 SSE 回复完整。
+  - **环境结论**：WSL1 + headless_shell 会截断长 SSE 流（裸 fetch 复现，Node/curl 正常）——无头真实模型验收须走 Windows 侧 Playwright（配方见验证报告 §6）或真机。
+- **待 Owner 拍板**：TD-035 放行率口径（同上）；probe 包（`com.selfdeep.chat.probe`，含测试卡与 AnkiDroid "DeepChat" 牌组 52 笔记）复查后是否卸载清理。
+- **公开仓库 v0.2.7-preview 发布包未变**；本轮改动已全量验证（497 单测 / type / lint / build / assembleProbe）并真机验收。
+
+## 历史状态速览（2026-12-31，优先于下方更早历史小节）
 
 - **代码合并**：R1–R5 与 cleanup（C1–C7/K2/K3/D3）已随 PR #4～#10 合入 `main`（合并提交 `690c8e3`、`b71129d` 及审查修复后 `4800fdd`）。下方 §0～§0a 中「OPEN PR / 待合并 / 待实施」字样均为提 PR 或施工时点记录，不再代表当前合并状态。
 - **合并后真机验收结论（probe `4800fdd`）：不能整体判 PASS，但收尾恢复与机主数据保护已闭环。**

@@ -1,0 +1,773 @@
+=== user line 303 ===
+<conversation_summary>
+Durable recent conversation state:
+":"tool_nJU8GrrbHAQxanWCCrw9tsf0","name":"Read","arguments":{"path":"d:\\deepchat\\web\\src\\services\\chat\\svgPorts.ts"}}]}},{"message_id":"c8148ded-33e7-4a74-9a9f-317515bffdbd:7ef17634:round:71:tool_nJU8GrrbHAQxanWCCrw9tsf0:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_nJU8GrrbHAQxanWCCrw9tsf0","name":"Read","content":"/**\n * SVG 流水线端口：生成者 / 审查者（复用当前活动 Provider，不换通道 / 模型 / Key，ADR-005）。\n * 端口接缝独立，Node 单测注入假实现；浏览器实现收口在本模块。\n */\n\nimport { activeProvider, streamActiveMessage } from '../providers/index.js'\nimport type { CreateMessageRequest, MessageStreamEvent } from '../api/types.js'\nimport type { SvgReviewResult, SvgGenerateInput, SvgReviewFeedback } from './svgPrompt.js'\nimport {\n  buildSvgGeneratePrompt,\n  buildSvgReviewPrompt,\n  parseSvgReviewResult,\n} from './svgPrompt.js'\n\nexport interface SvgGeneratorPort {\n  generate(\n    input: SvgGenerateInput,\n    priorDraft: string | undefined,\n    feedback: SvgReviewFeedback | undefined,\n    signal: AbortSignal,\n    onActivity: () => void\n  ): Promise<string>\n}\n\nexport interface SvgReviewerPort {\n  review(\n    contextText: string,\n    svg: string,\n    prevIssues: string[],\n    signal: AbortSignal,\n    onActivity: () => void\n  ): Promise<SvgReviewResult | null>\n}\n\nconst collectStream = async (\n  body: CreateMessageRequest,\n  signal: AbortSignal,\n  onActivity: () => void\n): Promise<string> => {\n  let output = ''\n  const events: AsyncGenerator<MessageStreamEvent> = streamActiveMessage(body, signal, onActivity)\n  for await (const event of events) {\n    if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {\n      output += event.delta.text\n    }\n  }\n  return output\n}\n\nconst requestBody = (\n  system: string,\n  user: string\n): CreateMessageRequest => ({\n  model: activeProvider().config.model as CreateMessageRequest['model'],\n  system,\n  messages: [{ role: 'user', content: user }],\n  thinking: { type: 'disabled' },\n  tools: [],\n  safety_check: { level: 'high' },\n})\n\n/** 浏览器生成者：复用活动通道，for-await 收集 text_delta。 */\nexport const browserSvgGenerator: SvgGeneratorPort = {\n  async generate(input, priorDraft, feedback, signal, onActivity) {\n    const prompt = buildSvgGeneratePrompt(input, priorDraft, feedback)\n    return collectStream(requestBody(prompt.system, prompt.user), signal, onActivity)\n  },\n}\n\n/** 浏览器审查者：独立 system prompt 与全新上下文；坏 JSON 返回 null（fail-closed）。 */\nexport const browserSvgReviewer: SvgReviewerPort = {\n  async review(contextText, svg, prevIssues, signal, onActivity) {\n    const prompt = buildSvgReviewPrompt(contextText, svg, prevIssues)\n    const output = await collectStream(requestBody(prompt.system, prompt.user), signal, onActivity)\n    return parseSvgReviewResult(output)\n  },\n}\n","is_error":false}},{"message_id":"c8148ded-33e7-4a74-9a9f-317515bffdbd:7ef17634:round:71:tool_ee6HQLV1SpFdegnyClgbTBiP:ass
+
+=== user line 304 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 305 ===
+<conversation_summary>
+Durable recent conversation state:
+74-9a9f-317515bffdbd:7ef17634:round:77:tool_5YbdnKXx7RdfQvfNB5PZF28s:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_5YbdnKXx7RdfQvfNB5PZF28s","name":"Grep","content":"web\\src\\components\\learning\\CardsPanel.tsx","is_error":false}},{"message_id":"c8148ded-33e7-4a74-9a9f-317515bffdbd:7ef17634:round:77:tool_E4zDIG3rvJUubG2ryJgbCTl8:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"","tool_round_id":"c8148ded-33e7-4a74-9a9f-317515bffdbd:7ef17634:round:77","tool_calls":[{"index":6,"call_id":"tool_E4zDIG3rvJUubG2ryJgbCTl8","name":"Grep","arguments":{"-C":8,"output_mode":"content","path":"d:\\deepchat\\web\\src\\components\\learning\\CardsPanel.tsx","pattern":"exportApkg|DeepChatDownload|saveTextFile|\\.zip|downloadBlob"}}]}},{"message_id":"c8148ded-33e7-4a74-9a9f-317515bffdbd:7ef17634:round:77:tool_E4zDIG3rvJUubG2ryJgbCTl8:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_E4zDIG3rvJUubG2ryJgbCTl8","name":"Grep","content":"web\\src\\components\\learning\\CardsPanel.tsx-140-function ExportMenu() {\nweb\\src\\components\\learning\\CardsPanel.tsx-141-  const t = useTranslate()\nweb\\src\\components\\learning\\CardsPanel.tsx-142-  const exportText = useCardsStore((state) => state.exportText)\nweb\\src\\components\\learning\\CardsPanel.tsx-143-  const apkgSupported = useCardsStore((state) => state.apkgSupported)\nweb\\src\\components\\learning\\CardsPanel.tsx-144-  const apkgBusy = useCardsStore((state) => state.apkgBusy)\nweb\\src\\components\\learning\\CardsPanel.tsx-145-  const apkgSummary = useCardsStore((state) => state.apkgSummary)\nweb\\src\\components\\learning\\CardsPanel.tsx-146-  const apkgError = useCardsStore((state) => state.apkgError)\nweb\\src\\components\\learning\\CardsPanel.tsx-147-  const probeApkgSupport = useCardsStore((state) => state.probeApkgSupport)\nweb\\src\\components\\learning\\CardsPanel.tsx:148:  const exportApkg = useCardsStore((state) => state.exportApkg)\nweb\\src\\components\\learning\\CardsPanel.tsx-149-  const [busy, setBusy] = useState(false)\nweb\\src\\components\\learning\\CardsPanel.tsx-150-  const [helpOpen, setHelpOpen] = useState(false)\nweb\\src\\components\\learning\\CardsPanel.tsx-151-\nweb\\src\\components\\learning\\CardsPanel.tsx-152-  useEffect(() => {\nweb\\src\\components\\learning\\CardsPanel.tsx-153-    void probeApkgSupport()\nweb\\src\\components\\learning\\CardsPanel.tsx-154-  }, [probeApkgSupport])\nweb\\src\\components\\learning\\CardsPanel.tsx-155-\nweb\\src\\components\\learning\\CardsPanel.tsx-156-  const onExport = async (format: 'json' | 'markdown' | 'anki') => {\nweb\\src\\components\\learning\\CardsPanel.tsx-159-      const text = await exportText(format)\nweb\\src\\components\\learning\\CardsPanel.tsx-160-      const fileName = `cards.${format === 'anki' ? 'csv' : format}`\nweb\\src\\components\\learning\
+
+=== user line 306 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 307 ===
+<conversation_summary>
+TD-032 侧又确认了一个比「吞字」更本质的事实：DeepChat 卡片的 `backText` 是 **Markdown 源码**（App 内用 `<Markdown>` 组件渲染），而安基的字段是 **HTML**（安基不会替你渲染 Markdown 的 `**粗体**`、代码块，字段里的 `\n` 在 HTML 中也会塌成空格）。所以第 3 项最合理的做法不是简单加一个 HTML 白名单解析器，而是在 APKG 导出边界把 Markdown 正确转成语义 HTML 并做白名单净化，媒体 `<img>` 最后拼装。下面验证项目现有 Markdown 管线、sql.js 本地包和 Anki 官方源码。
+</conversation_summary>
+
+=== user line 308 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 309 ===
+<conversation_summary>
+已确认 4 项就是验收报告 §7 的四条。这里有一个重要发现：SVG 失败草稿和审查意见只存在内存 `Map`（`peekDebug` 可读），`persistFailed` 只写 `status: 'failed'` 不落盘意见，所以第 2 项「调阅留存审查意见与草稿」要先确认 probe 进程内是否还留着，并把「失败诊断信息可观测/留存」一并纳入方案。接下来核对 Markdown/布局探测细节，并实测能否拉取 Anki 官方仓库源码。
+</conversation_summary>
+
+=== user line 310 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 311 ===
+<conversation_summary>
+Durable recent conversation state:
+/正反面/标签/due 解释，对齐 ADR-012 决策 4 证据标准）；调度字段解释；老 WebView wasm 能力（sql.js locateFile）与 SVG 渲染（SMIL/defer 坑先例）；vision 模型真实链路。\n\n## 8. 风险与缓解\n\n1. **老 WebView WASM 不支持**（R3，高）：minSdk 24 部分设备 WebView 过老。导出入口能力探测，不可用显式降级提示，不白屏不静默失败（TD-018 同源教训）。\n2. **sql.js wasm 定位在壳内资产基址下失效**（R3，高）：WebView 加载基址非标准 http（assets/壳内 scheme），`sql.js` 的 `locateFile` 默认按脚本相对路径找 wasm，rspack asset publicPath 在壳内的表现必须无头验证；预案是 wasm 作为独立 asset 显式注入可解析 URL，解析失败走风险 1 的降级提示。R3 门禁含新增 `{test:/\\.wasm$/}` asset 规则与 locateFile 显式 URL 的无头验证。\n3. **生成质量参差**（F4，中）：版式崩坏无害但不美观——提示词版式约束 + 用户重新生成；不做自动重试。\n4. **消息 schema 兼容**（F4，中）：归档已升 v5 显式映射（v3 修正）；IndexedDB 侧可选字段不建索引故不动版本；归档往返进无头探针。\n5. **调度字段语义**（F1，中）：FSRS 重解释 + `due` 三分形转换依赖 `col.crt`，表述限\"写入无损\"，真机验证前不宣称等价；due 转换错误会导致 Anki 端复习日期整体漂移，R3 门禁必须含四 queue 抽查核验。\n6. **token 成本**（F2+F4，中）：F4 每次生成消耗分支全文（≤14k）+SVG 注入（≤8k）；F2 每次分析同样量级上下文且产出 ≤12 候选——长回复单次交互 token 成本不低，但均为显式动作、单轮一次，可接受；不做自动重试天然限频。\n7. **SVG 累计存储**（F4，低-中）：单条 ≤256KB 但无累计上限；重度使用会话 SVG 全量进归档 ZIP 致包体膨胀。缓解：不自动清理（用户数据主权），归档体积异常时在导出摘要提示；如真机反馈存储压力再评估。\n8. **vision 实验模型**（R6，中）：可用性/定价可能变化；批准前不动代码。\n9. **apkg 隐私**（F1，低）：导出物可能分享（AnkiWeb），已规定不落内部 ID、media 文件名规范化；`deepchat:*` 标签含 group id 属有意保留，风险自担已在决策中明示。\n\n## 9. 决策记录（2026-12-29，与 owner 对齐）\n\n| # | 决策 | 结论 |\n|---|---|---|\n| D1 | apkg 生成器 | 自写（sql.js + 自写 zipWriter）；否决 genanki（Python 违 ADR-002）与 genanki-js（不支持调度字段注入） |\n| D2 | 新增依赖 | 仅 sql.js（精确锁版本、懒加载、wasm 资产 rspack 处理） |\n| D3 | apkg 格式 | legacy1（schema 11）先行；legacy2/latest 不做 |\n| D4 | CSV | 并存不替换（ADR-012 决策 4） |\n| D5 | 存图 | 引用式 `images[]` → IndexedDB 原件；否决内嵌 base64 |\n| D6 | SVG 上下文 | 点击瞬间快照；分支内复用含已生成 SVG 原文 |\n| D7 | SVG 挂点 | 消息级附属字段；不动 ReplyBlock |\n| D8 | SVG 删除 | 已完成删除需二次确认；生成中再点 = abort |\n| D9 | SVG 成卡 | 手动先行；`raw-svg` view 块不动 visualRegistry；无 PNG 管线 |\n| D10 | SVG 生成通道 | 默认当前活动通道（纯文本生成，不涉视觉模型） |\n| D11 | 对话成卡定位 | 手动范畴第四入口，与半自动/自动零冲突；候选纯内存、确认才写卡 |\n| D12 | 分期 | R1→R6 按 §6；R6 各项需 owner 逐项批准 |\n| D13 | F2 入库路径（v3 新增） | draft 级 `createDraftCards` 替代复用 `createManualCards`（后者从回合重抽取，结构性不适用）；复用幂等/端口/调度 |\n| D14 | 归档格式（v3 修正） | 升 v5 显式加 `svgIllustration` 往返；v2\"读取器忽略未知字段\"假设错误 |\n| D15 | apkg due 映射（v3 修正） | 按 queue 分形：new=序位、learning=epoch ms、review=自 col.crt 天数；v1/v2\"review 卡 epoch ms\"错误 |\n| D16 | 图片/SVG 信息通道（v3 修正，v4 明确排期） | `RoundMessage`/`ChatRoundInput` 加可选 `imageCount`/`hasImages`/`svgContent`，R1 一次到位、learningHook 填充；图片不在 reply.blocks |\n| D17 | F2 解析与入库细化（v4 新增） | 数组契约须新写 `parseInteractiveCardOutput`（`parseCardAiOutput` 拒数组）；`createDraftCards` 显式签名 + 同组归属 + discriminator 序列化 `${index}:${fnv(point)}` |\n\n## 10. 待 owner 确认\n\n1. 本 spec 整体批准（批准后 R1 可开工；R6 各项届时逐项批）。\n2. D1–D16 有无记错的拍板（尤其 D5 引用式、D6 快照、D11 内存态、D13 draft 入库、D15 due 映射——v3 新增/修正项需 owner 过目）。\n3. 分支策略：R1–R4 各自独立分支，还是单一 feature 分支分段合入。\n","is_error":false}},{"message_id":"c8148ded-33e7-4a74-9a9f-317515bffdbd:7ef17634:round:98:tool_v54kwTLx60XqxfphgbVHrnKP:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"","too
+
+=== user line 312 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 313 ===
+<conversation_summary>
+接下来查 Anki 官方仓库（ankitects/anki）与 AnkiDroid 2.18.4 对应源码，重点核对：字段 HTML/媒体渲染口径、导入器对 due/revlog 的处理（用于回归核对），以及卡片浏览器摘要为何吞 `<...>`。
+</conversation_summary>
+
+=== user line 314 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 315 ===
+<conversation_summary>
+关键发现：AnkiDroid 2.18.4 的 `.apkg` 导入走的是 Anki Rust 后端（`anki-android-backend:0.1.38-anki24.04.1`），即对应 Anki `24.04.1` 的 Rust 导入器。我现在下载 Anki `24.04.1` 源码，并读取 AnkiDroid 卡片浏览器列计算逻辑。
+</conversation_summary>
+
+=== user line 316 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 317 ===
+<conversation_summary>
+本地已有两份源码：AnkiDroid `2.18.4` 与 Anki 源码树。另外发现一个关键线索：A-04a 三次失败全程仅约 15 秒（单轮生成+审查仅 3–4 秒），比纯生成 24.3s 还快，说明多数打回很可能发生在 AI 审查之前的机器审查/离屏布局探测；而现有 `persistFailed` 似乎没把打回意见和草稿落盘。正在核实这两点。
+</conversation_summary>
+
+=== user line 318 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 319 ===
+<conversation_summary>
+Durable recent conversation state:
+nCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        FrameLayout root = new FrameLayout(this);\n        root.setLayoutParams(new FrameLayout.LayoutParams(\n                FrameLayout.LayoutParams.MATCH_PARENT,\n                FrameLayout.LayoutParams.MATCH_PARENT));\n        setContentView(root);\n\n        webView = new WebView(this);\n        webView.setLayoutParams(new FrameLayout.LayoutParams(\n                FrameLayout.LayoutParams.MATCH_PARENT,\n                FrameLayout.LayoutParams.MATCH_PARENT));\n        root.addView(webView);\n\n        WebSettings settings = webView.getSettings();\n        settings.setJavaScriptEnabled(true);\n        settings.setDomStorageEnabled(true);\n        settings.setDatabaseEnabled(true);\n        settings.setAllowFileAccess(true);\n        settings.setAllowContentAccess(true);\n        // file:// 本地产物读取素材所需；跨域 / 本地存储放行待真机复核（TD-003）。\n        settings.setAllowFileAccessFromFileURLs(true);\n        settings.setAllowUniversalAccessFromFileURLs(true);\n        settings.setMediaPlaybackRequiresUserGesture(false);\n        settings.setCacheMode(WebSettings.LOAD_DEFAULT);\n\n        // 仅本地页面可调用文本导出；文件名与 MIME 白名单防止任意写入。\n        webView.addJavascriptInterface(new Object() {\n            @JavascriptInterface\n            public void saveTextFile(String fileName, String mimeType, String content) {\n                if (!localPage || content == null || !isAllowedTextDownload(fileName, mimeType)) {\n                    return;\n                }\n                boolean saved = saveTextDownload(fileName, mimeType, content);\n                runOnUiThread(() -> Toast.makeText(MainActivity.this,\n                        saved ? \"导出已保存\" : \"导出失败\", Toast.LENGTH_SHORT).show());\n            }\n        }, \"DeepChatDownload\");\n\n        // 只桥接系统文件选择、文本导出和 Web 权限；业务数据仍由前端处理。\n        webView.setWebChromeClient(new WebChromeClient() {\n            @Override\n            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,\n                                             FileChooserParams params) {\n                if (filePathCallback != null) {\n                    filePathCallback.onReceiveValue(null);\n                }\n                filePathCallback = callback;\n                try {\n                    // 旧 WebView 会把扩展名列表误写成无效 MIME；类型白名单仍由前端校验。\n                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);\n                    intent.addCategory(Intent.CATEGORY_OPENABLE);\n                    intent.setType(\"*/*\");\n                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,\n                            params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);\n                    startActivityForResult(intent, REQUEST_FILE_CHOOSER);\n                    return true;\n                } catch (ActivityNotFoundException | SecurityException error) {\n                    fi
+
+=== user line 320 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 321 ===
+<conversation_summary>
+确认了你说的「1–4」对应上一轮编号列出的四项：**① TD-030/TD-031 复习调度 Bug；② TD-035 SVG 审查循环放行率；③ TD-034 手机 `.apkg` 导出（含 `.zip` 桥决策）；④ TD-032 `backText` 转义边界**。我已据此核对代码；接下来只读调研 Anki / AnkiDroid 官方源码和本地已留存证据，出完整方案供你审，不改产品代码、不碰真机。
+</conversation_summary>
+
+=== user line 322 ===
+<timestamp>Thursday, Dec 31, 2026, 12:17 PM (UTC+8)</timestamp>
+<user_query>
+1-4都要做。具体实施、技术相关我不知道怎么拍板。但是anki是开源的，所以相关问题你可以调研一一下github项目相关。先出方案
+</user_query>
+
+=== user line 323 ===
+<conversation_summary>
+我先核对这四项在代码和现有文档里的实际边界，再去查 Anki 官方开源仓库（调度参数、`.apkg` 打包格式、字段转义）以及 SVG 校验相关实现，最后整理成一份带明确推荐决策的方案供你确认；本轮不改产品代码。
+</conversation_summary>
+
+=== user line 324 ===
+<timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+
+=== user line 325 ===
+<conversation_summary>
+Durable recent conversation state:
+D-013 部分闭环）。模拟器 / 真机运行时表现待外部设备点验（TD-003/004/004a）。\n */\npublic class MainActivity extends Activity {\n    private static final int REQUEST_FILE_CHOOSER = 1001;\n    private static final int REQUEST_RECORD_AUDIO = 1002;\n\n    private WebView webView;\n    private ValueCallback<Uri[]> filePathCallback;\n    private PermissionRequest pendingPermissionRequest;\n    private volatile boolean localPage = true;\n\n    @Override\n    protected void onCreate(Bundle savedInstanceState) {\n        super.onCreate(savedInstanceState);\n        FrameLayout root = new FrameLayout(this);\n        root.setLayoutParams(new FrameLayout.LayoutParams(\n                FrameLayout.LayoutParams.MATCH_PARENT,\n                FrameLayout.LayoutParams.MATCH_PARENT));\n        setContentView(root);\n\n        webView = new WebView(this);\n        webView.setLayoutParams(new FrameLayout.LayoutParams(\n                FrameLayout.LayoutParams.MATCH_PARENT,\n                FrameLayout.LayoutParams.MATCH_PARENT));\n        root.addView(webView);\n\n        WebSettings settings = webView.getSettings();\n        settings.setJavaScriptEnabled(true);\n        settings.setDomStorageEnabled(true);\n        settings.setDatabaseEnabled(true);\n        settings.setAllowFileAccess(true);\n        settings.setAllowContentAccess(true);\n        // file:// 本地产物读取素材所需；跨域 / 本地存储放行待真机复核（TD-003）。\n        settings.setAllowFileAccessFromFileURLs(true);\n        settings.setAllowUniversalAccessFromFileURLs(true);\n        settings.setMediaPlaybackRequiresUserGesture(false);\n        settings.setCacheMode(WebSettings.LOAD_DEFAULT);\n\n        // 仅本地页面可调用文本导出；文件名与 MIME 白名单防止任意写入。\n        webView.addJavascriptInterface(new Object() {\n            @JavascriptInterface\n            public void saveTextFile(String fileName, String mimeType, String content) {\n                if (!localPage || content == null || !isAllowedTextDownload(fileName, mimeType)) {\n                    return;\n                }\n                boolean saved = saveTextDownload(fileName, mimeType, content);\n                runOnUiThread(() -> Toast.makeText(MainActivity.this,\n                        saved ? \"导出已保存\" : \"导出失败\", Toast.LENGTH_SHORT).show());\n            }\n        }, \"DeepChatDownload\");\n\n        // 只桥接系统文件选择、文本导出和 Web 权限；业务数据仍由前端处理。\n        webView.setWebChromeClient(new WebChromeClient() {\n            @Override\n            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,\n                                             FileChooserParams params) {\n                if (filePathCallback != null) {\n                    filePathCallback.onReceiveValue(null);\n                }\n                filePathCallback = callback;\n                try {\n                    // 旧 WebView 会把扩展名列表误写成无效 MIME；类型白名单仍由前端校验。\n                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);\n                    intent.addCa
+
+=== user line 326 ===
+<timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+
+=== user line 327 ===
+<conversation_summary>
+Durable recent conversation state:
+\deepchat"}}]}},{"message_id":"6b00e98e-827c-4558-9da9-2945b1f8b9b7:dee85c75:round:21:tool_5cVL6WJ3s5j5IbagCBdRFHzm:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_5cVL6WJ3s5j5IbagCBdRFHzm","name":"Shell","content":"=== C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research [ 'anki', 'ankidroid' ]\n=== C:\\Users\\cjq\\AppData\\Local\\Temp\\anki-research [ 'Anki-Android-2.18.4', 'ankidroid-2.18.4.tar.gz' ]\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\anki\\.dprint.json\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\anki\\AGENTS.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\anki\\CLAUDE.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\anki\\package.json\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\anki\\README.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\anki\\SECURITY.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\anki\\tsconfig.json\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\ankidroid\\AGENTS.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\ankidroid\\AI_POLICY.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\ankidroid\\CLAUDE.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\ankidroid\\CONTRIBUTING.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\ankidroid\\funding.json\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\ankidroid\\README.md\nrecent doc: C:\\Users\\cjq\\AppData\\Local\\Temp\\deepchat-oss-research\\ankidroid\\SECURITY.md\n","is_error":false}},{"message_id":"6b00e98e-827c-4558-9da9-2945b1f8b9b7:dee85c75:round:22:tool_MT4CqBmYBUzcAj0hQ0HB3ehu:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"`deepchat-oss-research` contains full clones `anki` (probably git repo! check tag/commit) and `ankidroid`. Great, we can inspect exact versions and git log tags.\n\nLet's set up a disciplined workflow with TodoWrite and incremental file persistence. The user specifically asked to persist assertions/plans promptly to avoid context loop. The deliverable requested by owner earlier: \"先出方案\" — produce complete plan document for the 4 items with concrete recommended parameters and official Anki/AnkiDroid source evidence, NOT implement code yet, NOT touch device, NOT commit/push. We should complete the plan document thoroughly, update `docs/README.md` link fix, and then present concise review-ready summary with recommended defaults.\n\nLet's create todos to track the 4 research+design items plus final doc verification. Then do small batches of reads/greps and immediately write findings into `docs/2026-12-31-td030-035-four-items-plan.md`
+
+=== user line 328 ===
+<timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+
+=== user line 329 ===
+<conversation_summary>
+已发现两处提示词与硬门禁不一致（width=760 + 22px 字号时等效 9.55px < 10px 必败；以及安全守卫禁用 `url(…)` 与 `<style>` 等规则需核对实现）。刚才搜索命令因 PowerShell 5.1 不支持 `||` 未执行，改用纯 node 重跑。
+</conversation_summary>
+
+=== user line 330 ===
+<timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+
+=== user line 331 ===
+<conversation_summary>
+本地 `%TEMP%` 里已有两份完整可用的源码工作树：
+- `Temp/anki-research/Anki-Android-2.18.4`（AnkiDroid 2.18.4）
+- `Temp/deepchat-oss-research/anki`（Anki 官方 git sparse 工作树）
+
+另外有一个 13:08 刚更新过的子代理记录（34KB）。我读取它与本任务相关的短摘要、子代理产出和 Anki 工作树版本信息。
+</conversation_summary>
+
+=== user line 332 ===
+<timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+
+=== user line 333 ===
+<conversation_summary>
+Durable recent conversation state:
+n\n/// A map of old to new template indices for a given notetype.\ntype TemplateMap = std::collections::HashMap<u16, u16>;\n\nstruct Context<'a> {\n    target_col: &'a mut Collection,\n    merge_notetypes: bool,\n    update_notes: UpdateCondition,\n    update_notetypes: UpdateCondition,\n    media_manager: MediaManager,\n    archive: ZipArchive<File>,\n    meta: Meta,\n    data: ExchangeData,\n    usn: Usn,\n    progress: ThrottlingProgressHandler<ImportProgress>,\n}\n\nimpl Collection {\n    pub fn import_apkg(\n        &mut self,\n        path: impl AsRef<Path>,\n        options: ImportAnkiPackageOptions,\n    ) -> Result<OpOutput<NoteLog>> {\n        let file = open_file(path)?;\n        let archive = ZipArchive::new(file)?;\n        let progress = self.new_progress_handler();\n\n        self.transact(Op::Import, |col| {\n            col.set_config(BoolKey::MergeNotetypes, &options.merge_notetypes)?;\n            col.set_config(BoolKey::WithScheduling, &options.with_scheduling)?;\n            col.set_config(BoolKey::WithDeckConfigs, &options.with_deck_configs)?;\n            col.set_config(ConfigKey::UpdateNotes, &options.update_notes())?;\n            col.set_config(ConfigKey::UpdateNotetypes, &options.update_notetypes())?;\n            let mut ctx = Context::new(archive, col, options, progress)?;\n            ctx.import()\n        })\n    }\n}\n\nimpl<'a> Context<'a> {\n    fn new(\n        mut archive: ZipArchive<File>,\n        target_col: &'a mut Collection,\n        options: ImportAnkiPackageOptions,\n        mut progress: ThrottlingProgressHandler<ImportProgress>,\n    ) -> Result<Self> {\n        let media_manager = target_col.media()?;\n        let meta = Meta::from_archive(&mut archive)?;\n        let data = ExchangeData::gather_from_archive(\n            &mut archive,\n            &meta,\n            SearchNode::WholeCollection,\n            &mut progress,\n            options.with_scheduling,\n            options.with_deck_configs,\n        )?;\n        let usn = target_col.usn()?;\n        Ok(Self {\n            target_col,\n            merge_notetypes: options.merge_notetypes,\n            update_notes: options.update_notes(),\n            update_notetypes: options.update_notetypes(),\n            media_manager,\n            archive,\n            meta,\n            data,\n            usn,\n            progress,\n        })\n    }\n\n    fn import(&mut self) -> Result<NoteLog> {\n        let notetypes = self\n            .data\n            .notes\n            .iter()\n            .map(|n| (n.id, n.notetype_id))\n            .collect();\n        let mut media_map = self.prepare_media()?;\n        let note_imports = self.import_notes_and_notetypes(&mut media_map)?;\n        let imported_decks = self.import_decks_and_configs()?;\n        self.import_cards_and_revlog(\n            &note_imports.id_map,\n            &notetypes,\n            &note_imports.remapped_templates,\n   
+
+=== user line 334 ===
+<timestamp>Thursday, Dec 31, 2026, 12:56 PM (UTC+8)</timestamp>
+<user_query>
+你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中
+</user_query>
+
+=== assistant line 335 ===
+明白。我先核对当前调查现场，把已经查证的 Anki 源码结论和待办计划写入持久文件，避免再次压缩后丢失。
+
+The user is giving me a meta-instruction in Chinese: "你的上下文有限，对于一些断言和计划请及时固化，避免迷失在上下文循环中" — "Your context is limited; promptly externalize/persist assertions and plans, to avoid getting lost in context loops."
+
+Looking at the conversation summary: I was investigating Anki 24.04.1 `.apkg` import behavior (reading Rust source from `C:\Users\cjq\AppData\Local\Temp\anki-tag-24.04.1-src\rslib\src\import_export\package\apkg\import\`). The context was compacted mid-investigation (72 rounds!). The project is `d:\deepchat`, and there are open files related to device validation plan (`docs/2026-12-30-pr4-10-device-validation-plan.md`), `.apkg` export blocking on phone ("手机 `.apkg` 导出双因阻塞"), TD-032, etc.
+
+Let me check what I was doing and what state things are in. I should:
+1. Check existing notes/plans in `work/device-validation/2026-12-30-pr4-10-r1/` (like `A05-RETEST-PLAN.md`, `debug-pkg.txt`) and `docs/` to see what investigation I was running on Anki 24.04.1 import.
+2. Persist my verified findings (about Anki's `import_apkg` / `cards.rs` behavior — e.g., cards are only added if `(note_id, template_idx)` doesn't already exist, `// TODO: could update existing card`, `maybe_upgrade_scheduler`, `scheduling_included` checks `queue != 0`, etc.) to a durable note file in `work/` or `docs/`.
+
+Let me first read the recent files to understand what question I was answering with Anki source code, and check git status / recent files in work dir.
+
+=== assistant line 336 ===
+There are recovery files in `work/_tmp-*`! And a new plan doc `docs/2026-12-31-td030-035-four-items-plan.md`. Let me check `EXECUTION.md` and the recent files in work dir to understand what I was investigating regarding Anki 24.04.1 import. Also read `work/_tmp-last-msgs.txt` or `_tmp-extracted-facts.txt` to recover what question I was answering about Anki's `apkg` import (`cards.rs`).
+
+Let me look at recent modified files properly (PowerShell formatting got cut off or only git output shown? Actually the `Get-ChildItem` output didn't display because Select-Object output formatting or something — let me run Format-Table or list names).
+
+=== assistant line 337 ===
+The `work/_tmp-*` files were from an earlier recovery. Current time is 12:56 PM, and latest device validation files were modified at 07:53 (`S19-CURRENT-STATE.md`, `STATE.md`, `EXECUTION.md`). So the Anki 24.04.1 Rust source reading happened AFTER 07:53, in the most recent compacted segment. Let me read `S19-CURRENT-STATE.md` and `STATE.md` and the new doc `docs/2026-12-31-td030-035-four-items-plan.md` to understand the current task!
+
+=== assistant line 338 ===
+找到了当前任务锚点：`docs/2026-12-31-td030-035-four-items-plan.md`（四项治理调研方案，只出方案不改代码）。我现在核对本次调研已经产出的其他笔记和本地源码位置，然后把全部已证实结论一次性写回该方案文档。
+
+Now I understand the current task clearly! It's `docs/2026-12-31-td030-035-four-items-plan.md` — a research & plan document for four items (TD-030/031, TD-035, TD-034, TD-032). Owner approved researching items 1-4 and producing a plan first ("先出方案"), no product code changes before approval, no ADB, no commits.
+
+The plan doc has a skeleton with research checklist items 1-4, and section 2 empty ("待回填"). In the compacted segment, I was working on research item 3 (reading Anki 24.04.1 Rust source `rslib/src/import_export/package/apkg/import/` — `mod.rs` / `_apkg-import-mod.rs` and `cards.rs`, specifically investigating `due` normalization for learning/review cards, `collection_delta`, `withScheduling`, etc., because A-16 observed `due: 0 → 1337` and `due: ms → 0`!).
+
+Let me check what research findings already exist — are there other research notes written in the last 40 minutes (between 12:17 and 12:56)? Let me check files modified after 12:00 today in `docs/`, `work/` (excluding `_tmp-*`), and check the Anki source dir in Temp. Also check if there are any other temp/research notes I wrote during this session.
+
+Also I should check `work/` for research outputs from this session.
+
+=== assistant line 339 ===
+Interesting: `docs/README.md` was modified at 13:02:48 and `work/repo-tidy/extract-findings.mjs` at 13:09:23! Those are from my own session AFTER 12:56? Or from a parallel process / WSL session? Note system clock changes were mentioned earlier ("本机时钟跳至 12-31 05:2x"). Current timestamp given by system is 12:56 PM, and files at 13:02, 13:09 exist. Also `docs/2026-12-31-td030-035-four-items-plan.md` was modified at 12:58:37 — after the 12:56 owner message! Let me re-read it or check git diff on `docs/README.md` and check if the plan file changed since my Read (my Read returned 51 lines, ending at "写入本骨架文档", and mtime is 12:58:37).
+
+Also `work/repo-tidy/extract-findings.mjs` — let me check what that is and what other findings files exist in `work/repo-tidy/` or `C:\Users\cjq\AppData\Local\Temp\anki-research`. Let me check!
+
+=== assistant line 340 ===
+So:
+- `C:\Users\cjq\AppData\Local\Temp\anki-research\Anki-Android-2.18.4` is the extracted AnkiDroid 2.18.4 source (downloaded 12:47)!
+- `anki-tag-24.04.1-src` is Anki 24.04.1 source.
+- `docs/README.md` already links to the plan doc.
+- I was in the middle of research item 3 (and item 4 — AnkiDroid card browser summary tag stripping / HTML field handling) when compaction happened.
+
+The user's message is specifically reminding me to persist assertions and plans promptly. My immediate job right now:
+1. Persist a durable research-findings checkpoint to disk (e.g., `work/research/td030-035/findings-checkpoint.md` or directly into `docs/2026-12-31-td030-035-four-items-plan.md` §3 / a dedicated research notes file referenced by the plan doc).
+2. To avoid losing what I just verified in `cards.rs` and `mod.rs` (which are still in my context from the summary!), write them down NOW before doing anything else.
+
+What have I verified in the summary and last tool outputs about Anki 24.04.1 `apkg/import`:
+- `mod.rs` (`Context::new`, `Context::import`):
+  - `import()` order: `prepare_media` → `import_notes_and_notetypes` → `import_decks_and_configs` → `import_cards_and_revlog` → `copy_media`. Wrapped in `target_col.transact(Op::Import, ...)` (atomic transaction, undoable).
+  - `col.set_config(BoolKey::MergeNotetypes, ...)`, `BoolKey::WithScheduling`, `BoolKey::WithDeckConfigs`, `ConfigKey::UpdateNotes`, `ConfigKey::UpdateNotetypes` written to target `config` (explains A-16 observation that `withScheduling=true` persisted).
+  - `ExchangeData::gather_from_archive`: extracts `meta.collection_filename()` to temp file → `CollectionBuilder` → `maybe_fix_invalid_ids()` → `maybe_upgrade_scheduler()` → `gather_data(..., with_scheduling, with_deck_configs)`.
+  - `maybe_upgrade_scheduler`: if `scheduling_included()` (SQL: `SELECT 1 FROM cards WHERE queue != 0` — note: any card with queue != 0, including suspended queue=-1? Actually `queue != 0` is true for -1 too) → `self.upgrade_to_v2_scheduler()?`. Target must have V2 scheduler (`if ctx.scheduler_version == SchedulerVersion::V1 { return Err(AnkiError::SchedulerUpgradeRequired); }`).
+- `cards.rs`:
+  - `CardContext::new`: `existing_cards` = all `(note_id, template_idx)` pairs; `collection_delta = days_elapsed_source - target_col.timing_today().days_elapsed` ("How much days_elapsed is ahead of this collection"); `scheduler_version` of target; `existing_card_ids`.
+  - `import_cards`: for each card: `if map_to_imported_note(card) && !card_ordinal_already_exists(card) { add_card(card)? }` — comment `// TODO: could update existing card`. So cards are NEVER updated on apkg import; only added if the (mapped note, template_idx) ordinal doesn't already exist. (Note: `card_ordinal_already_exists` is checked BEFORE `remap_template_index`, and `existing_cards` is NOT updated with newly added cards — only `existing_card_ids` and `imported_cards` are updated in `add_card`!)
+  - `map_to_imported_note`: only cards whose note was imported/u
+
+=== assistant line 341 ===
+`extract-findings.mjs` 指向的正是本会话的 transcript，里面嵌套保存了之前几轮压缩前的思考与结论。我把这些结论提取成 UTF-8 文本读出来，恢复全部已完成的调研断言后再落盘。
+
+Aha! `extract-findings.mjs` references transcript `4ddc5337-254c-4ddb-8a10-5e827b6cc064` and lines 288–321 containing `<conversation_summary>`. That's THIS session's transcript! And it found assistant `thinking` and `text` blocks inside the nested conversation summaries!
+
+This is a goldmine for recovering my research assertions that were lost in repeated compactions! Let me extract the assistant thinking/text findings from the current transcript (or nested summaries) and read them to recover the conclusions I already reached on items 1, 2, 3, 4 — then write them to a durable research notes file and into the plan doc!
+
+Let me run a script to dump the assistant thinking/text from the transcript's recent rounds (and from nested `<conversation_summary>` blocks), sorted by round, to a readable UTF-8 file in `work/research/` so I can read it cleanly (avoiding mojibake by writing to file and using Read tool).
+
+=== assistant line 342 ===
+The transcript file is 1MB, last written 12:56:05. It contains the full conversation history (messages in JSONL). Also there are 3 subagents! Subagent `a9f1befc...` was written at 13:08:53 (34KB) — wait, that's after 12:56? Or the timestamps are from a different clock? Actually current time when I ran `Get-Date` might be ~13:10? Let me check the subagent transcripts — they are small (34KB, 3KB, 2.5KB) and contain the delegated research tasks and their final reports! And I can parse the main JSONL cleanly by iterating lines and extracting assistant messages with round numbers >= 50 (the research phase started around 12:17, round ~0 or higher).
+
+Let me write a clean Node script to parse the main JSONL + 3 subagent JSONLs, extract assistant text and thinking blocks, and save to `work/research/recovered-thoughts.txt` and `work/research/subagent-reports.txt` (UTF-8, no BOM), then Read them.
+
+=== assistant line 343 ===
+0 blocks — the JSONL format has a different structure (like `o.content` with `kind: 'assistant'` as seen in the conversation summary: `{"message_id":..., "role":"assistant", "content":{"kind":"assistant","text":...}}` — that's nested inside a message object!). In the summary, the format was:
+`{"message_id":"...","role":"assistant","content":{"kind":"assistant","text":"...","thinking":"..."}}` inside a JSONL line, or the line itself is `{"role":"user","content":[{"type":"text","text":"<conversation_summary>..."}]}`. Let me inspect the first 500 chars of one line of each file to see the actual structure.
+
+=== assistant line 344 ===
+结构是 `{role, message:{content}}`，刚才过滤条件取错了字段。修正后重新提取。
+
+Structure is `{role, message: {content: [{type, text}]}}` — `msg` was `o.message`, which has `content` but `o.message.role` might not exist (role is at `o.role`)! That's why my filter `msg.role !== 'assistant'` skipped everything.
+
+Also look: subagent `a9f1befc` started at **1:03 PM** — that's a research subagent for item 1 (SM-2)! And `C:\Users\cjq\AppData\Local\Temp\deepchat-oss-research\anki` (commit `fd8bcb4...`) exists locally!
+
+So after 12:56, I (or a parallel session? No — it's this session's transcript dir) spawned subagents for research items. Their results are in those subagent files! Let me fix the script to use `o.role` and `o.message.content`, and also check `work/research` or other places for completed research outputs. Let me re-run extraction.
+
+=== assistant line 345 ===
+`recovered-main.txt` is 117KB with 54 blocks! And `subagent-a9f1befc.txt` is 23KB with 18 blocks. Let me read them — `recovered-main.txt` has all my thinking and text from this session (both outer and possibly nested if assistant messages are top-level in the JSONL). Let me check its structure by reading the tail of `recovered-main.txt` (most recent rounds) and grep for item summaries.
+
+=== assistant line 346 ===
+That subagent report (SM-2 scheduler facts) is very detailed and high quality! Let me also check the other two subagents (`2f6e3e70` 2.5KB, `4cac27a0` 3.1KB — small, likely early-terminated or summaries), and check whether there are Task tool results in the main JSONL lines 288+ (user messages containing tool results with subagent final outputs, or Task results). Also check `work/_tmp-session-tail.txt` / `_tmp-session-274plus.txt` (129KB, created during earlier recovery — might contain the 12:17–12:56 assistant thinking with research conclusions!).
+
+Let me search the main transcript JSONL for tool results from `Task` calls and any text containing `TD-035` or `review_rejected_exhausted` or `learning` conclusions after line 288. Also check what happened in the 12:17–12:56 window (lines 288 to end of main JSONL). Let me inspect lines 288+ of main JSONL roles and tool call names.
+
+=== assistant line 347 ===
+Only 35 index lines for lines 288–323? Many lines are `summary` type or something else. Let me read `tail-index.txt` and also inspect the types of lines 288–323.
+
+=== assistant line 348 ===
+找到上下文循环的原因了：12:17–12:56 之间发生了约 20 次压缩，结论都写在嵌套的 `<conversation_summary>` 里没落盘。我现在把这些嵌套摘要里的全部助手思考与结论解出来去重，一次性写入调研固化文档。
+
+The JSONL transcript is ONLY recording `user` `<conversation_summary>` messages (one per compaction, ~20 compactions between 12:17 and 12:56!). That's why the assistant was getting lost in context loops — it compacted ~20 times in 40 minutes without writing findings to disk!
+
+Each `<conversation_summary>` has either a short note or "Durable recent conversation state:" containing nested messages (assistant thinking + tool results!). Lines 290, 296, 298, 302, 304, 310, 318 are ~12–13KB of `Durable recent conversation state` — those contain the nested assistant `thinking` and `text` from those rounds!
+
+Let me extract ALL assistant `thinking` and `text` from inside those `<conversation_summary>` blocks (lines 288, 290, 292, 294, 296, 298, 300, 302, 304, 306, 308, 310, 312, 314, 316, 318, 320) and save them cleanly to `work/research/recovered-summaries-insights.txt` so I can read every insight I already discovered. That will recover:
+- TD-030/031 findings
+- TD-035 root causes (200字 vs 1000字 truncation, font-size 16px vs 6.9px, 15s failure < machine review before AI review, etc.)
+- TD-034 / TD-032 findings (Markdown source in backText vs HTML field, AnkiDroid uses Rust backend `0.1.38-anki24.04.1`, card browser summary stripping, etc.)
+
+Let me write a script to extract all nested `"kind":"assistant"` text and thinking strings from those lines (handling nested escaped JSON by recursive unescaping / regex on decoded strings) and deduplicate them.
+
+=== assistant line 349 ===
+87KB in 18 blocks — the "Durable recent conversation state" blocks are giant single messages (containing whole message chains in `text`? Or a single JSON string with many messages). Let me inspect `recovered-summaries-insights.txt` sizes and content, plus also extract the plain `<conversation_summary>` narrative notes (the 200-400 char ones — those are the most distilled insights!). My script above did `addText('summary-head', body)` for ALL lines, including the 12KB ones and the 300-char ones. Why only 18 blocks? Because `seen` key was first 120 chars, and many shared prefixes. Let me dedupe by full text hash instead and also extract all short summaries separately into a clean file. And in `Durable recent conversation state`, the content is a JSON array of messages embedded as text — let me extract ALL `"thinking":"..."` strings via a string-aware scanner rather than only `"kind":"assistant"` objects (in case the JSON structure has thinking as a separate field on the message object: `{"kind":"assistant","text":"","thinking":"..."}` — my brace matcher started at `slice.indexOf('{')` which could be a nested `{` inside... no, `m.index` is at `"kind"`, which is inside the object after `{`, so `firstBrace = slice.indexOf('{')` finds the NEXT `{` (e.g. inside arguments JSON!), completely misaligning the brace matching!).
+
+That's the bug! `m.index` points at `"kind"`, not the opening `{` of the object. `slice.indexOf('{')` finds the next opening brace somewhere later.
+
+Simpler robust approach: just extract `"text":"..."` and `"thinking":"..."` string literals directly using a string-literal parser at each occurrence of `"text":` or `"thinking":` within a window. Let me rewrite cleanly.
+
+=== assistant line 350 ===
+Only 1 detail? Let me read `recovered-heads.txt` first — those are 27 distilled summaries, which is probably the cleanest source. Also check why details=1: in the Durable recent conversation state string, quotes are `\"` (escaped) so my regex `"text"\s*:` didn't match `\"text\":`. My `un1` replaced `\"` → `"` but `decodeJsonStringAt` then unescaped once — the inner content is double-escaped (`\\\"`). Let's read `recovered-heads.txt` and also run scanLevel on multi-level unescaped variants.
+
+=== assistant line 351 ===
+摘要里大多数助手消息体是空的（内容在工具调用和工具结果里），但关键代码都在本地。我先快速取出少数非空文本，再做定点代码核对拿到精确行号。
+
+Now I see the exact format of `Durable recent conversation state`: it's a JSON-array fragment starting mid-JSON (e.g. `     fields: ... },"is_error":false}},{"message_id":...`). Because it's sliced mid-object, I can wrap it or find `"kind":"assistant","text":"...","thinking":"..."` via string scanning. Let me extract all `"thinking":"` and `"text":"` inside those `Durable recent conversation state` strings (using `decodeJsonStringAt` directly on the raw `body` string — note `body` was already JSON-decoded once from `lines[i]`, so the inner strings have `\"` for quotes; in `body` above we see `{"kind":"assistant","text":"","thinking":""` — plain unescaped quotes! Only `\n` inside code is literal `\n` two-char sequence). So `decodeJsonStringAt` with `JSON.parse('"'+raw+'"')` works directly on `body`!
+
+Why did `details` return only 1? Because `scanLevel` regex `"(text|thinking)"\s*:\s*"` — in `body` it's `"text":""` which matches, and `decodeJsonStringAt` on `"thinking":"..."` — inside `thinking`, newlines are encoded as `\n`, and `\\n` in regex... wait: `decodeJsonStringAt` builds `raw` and does `JSON.parse('"'+raw+'"')`. For inner `\\n` (two chars `\` `n`), `raw` gets `\` + `n` → `JSON.parse` converts to newline — fine. It should have matched many! Unless `thinking` is mostly empty (`"thinking":""`) and `text` is mostly empty (`"text":""`) and the real content is in `tool_calls` arguments and `tool_result` content!
+
+Looking at the sample: `"content":{"kind":"assistant","text":"","thinking":"","tool_round_id":...,"tool_calls":[...]}` — both text and thinking are EMPTY in these messages, and the actual content is in `tool_result` `content`! And my filter skipped `length < 25` — so empty text/thinking skipped, and tool_result content wasn't `text`/`thinking` fields.
+
+So to recover the detailed evidence, I should read the tool results and assistant texts in those Durable blocks. But even simpler and cleaner: I already have all the key source code locally (`web/src/...`, Anki 24.04.1 in `Temp/anki-tag-24.04.1-src`, AnkiDroid 2.18.4 in `Temp/anki-research/Anki-Android-2.18.4`, plus `Temp/deepchat-oss-research/anki` git repo). Rather than spend many rounds parsing messy nested JSON, I can:
+1. Extract the non-empty assistant text/thinking blocks from all `Durable recent conversation state` blocks (there might be a few valuable ones — let me grab them with length >= 40 without deduping on 200 chars).
+2. Do a few targeted reads of local code (TD-030/031 in `cardsStore`/scheduler; TD-035 SVG pipeline/prompt/layout probe; TD-034 `initSqlJs` and download bridge; TD-032 backText export & Markdown renderer & AnkiDroid summary stripping) to get exact file:line citations.
+3. Write a comprehensive, durable findings + plan document into `docs/2026-12-31-td030-035-four-items-plan.md` (and/or a companion research notes file in `docs/` or `work/research/`), updating §0, §1 checkboxes, §2 分项方案, §3 日志.
+
+=== assistant line 352 ===
+遵守本机规则：Node 逻辑写 `.cjs` 文件执行，不用 PowerShell 内联引号。
+
+Right — PowerShell inline node quoting breaks. Write `.cjs` script file instead (as the STATE.md rules warned).
+
+=== assistant line 353 ===
+没有更多隐藏的助手散文结论了——之前 20 次压缩都卡在纯工具调用循环里，这正是 Owner 提醒要避免的情况。我现在改为「子任务直接把报告写盘 + 我只做定点核对并汇总进方案文档」的方式，彻底落盘闭环。
+
+`count 0` — because inside `body` (after JSON.parse of the outer line), inner quotes are `\"`? No: earlier `console.log(l290.slice(0,2500))` showed plain `"` — e.g. `{"message_id":...,"content":{"kind":"assistant","text":"","thinking":""...`. So `/"text":"/` should match `"text":""` (empty) — maybe ALL assistant text/thinking inside the summaries are empty strings (`""`)! Indeed the model during that phase emitted tool calls with empty thinking/text (only tool calls). So there are NO hidden assistant prose conclusions beyond the 27 heads I already read!
+
+Good — that's clean and saves time. The 27 heads + the detailed SM-2 subagent report (`subagent-a9f1befc.txt`) + the Anki `cards.rs`/`mod.rs` code already in context give me a solid base. Now I need to do focused verification on local code for items 1, 2, 3, 4 so the plan has exact file paths/lines and concrete recommended parameters. Let me delegate two independent bounded research tracks to explore subagents (so I don't burn my own context and avoid compaction loops) OR do direct greps myself. Given the user's explicit warning about context limits, delegating heavy file reading to subagents and writing their reports straight to disk is the safest pattern.
+
+Let me check what I already know from the summary heads:
+- **Item 1 (TD-030/031)**: SM-2 subagent report done (`subagent-a9f1befc.txt` has full exact facts and line numbers at commit `fd8bcb4`). Need local code facts: `activeCards` in group grading, `schedule()` with `gInterval=null` → easy gives `round(0*ease*1.3)=0`.
+- **Item 2 (TD-035)**: Heads found:
+  - Generator prompt truncates reply key points to 200 chars, reviewer gets 1000 chars context and checks "missing key steps".
+  - Layout probe defaults text without explicit `font-size` attribute to 16px; on phone equivalent font-size ~6.9px → fails.
+  - A-04a three failures took only ~15s total (3–4s per gen+review round), faster than 24.3s pure generation → many rejections happen in machine review / offscreen layout probe BEFORE AI review.
+  - Sandbox samples had two failure classes: non-fully-closed SVG parse failure, and AI reviewer nitpicking geometry angles/vector directions.
+  - Failed drafts & review issues only in memory Map (`peekDebug`), `persistFailed` only writes `status: 'failed'` without persisting issues → add observability/persistence of failure diagnostics to plan.
+- **Item 3 (TD-034)**:
+  - AnkiDroid 2.18.4 `.apkg` import uses Anki Rust backend (`anki-android-backend:0.1.38-anki24.04.1`) → Anki 24.04.1 `rslib/src/import_export/package/apkg/` is authoritative for both.
+  - sql.js 1.17 has `wasmBinary` branch (can init with `wasmBinary` directly instead of `fetch(wasmUrl)`!).
+  - Existing bridge `DeepChatDownload.saveTextFile` supports JSON/Markdown/CSV MIME; need to check how to extend for binary (`saveBinaryFile` or base64 `saveBase64File`) and `.zip` decision.
+  - A-16 
+
+=== user line 354 ===
+<conversation_summary>
+子代理接口遇到 429 配额限制，不再派发子代理，改为主线程分批定点核查、每核完一项立即写盘。SM-2 官方依据报告已在 `work/research/subagent-a9f1befc.txt` 安全落盘。
+</conversation_summary>
+
+=== user line 355 ===
+<timestamp>Thursday, Dec 31, 2026, 2:47 PM (UTC+8)</timestamp>
+<user_query>
+继续
+</user_query>
+
+=== user line 356 ===
+<conversation_summary>
+Durable recent conversation state:
+bQEKhUovKdVlV0A7PvEj2ZtQn0dEuNDSwgpHuItnvUnFF0Cd8Mq+RaRlTq5DMFDJ5nwF9yGPXcpyp+rP7UD5sxWr9vabnf9JsOoOGcC1zXZ+8/h0Kc1rMwIwf3no4dJiNbdD77mbuhznkuXYqsIuU2GX9gFgSwXMU7VdaXLoAD0dLM8joxr8inUNOmYeioi3WeG1Cvlu5edIhw3E4BO4clOL8En3sbbS4i10At36zqY+j43Pgx3BJe6Ln4J5L1rxE7fvrX2kUeyS2slNT951r8khCZ/Kj1k7/O7c9dg5kcrEnkrgAAsPlj4l4sLLCPwZOxc2ZRbAC7H0BAtC8OkaEkRDOaclpnR3HCkhZGHp4GA1urbhdh7BPy88Ze+DOfOulwjv8OMaYdDBjeHBCB+JSO0yA+NZD6EBdmN+3kas9gBK2sGyUgvrQSs1iRZvtr5n2RAomtlHgJNpzXjTtYOee3Rg81GN41crNt/OEHqZd9WpabXC/QBDORoyXZ57b3CzWpKnGgs743E+dVdR77Ke7n3GMWYz1Z9nHLQ+fAvtfkQCCLSEGjgTTPS4w4q7rekmKg7N+rHTEsN7M9WGOxR6hts2TxK8T/QBsUs0Aa7GCk3r4kNCisby3KT3gkK5AV7Xl8gikqsqqfWX0LY3lIQL1VQ/iQqK0ahGs4OHvINJ1PycCzFPf3akcDrUQ9PonlFY5hWaexegcfhwMwt0KKzGbdxkWKFYfj7Nu6q06fYfNSjLOSOlhN5mOZVSsCYtWzV4ZaVfWTLsYzuJeNyA5gnDoEe54ihJwUGJIKRKJMYSd6z9QLtDsM8gimh37DKMMedIlIH0/uEAZaAqbf1e+ZtEAPu8wftVg8lx5HEGaKFEkLicjrxvS6MREQ+NzGrx/oS3SNWcuFKSDXFOzv0XY6NwCabi/KJcSsVy65UB166rMnhBNvTxlXGCO0xctwYvwAIS+UajZmOD/8Jz/VQk1xQ1+s7JsSjL7xvXwtZlmAr+kHQwv7h+DbjQwRfVEY2zOw0SD1/y8Fo+k2UzPUxhkgpbv/e49OMvEk2SH1Uyn23LQU/2f9CO2VQybHy/vv9hXPJASjRW6VqPOzyYA99qVH6L5QoaOj6OSseDS2qLSIu/UOlAmDhU2R8IX2azjjQepMNybY3oYu9+vqsloyEYFdiQX8vDcJ+SKnVQ3KNKnz9HAmaRwESlFSeUSMMfEqWsfijFe2EWiOoBguALiTYdu8kfI9MjxkBA+LjZvQ9uOfsVwjcr93Kmoru4UWCmAdJOKoLT2k7Md/7KiqMSpyuF4Hj5CbT45nys1Dg1QEDcqqofkHNTcanPG0AdofvzJJ+85guZmRZ9Atl2XaoSKJxhEIXvxk/c9WuUsh82Q+Gyn27ApwXo/1DrTiS3td2aqlTTfDNYKThfY0Ewq6UF9sydbilKVHZVXuqYsNx29zHiEDwa9h3hlK9rwAplPFCsSs+ikHr3mNDd942nMKGFsrIB19v2XuhhINOr27rb9nKSM0mf3Iz2eURnjpacGp7AhuEYeVW23NYRsgwsq6pieOr28CgfDouBk1u70QyJ4XQaEIjWS8JfhKTfb9oSaV5WFO5i4qYudWUlfp9STch6HjdRUU8zifsRwAcuMP5KImk+6b4KlzZKdnnvduunzGoVohUGEBGuoBVzDTsRE/nBtC/MnkLp1LbaBbck/zeJVv1ttx3R82TrlU9HCQdci+4eAzZSpnKSf5fYu+D1w0HxMVdTUMwAMAxXjaeZhfvvtyTnOL6zVPf83","thinking":"Run and read.","type":"thinking"}]}},"tool_calls":[{"index":1,"call_id":"tool_qkPfo7nUd6BGe4hVtV54Ssqg","name":"Shell","arguments":{"command":"node work\\research\\recover-full.cjs","description":"Extract all prior thoughts and texts","working_directory":"d:\\deepchat"}}]}},{"message_id":"4f1f6911-4f19-4027-bc2b-0242088c37f5:607cc252:round:12:tool_qkPfo7nUd6BGe4hVtV54Ssqg:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_qkPfo7nUd6BGe4hVtV54Ssqg","name":"Shell","content":"extracted 0 bytes 0\n","is_error":false}},{"message_id":"4f1f6911-4f19-4027-bc2b-0242088c37f5:607cc252:round:13:tool_lQ2OUqc3g96Y4adLWXeOAlEa:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"Why 0? In JS regex literal /\\\\\"/ matches backslash+quote? Yes `\\\\` matches backslash, `\"` matches quote. And `\\\\\":` matches `\\\"` then `:`? `\\\\\"` is backslash+quote, then `:` literal — I wrote `\\\\\":`? In code: `/\\\\\"(thinking|text)\\\\\":\\\\\"/g` — `\\\\\"` backslash quote, `:` colon, then `\\\\\"` backslash quote. That matches `\\\"thinking\\\":\\\"`... wait colon part: `\\\
+
+=== user line 357 ===
+<timestamp>Thursday, Dec 31, 2026, 2:47 PM (UTC+8)</timestamp>
+<user_query>
+继续
+</user_query>
+
+=== user line 358 ===
+<conversation_summary>
+官方侧证据（SM-2 参数公式、`.apkg` 字段编码、`withScheduling` 与 learning `due` 归一化原因）已齐全。接下来直接核对本地代码四个缺口的精确行号：复习状态机、SVG 审查/布局探测、sql.js 初始化与落盘桥、`backText` 生成与导出拼装。
+</conversation_summary>
+
+=== user line 359 ===
+<timestamp>Thursday, Dec 31, 2026, 2:47 PM (UTC+8)</timestamp>
+<user_query>
+继续
+</user_query>
+
+=== user line 360 ===
+<conversation_summary>
+`work/research/` 下有已落盘的调研与恢复记录。列出该目录并检索官方 SM-2 / 导入器调研产出。
+</conversation_summary>
+
+=== user line 361 ===
+<timestamp>Thursday, Dec 31, 2026, 2:47 PM (UTC+8)</timestamp>
+<user_query>
+继续
+</user_query>
+
+=== user line 362 ===
+<conversation_summary>
+Durable recent conversation state:
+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
+
+=== user line 363 ===
+<timestamp>Thursday, Dec 31, 2026, 2:47 PM (UTC+8)</timestamp>
+<user_query>
+继续
+</user_query>
+
+=== assistant line 364 ===
+We need figure out exact task state from recovered files/summaries. User said 继续 after compaction. We have work/_tmp-* and work/research/ and docs/2026-12-31-td030-035-four-items-plan.md. Let's inspect work files and recent research outputs to understand what research deliverable was being written. Use Shell or Read. Avoid using shell for file reading? Tool instruction says use specialized tools for reading, though earlier used node. Let's use Read/Glob.
+
+=== assistant line 365 ===
+The earlier docs tidy task was completed (git baseline moved to `b7f8744` which included docs tidy commit — "产品代码与 4800fdd 相同，仅多文档整理提交"). Now the active task is the four-item governance plan: `docs/2026-12-31-td030-035-four-items-plan.md`. We are in the research phase, filling in findings from Anki official source, AnkiDroid 2.18.4 source, and local code.
+
+Let's check `work/research/` files which contain subagent reports and recovered facts. Let's read `official-apkg-import-facts.md`, `official-sm2-facts.md`, `recovered-details.txt`, `subout-*.txt`, and `insights-tail.txt` — or better, let's check sizes and tails to find the most recent state and what remains un-researched.
+
+=== assistant line 366 ===
+Excellent — `official-sm2-facts.md` and `official-apkg-import-facts.md` are very detailed and complete. Now let's read the remaining subagent outputs: `subout-2f6e3e70.txt` (12KB), `subout-3bd44a5a.txt` (8.7KB), `subout-087f9bcb.txt` (3KB), `subout-b4b63378.txt` (4.4KB), `subout-a9f1befc.txt` (25KB — probably SVG loop research or local code research?), `4cac-last.txt` (29KB — last message of subagent 4cac), `2f6e-last.txt` (4KB). Also `main-tail-280plus.txt` (155KB) and `insights-tail.txt` (30KB) are transcripts of our own prior session's tail — reading the last part of `main-tail-280plus.txt` (e.g. last 200 lines or tail text messages) will tell us exactly where we left off and what remained to verify!
+
+Let's read `2f6e-last.txt`, `subout-087f9bcb.txt`, `subout-3bd44a5a.txt`, `subout-b4b63378.txt`, and tail of `main-tail-280plus.txt`.
+
+=== assistant line 367 ===
+Now I understand the full picture! Previous turn hit Kimi 429 quota error. Before that, we launched subagents to write reports into `work/research/item1-facts.md`, `item2-facts.md`, `item34-facts.md` — did those files get written? Earlier Glob of `work/research/**/*` did NOT list `item1-facts.md`, `item2-facts.md`, `item34-facts.md`! Let's check whether they exist now (Glob earlier was cached or maybe subagents failed/were interrupted by 429). Let's check.
+
+Also check `recovered-heads.txt` (the 27 distilled summary heads) and `subout-4cac27a0.txt` / `subout-a9f1befc.txt` — `subout-4cac27a0.txt` (62KB) might contain 4cac's thinking/text blocks! Let's check if `item*.md` exist and read `recovered-heads.txt`.
+
+=== assistant line 368 ===
+The subagents that were launched to write `item1-facts.md`, `item2-facts.md`, `item34-facts.md` did NOT produce those files — `subout-087f9bcb.txt` and `subout-b4b63378.txt` are those failed subagents (`087f9bcb` for item1, `b4b63378` for item34, `3bd44a5a` for item2). They all appear to have been cut off by the 429 error or ended early without writing their files! Let's verify `subout-3bd44a5a.txt` tail and check whether `item*.md` exist anywhere (we saw Glob no matches).
+
+So we cannot rely on those subagent report files. Instead, we have:
+1. `official-sm2-facts.md` — complete official SM-2 facts.
+2. `official-apkg-import-facts.md` — complete official `.apkg` and AnkiDroid import facts (withScheduling, due shift, schedule_as_new, csum, sfld, flds separator, models keys, revlog, card queues).
+3. `subout-3bd44a5a.txt` TEXTS (text 2, 5, 7) — useful leads on TD-035 code (font-size from getComputedStyle = body 14px, viewBox 670 → 6.9px; generator clips 200, reviewer context 1000; SVG DRAFT_MAX_CHARS 20_000; a04 evidence files).
+4. Local code is all in `d:\deepchat` and AnkiDroid 2.18.4 + Anki sources are in Temp.
+
+Strategy to avoid context loss and loops:
+Do focused, batched code verification ourselves with compact Node `.cjs` scripts written to `work/research/` (or via Grep/Read tools directly — direct Read/Grep is reliable and outputs line numbers). Immediately write each item's verified facts into durable research markdown files in `work/research/` (e.g. `local-item1-facts.md`, `local-item2-facts.md`, `local-item34-facts.md`, `local-item4-anki-facts.md`), and then write the complete plan into `docs/2026-12-31-td030-035-four-items-plan.md`.
+
+We can parallelize 4 independent bounded research tasks via `Task` (generalPurpose) with instructions to WRITE reports straight to `work/research/local-itemN-*.md` using Write tool (and NOT use Shell inline node, avoid failing Shell — note subagents 3bd44a5a and b4b63378 reported Shell tool returning blank output! Why? Probably sandbox PowerShell issue or shell tool failing in subagents. They had Read/Grep/Glob/Write working).
+
+Wait — `3bd44a5a` text 4 said "Shell tool returning empty every time". And `b4b63378` text 0 noted PowerShell issues. So if we spawn subagents, we should tell them: **use Read / Grep / Glob tools (not Shell for searching), and write the final report with the Write tool**. That avoids Shell issues and compaction loss.
+
+Let's check if Shell works for us right now (it worked above: `node -e ...` printed subout TEXTS fine!). Yes, our main session Shell works. Subagent Shell might have had transient issue, or permission. To be safe, instruct subagents to primarily use Grep/Read/Glob and use Write for the report.
+
+We have 4 independent items:
+- Item 1: local TD-030/031 code (`cardsStore.ts`, srs scheduler pure functions, `gInterval`, existing tests `web/test/`), write `work/research/local-item1.md`.
+- Item 2: TD-035 local code + local留存证据 (`svgPipeline.ts`, `svgJobStore.ts`, `svgPorts.ts`, `sv
+
+=== assistant line 369 ===
+上一轮子代理因模型额度 429 中断，`item1/2/34-facts.md` 均未写盘。我已确认两份官方源码核查报告（SM-2 调度、`.apkg` 格式与导入）已落盘。现在改为 4 个并行子任务直接把本地核对报告写入 `work/research/`，完成后我再汇总进方案文档，避免上下文压缩丢失结论。
+
+All target files located. Now launch 4 parallel `generalPurpose` subagents, each with explicit instructions:
+- Use Read/Grep/Glob (reliable). Shell works if simple commands, but prefer Grep/Read. Write report with Write tool to specific `work/research/local-itemN.md`.
+- No modifications to anything except that ONE report file. No git write. No network. No ADB. No web access needed (local Anki sources provided).
+- Include exact `file:line` citations and short snippets.
+- Return final response <200 chars.
+
+Let's craft each prompt carefully with the known leads so subagents don't waste rounds rediscovering.
+
+Item 1 subagent:
+- Read `web/src/learning/services/srs.ts`, `web/src/learning/state/cardsStore.ts` (activeCards, gradeGroup, group state machine, candidate, deletedAt, suspended etc.), config defaults for `gInterval` (search gInterval across web/src), group status pure functions (search `activeCards` and `failed` in learning domain).
+- Official SM-2 reference already in `d:/deepchat/work/research/official-sm2-facts.md` — read it for Anki parameters (new easy = graduating_interval_easy 4d, good 1d, learn steps [1,10] min, hard on first step average of step0 and step1 = 5.5m or cite official learning hard formula, review hard min = scheduled+1, good min = hard+1, easy min = good+1, factor 2500 etc.). Also can read `official-sm2-facts.md` and cite it plus verify local.
+- Existing tests in `web/test/` covering srs / cardsStore / group grading — list exact test files and what's covered/missing; propose pure-function test cases input→expected output for TD-030 and TD-031 (and check hard button mapping too since hard/easy both untested on device).
+- Recommend concrete fix values consistent with Anki SM-2 AND minimal change to project semantics (Owner doesn't pick params — give single recommended value + rationale). E.g., for new card easy: Anki uses fixed graduating_interval_easy=4 days (ease stays 2.5, no 1.3 multiplier), independent of gInterval. Check whether project gInterval represents initial ease interval or graduation interval (good gives 1d per A-11: "认识→interval 1d"). Read srs.ts carefully to understand what good/hard/again/easy currently do!
+
+Item 2 subagent:
+- Files: `web/src/services/chat/svgPipeline.ts`, `svgPrompt.ts`, `svgPorts.ts`, `svgJobTypes.ts`, `svgJobStore.ts`, `web/src/services/adapters/svgLayoutProbeBrowser.ts`, `web/src/learning/services/svgReview.ts`, `svgSanitize.ts`, `svgPurifyConfig.ts`, `web/src/components/learning/SvgIllustrationCard.tsx`, `SafeSvg.tsx` + `.module.css`, global CSS font-size (grep `--ds-font-size-m`), settings defaults for `svgReviewLoopEnabled` / `svgMaxLoopRounds`.
+- Verify 5 clues with nuance (font-size from getComputedStyle inherited body 14px vs fallback 16; viewBox width -> mobile scale; prompt truncation 200 vs reviewer 1000; DRAFT_MAX_CHARS 20_
+
+=== user line 370 ===
+<timestamp>Thursday, Dec 31, 2026, 8:14 PM (UTC+8)</timestamp>
+<user_query>
+继续
+</user_query>
+
+=== assistant line 371 ===
+The previous attempt to launch 4 sub-agents failed due to quota (429). It's now 8:14 PM — the 5-hour window has probably reset. User is saying "continue".
+
+Options: retry sub-agents (now that quota has reset), or work directly. Given past context-loop problems, delegating report writing to disk via sub-agents is the pattern chosen in the previous session. But quota issues could recur. Let me first check whether local-item files exist (one sub-agent might have partially executed — the first one returned "model stopped before completing the response"). Then retry the tasks — either launching in smaller batches (2-3 at a time) to reduce quota consumption would be good. The Task tool guidance says 1-3 sub-agents by default. Previously I launched 4, but the rule says up to 3 unless user requests more. Let me launch 3 in parallel (items 1, 2, 3), then item 4 afterwards. Or, to save quota, work directly myself? The parent session is also consuming quota. Sub-agents that write reports to disk are more persistent.
+
+First check the state, then launch 3 sub-agents.
+
+=== user line 373 ===
+<conversation_summary>
+第 3 项开始（单线程核对）。先读 sql.js 适配层与 `.apkg` 导出相关文件。
+</conversation_summary>
+
+=== user line 374 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 375 ===
+<conversation_summary>
+第 3 项已发现两个比原描述更具体的代码事实：① 学习卡 `due` 把 epoch **毫秒**（如 `1798653712338`）直接写进 Anki 的 `i32` 秒字段；② `csumOf` 用的是 `sha1(sfld.toLowerCase())`，而官方算法是不转小写的 `strip_html` 首字段 SHA-1。我继续核实 `sql-wasm-browser.js` 的 `wasmBinary` 分支和官方导入器 `i32` 处理细节。
+</conversation_summary>
+
+=== user line 376 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 377 ===
+<conversation_summary>
+Durable recent conversation state:
+afeSlots = card.cloze.slots.map((slot) => ({\n        ...slot,\n        answer: escapeAnkiField(slot.answer),\n      }))\n      const { text, ords } = buildClozeText(safeFront, safeSlots)\n      // 槽位全部未命中时退化为 Basic 正面，避免生成无 cloze 标记的 Cloze 笔记。\n      if (ords.length === 0) {\n        notes.push({\n          modelKind: 'qa',\n          fields: [safeFront, card.backText],\n          sfld,\n          tags,\n          clozeSlotOrds: [0],\n          scheduling,\n          revlog,\n          media,\n        })\n        return\n      }\n      notes.push({\n        modelKind: 'cloze',\n        fields: [text, card.backText],\n        sfld,\n        tags,\n        clozeSlotOrds: ords,\n        scheduling,\n        revlog,\n        media,\n      })\n      return\n    }\n\n    // qa / diagram 均落 Basic。\n    notes.push({\n      modelKind: 'qa',\n      fields: [safeFront, card.backText],\n      sfld,\n      tags,\n      clozeSlotOrds: [0],\n      scheduling,\n      revlog,\n      media,\n    })\n  })\n\n  return { notes, mediaRequestsCount }\n}\n","is_error":false}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:16:tool_KuhfT6OifJJVLJzJ3OymYNY5:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"","tool_round_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:16","tool_calls":[{"index":2,"call_id":"tool_KuhfT6OifJJVLJzJ3OymYNY5","name":"Read","arguments":{"path":"d:\\deepchat\\web\\src\\learning\\services\\apkg\\apkgSchedule.ts"}}]}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:16:tool_KuhfT6OifJJVLJzJ3OymYNY5:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_KuhfT6OifJJVLJzJ3OymYNY5","name":"Read","content":"/**\n * apkg 调度映射纯函数（R5 / spec §3.1 调度字段 / 执行计划 §8 #1、§12.2）。\n *\n * 本模块只做 `FlashCard` 调度字段 → Anki legacy1 `cards` / `revlog` 字段的确定性换算，\n * 不碰 DOM / 存储 / 引擎，不读 `Date.now()`（时间基准由调用方传入）。\n *\n * 精确转换公式（写入说明，审核对账口径）：\n *\n * 时间单位：本仓 `interval` / `due` / `history.interval` / `history.due` 均为 **epoch ms**；\n * `DAY = 24*3600*1000`。`col.crt` 由组装层写为 `Math.floor(crtMs/1000)`（秒）。\n *\n * 1. status → type / queue：\n *    - `new`        → type=0, queue=0\n *    - `learning`   → type=1, queue=1\n *    - `review`     → type=2, queue=2\n *    - `suspended`  → queue=-1；type 按底层队列推断（见下 `baseType`），保留原调度语义。\n *\n * 2. `baseType`（suspended 与历史 type 推断用）：`reps===0` → 0（new）；\n *    否则 `interval >= DAY` → 2（review），`interval < DAY` → 1（learning）。\n *\n * 3. `due` 按队列分形（spec §3.1 / 计划 §8 #1，已经官方 `import_anki_package` 回读对账）：\n *    - new：`due = index + 1`（`index` 为 createdAt 稳定升序后的 0 基序位）。\n *    - learning：`due = card.due`（ epoch ms 直译；Anki 学习卡 due 为毫秒时间戳。\n *      注意：官方导入器对 learning 卡可能把 due 归一化为 0，属导入器归一化，回读差异如实记录）。\n *    - review：`due = Math.max(0, Math.floor((card.due - crtMs) / DAY))`（**自 collection 创建日\n *      `col.crt` 起的相对天数偏移**；`crtMs` 与写入 `col.crt` 的毫秒基准严格一致，避免边界 1ms 偏差；\
+
+=== user line 378 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 379 ===
+<conversation_summary>
+Durable recent conversation state:
+GVdrf9Q9Nc98rLVXJK+gAgq2OA9IHEIO5qX6exdgMqdva6b4OTyVDWQHufFc/lc4gIhXCIcEouGthdyOBELOsOdxyNaZ689+SZt8MW7gM9p3DCKgsAes6GCp/CP6xzwduLkMMCPPH3EJdx07Gw/NX50ITR26laLafaBpbpvLrwgIvhe3/xEd0/M/HQ8R1FSrWFSJkEgqTFsY+SBnq9RM7oXtE9kIwpMlKNDI0cU2KXwt9iastp27TFOik6krHVvlAFPYJQcHUrT4McmUaP2V8HfBzdFtXpyydVC4AEXVsykl+oQARr+nC0Bj88IMP4bOy2LW7vZtRKzBdQ85EtgtnmTJwz/I9NkmcuPwZdmXUbcolO/wNV+BaMxWUWKG4uQ7ioRwkWZ8oqU4pkqJ92OViBabpLTcq+I+nE4lSQNpPlFZCanEvmCCy/QHlZsj6mI4OeXbopv0Eayj1lYPzQxGaBlHQwygBDeQgWy1Ls3KgQ7txJki+7A6D700dkZ4K+k0W1C58ohNOMOZ250NpK61qPojfFiHBifIZ0WKLOqlPaylNaBjSqSpmS1eztAG6cg0bw8Hjo9ldFpY52Pv/+rVkVUAcpbAmHKgV8cs8JkCfHANcvYBSU0fWUw2qSJ2VhVprIZ0mY8wIiChT+44i708UKDj0JaGxpkSWi+Nzg27rztivEeEqmRVpBYTrH55NdSS0qDOPLV4TnhHcLMSckxjUnDt+9gbGVZa/SKGp6jcq4bb7IXYOMb5bGNOGXuaYMXN2lqx3hobBPWp5+yJRABTDaSdpWRiu7ng/i3pF+LkhRcDKO9JC29xDAuM93RiEhYWZlhLmCmkv3ftEC9BaU0ozW6y9kiCVcEW1JNrVU3NYeXRkOEHJQC4FNqKACTgzFXnp57HLqaEbawidFu43gQbWjSiycWSfCdeJmuWhv/ON7h18a6V6vcXirks3G9W86gjP3mVkSJGoUl8IGWKuHejxHTIutTZvAOXxhGrBKyfM4/ODUTEO+NuHu000WJ9U/eD2MlLEJ4Dn5/H9ICQe9eVisKdE9oT5fpsqBwrJqkl/7/R7/q1SXe2AWdv16/2QMaDoXYMvE4Rvtq5TwWzGCLhMvISdfb0f/5qkVDNPEm0mZfuqxqODXDIcsKBC3XSkojDUD92E78RsYSEbf+lbU+Ln8FUN5tEpVfjl6gU4qnLFUJ5SrgrJt6KLoxe3zLmdhGC55ZbvI4c+v9R48WGIvEqqQIffcSWflttwi7tW27ZEkzpGFokeaVCte3iv+0bbC+94kDiKixd68rYI8QeuNeA2PXbU6/T69ndg2JPHutlzWipZUHqAp4jrJ2a8PT1rcbiFDNih+S","thinking":"Strong contract evidence:\n- `cardPort.ts:14`: `candidate 为半自动待确认候选，不进复习队列`\n- `cardPort.ts:119`: `candidate 状态不下发调度值`\n- `reviewCandidates`: `c.deletedAt == null && c.status !== 'candidate' && c.status !== 'suspended' && !c.orphan`\n- `resolveDue` in `cardsStore.ts`: let's check `resolveDue` (it likely filters `reviewCandidates` and `due <= now`).\n\nAlso check `cardService.ts` around line 380-455 to see how candidate groupId and group.cardIds are appended, and `groupActiveCount` (line ~828), and `CardsPanel.tsx` ReviewView grouping to see if candidate IDs in `group.cardIds` cause `cardsGroupCount` mismatch or missing IDs in UI ratings. In `CardsPanel.tsx`:\n`grouped` maps over `dueCards` (which excludes candidates via resolveDue presumably). `groupCards` = cards in dueCards for group. When grading a group, UI sends `ratings = Object.fromEntries(groupCards.map(c => [c.id, rating]))` — ONLY ratings for dueCards (non-candidate)! If `activeCards` includes a candidate, `evaluateRound` sees `ratings[candidate.id]` undefined → `unanswered.push(candidate.id)` → `failedIds` → group failed AND `applyRoundResult` schedules that candidate with `again` (changing status to `learning` and ease 2.3!). That explains the exact bug mechanism and why excluding `candidate` from `activeCards` is the clean fix.\n\nAlso `missingCardIds`: `present` from `cardsByGroup` includes candidates (since candidate has `groupId`), so candidate won't be `missing`. After candidate is discarded: `discardCandidate` calls `port.deleteCard(cardId)` — is `deleteCard` soft delete? Check memor
+
+=== user line 380 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 381 ===
+<conversation_summary>
+Durable recent conversation state:
+\\dist\\sql-wasm-browser.js\" -Raw\nforeach ($pat in @('wasmBinary', 'locateFile', 'fetch(')) {\n  $idx = $js.IndexOf($pat)\n  if ($idx -ge 0) { Write-Output \"== $pat ==\"; Write-Output $js.Substring([Math]::Max(0,$idx-150), 420) }\n}","description":"Resolve sql.js path and inspect wasm loading"}}]}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:35:tool_QhWIslqKpkoayKfT2gtTOMUN:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_QhWIslqKpkoayKfT2gtTOMUN","name":"Shell","content":"node:internal/modules/cjs/loader:1520\r\n  throw err;\r\n  ^\r\n\r\nError: Cannot find module 'sql.js/package.json'\r\nRequire stack:\r\n- D:\\deepchat\\web\\[eval]\r\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1517:15)\r\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1071:27)\r\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1122:12)\r\n    at require.resolve (node:internal/modules/helpers:171:31)\r\n    at [eval]:1:17\r\n    at runScriptInThisContext (node:internal/vm:219:10)\r\n    at node:internal/process/execution:451:12\r\n    at [eval]-wrapper:6:24\r\n    at runScriptInContext (node:internal/process/execution:449:60)\r\n    at evalFunction (node:internal/process/execution:283:30) {\r\n  code: 'MODULE_NOT_FOUND',\r\n  requireStack: [ 'D:\\\\deepchat\\\\web\\\\[eval]' ]\r\n}\r\n\r\nNode.js v24.19.0\r\nnode:internal/modules/cjs/loader:1520\r\n  throw err;\r\n  ^\r\n\r\nError: Cannot find module 'sql.js/package.json'\r\nRequire stack:\r\n- D:\\deepchat\\web\\[eval]\r\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1517:15)\r\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1071:27)\r\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1122:12)\r\n    at require.resolve (node:internal/modules/helpers:171:31)\r\n    at [eval]:1:21\r\n    at runScriptInThisContext (node:internal/vm:219:10)\r\n    at node:internal/process/execution:451:12\r\n    at [eval]-wrapper:6:24\r\n    at runScriptInContext (node:internal/process/execution:449:60)\r\n    at evalFunction (node:internal/process/execution:283:30) {\r\n  code: 'MODULE_NOT_FOUND',\r\n  requireStack: [ 'D:\\\\deepchat\\\\web\\\\[eval]' ]\r\n}\r\n\r\nNode.js v24.19.0\r\nSplit-Path : �޷��������󶨵�������Path������Ϊ�ò����ǿ�ֵ��\r\n����λ�� C:\\Users\\cjq\\AppData\\Local\\Temp\\ps-script-8ba63013-d213-49c8-be54-26429aa17217.ps1:107 �ַ�: 22\r\n+ ...  Split-Path (node -e \"console.log(require.resolve('sql.js/package.jso ...\r\n+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : InvalidData: (:) [Split-Path]��ParameterBindingValidationException\r\n    + FullyQualifiedErrorId : ParameterArgumentValidationErrorNullNotAllowed,Microsoft.PowerShell.Commands.SplitPathCo \r\n   mmand\r\n \r\nGet-Content : �Ҳ���·����D:\\sql-wasm.d.ts������Ϊ��·�������ڡ�\r\n����λ�� C:\\Users\\c
+
+=== user line 382 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 383 ===
+<conversation_summary>
+本地 `apkgSchedule.ts` 已经发现明确偏差（learning `due` 直译 epoch ms、revlog 亚日 `ivl` 未用负秒、review `due` 相对导出时刻而非 Anki 学习日边界等）。继续核对组装层、媒体/哈希、下载桥与 Anki `collection_delta` 公式，把因果彻底坐实。
+</conversation_summary>
+
+=== user line 384 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 385 ===
+<conversation_summary>
+Durable recent conversation state:
+   pub(crate) template_idx: u16,\n85:     pub(crate) mtime: TimestampSecs,\n86:     pub(crate) usn: Usn,\n87:     pub(crate) ctype: CardType,\n88:     pub(crate) queue: CardQueue,\n89:     pub(crate) due: i32,\n90:     pub(crate) interval: u32,\n91:     pub(crate) ease_factor: u16,\n92:     pub(crate) reps: u32,\n93:     pub(crate) lapses: u32,\n94:     pub(crate) remaining_steps: u32,\n95:     pub(crate) original_due: i32,\n96:     pub(crate) original_deck_id: DeckId,\n97:     pub(crate) flags: u8,\n98:     /// The position in the new queue before leaving it.\n99:     pub(crate) original_position: Option<u32>,\n100:     pub(crate) memory_state: Option<FsrsMemoryState>,\n101:     pub(crate) desired_retention: Option<f32>,\n102:     pub(crate) decay: Option<f32>,\n103:     pub(crate) last_review_time: Option<TimestampSecs>,\n104:     /// JSON object or empty; exposed through the reviewer for persisting custom\n105:     /// state\n106:     pub(crate) custom_data: String,\n107: }\n108: \n109: #[derive(Debug, Clone, Copy, PartialEq)]\n110: pub struct FsrsMemoryState {\n111:     /// The expected memory stability, in days.\n112:     pub stability: f32,\n113:     /// A number in the range 1.0-10.0. Use difficulty() for a normalized\n114:     /// number.\n115:     pub difficulty: f32,\n=== revlog/mod.rs ===\n35: #[derive(Serialize_tuple, Deserialize, Debug, Default, PartialEq, Eq, Clone)]\n36: pub struct RevlogEntry {\n37:     pub id: RevlogId,\n38:     pub cid: CardId,\n39:     pub usn: Usn,\n40:     /// - In the V1 scheduler, 3 represents easy in the learning case.\n41:     /// - 0 represents manual rescheduling.\n42:     #[serde(rename = \"ease\")]\n43:     pub button_chosen: u8,\n44:     /// Positive values are in days, negative values in seconds.\n45:     #[serde(rename = \"ivl\", deserialize_with = \"deserialize_int_from_number\")]\n46:     pub interval: i32,\n47:     /// Positive values are in days, negative values in seconds.\n48:     #[serde(rename = \"lastIvl\", deserialize_with = \"deserialize_int_from_number\")]\n49:     pub last_interval: i32,\n50:     /// Card's ease after answering, stored as 10x the %, eg 2500 represents\n51:     /// 250%. When FSRS is active, difficulty is normalized to 100-1100 range,\n52:     /// so a 0 difficulty can be distinguished from SM-2 learning.\n53:     #[serde(rename = \"factor\", deserialize_with = \"deserialize_int_from_number\")]\n54:     pub ease_factor: u32,\n55:     /// Amount of milliseconds taken to answer the card.\n56:     #[serde(rename = \"time\", deserialize_with = \"deserialize_int_from_number\")]\n57:     pub taken_millis: u32,\n58:     #[serde(rename = \"type\", default, deserialize_with = \"default_on_invalid\")]\n59:     pub review_kind: RevlogReviewKind,\n60: }\n61: \n62: #[derive(Serialize_repr, Deserialize_repr, Debug, PartialEq, Eq, TryFromPrimitive, Clone, Copy)]\n63: #[repr(u8)]\n64: #[derive(Default)]\n65: pub enum RevlogRevie
+
+=== user line 386 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 387 ===
+<conversation_summary>
+Durable recent conversation state:
+ blob, summary } = await buildApkg(input, { sqlite: createSqlJsPort(), nowMs })\nweb\\src\\learning\\state\\cardsStore.ts-275-      set({ apkgSummary: summary })\nweb\\src\\learning\\state\\cardsStore.ts-276-      return blob\nweb\\src\\learning\\state\\cardsStore.ts-277-    } catch (error) {\nweb\\src\\learning\\state\\cardsStore.ts-278-      set({ apkgError: error instanceof Error ? error.message : String(error), apkgSummary: null })\nweb\\src\\learning\\state\\cardsStore.ts-279-      return null\nweb\\src\\learning\\state\\cardsStore.ts-280-    } finally {\nweb\\src\\learning\\state\\cardsStore.ts-281-      set({ apkgBusy: false })\nweb\\src\\learning\\state\\cardsStore.ts-282-    }\nweb\\src\\learning\\state\\cardsStore.ts-283-  },\nweb\\src\\learning\\state\\cardsStore.ts-284-}))\nweb\\src\\learning\\state\\cardsStore.ts-285-","is_error":false}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:70:tool_qFKmV7Pkd40afH0WvmxhPSSQ:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"","tool_round_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:70","tool_calls":[{"index":3,"call_id":"tool_qFKmV7Pkd40afH0WvmxhPSSQ","name":"Shell","arguments":{"command":"node -e \"const fs=require('fs');const root='C:/Users/cjq/AppData/Local/Temp/anki-src-fd8bcb4/anki-fd8bcb46cefe2f8178b28b181c06e73e36d994ec/rslib/src';const sql=fs.readFileSync(root+'/storage/schema11.sql','utf8');console.log(sql.split('\\n').filter(l=>/sfld|csum/.test(l)).join('\\n'));const n=fs.readFileSync(root+'/notes/mod.rs','utf8');const i=n.indexOf('fn checksum');console.log(n.slice(Math.max(0,i-600),i+500))\"","description":"Check official sfld column type and csum algorithm"}}]}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:70:tool_qFKmV7Pkd40afH0WvmxhPSSQ:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_qFKmV7Pkd40afH0WvmxhPSSQ","name":"Shell","content":"  -- The use of type integer for sfld is deliberate, because it means that integer values in this\n  sfld integer NOT NULL,\n  csum integer NOT NULL,\nCREATE INDEX ix_notes_csum ON notes (csum);\n// Copyright: Anki Software, LLC and contributors\n// License: GNU AGPL, version 3 or later; http://www.gnu.org/licenses/agpl.html\n\npub(crate) mod service;\npub(crate) mod undo;\n\nuse std::borrow::Cow;\nuse std::collections::HashMap;\nuse std::collections::HashSet;\n\nuse anki_proto::notes::note_fields_check_response::State as NoteFieldsState;\nuse itertools::Itertools;\nuse sha1::Digest;\nuse sha1::Sha1;\n\nuse crate::cloze::contains_cloze;\nuse crate::define_newtype;\nuse crate::error;\nuse crate::error::An\n","is_error":false}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:71:tool_Wulv8njjfvEeX5blRwGh9aXk:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"`cardsStore.ts` passes t
+
+=== user line 388 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 389 ===
+<conversation_summary>
+`sql.js 1.17` 的 `Ua()` 实例化函数已确认：`if(!Ca) ... fetch(...)` —— 只要传入 `wasmBinary`（赋给 `Ca`）就**完全跳过 `fetch`**，直接走本地二进制实例化。最后核对 `web/node_modules` 中 sql.js 解析状态与 `Card` 行加载的 `due` 转换。
+</conversation_summary>
+
+=== user line 390 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 391 ===
+<conversation_summary>
+Durable recent conversation state:
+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","thinking":"PowerShell strips double quotes inside `no
+
+=== user line 392 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 393 ===
+<conversation_summary>
+Durable recent conversation state:
+se`（若不改，学习进度与 revlog 会被剥离、22 张卡全变 new）。经 owner 同意，真实 ADB 勾选「导入所有学习进度信息」（`withScheduling=true`），保留「导入所有牌组预设配置」（`withDeckConfigs=true`），点击精确文案「导入」。结果页显示「已导入 21 条新笔记」。AnkiDroid 按包内牌组名自动新建牌组 **`DeepChat`**（did=`1798666405474`，并非预建测试名）。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-101-- **四队列 / type / queue（22/22 匹配包内定义）**：21 notes / 22 cards（21 条非软删非候选卡导出，其中一条 note 对应多 card 口径或包内展开，以 sqlite 实读 21 notes / 22 cards 为准）；队列分布 `type/queue` 为 `0/0: 20`、`1/1: 1`、`2/2: 1`。包内无 suspended（`queue=-1`）样本（UI 未产生独立 suspended 非挂起复习态夹具），故 `queue=-1` 未在本轮导入样本中覆盖。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-102-- **due（20/22 与包内数值一致，2 张差异均已定位为 AnkiDroid 导入器行为）**：\ndocs\\2026-12-30-pr4-10-device-validation-report.md:103:  1. `cid=410140`（review）：包内 `due=0`（相对包内 `col.crt=1798656410` 的偏移），导入后为 `due=1337`（AnkiDroid 按目标集合 `col.crt=1683144000` / 当前学习日重基准化；目标集合 `crt` 在导入前后未变）；`type=2, queue=2, ivl=1` 不变。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-104-  2. `cid=411140`（learning）：包内 `due` 为 epoch ms 时间戳，导入后被归一化为 `due=0`、`ivl=0`（方案 §2 已预判 AnkiDroid 会对 learning due 归一化）。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-105-- **revlog（2/2 精确匹配）**：恰 2 行，`usn=-1`、`time=0`：\ndocs\\2026-12-30-pr4-10-device-validation-report.md-106-  - `cid=410140`：`ease=3`（good）、`type=1`（Review 枚举）、`ivl=1`、`lastIvl=0`、`factor=2500`；\ndocs\\2026-12-30-pr4-10-device-validation-report.md-107-  - `cid=411140`：`ease=1`（again）、`type=0`（Learning 枚举）、`ivl=0`、`lastIvl=0`、`factor=2300`（对应卡 ease 2.3）。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-135-- **测试牌组**：仅通过 AnkiDroid UI 删除白名单牌组 `PR4-10-CSV-Test`（did=`1798661052810`，删除前已确认为空牌组）和 `DeepChat`（did=`1798666405474`，删除前核对不在机主 10 个既有 deck id 内）。清理后无任何测试牌组残留，机主 8 个业务牌组 + 系统默认牌组全部在。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-136-- **媒体清理**：删牌组后查询剩余 notes 确认无引用 `media_0.svg`，且该文件 sha256 与测试导入件一致后，删除该单个孤儿媒体文件。`collection.media` 回到基线 **98 个**且基线 sha256 多重集 100% 一致。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-137-- **Download 文件清理**：核对 MediaStore `_id` 后仅删除本轮 5 个自建文件（`_id` 183784–183788：`cards.json`、`cards.markdown`、`cards.csv (1)`、`PR4-10-test.csv`、`PR4-10.apkg`）。**机主旧文件 `/sdcard/Download/cards.csv`（`_id=182994`，131 B，2026-12-26 23:17）完好保留**，最终 `ls` 与 MediaStore 回读确认。\ndocs\\2026-12-30-pr4-10-device-validation-report.md-138-- **与字面基线的 2 点偏差（已用 sqlite 严格归因，绝不伪称全部字面相同）**：\ndocs\\2026-12-30-pr4-10-device-validation-report.md:139:  1. **revlog 总数 350 而非基线 348**：AnkiDroid 删除牌组不级联删除 revlog，留下 2 行孤儿记录 `id=410140`（cid=410140）与 `id=420140`（cid=411140，对应卡片已随牌组删除），这两行与 A-16 导入产生的 2 行测试 revlog 完全一致。**机主原 348 行 revlog 逐行 100% 未变**（基线自身原本就含 8 条历史孤儿行；清理前 `revlog` 增量恰为 +2）。按纪律未用脚本直改 sqlite 删行。这 2 条孤儿 revlog 不对应任何现存卡片，不会在 AnkiDroid 任何牌组复习中出现。\ndocs\\2026-12-30-pr4-10-device-validation-report.md:140:  2. **跨过 Anki 凌晨 4:00 学习日切换（dayIndex 1336 → 1337）**：清理后最终采集时学习日已切换（期间设备/系统时钟发生变化），sqlite 证实**新学习日 revlog=0**、**机主全部 cards 行（due/queue/type 等）在清理前后逐行未变**。学习日切换使「象棋」牌组 6 张原本 `du
+
+=== user line 394 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 395 ===
+<conversation_summary>
+核对 `Ca`（`wasmBinary`）与 `xa`（fetch）/`ya`（XHR）的分支优先级，以及官方 `remaining_steps`（`left` 列）编码。
+</conversation_summary>
+
+=== user line 396 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 397 ===
+<conversation_summary>
+核对 `schedVer=1` 触发的 V1→V2 升级副作用、`maybe_fix_invalid_ids` 的判定 SQL，以及 `add_revlog_entry` 的去重规则——这些决定导入是否静默改写或丢弃我方数据。
+</conversation_summary>
+
+=== user line 398 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 399 ===
+<conversation_summary>
+`schedVer=1` 的副作用实锤且严重：只要包里有任意非新卡（`queue != 0`），官方临时源库会执行 `v2_upgrade.sql`：`UPDATE revlog SET ease = ease + 1 WHERE ease IN (2, 3) AND type IN (0, 2)`。我方 `type=0` 的 hard(ease=2)、good(ease=3) 历史会被静默改成 good(ease=3)、easy(ease=4)。改为 `schedVer: 2` 即可让升级函数直接短路。下面确认短路条件、csum 重算与 sql.js 路径。
+</conversation_summary>
+
+=== user line 400 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 401 ===
+<conversation_summary>
+这里已经抓到两个第 3 项的关键根因：
+- 学习卡 `due` 直接写了毫秒 `card.due`（约 1.8e12），官方按 `i32` 读取失败后兜底为 `0`——正好解释 A-16 的 `179…→0`。
+- `schedVer: 1` 会在导入器临时源库里触发 `v2` 升级和 revlog ease 改写。
+
+接着核对导入平移公式、`reboot` 短路条件、二进制/zip 落盘链与 `csum` 算法。
+</conversation_summary>
+
+=== user line 402 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 403 ===
+<conversation_summary>
+继续核对桥实现细节、`csum`/`sfld`、zipWriter 以及官方 `row_to_card`（i32 读取）、`schedVer:1` 升级链，把 A-16 的两个 due 异常彻底钉死。
+</conversation_summary>
+
+=== user line 404 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 405 ===
+<conversation_summary>
+sql.js 已实锤 `wasmBinary` 非空时完全跳过 `fetch`（`if(!Ca)`），XHR 取字节传入即可根治 `file:` 下 fetch 失败。最后补查 `schedVer` 枚举序列化、`v2_upgrade.sql` 与学习卡 `remaining_steps` 语义。
+</conversation_summary>
+
+=== user line 406 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 407 ===
+<conversation_summary>
+Durable recent conversation state:
+kgAsset>()\n  let degradedCount = 0\n\n  for (const note of notes) {\n    const attachments: AttachedAttachment[] = []\n    for (const req of note.media) {\n      if (req.kind === 'image') {\n        const blob = deps.loadImageBlob\n          ? await deps.loadImageBlob(req.fileId).catch(() => undefined)\n          : undefined\n        const ext = mimeToExt(blob?.type) ?? mimeToExt(req.mime)\n        if (blob && ext) {\n          const key = imageMediaKey(req.fileId)\n          let asset = assetByKey.get(key)\n          if (!asset) {\n            asset = { key, fileName: `media_${assets.length}.${ext}`, blob }\n            assetByKey.set(key, asset)\n            assets.push(asset)\n          }\n          attachments.push({ fileName: asset.fileName, degraded: false, kind: 'image' })\n        } else {\n          attachments.push({ degraded: true, kind: 'image' })\n        }\n        continue\n      }\n\n      // SVG 媒体\n      if (!req.accepted) {\n        attachments.push({ degraded: true, kind: 'svg' })\n        continue\n      }\n      const key = svgMediaKey(req.svg)\n      let asset = assetByKey.get(key)\n      if (!asset) {\n        const blob = new Blob([req.svg], { type: 'image/svg+xml' })\n        asset = { key, fileName: `media_${assets.length}.svg`, blob }\n        assetByKey.set(key, asset)\n        assets.push(asset)\n      }\n      attachments.push({ fileName: asset.fileName, degraded: false, kind: 'svg' })\n    }\n\n    const { fields, degradedCount: degradedHere } = composeFieldsWithAttachments(note.fields, attachments)\n    note.fields = fields\n    degradedCount += degradedHere\n  }\n\n  return {\n    input: { notes, assets, degradedCount, mediaRequestsCount },\n  }\n}\n","is_error":false}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:191:tool_3SXZQX38ewTx3rgg6FhBpTbA:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"","tool_round_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:191","tool_calls":[{"index":6,"call_id":"tool_3SXZQX38ewTx3rgg6FhBpTbA","name":"Read","arguments":{"path":"d:\\deepchat\\web\\src\\learning\\storage\\sqlJsAdapter.ts"}}]}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:191:tool_3SXZQX38ewTx3rgg6FhBpTbA:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_3SXZQX38ewTx3rgg6FhBpTbA","name":"Read","content":"/**\n * sql.js 浏览器适配（ADR-004：副作用收口适配层；TD-018：init 失败显式上抛，不白屏）。\n *\n * - 懒加载 `sql.js/dist/sql-wasm-browser.js`（浏览器构建，不进静态首包）；\n * - `locateFile` 指向 rspack 作为 asset/resource 产出的 wasm 显式 URL，避免壳内按脚本相对路径找包；\n * - 导出 `createSqlJsPort()` 供组装层注入；`probeSqlWasm()` 做能力探测，失败回退禁用入口。\n */\n\nimport type { SqlitePort, SqliteDb } from '../ports/sqlitePort.js'\n\ntype SqlJsDatabase = {\n  exec(sql: string): { columns: string[]; values: unknown[][] }[]\n  run(sql: string, params?: readonly unknown[]): void\n  export(): Uint8Array\n  
+
+=== user line 408 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 409 ===
+<conversation_summary>
+Durable recent conversation state:
+abaseEnabled(true);\n        settings.setAllowFileAccess(true);\n        settings.setAllowContentAccess(true);\n        // file:// 本地产物读取素材所需；跨域 / 本地存储放行待真机复核（TD-003）。\n        settings.setAllowFileAccessFromFileURLs(true);\n        settings.setAllowUniversalAccessFromFileURLs(true);\n        settings.setMediaPlaybackRequiresUserGesture(false);\n        settings.setCacheMode(WebSettings.LOAD_DEFAULT);\n\n        // 仅本地页面可调用文本导出；文件名与 MIME 白名单防止任意写入。\n        webView.addJavascriptInterface(new Object() {\n            @JavascriptInterface\n            public void saveTextFile(String fileName, String mimeType, String content) {\n                if (!localPage || content == null || !isAllowedTextDownload(fileName, mimeType)) {\n                    return;\n                }\n                boolean saved = saveTextDownload(fileName, mimeType, content);\n                runOnUiThread(() -> Toast.makeText(MainActivity.this,\n                        saved ? \"导出已保存\" : \"导出失败\", Toast.LENGTH_SHORT).show());\n            }\n        }, \"DeepChatDownload\");\n\n        // 只桥接系统文件选择、文本导出和 Web 权限；业务数据仍由前端处理。\n        webView.setWebChromeClient(new WebChromeClient() {\n            @Override\n            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,\n                                             FileChooserParams params) {\n                if (filePathCallback != null) {\n                    filePathCallback.onReceiveValue(null);\n                }\n                filePathCallback = callback;\n                try {\n                    // 旧 WebView 会把扩展名列表误写成无效 MIME；类型白名单仍由前端校验。\n                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);\n                    intent.addCategory(Intent.CATEGORY_OPENABLE);\n                    intent.setType(\"*/*\");\n                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,\n                            params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);\n                    startActivityForResult(intent, REQUEST_FILE_CHOOSER);\n                    return true;\n                } catch (ActivityNotFoundException | SecurityException error) {\n                    filePathCallback = null;\n                    return false;\n                }\n            }\n\n            @Override\n            public void onPermissionRequest(PermissionRequest request) {\n                handlePermissionRequest(request);\n            }\n\n            @Override\n            public void onPermissionRequestCanceled(PermissionRequest request) {\n                if (pendingPermissionRequest == request) {\n                    pendingPermissionRequest = null;\n                }\n            }\n        });\n        webView.setWebViewClient(new WebViewClient() {\n            @Override\n            public void onPageStarted(WebView view, String url, Bitmap favicon) {\n                localPage = url != null && url.startsWith(\"file:///andr
+
+=== user line 410 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 411 ===
+<conversation_summary>
+Durable recent conversation state:
+rror":false}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:215:tool_Z0RppWat9USBpIbDQeCH0AiQ:assistant","role":"assistant","origin":"assistant","content":{"kind":"assistant","text":"","thinking":"","tool_round_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:215","tool_calls":[{"index":3,"call_id":"tool_Z0RppWat9USBpIbDQeCH0AiQ","name":"Read","arguments":{"offset":760,"path":"d:\\deepchat\\work\\research\\verify-out1.txt"}}]}},{"message_id":"b20d512b-d8d2-4fcf-b251-a45796d96bb0:3c006509:round:215:tool_Z0RppWat9USBpIbDQeCH0AiQ:result","role":"tool","origin":"tool","content":{"kind":"tool_result","call_id":"tool_Z0RppWat9USBpIbDQeCH0AiQ","name":"Read","content":"\npub fn decode_entities(html: &str) -> Cow<'_, str> {\n    if html.contains('&') {\n        match htmlescape::decode_html(html) {\n            Ok(text) => text.replace('\\u{a0}', \" \").into(),\n            Err(_) => html.into(),\n        }\n    } else {\n        // nothing to do\n        html.into()\n    }\n}\n\npub(crate) fn newlines_to_spaces(text: &str) -> Cow<'_, str> {\n    if text.contains('\\n') {\n        text.replace('\\n', \" \").into()\n    } else {\n        text.into()\n    }\n}\n\npub fn strip_html_for_tts(html: &str) -> Cow<'_, str> {\n    HTML_LINEBREAK_TAGS\n        .replace_all(html, \" \")\n        .map_cow(strip_html)\n}\n\n/// Truncate a String on a valid UTF8 boundary.\npub(crate) fn truncate_to_char_boundary(s: &mut String, mut max: usize) {\n    if max >= s.len() {\n        return;\n    }\n    while !s.is_char_boundary(max) {\n        max -= 1;\n    }\n    s.truncate(max);\n}\n\n#[derive(Debug)]\npub(crate) struct MediaRef<'a> {\n    pub full_ref: &'a str,\n    pub fname: &'a str,\n    /// audio files may have things like &amp; that need decoding\n    pub fname_decoded: Cow<'a, str>,\n}\n\npub(crate) fn extract_media_refs(text: &str) -> Vec<MediaRef<'_>> {\n    let mut out = vec![];\n\n    for caps in HTML_MEDIA_TAGS.captures_iter(text) {\n        let fname = caps\n            .get(1)\n            .or_else(|| caps.get(2))\n            .or_else(|| caps.get(3))\n            .unwrap()\n            .as_str();\n        let fname_decoded = decode_entities(fname);\n        out.push(MediaRef {\n            full_ref: caps.get(0).unwrap().as_str(),\n            fname,\n            fname_decoded,\n        });\n    }\n\n    for caps in AV_TAGS.captures_iter(text) {\n        if let Some(m) = caps.get(1) {\n            let fname = m.as_str();\n            let fname_decoded = decode_entities(fname);\n            out.push(MediaRef {\n                full_ref: caps.get(0).unwrap().as_str(),\n                fname,\n                fname_decoded,\n            });\n        }\n    }\n\n    out\n}\n\n/// Calls `replacer` for every media reference in `text`, and optionally\n/// replaces it with something else. [None] if no reference was found.\npub fn replace_media_refs(\n    text: &str,\n    mut repl
+
+=== user line 412 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== user line 413 ===
+<conversation_summary>
+现在直接读取第 3 项涉及的本项目文件（sqlJsAdapter、apkg 五个模块、导出落盘函数、MainActivity 桥、A-16 留档）。
+</conversation_summary>
+
+=== user line 414 ===
+<timestamp>Thursday, Dec 31, 2026, 8:35 PM (UTC+8)</timestamp>
+<user_query>
+继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中
+</user_query>
+
+=== assistant line 415 ===
+Let's understand the current state and what task we are continuing.
+We have a summary: "现在直接读取第 3 项涉及的本项目文件（sqlJsAdapter、apkg 五个模块、导出落盘函数、MainActivity 桥、A-16 留档）。" (Now directly read the project files involved in item 3 (sqlJsAdapter, the five apkg modules, export-to-disk function, MainActivity bridge, A-16 archive).)
+
+User query: "继续，改用单agent逐个去完成。注意你的上下文有限，及时固化断言和计划，避免迷失在上下文循环中" (Continue, switch to single agent completing one by one. Note your context is limited, promptly solidify assertions and plans, avoid getting lost in context loops.)
+
+Let's check the plan file `docs/2026-12-31-td030-035-four-items-plan.md` and `docs/tech-debt.md` or relevant docs to know what items 1..N are and which one is item 3, and what items 1 and 2 status are! Let's read the plan file and check git status / recent changes.
+
+Let's make parallel Read calls to gather exact context efficiently.
+
+=== assistant line 416 ===
+There's a `work/research/STATE.md` and `local-item1.md`, `local-item2.md`, `official-apkg-import-facts.md`, `official-sm2-facts.md`, and various verify-item3* files. Let's read `STATE.md` first — that's our persisted state anchor! Also let's read `official-apkg-import-facts.md` and check what verify-item3 outputs contain.
+
+=== user line 418 ===
+<timestamp>Thursday, Dec 31, 2026, 9:51 PM (UTC+8)</timestamp>
+<user_query>
+告诉我你收到的总目标，和你现在进展到那个小目标
+</user_query>
+
+=== assistant line 419 ===
+The user asks: "告诉我你收到的总目标，和你现在进展到那个小目标" (Tell me the overall goal you received, and which small goal you are currently progressing on).
+
+Let's check `verify-out1.txt` briefly or other files to see if item 3 research has actually progressed further since STATE.md was written at 20:36 (there are verify-item3*.cjs/out.txt files up to 21:48). Let's quickly inspect the tail of verify-out1.txt or check what those scripts are so our answer is accurate and up-to-date. Keep it fast and minimal to preserve context.
+
+=== assistant line 420 ===
+### 我收到的总目标
+为四项技术债产出一份**可直接提交 Owner 审核的完整治理方案**，写入 `docs/2026-12-31-td030-035-four-items-plan.md`（并同步 `docs/README.md` 状态文字）：
+1. **第 1 项**：TD-030 + TD-031（复习调度两个逻辑 Bug：候选卡混入组状态判定、新卡评 Easy 间隔算成 0）。
+2. **第 2 项**：TD-035（SVG 默认审查循环 0/3 全部失败放行的根因与最小治理参数）。
+3. **第 3 项**：TD-034（手机端 `.apkg` 导出 wasm 加载失败 + 二进制落盘桥缺失，含 `.zip` 是否同批接桥的唯一结论）。
+4. **第 4 项**：TD-032（导出 `backText` 中裸 `<>&` 转义与合法 `<img>` 等媒体/格式标签保留的字段级规则）。
+
+方案要求：结合 Anki 官方开源仓库与 AnkiDroid 源码事实，所有技术参数由方案给出**唯一推荐值 + 依据**，Owner 只需整体批准或提异议；范围**不含 U6**。全程硬约束：**不改产品代码、不 commit/push、不碰真机 ADB**，证据分层标注。
+
+执行方式按你最新指令：**单 agent 顺序逐个完成，及时把断言和计划落盘**，防止上下文循环。
+
+### 当前进展到哪个小目标
+- **已完成的准备与第 1、2 项（均已落盘在 `work/research/`）**：
+  - Anki 官方 SM-2 事实（`official-sm2-facts.md`）、官方 `.apkg` 打包与 AnkiDroid 2.18.4 导入事实（`official-apkg-import-facts.md`）。
+  - 第 1 项本地核对结论：`local-item1.md`。
+  - 第 2 项本地核对结论：`local-item2.md`。
+  - 防漂移总台账：`work/research/STATE.md`（记录于 20:36）。
+- **当前正在做的小目标：第 3 项（TD-034 `.apkg` 导出落盘）的本地代码核对收尾**。
+  - 磁盘上已有多份第 3 项核查脚本与原始输出（`verify-item3*-out.txt`、`verify-item3d-out.txt` 等，最晚到 21:38），已确认 sql.js 内部逻辑支持传入 `wasmBinary` 从而完全跳过 `fetch`（也可走 XHR 拿 ArrayBuffer 注入）。
+  - **缺口**：这些原始核对结果还没汇总固化成 `work/research/local-item3.md`，A-16 的 due 数值解释、字段单位核对、`saveBinaryFile` 桥与 `.zip` 同批决策还需在 `local-item3.md` 中定稿。
+- **第 3 项之后的剩余步骤**：
+  1. 完成并落盘第 4 项核对 `local-item4.md`（`backText` 来源、C5 转义现状、Anki `text.rs` 剥标签与 AD18 摘要逻辑的原始抓取已在 `verify-out1.txt` 中备好）。
+  2. 回填 `docs/2026-12-31-td030-035-four-items-plan.md` 的 §1 勾选、§2 四项详细方案、§3 日志，状态改为「调研完成，待 Owner 审核」。
+  3. 每完成一项立即更新 `work/research/STATE.md` 台账。
+
+如果你确认，我下一步就先把第 3 项已有的原始核查输出收拢成 `local-item3.md` 并更新 `STATE.md`，不重新做大范围检索。
+
+Good. So the previous context did do quite a bit of investigation for Item 3 (sql.js wasm loading internals — `k.wasmBinary` / `Ca` is checked before fetch! That's a key finding: if `wasmBinary` is passed to `initSqlJs`, `Sa(a)` skips fetch entirely!). And Item 4 official source verification (Anki `text.rs` strip html regex, `HtmlUtils` in AD18, etc.) was also partially fetched in verify-out1.txt, but `local-item3.md` and `local-item4.md` are NOT yet written to disk, and the final plan doc `docs/2026-12-31-td030-035-four-items-plan.md` is still skeleton.
+
+Now answer the user's question concisely and clearly in Chinese:
+1. 总目标 (Overall goal): Produce a research + review-ready governance plan for 4 items (TD-030/031, TD-035, TD-034, TD-032; U6 excluded), with Anki official open-source facts as reference, unique recommended technical parameters, written into `docs/2026-12-31-td030-035-four-items-plan.md`, for Owner approval before any code change. Hard constraints: no product code changes, no commit/push, no ADB/real device, layered evidence.
+2. Current progress:
+- Done & persisted to disk:
+  - Official SM-2 facts (`official-sm2-facts.md`) and official .apkg / AnkiDroid import facts (`official-apkg-import-facts.md`).
+  - Item 1 (TD-030/031) local check → `local-item1.md` complete.
+  - Item 2 (TD-035 SVG loop) local check → `local-item2.md` complete.
+- In progress right now: It
+
+=== user line 422 ===
+<timestamp>Thursday, Dec 31, 2026, 9:56 PM (UTC+8)</timestamp>
+<user_query>
+先把当前成果固化。然后把12项执行收尾吧。
+</user_query>
