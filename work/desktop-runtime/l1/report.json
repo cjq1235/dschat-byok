@@ -1,0 +1,103 @@
+{
+  "meta": {
+    "pr": "P0 PR1（契约层）",
+    "branch": "feat/runtime-p0-pr1-contracts",
+    "baseHeadSha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+    "implementationHeadSha": "b7cefb4b4d569b52cdf4fe7e9a8c892a13682bac",
+    "reportedAt": "2026-12-31",
+    "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
+    "evidenceLevel": "L1",
+    "evidenceLevelNote": "本 PR 全部证据为纯函数单测（L1）；L2  Fake Runtime/事件流/租约/重启集成用例归 PR3，L3 浏览器真机、L4 395 真实并发压测、L5 vLLM GPU 验证本 PR 均未取得数据，记 null + 原因，不虚标。"
+  },
+  "environment": {
+    "node": "v22.24.0",
+    "pnpm": "11.7.0",
+    "tsxLoader": "/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs",
+    "note": "Node ≥22.18；未新增任何依赖，package.json dependencies/devDependencies/version 未改。"
+  },
+  "baseline": {
+    "source": "未改任何代码前在 worktree web/ 下执行，日志 /tmp/p0-pr1-baseline/",
+    "commands": [
+      {"cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "durationSec": 174.14, "lockfileChanged": false},
+      {"cmd": "pnpm type", "exitCode": 0, "durationSec": 7.473},
+      {"cmd": "pnpm lint", "exitCode": 0, "durationSec": 3.926, "files": 259, "warnings": 0, "errors": 0},
+      {"cmd": "pnpm test", "exitCode": 0, "durationSec": 31.137, "tests": 443, "pass": 443, "fail": 0, "testFiles": 56},
+      {"cmd": "pnpm build", "exitCode": 0, "durationSec": 19.794}
+    ]
+  },
+  "finalGates": {
+    "commands": [
+      {"cmd": "pnpm type", "exitCode": 0, "durationSec": 6.954},
+      {"cmd": "pnpm lint", "exitCode": 0, "durationSec": 3.212, "files": 280, "warnings": 0, "errors": 0},
+      {"cmd": "pnpm test", "exitCode": 0, "durationSec": 31.161, "tests": 485, "pass": 485, "fail": 0, "testFiles": 69, "formula": "baseline 443 + PR1 新增 42 = 485", "formulaCheck": true},
+      {"cmd": "pnpm test:runtime", "exitCode": 0, "durationSec": 5.848, "tests": 42, "pass": 42, "fail": 0, "testFiles": 13},
+      {"cmd": "pnpm build", "exitCode": 0, "durationSec": 19.860, "distCommitted": false}
+    ],
+    "runtimeTestFiles": [
+      "web/test/runtime/fixtures.test.ts",
+      "web/test/runtime/ft-a-contract.test.ts",
+      "web/test/runtime/ft-b-contract.test.ts",
+      "web/test/runtime/ft-c-contract.test.ts",
+      "web/test/runtime/ft-e-contract.test.ts",
+      "web/test/runtime/ft-f-contract.test.ts",
+      "web/test/runtime/ft-h-contract.test.ts",
+      "web/test/runtime/ft-i-contract.test.ts",
+      "web/test/runtime/ft-j-contract.test.ts",
+      "web/test/runtime/ft-map.test.ts",
+      "web/test/runtime/integration/registry.test.ts",
+      "web/test/runtime/profile-hash.test.ts",
+      "web/test/runtime/secret-scan.test.ts"
+    ],
+    "globErrata": "原 test 脚本 test/*.test.ts 不展开 ** 子目录；已按 P0 §3.1 意图勘误为 test/*.test.ts 与 \"test/runtime/**/*.test.ts\" 双 glob，test:runtime 单独跑 quoted ** 递归；根直属与 integration/ 子目录探针均实跑（见 runtimeTestFiles 与 42 tests）。"
+  },
+  "contractCoverage": {
+    "schemaFiles": 37,
+    "entitySchemas": 36,
+    "commonDefs": "common.schema.json（schemaVersion/extensions/EpochMs/Revision/Sha256Hash/Anchor/AccountCapabilities/NodeCapabilities/CardWebSource/SourceQuote/BlockSnapshot/CardImageRef/ClozeState/ErrorCode）",
+    "entities": [
+      "run-handle", "cancel-ack", "account-ref-metadata", "evidence-ref", "capability-probe-request", "run-input",
+      "execution-profile", "tool-ownership", "run-event", "evidence", "learning-checkpoint", "card-draft",
+      "card-inbox-item", "card-admission", "error", "cancel-request", "capability-report", "audit-event",
+      "execution-node", "node-pairing", "node-lease", "backup-record", "workspace-checkpoint",
+      "irreversible-action-policy", "recovery-record", "track", "task", "role-route", "role-assignment",
+      "fallback-attempt", "logical-run", "attempt", "tombstone", "sync-revision", "offline-queue-item", "sync-envelope"
+    ],
+    "fixtures": {"legal": 36, "illegal": 52, "illegalContractLayer": 11, "illegalRuleLayer": 41, "errorCodesCovered": 47, "errorCodesTotal": 47},
+    "errorCodeClosure": "47 码全部 retriable=false；codes.ts 与 common.schema.json ErrorCode 枚举双向一致，测试反向校验通过。",
+    "enumClosures": ["AdapterId", "ownerMode", "chainKind", "RunEvent.kind", "AccountRef.kind", "authMethod", "provenance", "账号九项能力位", "节点七项能力位", "ToolOwnership.state", "teachingPhase", "retellState", "gateStatus", "cardType", "draftStatus", "inboxState", "admissionTrack", "admissionDecision", "platform", "AuditEvent.outcome", "AuditEvent.eventType(29)", "deviceKind", "nodeRole", "nodeStatus", "pairingStatus", "leaseStatus", "taskClass", "BackupRecord.kind", "BackupRecord.status(9)", "WorkspaceCheckpoint.status", "actionKind", "actionClass", "policyDecision", "recoveryTriggerReason", "conflictKind", "conflictResolution", "recoveryStatus", "trackStatus", "taskStatus", "role", "routeStatus", "logicalRunStatus", "attemptStatus", "entityKind(6)", "queueOpType", "queueStatus", "cancelReasonCode(6)"]
+  },
+  "ftCoverage": {
+    "total": 130,
+    "ownerCounts": {"PR1": 25, "PR2": 88, "PR3": 17},
+    "groupCounts": {"A": 17, "B": 7, "C": 11, "D": 16, "E": 13, "F": 14, "G": 17, "H": 12, "I": 14, "J": 9},
+    "pr1OwnFTs": ["FT-A01", "FT-A02", "FT-A03", "FT-A04", "FT-A05", "FT-A06", "FT-A16", "FT-A17", "FT-B01", "FT-B06", "FT-C02", "FT-C07", "FT-C11", "FT-E02", "FT-E09", "FT-E12", "FT-E13", "FT-F06", "FT-F08", "FT-F11", "FT-F13", "FT-H01", "FT-I02", "FT-I09", "FT-J09"],
+    "reservedForPr2": 88,
+    "reservedForPr3": 17,
+    "mapPath": "contracts/runtime/v1/ft-coverage-map.json",
+    "integrityChecks": ["130 ID 连续无缺无重", "分组计数符合 §9.6", "14 需求 ID 闭集（VLLM-01 无 P0 FT）", "47 码与常量完全一致", "每码至少被一条 FT 覆盖", "codes.ts ftRefs 反查矩阵且错误码双向一致"]
+  },
+  "keyMechanisms": {
+    "profileHash": "参与字段除 profileHash/createdAt/revision/extensions 及各实体自描述哈希字段外全字段；undefined 不参与；对象键按 Unicode code point 排序；数组保序；finite 检查（NaN/±Infinity 拒绝）；-0 归一 0；UTF-8 紧凑 JSON；sha256 加 sha256: 前缀。单测含规格小例复算。",
+    "secretScan": "字段名闭集（小写比对）+ sk-/Bearer/PEM 形态正则；递归扫描，未知字段位置同样拦截；合法 sha256:<64hex> 不误杀。",
+    "validationPriority": "malformed JSON/超深度 → CONTRACT_MALFORMED_JSON；秘密命中 → SECRET_FIELD_FORBIDDEN；版本不兼容 → CONTRACT_VERSION_UNSUPPORTED；缺必填/条件必填 → CONTRACT_FIELD_MISSING；未知字段/跨域禁配 → CONTRACT_FIELD_UNKNOWN；枚举闭集外 → CONTRACT_ENUM_UNKNOWN；type/pattern/长度/数值边界 → CONTRACT_MALFORMED_JSON。同一输入唯一结论，无二选一。"
+  },
+  "evidenceLevels": {
+    "L1": {"status": "done", "note": "纯函数单测 42 条全绿。"},
+    "L2": {"status": null, "reason": "Fake Runtime/事件流/进程丢失/租约/收件箱崩溃重启集成用例归 PR3；本 PR 不含运行时桩与事件流。"},
+    "L3": {"status": null, "reason": "无头浏览器/真机 UI 截图验证归 PR3 桌面壳闭环，本 PR 未触及 WebView/真机。"},
+    "L4": {"status": null, "reason": "395 真实并发压测不在 P0 范围。"},
+    "L5": {"status": null, "reason": "vLLM 真实 GPU 验证未取得数据，VLLM-01 不闭环。"}
+  },
+  "review": {
+    "independentReview": "pending",
+    "note": "审核结论由独立审核员写入 docs/review/p0-pr1-code-*；本报告先记 pending，审核 PASS 后可补记并单独提交审核归档 commit。"
+  },
+  "rollback": "删除 contracts/runtime/v1、fixtures/runtime/v1、web/src/runtime/contracts、web/test/runtime 与 work/desktop-runtime 证据目录，还原 web/package.json 两条 scripts 与 AGENTS.md §2 两行；既有 web/src 业务代码无行为变化，无 DB/归档迁移。",
+  "knownTradeoffs": [
+    "Schema 校验器为本 PR 自实现的受限 Draft 2020-12 子集（$ref/type/properties/required/additionalProperties/pattern/minimum/maximum/maxLength/maxItems/enum/const/items/if/then/else），未引入 ajv 等新依赖；不支持 fancy 关键字。",
+    "schemaRegistry 通过 node:fs 读取本地 contracts/runtime/v1 JSON 作为唯一事实源；该 fs 读取仅限本地契约文件加载，不触网、不读凭据。结构扫描允许 node:fs/node:crypto，其余 DOM/网络/存储/Provider/React 全禁。",
+    "规则层业务码（41 个）的 fixture 为合法 Error 信封样本，契约层校验通过；实际错误码映射归 PR2/PR3。",
+    "跨域 Anchor 禁配规则在校验器内按 §5.1.5 固化（chat 禁带 workspaceId/qaRecordId，learning 禁带聊天域字段），Schema if/then 负责条件必填，二者结论一致并由 FT-A03/A16/J09 双重断言。",
+    "FT-F06/F11/F13 等同步 FT 的信封/实体闭集断言归 PR1，向量比较/合并/墓碑解除/队列状态机归 PR2；主归属唯一，另一层仅补充断言。"
+  ]
+}
