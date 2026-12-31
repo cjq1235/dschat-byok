@@ -11,6 +11,7 @@ test('FT-A07 同 (runId, seq) 重复且哈希一致：幂等去重', () => {
   const existing = [mkItem()]
   const r = dedupSequence(existing, 'run_1', 1, 'sha256:' + 'a'.repeat(64))
   assert.equal(r.status, 'duplicate')
+  assert.equal(r.code, null)
   assert.equal(r.existing?.id, 'run_1')
 })
 
@@ -18,5 +19,6 @@ test('FT-A08 同序号哈希不一致：拒绝并记审计，SEQ_CONFLICT', () =
   const existing = [mkItem({ seqHash: 'sha256:' + 'a'.repeat(64) })]
   const r = dedupSequence(existing, 'run_1', 1, 'sha256:' + 'b'.repeat(64))
   assert.equal(r.status, 'conflict')
+  assert.equal(r.code, 'SEQ_CONFLICT')
   assert.equal(r.existing?.seqHash, 'sha256:' + 'a'.repeat(64))
 })

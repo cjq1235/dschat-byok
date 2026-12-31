@@ -3,10 +3,14 @@
 - 分支：`feat/runtime-p0-pr2-rules`
 - 上游 main 基线：`b7f87447d78435900afb75318f6fd3eb55deafec`
 - 栈叠 parent HEAD（PR1 已审 PASS）：`f3a1491708b4a5e1374368e2d6726f638e884312`（PR #12 OPEN，未合并）
-- 代码 commit A（被测代码）：`862cf36cf7420414464e22f757b6f93bf818334b`；本报告两份证据文件为 commit B；slice 范围 `f3a14917..HEAD`，未 amend A/B
-- 审核状态：**PASS（R2 复审通过）**。R1 `request_changes`（6 Medium + 9 Low）已全数修复关闭；R2 由同一独立审核员复审，勘误 ERR-1/2/3 均认可。
-- R1 被审代码提交：`79b2ff0b8df17edb39cd7fa179816442624fa83e`（归档 `docs/review/p0-pr2-code-review-r1.md`）；R2 被审 HEAD：`4f2ef41b8fff395a6a8bed35a0744afcbfd2aed8`（代码 commit A `862cf36cf7420414464e22f757b6f93bf818334b`，`A..B` 仅证据报告；归档 `docs/review/p0-pr2-code-review-r2.md`）。R2 之后仅归档审核报告与更新本报告审核状态字段，代码/测试零 diff。
-- R2 非阻断备注（留 PR3/全局终审复核，不影响 R2 PASS）：① R2-N1 FT-E06 封口非法分支分码与错误码表 #23 口径歧义，建议补勘误或按 PR3 集成统一核对；② R2-N2 门禁缺失路径断言留 PR3 Fake 集成补。
+- R3 代码 commit A_r3（被测代码）：`f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7`（父提交 `4b03f174f4ff2a10a36539d527ef49f7ed3b32fe`）；本报告两份证据文件为 commit B_r3；slice 范围 `f3a14917..HEAD`，未 amend、未 push。
+- 审核状态：**PASS（R3 复审通过，R1/R2/R3 均已归档）**。R3 补齐 `retellState` 复述门禁、`SEQ_CONFLICT`/`EMPTY_TEXT` 精确 `.code` 断言与 ERR-4 勘误；R3 被审代码 commit `f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7`，被审 HEAD `99444847b43e241fb00b2b7079a1c0a3685e16d5`。R3 之后仅归档 R3 审核报告并更新审核状态字段，代码/测试零 diff。详见 `docs/review/p0-pr2-code-review-r3.md`（及 JSON `work/desktop-runtime/l1/review-pr2-r3.json`）。
+- R1 被审代码提交：`79b2ff0b8df17edb39cd7fa179816442624fa83e`（归档 `docs/review/p0-pr2-code-review-r1.md`）；R2 被审 HEAD：`4f2ef41b8fff395a6a8bed35a0744afcbfd2aed8`（代码 commit A `862cf36cf7420414464e22f757b6f93bf818334b`，`A..B` 仅证据报告；归档 `docs/review/p0-pr2-code-review-r2.md`）。
+- R2 非阻断备注：② R2-N2 门禁缺失路径断言留 PR3 Fake 集成补；① R2-N1 已由 R3 勘误 ERR-4 闭合（FT-E06 子条件分码映射与规格内部张力）。
+- **R3 补丁触发**：PR3 Fake 集成层 R1 独立审核抓出两处继承自 PR2 规则层的真实缺口——F1（medium）复述 `retellState` 门禁未编码；F4（low）`SEQ_CONFLICT`/`EMPTY_TEXT` 仅状态级弱断言。按 P0 §10.4 在 PR2 同片分支修复，不跨片夹带。
+- **复述门禁补丁**：`CheckpointLike` 增加 `retellState?: RetellState`（省略按规格默认 `none`）；`evaluateDraft` 复述分支位于检查点存在性之后、`gateStatus` 判定之前。闭集外 → `CONTRACT_ENUM_UNKNOWN`（审计 reasonCode `ILLEGAL_RETELL_STATE`）；`pending` → `GATE_DENIED` / 审计 `card_admission·denied·reasonCode=RETELL_PENDING`；`none/corrected/not_applicable` 放行。
+- **精确码断言补丁**：`dedupSequence` 返回值补 `code` 字段（冲突 `SEQ_CONFLICT`，新/幂等 `null`）；FT-A08、FT-F07 补 `code===SEQ_CONFLICT`；FT-E 辅助测试命中空文本分支并断言 `code===EMPTY_TEXT`、审计 `outcome=denied`、`reasonCode=EMPTY_TEXT`。
+- **新增辅助测试 4 条**（均非 FT 命名、标题不含 `FT-` token）：复述四态放行、非法复述 `CONTRACT_ENUM_UNKNOWN`、`EMPTY_TEXT` 精确码、批次复述 pending 整批回滚；未新增顶层 FT- ID，累计 FT 仍 25(PR1)+88(PR2)=113。R3 正式审核结论由 organizer 后续归档。
 - 授权口径：Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。
 
 ## 1. 环境与基线
@@ -14,18 +18,19 @@
 - Node `v22.24.0`，pnpm `11.7.0`；未新增依赖，`package.json` / `pnpm-lock.yaml` 未改。
 - 基线（未改代码前，日志 `/tmp/p0-pr2-baseline/`）：`pnpm test` **493 pass / 0 fail**；`pnpm test:runtime` **50 pass / 0 fail / 13 文件**；type/lint/build 均 exit 0。
 
-## 2. 门禁结果（日志 `/tmp/p0-pr2-gates/`）
+## 2. 门禁结果（R3 日志 `/tmp/p0-pr2-r3-gates/`）
 
 | 命令 | exit | 耗时 | tests | pass | fail | 说明 |
 |---|---|---|---|---|---|---|
-| `pnpm install --frozen-lockfile` | 0 | 0.615s | — | — | — | lockfile 无 diff |
-| `pnpm type` | 0 | 7.016s | — | — | — | tsc 无错误 |
-| `pnpm lint` | 0 | 2.1s | 328 文件 | 0 warning / 0 error | — | oxlint 0/0 |
-| `pnpm test` | 0 | 23.122s | 612 | 612 | 0 | legacy 443 + runtime 169 = 612 |
-| `pnpm test:runtime` | 0 | 7.200s | 169 | 169 | 0 | 26 文件（PR1 根 13 + 规则 13，含 immutability 辅助测试） |
-| `pnpm build` | 0 | 9.79s | — | — | — | `web/dist/` 为 ignored 产物，未提交 |
+| `pnpm install --frozen-lockfile` | 0 | 0.618s | — | — | — | lockfile 无 diff |
+| `pnpm type` | 0 | 7s | — | — | — | tsc 无错误 |
+| `pnpm lint` | 0 | 3s | 328 文件 | 0 warning / 0 error | — | oxlint 0/0 |
+| `pnpm test` | 0 | 23s | 616 | 616 | 0 | legacy 443 + runtime 173 = 616；基线 612 + 新增非 FT 辅助 4 = 616 |
+| `pnpm test:runtime` | 0 | 8s | 173 | 173 | 0 | 26 文件（PR1 根 13 + 规则 13，含 immutability 辅助测试） |
+| legacy `node --test test/*.test.ts`（tsx loader） | 0 | 16s | 443 | 443 | 0 | 非 runtime 旧链路保持不变 |
+| `pnpm build` | 0 | 18s | — | — | — | `web/dist/` 为 ignored 产物，未提交 |
 
-非 runtime 旧链路 443 条保持不变（612 − 169 = 443）。
+非 runtime 旧链路 443 条保持不变（616 − 173 = 443）。
 
 ## 3. 规则模块（六子目录，33 个源文件）
 
@@ -51,13 +56,13 @@
   - E-04：`CHANNEL_UNAVAILABLE` 命中预授权备胎 → `role_fallback/success`，穷尽/无承接 → `route_mismatch/denied`；`RUN_TIMEOUT` 归 E-17 `tool_invocation/failed`。
   - E-08：主审计 `session_lifecycle`，owner 状态审计在 `audits` 补充 `owner_switch`；persisted=null 分支 `code=RUN_PROCESS_LOST`、state=UNASSIGNED。
   - E-11：规格 outcome `conflict` 不在 PR1 枚举，按 ERR-1 映射 `failed`，reasonCode `RESTORE_CONFLICT`。
-- 勘误登记：`work/desktop-runtime/contracts/p0-pr2-errata.json`（ERR-1/2/3）。
-- E-06 封口非法分码：gateStatus 非passed → `GATE_DENIED`，teachable=false → `EVIDENCE_BROKEN`。
+- 勘误登记：`work/desktop-runtime/contracts/p0-pr2-errata.json`（ERR-1/2/3/4）。
+- E-06 封口非法分码（ERR-4）：checkpoint 缺失 → `CHECKPOINT_MISSING`；gateStatus 非 passed → `GATE_DENIED`（`retellState=pending` 优先审计 `RETELL_PENDING`，Error code 同为 `GATE_DENIED`）；teachable=false 或证据 present/valid=false → `EVIDENCE_BROKEN`；未封口 → `DRAFT_NOT_SEALED`。
 
 ## 6. 47 错误码分布
 
 - **PR2 L1 规则测试实测断言 42** 码。
-- 5 条不在 PR2 L1 断言：`CONTRACT_VERSION_UNSUPPORTED` / `CONTRACT_FIELD_UNKNOWN` / `CONTRACT_MALFORMED_JSON`（PR1 契约层 FT-A02/A03/A05）；`OUTPUT_TOO_LARGE`（owner3 FT-A13，L2 留 PR3）；`EMPTY_TEXT`（规则已实现，主归属 PR1 FT-C02/E09）。
+- 5 条主归属不在 PR2 L1：`CONTRACT_VERSION_UNSUPPORTED` / `CONTRACT_FIELD_UNKNOWN` / `CONTRACT_MALFORMED_JSON`（PR1 契约层 FT-A02/A03/A05）；`OUTPUT_TOO_LARGE`（owner3 FT-A13，L2 留 PR3）；`EMPTY_TEXT`（规则已实现，主归属 PR1 FT-C02/E09；R3 另补一条 PR2 非 FT 辅助测试直接命中该分支并断言 `code===EMPTY_TEXT`）。
 - `LEASE_EXPIRED` / `TASK_NOT_RECLAIMABLE` / `BACKUP_FAILED` 的纯函数在相邻 PR2 FT 旁路断言；主归属 FT-H05/H08/I03 为 owner3，L2 Fake 流程留 PR3。
 
 ## 6b. 对齐规格的测试勘误（未删测试、未放宽断言）

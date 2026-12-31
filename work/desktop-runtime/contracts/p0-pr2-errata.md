@@ -39,3 +39,15 @@
 - `CHANNEL_UNAVAILABLE` 归 E-04：命中预授权备胎 → `role_fallback/success`；穷尽/无承接 → `route_mismatch/denied`，保持 owner。
 - 两者不再统一走 `tool_invocation`。
 - 证据：FT-D03（route_mismatch/denied、role_fallback/success）、FT-D05（RUN_TIMEOUT tool_invocation/failed）。
+
+## ERR-4：FT-E06 检查点子条件分码映射
+
+- **规格张力**：§5.9.3 码 #23 描述含「封口状态非法 → CHECKPOINT_MISSING」；§9.3 FT-E06 写明「续接检查点缺失 / 封口非法：两子条件分别 CHECKPOINT_MISSING 与 EVIDENCE_BROKEN」。
+- **gates.ts 实际短路顺序**：阶段枚举 → 阶段 modeled/guided → 空文本 `EMPTY_TEXT` → 检查点存在性 → 复述 `retellState`（在 gateStatus 之前）→ gateStatus 非 passed → teachable=false → 草稿未封口 sealed → 证据 present/valid → 查重。
+- **分码映射**：
+  - checkpoint 为 null 或 id 为空 → `CHECKPOINT_MISSING`。
+  - gateStatus 非 passed（open/denied/blocked，且无更具体复述 pending 触发）→ `GATE_DENIED`（审计本地 reasonCode 记录原始原因）。
+  - `retellState=pending` 优先输出审计 `reasonCode=RETELL_PENDING`（Error code 同为 `GATE_DENIED`），先于 gateStatus 分支判定。
+  - teachable=false 或 evidencePresent/evidenceValid=false → `EVIDENCE_BROKEN`。
+  - 草稿未封口 → `DRAFT_NOT_SEALED`（未封口草稿在草稿门禁上先拦截，位于 teachable 判定之后、证据完整判定之前）。
+- 本映射按「缺失检查点 → `CHECKPOINT_MISSING`、证据/教学资格断裂（teachable=false）→ `EVIDENCE_BROKEN`、门禁未过 → `GATE_DENIED`」分层，与 gates.ts 短路顺序自洽；PR3 R1 审核员已在 PR3 ERR-P3-1 审核中核实。

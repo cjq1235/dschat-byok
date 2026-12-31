@@ -68,3 +68,16 @@ test('FT-J05 补充：崩溃重启未完成批次保持 pending，重试幂等',
   const restarted = restartUnfinishedBatch(r.state)
   assert.equal(restarted.batchState, 'pending')
 })
+
+test('规则补充：批次内一条复述 pending 触发整批回滚，无半 admitted', () => {
+  const r = admitBatch('b8', [
+    mkDraft(),
+    mkDraft({ checkpoint: { id: 'wchk_1', gateStatus: 'passed', teachable: true, sealed: true, retellState: 'pending' }, idempotencyKey: 'k8' }),
+  ], [], [])
+  assert.equal(r.state.batchState, 'pending')
+  assert.equal(r.state.admittedIds.length, 0)
+  assert.equal(r.state.rejectedIds.length, 0)
+  assert.equal(r.state.pendingIds.length, 2)
+  assert.equal(r.code, 'GATE_DENIED')
+  assert.equal(r.audit?.eventType, 'card_admission')
+})

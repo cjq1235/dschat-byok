@@ -2,6 +2,7 @@
  * 同步队列纯函数（§5.11.2、§5.11.3、FT-F 组）：
  * 实体闭集 / 非空向量前置 / 账号元数据剥离 / 序号哈希一致 / 五态状态机。纯函数。
  */
+import type { ErrorCode } from '../../contracts/codes.js'
 import { QUEUE_OP_TYPES, SYNC_ENTITY_KINDS, type QueueOpType, type QueueStatus, type SyncEntityKind } from '../../contracts/enums.js'
 import type { RuleResult, AuditInput } from '../route/result.js'
 import { failRule, passRule } from '../route/result.js'
@@ -90,6 +91,8 @@ export function checkSeqConflict(item: QueueItemLike, expectedHash: string): boo
 export interface SequenceDedupResult {
   status: 'duplicate' | 'conflict' | 'new'
   existing: QueueItemLike | null
+  /** 闭集业务码；冲突分支为 SEQ_CONFLICT，幂等/新条目为 null。 */
+  code: ErrorCode | null
 }
 
 /**
@@ -97,9 +100,9 @@ export interface SequenceDedupResult {
  */
 export function dedupSequence(existing: QueueItemLike[], runId: string, seq: number, seqHash: string): SequenceDedupResult {
   const prior = existing.find((e) => e.id === runId && e.seq === seq)
-  if (!prior) {return { status: 'new', existing: null }}
-  if (prior.seqHash === seqHash) {return { status: 'duplicate', existing: prior }}
-  return { status: 'conflict', existing: prior }
+  if (!prior) {return { status: 'new', existing: null, code: null }}
+  if (prior.seqHash === seqHash) {return { status: 'duplicate', existing: prior, code: null }}
+  return { status: 'conflict', existing: prior, code: 'SEQ_CONFLICT' }
 }
 
 const QUEUE_TRANSITIONS: Record<QueueStatus, readonly QueueStatus[]> = {
