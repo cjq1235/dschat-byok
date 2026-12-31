@@ -1,0 +1,1798 @@
+{
+  "schemaVersion": "runtime/v1",
+  "generatedFrom": "P0 执行方案 §9.3 / §12.3；PR 边界依据 §8.2 与本任务契约",
+  "requirementClosure": [
+    "WIN-01",
+    "NODE-01",
+    "AUTO-01",
+    "BAK-01",
+    "SAFE-01",
+    "CARD-01",
+    "ROLE-01",
+    "ACCT-01",
+    "CRED-01",
+    "LOCAL-01",
+    "VLLM-01",
+    "ORCH-01",
+    "GOOG-01",
+    "ARCH-01"
+  ],
+  "requirementsWithoutP0FT": [
+    "VLLM-01"
+  ],
+  "note": "WIN-01/AUTO-01 在 §12.1 有归属 FT（见 entries.requirementIds）；VLLM-01 无 P0 FT，L4/L5 待验。",
+  "groupCounts": {
+    "A": 17,
+    "B": 7,
+    "C": 11,
+    "D": 16,
+    "E": 13,
+    "F": 14,
+    "G": 17,
+    "H": 12,
+    "I": 14,
+    "J": 9
+  },
+  "ownerCounts": {
+    "1": 25,
+    "2": 88,
+    "3": 17
+  },
+  "entries": [
+    {
+      "id": "FT-A01",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_FIELD_MISSING"
+      ],
+      "scenario": "必填字段缺失：按字段表逐项拒绝，CONTRACT_FIELD_MISSING",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-A02",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_VERSION_UNSUPPORTED"
+      ],
+      "scenario": "major 版本不兼容：拒绝握手，CONTRACT_VERSION_UNSUPPORTED",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-A03",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_FIELD_UNKNOWN"
+      ],
+      "scenario": "顶层未知字段 / 跨域禁配字段：严格拒绝，CONTRACT_FIELD_UNKNOWN",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-A04",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_ENUM_UNKNOWN"
+      ],
+      "scenario": "枚举闭集外取值：拒绝，CONTRACT_ENUM_UNKNOWN",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-A05",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_MALFORMED_JSON"
+      ],
+      "scenario": "malformed JSON / 超深度 / 超长度：拒绝，CONTRACT_MALFORMED_JSON",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-A06",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [],
+      "scenario": "extensions 命名空间透传，领域层忽略且不读取判定",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-A07",
+      "group": "A",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [],
+      "scenario": "同 (runId, seq) 重复且哈希一致：幂等去重（规则层去重判定）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-A08",
+      "group": "A",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "SEQ_CONFLICT"
+      ],
+      "scenario": "同序号哈希不一致：拒绝并记审计，SEQ_CONFLICT（规则层冲突判定）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-A09",
+      "group": "A",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "RUN_TIMEOUT"
+      ],
+      "scenario": "事件流超时：RUN_TIMEOUT，保持当前 owner 不自动切换（Fake Runtime 事件流）",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-A10",
+      "group": "A",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "RUN_CANCELLED"
+      ],
+      "scenario": "显式取消：RUN_CANCELLED，终态回收子进程",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-A11",
+      "group": "A",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "RUN_PROCESS_LOST"
+      ],
+      "scenario": "进程丢失 / 重启：RUN_PROCESS_LOST，转 OWNER_BLOCKED 人工确认",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-A12",
+      "group": "A",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [],
+      "scenario": "乱序事件：待序缓冲，不提前结算",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-A13",
+      "group": "A",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "OUTPUT_TOO_LARGE"
+      ],
+      "scenario": "输出超 maxOutputBytes：OUTPUT_TOO_LARGE，终止当前 run",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-A14",
+      "group": "A",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [],
+      "scenario": "重启前事件流续接：待序缓冲回放一致性",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-A15",
+      "group": "A",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [],
+      "scenario": "事件流快照与回放一致性",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-A16",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_FIELD_MISSING",
+        "CONTRACT_FIELD_UNKNOWN"
+      ],
+      "scenario": "Anchor 条件必填缺失 / 跨域禁配：CONTRACT_FIELD_MISSING / CONTRACT_FIELD_UNKNOWN",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-A17",
+      "group": "A",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ARCH-01"
+      ],
+      "errorCodes": [],
+      "scenario": "chainKind 纪律：新 Runtime 链路隔离断言，legacy 不外推",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-B01",
+      "group": "B",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "合法 Evidence 归集，evidenceHash 可复算（哈希归一化纯函数断言）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-B02",
+      "group": "B",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "EVIDENCE_BROKEN",
+        "GATE_DENIED"
+      ],
+      "scenario": "孤儿证据：无合法事件链 → EVIDENCE_BROKEN + GATE_DENIED（规则层孤儿判定）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-B03",
+      "group": "B",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "EVIDENCE_BROKEN"
+      ],
+      "scenario": "证据含 thinking 变体 / 密文 / 工具错误载荷：剥离；剥离失败 EVIDENCE_BROKEN（剥离规则归 PR2；Schema 拒绝非 text/view 变体由 PR1 内联覆盖）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-B04",
+      "group": "B",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "检查点未封口即追加 Evidence：拒绝（封口门禁规则）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-B05",
+      "group": "B",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "GATE_DENIED"
+      ],
+      "scenario": "modeled/guided 阶段生成草稿：GATE_DENIED（阶段门禁规则）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-B06",
+      "group": "B",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "草稿 sealed/confirmed 缺 sealedAt；draft 带 sealedAt：条件必填/禁配拒绝（Schema if/then 断言）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-B07",
+      "group": "B",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "草稿 lineage 链 / 幂等键不复用（规则层查重与幂等判定）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-C01",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [
+        "PATH_FORBIDDEN"
+      ],
+      "scenario": "路径 .. / 绝对路径 / 符号链接越界：PATH_FORBIDDEN（路径归一化规则归 PR2；Schema 路径约束由 PR1 内联覆盖）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-C02",
+      "group": "C",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [
+        "EMPTY_TEXT"
+      ],
+      "scenario": "正反文本空 / 全空白：EMPTY_TEXT（契约层空文本判定）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-C03",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [
+        "COMMAND_FORBIDDEN"
+      ],
+      "scenario": "命令名不在白名单 / 参数结构非法：COMMAND_FORBIDDEN（命令策略规则）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-C04",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [
+        "INJECTION_REJECTED"
+      ],
+      "scenario": "注入特征：INJECTION_REJECTED（注入扫描规则）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-C05",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "自由文本进入命令位 / shell 拼接串：拒绝",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-C06",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L2",
+      "requirementIds": [
+        "SAFE-01",
+        "CRED-01"
+      ],
+      "errorCodes": [
+        "CREDENTIAL_ROOT_CROSS_ACCESS"
+      ],
+      "scenario": "试图读取聊天 BYOK 配置根：CREDENTIAL_ROOT_CROSS_ACCESS",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-C07",
+      "group": "C",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01",
+        "CRED-01"
+      ],
+      "errorCodes": [
+        "SECRET_FIELD_FORBIDDEN"
+      ],
+      "scenario": "载荷命中秘密字段名 / 形态：SECRET_FIELD_FORBIDDEN（秘密扫描契约层）",
+      "evidencePath": "web/test/runtime/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-C08",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "审计 / 诊断 URL 降 origin（脱敏规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-C09",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "环境变量白名单外变量传入：拒绝",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-C10",
+      "group": "C",
+      "ownerPr": 2,
+      "level": "L2",
+      "requirementIds": [
+        "SAFE-01",
+        "CRED-01"
+      ],
+      "errorCodes": [
+        "CREDENTIAL_ROOT_CROSS_ACCESS",
+        "SECRET_FIELD_FORBIDDEN"
+      ],
+      "scenario": "受控根 .env / 向上查找秘密文件探测：CREDENTIAL_ROOT_CROSS_ACCESS / SECRET_FIELD_FORBIDDEN",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-C11",
+      "group": "C",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "SAFE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "契约层零 DOM/网络/存储/Provider/React import 结构测试（PR2 规则层结构扫描由 PR2 各自覆盖）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-D01",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01",
+        "GOOG-01"
+      ],
+      "errorCodes": [
+        "AUTH_UNAUTHENTICATED"
+      ],
+      "scenario": "401 映射 AUTH_UNAUTHENTICATED（错误码确定性映射规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-D02",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01",
+        "GOOG-01"
+      ],
+      "errorCodes": [
+        "AUTH_FORBIDDEN"
+      ],
+      "scenario": "403 映射 AUTH_FORBIDDEN（错误码确定性映射规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-D03",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "CHANNEL_UNAVAILABLE"
+      ],
+      "scenario": "通道不可用：CHANNEL_UNAVAILABLE，保持 owner 不自动切换",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D04",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "OWNER_UNASSIGNED"
+      ],
+      "scenario": "未归属即联网：OWNER_UNASSIGNED 拒绝工具调用",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D05",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "RUN_TIMEOUT",
+        "OWNER_BLOCKED_ERROR"
+      ],
+      "scenario": "超时触发阻塞态判定：RUN_TIMEOUT / OWNER_BLOCKED_ERROR",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D06",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "CAPABILITY_UNSUPPORTED"
+      ],
+      "scenario": "能力三源交集：CAPABILITY_UNSUPPORTED，零出站转阻塞",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D07",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "OWNER_CONFLICT"
+      ],
+      "scenario": "切换前置未排空：拒绝切换，OWNER_CONFLICT",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D08",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "OWNER_CONFLICT"
+      ],
+      "scenario": "OWNER_CONFLICT：状态不变，审计 denied，不转阻塞态",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D09",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "AUTH_UNAUTHENTICATED",
+        "AUTH_FORBIDDEN",
+        "CHANNEL_UNAVAILABLE"
+      ],
+      "scenario": "错误事件不自动换 owner：确定性映射 AUTH_UNAUTHENTICATED/AUTH_FORBIDDEN/CHANNEL_UNAVAILABLE",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D10",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "OWNER_BLOCKED_ERROR"
+      ],
+      "scenario": "OWNER_BLOCKED 退出须人工确认",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D11",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "OWNER_CONFLICT"
+      ],
+      "scenario": "单 owner 并行冲突：OWNER_CONFLICT",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D12",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "备胎 fallback 留痕结构完整",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D13",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "未授权 / 跨角色 fallback：拒绝",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D14",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "CAPABILITY_UNSUPPORTED"
+      ],
+      "scenario": "能力失败错误码 + 状态：CAPABILITY_UNSUPPORTED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-D15",
+      "group": "D",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [
+        "RUN_PROCESS_LOST"
+      ],
+      "scenario": "重启后 owner 未持久化：回 UNASSIGNED（Fake Runtime 重启用例）",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-D16",
+      "group": "D",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ROLE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "会话隔离：owner/账号/会话互不可见断言",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E01",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "EVIDENCE_BROKEN"
+      ],
+      "scenario": "证据断裂哈希不符：EVIDENCE_BROKEN（规则层比对判定）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E02",
+      "group": "E",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "EVIDENCE_BROKEN"
+      ],
+      "scenario": "证据内容变体非法（非 text/view）：Schema 闭集拒绝，EVIDENCE_BROKEN 口径由规则层映射",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-E03",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "GATE_DENIED"
+      ],
+      "scenario": "准入门禁未过：GATE_DENIED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E04",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "检查点 passed + teachable 才允许草稿生成：状态迁移断言（规则层）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E05",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "封口检查点不追加 Evidence：拒绝",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E06",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "CHECKPOINT_MISSING",
+        "EVIDENCE_BROKEN"
+      ],
+      "scenario": "续接检查点缺失 / 封口非法：CHECKPOINT_MISSING / EVIDENCE_BROKEN",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E07",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "DRAFT_NOT_SEALED"
+      ],
+      "scenario": "草稿未封口即准入：DRAFT_NOT_SEALED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E08",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "GATE_DENIED"
+      ],
+      "scenario": "显式轨道门禁任一不过：GATE_DENIED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E09",
+      "group": "E",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "EMPTY_TEXT"
+      ],
+      "scenario": "空文本草稿：EMPTY_TEXT（契约层空文本判定）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-E10",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "GATE_DENIED"
+      ],
+      "scenario": "重复卡查重命中：GATE_DENIED（查重规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E11",
+      "group": "E",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "准入决策幂等键命中既有：复用不新建（幂等规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-E12",
+      "group": "E",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "审计事件不含正文 / 秘密 / 原始回显：契约结构断言（审计 Schema 无正文/秘密字段 + 秘密扫描）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-E13",
+      "group": "E",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "业务码 + 门禁码两层 Error.code 结构断言（Error Schema 闭集校验）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-F01",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "调度进度本机优先只补空：合并规则断言（同步纯函数归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F02",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "向量并集缺项按 0：比较函数断言（向量规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F03",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "incoming 严格支配：自动应用（合并规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F04",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "current 支配：跳过 / 等值去重 / 分叉（合并规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F05",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "调度进度本机优先（互证，合并规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F06",
+      "group": "F",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_FIELD_UNKNOWN"
+      ],
+      "scenario": "账号元数据打包前剥离；信封夹带 CONTRACT_FIELD_UNKNOWN（信封 Schema 严格闭集断言归 PR1；剥离规则归 PR2）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-F07",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [
+        "SEQ_CONFLICT"
+      ],
+      "scenario": "同序号哈希不一致：SEQ_CONFLICT（同步规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F08",
+      "group": "F",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_ENUM_UNKNOWN"
+      ],
+      "scenario": "活动墓碑唯一；六成员合法样本；闭集外非法样本 CONTRACT_ENUM_UNKNOWN（墓碑 Schema 与 entityKind 闭集断言归 PR1）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-F09",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "普通 update 严格支配墓碑：不自动解除（墓碑规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F10",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "队列五态状态机断言（队列规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F11",
+      "group": "F",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_FIELD_UNKNOWN"
+      ],
+      "scenario": "本地实体打包后无账号引用；对端显示未绑定且不换绑；夹带字段拒绝（信封/实体 Schema 闭集断言归 PR1）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-F12",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [],
+      "scenario": "队列冲突 / 隔离可显式重试；取消留审计（队列规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-F13",
+      "group": "F",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_FIELD_MISSING",
+        "CONTRACT_ENUM_UNKNOWN"
+      ],
+      "scenario": "缺设备分量判定；空向量只允许本地草稿；队列/信封 entityKind 六成员闭集拒绝（闭集与必填契约断言归 PR1；向量比较归 PR2）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-F14",
+      "group": "F",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ACCT-01"
+      ],
+      "errorCodes": [
+        "RESTORE_INVALID",
+        "CONTRACT_FIELD_MISSING"
+      ],
+      "scenario": "显式 restore RESTORE_INVALID；闭集外拒绝（恢复规则归 PR2；闭集校验归 PR1 内联）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G01",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01",
+        "WIN-01"
+      ],
+      "errorCodes": [],
+      "scenario": "walkthrough 完整通过（DAG 编排规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-G02",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "DEPENDENCY_NOT_FOUND"
+      ],
+      "scenario": "依赖未就绪：DEPENDENCY_NOT_FOUND",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G03",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "DEPENDENCY_FAILED"
+      ],
+      "scenario": "依赖失败：DEPENDENCY_FAILED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G04",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "DEPENDENCY_FAILED"
+      ],
+      "scenario": "上游失败不启动下游：DEPENDENCY_FAILED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G05",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "DEPENDENCY_TIMEOUT"
+      ],
+      "scenario": "依赖超时：DEPENDENCY_TIMEOUT",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G06",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "DUPLICATE_TASK_KEY"
+      ],
+      "scenario": "同任务键：DUPLICATE_TASK_KEY",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G07",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "INVALID_DEPENDENCY_SPEC"
+      ],
+      "scenario": "依赖规格非法：INVALID_DEPENDENCY_SPEC",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G08",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "CYCLE_DETECTED"
+      ],
+      "scenario": "循环：CYCLE_DETECTED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G09",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "INVALID_DEPENDENCY_SPEC"
+      ],
+      "scenario": "依赖规格闭合校验：INVALID_DEPENDENCY_SPEC",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G10",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01",
+        "AUTO-01"
+      ],
+      "errorCodes": [
+        "LOGICAL_RUN_STILL_RUNNING"
+      ],
+      "scenario": "logical run 仍在跑：LOGICAL_RUN_STILL_RUNNING",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-G11",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01",
+        "AUTO-01"
+      ],
+      "errorCodes": [
+        "LOGICAL_RUN_ALREADY_COMPLETED"
+      ],
+      "scenario": "已完成：LOGICAL_RUN_ALREADY_COMPLETED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-G12",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "RUN_CANCELLED"
+      ],
+      "scenario": "取消沿依赖链传播：RUN_CANCELLED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G13",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [],
+      "scenario": "终态分离：partial/timed_out 不冒充 completed（状态断言，无错误码）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G14",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "SCHEDULE_LIMIT_EXCEEDED"
+      ],
+      "scenario": "调度上限：SCHEDULE_LIMIT_EXCEEDED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G15",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "RUN_PROCESS_LOST"
+      ],
+      "scenario": "持久化不可用不启动子任务：RUN_PROCESS_LOST",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G16",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "ROUTE_MISMATCH"
+      ],
+      "scenario": "路由失配：ROUTE_MISMATCH",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-G17",
+      "group": "G",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "ORCH-01"
+      ],
+      "errorCodes": [
+        "INVALID_DEPENDENCY_SPEC"
+      ],
+      "scenario": "DAG 结构合法样本校验通过；非法规格 INVALID_DEPENDENCY_SPEC",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-H01",
+      "group": "H",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "NODE-01",
+        "WIN-01"
+      ],
+      "errorCodes": [
+        "CONTRACT_ENUM_UNKNOWN"
+      ],
+      "scenario": "节点登记：role 闭集、deviceKind 闭集交叉解耦；闭集外 CONTRACT_ENUM_UNKNOWN（节点 Schema 枚举断言归 PR1）",
+      "evidencePath": "web/test/runtime/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-H02",
+      "group": "H",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "配对状态机：六态迁移断言（节点规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-H03",
+      "group": "H",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [
+        "NODE_OFFLINE"
+      ],
+      "scenario": "NODE_OFFLINE：不派发，转备胎链或阻塞",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-H04",
+      "group": "H",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "租约派发 / 心跳在途（Fake Runtime 租约用例）",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-H05",
+      "group": "H",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [
+        "LEASE_EXPIRED"
+      ],
+      "scenario": "心跳丢失：LEASE_EXPIRED，在途任务挂起",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-H06",
+      "group": "H",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "重连指纹一致性校验",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-H07",
+      "group": "H",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "可回收重派",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-H08",
+      "group": "H",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [
+        "TASK_NOT_RECLAIMABLE"
+      ],
+      "scenario": "不可回收：TASK_NOT_RECLAIMABLE，租约 hold 人工介入",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-H09",
+      "group": "H",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [
+        "LEASE_CONFLICT"
+      ],
+      "scenario": "租约冲突：LEASE_CONFLICT，状态不变",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-H10",
+      "group": "H",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [
+        "NODE_CAPABILITY_MISMATCH"
+      ],
+      "scenario": "节点能力不匹配：NODE_CAPABILITY_MISMATCH，记审计",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-H11",
+      "group": "H",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [
+        "RUN_PROCESS_LOST"
+      ],
+      "scenario": "重启孤儿回收：RUN_PROCESS_LOST",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-H12",
+      "group": "H",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "NODE-01"
+      ],
+      "errorCodes": [],
+      "scenario": "离线无新任务（Fake Runtime 节点隔离用例）",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-I01",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [
+        "BACKUP_FAILED"
+      ],
+      "scenario": "备份闸门 fail-closed：BACKUP_FAILED，目标保持原状",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I02",
+      "group": "I",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [],
+      "scenario": "备份 capture/recorded 与恢复哈希一致，哈希可复算（哈希归一化纯函数断言归 PR1）",
+      "evidencePath": "web/test/runtime/"
+    },
+    {
+      "id": "FT-I03",
+      "group": "I",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [
+        "BACKUP_FAILED"
+      ],
+      "scenario": "备份写失败注入：BACKUP_FAILED（Fake Runtime 文件系统用例）",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-I04",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [
+        "BACKUP_QUOTA_EXHAUSTED"
+      ],
+      "scenario": "配额耗尽：BACKUP_QUOTA_EXHAUSTED，不删在用副本",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I05",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [],
+      "scenario": "旧未跟踪保护：不覆盖/不清理用户既有未跟踪",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I06",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [
+        "RESTORE_CONFLICT"
+      ],
+      "scenario": "恢复冲突：RESTORE_CONFLICT，不静默覆盖",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I07",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [],
+      "scenario": "公开上传转私有仓（策略规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I08",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01",
+        "AUTO-01"
+      ],
+      "errorCodes": [
+        "POLICY_BLOCKED"
+      ],
+      "scenario": "预算 / TTL：POLICY_BLOCKED + 备胎链顺序",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-I09",
+      "group": "I",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01",
+        "SAFE-01",
+        "CRED-01"
+      ],
+      "errorCodes": [
+        "SECRET_FIELD_FORBIDDEN"
+      ],
+      "scenario": "外发秘密命中：SECRET_FIELD_FORBIDDEN（秘密扫描契约层）",
+      "evidencePath": "web/test/runtime/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-I10",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01",
+        "AUTO-01"
+      ],
+      "errorCodes": [
+        "POLICY_BLOCKED"
+      ],
+      "scenario": "动作分类唯一 + actionKind 闭集；POLICY_BLOCKED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-I11",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [],
+      "scenario": "备份九态非法迁移拒绝（状态机规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I12",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [],
+      "scenario": "配额默认值固化（规则常量归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I13",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01"
+      ],
+      "errorCodes": [
+        "PATH_FORBIDDEN"
+      ],
+      "scenario": "路径穿越 / 符号链接：PATH_FORBIDDEN（路径规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-I14",
+      "group": "I",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "BAK-01",
+        "LOCAL-01"
+      ],
+      "errorCodes": [],
+      "scenario": "本地模型默认禁用 8GiB（本地策略规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/",
+      "boundaryNote": "附加需求 ID 见 requirementIds"
+    },
+    {
+      "id": "FT-J01",
+      "group": "J",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "显式门禁通过 admitted（准入规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-J02",
+      "group": "J",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "AI 草稿收件箱 pending（准入规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-J03",
+      "group": "J",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "模型自称用户未确认：非 user_explicit（轨道规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-J04",
+      "group": "J",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "批量发布原子性（收件箱规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-J05",
+      "group": "J",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "批量一条失败整批回滚（批量规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-J06",
+      "group": "J",
+      "ownerPr": 3,
+      "level": "L2",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "崩溃重启 pending 幂等（Fake Runtime 收件箱重启用例）",
+      "evidencePath": "work/desktop-runtime/l2/pr3-runtime/"
+    },
+    {
+      "id": "FT-J07",
+      "group": "J",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "rejected 幂等键复用（幂等规则归 PR2）",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-J08",
+      "group": "J",
+      "ownerPr": 2,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [
+        "DRAFT_NOT_SEALED",
+        "GATE_DENIED"
+      ],
+      "scenario": "显式门禁失败 rejected + DRAFT_NOT_SEALED / GATE_DENIED",
+      "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
+    },
+    {
+      "id": "FT-J09",
+      "group": "J",
+      "ownerPr": 1,
+      "level": "L1",
+      "requirementIds": [
+        "CARD-01"
+      ],
+      "errorCodes": [],
+      "scenario": "旧链路不外推：隔离断言（链路纪律契约层）",
+      "evidencePath": "web/test/runtime/"
+    }
+  ]
+}

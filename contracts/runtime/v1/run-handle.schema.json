@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/run-handle.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "runId"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "runId": { "type": "string", "pattern": "^run_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "initialEvent": { "type": ["object", "null"], "$ref": "run-event.schema.json" }
+  }
+}

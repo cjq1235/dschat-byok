@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/common.schema.json",
+  "$defs": {
+    "schemaVersion": { "type": "string", "const": "runtime/v1" },
+    "extensions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "minor 前向扩展命名空间；领域层整体忽略，不得读取判定"
+    },
+    "EpochMs": { "type": "integer", "minimum": 0 },
+    "Revision": { "type": "integer", "minimum": 1 },
+    "Sha256Hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "ActionKind": {
+      "type": "string",
+      "enum": ["public_upload", "publish_release", "external_pr", "paid_api_call", "cloud_gpu_alloc", "dependency_install", "container_pull"]
+    },
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "CONTRACT_VERSION_UNSUPPORTED",
+        "CONTRACT_FIELD_MISSING",
+        "CONTRACT_FIELD_UNKNOWN",
+        "CONTRACT_ENUM_UNKNOWN",
+        "CONTRACT_MALFORMED_JSON",
+        "SECRET_FIELD_FORBIDDEN",
+        "RUN_TIMEOUT",
+        "RUN_CANCELLED",
+        "RUN_PROCESS_LOST",
+        "OUTPUT_TOO_LARGE",
+        "PATH_FORBIDDEN",
+        "COMMAND_FORBIDDEN",
+        "INJECTION_REJECTED",
+        "AUTH_UNAUTHENTICATED",
+        "AUTH_FORBIDDEN",
+        "CHANNEL_UNAVAILABLE",
+        "OWNER_UNASSIGNED",
+        "OWNER_CONFLICT",
+        "OWNER_BLOCKED_ERROR",
+        "CREDENTIAL_ROOT_CROSS_ACCESS",
+        "CAPABILITY_UNSUPPORTED",
+        "EVIDENCE_BROKEN",
+        "CHECKPOINT_MISSING",
+        "DRAFT_NOT_SEALED",
+        "GATE_DENIED",
+        "EMPTY_TEXT",
+        "SEQ_CONFLICT",
+        "RESTORE_INVALID",
+        "ROUTE_MISMATCH",
+        "INVALID_DEPENDENCY_SPEC",
+        "DEPENDENCY_NOT_FOUND",
+        "DEPENDENCY_FAILED",
+        "DEPENDENCY_TIMEOUT",
+        "DUPLICATE_TASK_KEY",
+        "CYCLE_DETECTED",
+        "LOGICAL_RUN_STILL_RUNNING",
+        "LOGICAL_RUN_ALREADY_COMPLETED",
+        "SCHEDULE_LIMIT_EXCEEDED",
+        "NODE_OFFLINE",
+        "LEASE_EXPIRED",
+        "LEASE_CONFLICT",
+        "NODE_CAPABILITY_MISMATCH",
+        "TASK_NOT_RECLAIMABLE",
+        "BACKUP_FAILED",
+        "BACKUP_QUOTA_EXHAUSTED",
+        "RESTORE_CONFLICT",
+        "POLICY_BLOCKED"
+      ]
+    },
+    "Anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["chat", "learning"] },
+        "sessionId": { "type": "string" },
+        "questionMessageId": { "type": "string" },
+        "replyMessageId": { "type": "string" },
+        "branchPath": { "type": "array", "items": { "type": "string" } },
+        "workspaceId": { "type": "string" },
+        "qaRecordId": { "type": "string" }
+      },
+      "if": { "properties": { "kind": { "const": "chat" } } },
+      "then": { "required": ["sessionId", "questionMessageId", "replyMessageId"] },
+      "else": {
+        "if": { "properties": { "kind": { "const": "learning" } } },
+        "then": { "required": ["workspaceId", "qaRecordId"] }
+      }
+    },
+    "AccountCapabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tools", "files", "speech", "headless", "streaming", "structuredOutput", "mcp", "hooks", "sessionResume"],
+      "properties": {
+        "tools": { "type": "boolean" },
+        "files": { "type": "boolean" },
+        "speech": { "type": "boolean" },
+        "headless": { "type": "boolean" },
+        "streaming": { "type": "boolean" },
+        "structuredOutput": { "type": "boolean" },
+        "mcp": { "type": "boolean" },
+        "hooks": { "type": "boolean" },
+        "sessionResume": { "type": "boolean" }
+      }
+    },
+    "NodeCapabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["clone", "build", "benchmark", "container", "gpu", "local_toolchain", "local_model"],
+      "properties": {
+        "clone": { "type": "boolean" },
+        "build": { "type": "boolean" },
+        "benchmark": { "type": "boolean" },
+        "container": { "type": "boolean" },
+        "gpu": { "type": "boolean" },
+        "local_toolchain": { "type": "boolean" },
+        "local_model": { "type": "boolean" }
+      }
+    },
+    "CardWebSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "url", "title"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["citation", "search", "read_url"] },
+        "url": { "type": "string", "format": "http-url", "maxLength": 2048 },
+        "title": { "type": "string", "maxLength": 200 },
+        "excerpt": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "SourceQuote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageId", "role", "excerpt"],
+      "properties": {
+        "messageId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "excerpt": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "BlockSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string", "enum": ["text", "view"] },
+        "text": { "type": "string", "maxLength": 20000 },
+        "kind": { "type": "string" },
+        "title": { "type": "string", "maxLength": 200 },
+        "alt": { "type": "string" },
+        "src": { "type": "string" },
+        "svg": { "type": "string" }
+      }
+    },
+    "CardImageRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fileId", "name", "mime"],
+      "properties": {
+        "fileId": { "type": "string" },
+        "name": { "type": "string" },
+        "mime": { "type": "string" }
+      }
+    },
+    "ClozeState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slots"],
+      "properties": {
+        "slots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "answer", "hint"],
+            "properties": {
+              "key": { "type": "string" },
+              "answer": { "type": "string" },
+              "hint": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

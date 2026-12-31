@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/fallback-attempt.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "logicalRunId", "attemptId", "from", "to", "reasonCode", "recordedAt", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^fb_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "logicalRunId": { "type": "string", "pattern": "^lrun_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "attemptId": { "type": "string", "pattern": "^att_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "from": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapterId"],
+      "properties": {
+        "adapterId": { "type": "string" },
+        "accountRef": { "type": "string" },
+        "reasonCode": { "type": "string", "maxLength": 500 }
+      }
+    },
+    "to": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adapterId"],
+      "properties": {
+        "adapterId": { "type": "string" },
+        "accountRef": { "type": ["string", "null"] },
+        "modelRef": { "type": "string" }
+      }
+    },
+    "reasonCode": { "type": "string", "maxLength": 500 },
+    "recordedAt": { "$ref": "common.schema.json#/$defs/EpochMs" },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

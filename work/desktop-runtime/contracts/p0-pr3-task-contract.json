@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "pr": "P0 PR3（Fake 集成层 / L2 探针）",
+    "branch": "feat/runtime-p0-pr3-fakes",
+    "stackParentSha": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+    "stackNote": "PR3 分支经 merge 530971a 合入经 PR2 R3 复审 PASS 的 PR2 head 5bc1d95…（复述门禁补丁）；独立切片审核 diff 基线为 5bc1d95..最终 HEAD。本分支不修改 PR1/PR2 冻结代码。",
+    "reportedAt": "2026-12-31",
+    "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。"
+  },
+  "goal": "在 web/src/runtime/fakes/ 内定义并导出 AgentRuntimePort 接缝（§5.2/§5.12），实现脚本化 Fake Runtime / Fake Adapter / Fake Node / Fake Backup / Fake CLI，复用 PR2 rules 纯函数裁决；以确定性虚拟时钟与确定性 ID 在内存驱动器上跑三条 L2 链路（主链路、备份失败阻断、节点掉线+备胎/幂等），产出可复现 JSON/JSONL 证据；注册 17 个 ownerPr===3 主归属 FT 的真实具名测试，升级唯一授权的归属门禁测试到 130 全片累计口径。",
+  "writePathAllowlist": [
+    "web/src/runtime/fakes/**",
+    "web/test/runtime/fakes/**",
+    "web/test/runtime/integration/**",
+    "web/test/runtime/rules/ft-ownership-map.test.ts（唯一授权的 PR2 测试单文件阶段升级，只加强不放宽）",
+    "work/desktop-runtime/contracts/p0-pr3-task-contract.json/.md",
+    "work/desktop-runtime/contracts/p0-pr3-errata.json/.md",
+    "work/desktop-runtime/l2/**（index.json、trace-matrix.json、error-code-coverage.json、pr3-runtime/ 索引、三条链路产物、report-pr3.json/.md）",
+    "work/desktop-runtime/l1/pr2-rules/**（新增子目录：index.json + README.md；不触碰 work/desktop-runtime/l1/ 下任何已有文件）",
+    "work/desktop-runtime/scripts/run-l2-probes.mts、build-l2-meta.mts",
+    "AGENTS.md（仅 §2 表格追加 PR3 fakes/集成/L2 证据索引行；§4 六条硬约束逐字不动）"
+  ],
+  "forbidden": [
+    "push 任何远端；开/改/合 PR；merge/rebase；触碰主 checkout / 其他 worktree / web/.github/",
+    "修改 contracts/runtime/v1/**、fixtures/runtime/v1/**、web/src/runtime/contracts/**、PR1 13 个根直属测试、PR2 rules/** 源码与测试（除 ft-ownership-map.test.ts 单文件）、web/package.json、pnpm-lock.yaml",
+    "接入既有 web/src/ 主路径业务代码；不接真实 CLI/OAuth/账号/vLLM/GPU/Tauri/Go；不读真实 fs/配置根/凭据/process.env/.env；不写 IndexedDB/DB v12/归档 v5；不开真实网络；不 spawn 子进程；不引新依赖",
+    "fakes/ 源码内禁止 node:fs/node:fs/promises/node:path/node:child_process/node:http(s)/node:net/node:dgram/node:crypto/node:worker_threads/fetch/WebSocket/XMLHttpRequest/indexedDB/localStorage/document/window/process.env/React/idb/sql.js"
+  ],
+  "failureConvention": {
+    "syncMethods": "端口同步方法统一返回 { ok: true; value: T } | { ok: false; error: ErrorEnvelope }；ErrorEnvelope 符合 error.schema.json，code 取自 47 闭集，retriable:false，errId 形如 err_xxxxxxxx，message 截断 ≤500。",
+    "eventStream": "subscribeRunEvents 返回 AsyncIterable<RunEvent>；正常 EOF 闭合；取消/超时/进程丢失/超预算等异常终止以抛出携带 ErrorEnvelope 的受控 FakeRuntimeError 结束，并先写审计；终止后不再投递事件；续读必须带 afterSeq，不重放已确认事件。",
+    "mappingToSpec": "对应 §5.2「方法失败返回 Error（§5.9）」与「以 Error 终止流」；测试真实断言 error.code、error.retriable===false 与 Schema 合法。"
+  },
+  "portMethods": [
+    "probeCapabilities(req: CapabilityProbeRequest)",
+    "startRun(profile: ExecutionProfile, input: RunInput, checkpoint?: LearningCheckpoint)",
+    "subscribeRunEvents(runId: string, afterSeq?: number)",
+    "cancelRun(runId: string, reasonCode: string)",
+    "listAccountRefs()",
+    "describeEvidence(evidenceId: string)",
+    "attachAdapter(adapterId: string)"
+  ],
+  "allowedFakes": {
+    "runtime": "脚本化事件序列：正常序列/乱序/同 (runId,seq) 同哈希幂等去重/同 seq 异哈希 SEQ_CONFLICT 不覆盖/缺 seq 缺口标记不补造/超 maxOutputBytes OUTPUT_TOO_LARGE/缓冲积压背压与超预算终止；取消、turn/idle/total 超时、进程丢失重启回收、事件回收与 afterSeq 续读；attachAdapter 加载指定 Fake Adapter 或显式不可用；listAccountRefs 只返回无秘密元数据（多账号隔离样本）；describeEvidence 哈希可复算；startRun 拒绝 chainKind !== 'runtime_learning' 进入新链，拒绝秘密/自由 shell 串/凭据根参数。",
+    "adapter": "probe/start/subscribeEvents/cancel；AdapterId 闭集 adapter_claude_code/adapter_codex/adapter_gemini/adapter_agy/adapter_dsh；dsh-go 必须拒绝；RawError/stderr 归一为契约 Error，原始错误不流出边界；401/403/超时/Provider 错不自动换 Adapter/账号/通道；Gemini 与 agy 凭据边界分列声明。",
+    "node": "复用 PR2 rules/node 与 rules/dag/route：配对六态与指纹校验（不匹配拒绝且不降级 TOFU）、租约派发/心跳/到期/掉线、重连指纹通过回 online/失败 pairing_rejected 重配对、可重派类复用同一幂等键新租约 requeued 且结果去重、不可重派类 hold+任务 held+TASK_NOT_RECLAIMABLE、掉线不续发新任务 NODE_OFFLINE、重启孤儿在途 RUN_PROCESS_LOST、七项基础设施能力位裁决。",
+    "backup": "复用 PR2 rules/backup：捕获/恢复哈希复算、写失败与哈希不符 BACKUP_FAILED+目标虚拟内容原状、配额耗尽 BACKUP_QUOTA_EXHAUSTED 不删在用副本、A2 前置门禁 fail-closed 到 recorded 后放行、旧未跟踪清单差集保护、路径/符号链接越界拒绝、五类恢复冲突 RESTORE_CONFLICT+RecoveryRecord.status=conflicted（审计 outcome 按 PR2 ERR-1 用 failed+reasonCode=RESTORE_CONFLICT）。",
+    "cli": "纯内存参数/白名单/环境变量白名单(≤16)/注入特征/路径禁区/秘密扫描校验与脚本化假输出归一；绝不执行真实命令；非白名单 COMMAND_FORBIDDEN、自由文本/shell 拼接拒绝、注入 INJECTION_REJECTED、路径越界 PATH_FORBIDDEN、跨 BYOK 配置根 CREDENTIAL_ROOT_CROSS_ACCESS、秘密 SECRET_FIELD_FORBIDDEN。"
+  },
+  "ftOwnership": {
+    "totalMatrix": 130,
+    "ownerPr1": 25,
+    "ownerPr2": 88,
+    "ownerPr3": 17,
+    "pr3Ids": ["FT-A09", "FT-A10", "FT-A11", "FT-A12", "FT-A13", "FT-A14", "FT-A15", "FT-D15", "FT-H04", "FT-H05", "FT-H06", "FT-H07", "FT-H08", "FT-H11", "FT-H12", "FT-I03", "FT-J06"],
+    "ownershipGateUpgrade": "ft-ownership-map.test.ts 升级为全三片累计门禁：统计 test('FT-…')/test(\"FT-…\") 标题首位具名测试的唯一 FT ID 集合，Set 大小=130 且与矩阵完全相等；按 ownerPr 1/2/3 分组核对 25/88/17 全覆盖；所有源码中 FT- token 属矩阵闭集；PR1/PR2 归属 ID 一个不少。"
+  },
+  "baselineMeasured": {
+    "r1Initial": {
+      "note": "R1 初次开工基线（旧 PR2 head 4b03f174），日志 /tmp/p0-pr3-baseline/",
+      "test": { "pass": 612, "fail": 0 },
+      "testRuntime": { "pass": 169, "fail": 0, "testFiles": 26 },
+      "legacyRoot": { "pass": 443, "fail": 0, "testFiles": 56 }
+    },
+    "r1ReworkStack": {
+      "note": "R1 返工后当前栈基线（PR2 R3 head 5bc1d95，PR2 R3 审核员实跑确认；本 PR3 工作树复核）",
+      "test": { "pass": 616, "fail": 0 },
+      "testRuntime": { "pass": 173, "fail": 0, "testFiles": 26 },
+      "legacyRoot": { "pass": 443, "fail": 0, "testFiles": 56 }
+    },
+    "dynamicFormula": "final pnpm test pass = 616 + 本 PR 相对 5bc1d95 净增 runtime/单测通过数；final test:runtime pass = 173 + 净增 runtime 通过数；fail=0；legacy 443 零回归。",
+    "installFrozenLockfile": { "exitCode": 0, "lockfileChanged": false },
+    "type": { "exitCode": 0 },
+    "lint": { "exitCode": 0, "warnings": 0, "errors": 0 },
+    "build": { "exitCode": 0 }
+  },
+  "reworkRevisionR1": {
+    "trigger": "R1 独立审核 REQUEST_CHANGES（1 Medium + 4 Low + 3 Info），报告归档 docs/review/p0-pr3-code-review-r1.md 与 work/desktop-runtime/l2/review-pr3-r1.json（只读，未改）。",
+    "revision": "R1 返工：F1 复述门禁 L2 集成收口（PR2 R3 规则层补丁经 merge 530971a 带入）；F2 loader.mts 笔误修正；F3 背压有界缓冲 + afterSeq 已回收/非法游标显式错误 + FT-A14/A15 双场景断言；F4 错误码覆盖复核；F5 AI 卡两阶段准入 + 事件按 runId 回流；F6 提交序列文案；F7 lint 文件数实测；F8 坏指纹 pairing_rejected / expired 瞬态留痕 / Task held 实体不被抢占 / 崩溃重启独立实例快照恢复；新增 l1/pr2-rules 与 l2/pr3-runtime 证据索引目录及存在性测试。",
+    "newWriteAllowlistDirs": [
+      "work/desktop-runtime/l1/pr2-rules/（仅新增 index.json + README.md）",
+      "work/desktop-runtime/l2/pr3-runtime/（index.json + README.md）"
+    ]
+  },
+  "acceptanceGates": [
+    "pnpm install --frozen-lockfile exit 0 且 lockfile 无 diff",
+    "pnpm type exit 0",
+    "pnpm lint exit 0，0 warning / 0 error",
+    "pnpm test fail=0，pass = 基线 612 + PR3 新增通过测试数（动态公式，按实测填精确数）",
+    "pnpm test:runtime fail=0，记录 pass 数与 test/runtime/**/*.test.ts 实际文件数",
+    "根直跑 legacy test/*.test.ts：443 pass / 0 fail，零回归",
+    "pnpm build exit 0，dist/ 不提交",
+    "复现命令跑通后 git status --porcelain 对已追踪文件无 diff（确定性与可复现验证）"
+  ],
+  "evidence": {
+    "levels": "L1（PR1/PR2 规则/契约单测，引用既有真实测试）/ L2（Fake 本地探针）；L3–L5 全部 null + 原因，不含真实模型/真机/GPU 已验证字样。",
+    "artifacts": [
+      "work/desktop-runtime/l2/walkthrough/{track.json,events.jsonl,evidence.json,checkpoint.json,admissions.json,inbox-batch.json,audit-events.jsonl}",
+      "work/desktop-runtime/l2/chain-backup/{backup-records.json,policy-decision.json,audit-events.jsonl}",
+      "work/desktop-runtime/l2/chain-node/{leases.json,fallbacks.json,node-events.json,audit-events.jsonl}",
+      "work/desktop-runtime/l2/index.json",
+      "work/desktop-runtime/l2/trace-matrix.json",
+      "work/desktop-runtime/l2/error-code-coverage.json",
+      "work/desktop-runtime/l2/report-pr3.json",
+      "work/desktop-runtime/l2/report-pr3.md"
+    ]
+  },
+  "fixLoop": {
+    "classification": "区分代码缺陷 / 瞬时环境 / 权限阻塞；不通过删改测试断言或放宽门禁变绿。",
+    "circuitBreaker": "同一失败指纹 + 同一改动集合无进展连续 3 次即熔断停工并报告阻塞；不绕过约束继续推进。",
+    "hardBlock": "若发现必须改 PR1 冻结 Schema/枚举/ft-coverage-map 才能闭合规格，停工报告，不擅改。"
+  },
+  "rollback": "纯新增目录；回退删除 web/src/runtime/fakes/、web/test/runtime/fakes/、web/test/runtime/integration/ 下 PR3 新增文件，还原 ft-ownership-map.test.ts 到 PR2 版本，删除本 PR3 契约/勘误/L2 证据与脚本，回滚 AGENTS.md §2 追加行；PR1/PR2 栈叠不动，既有链路无行为变化。",
+  "commitDiscipline": "两步不可变提交，禁止 amend：commit A = 任务契约/fakes 源码/测试/归属测试升级/勘误；commit B = L2 证据/索引/trace/错误码覆盖/report-pr3（implementationCommitSha/testedCodeCommitSha 写为 A）。A..B 只能是契约/证据报告/L2 生成产物，不含 web/ 代码或测试改动。"
+}

@@ -1,0 +1,103 @@
+{
+  "contractId": "p0-pr2-rules",
+  "title": "P0 PR2 规则层：编排 DAG / 角色路由与 Owner 仲裁 / 节点租约 / 备份策略 / 双轨准入 / 同步合并纯函数",
+  "owner": "P0 PR2 实现者（全新 agent，不复用 PR1 实现者身份；独立 worktree，唯一实现者）",
+  "authorizedAt": "2026-12-31",
+  "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
+  "worktree": "/home/user/Doubao/chats/729305557991426/wt-p0-pr2",
+  "branch": "feat/runtime-p0-pr2-rules",
+  "baseHeadSha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+  "baseRef": "origin/main",
+  "stackParentSha": "f3a1491708b4a5e1374368e2d6726f638e884312",
+  "stackNote": "本分支栈叠在 PR1 最终已审 PASS head f3a14917…（上游 PR #12 已 OPEN，未合并）；PR1 主分支原基线为 origin/main b7f8744。",
+  "planSnapshot": {
+    "local": "/tmp/p0-execution-plan.md",
+    "remoteBlob": "fork/docs/desktop-learning-workbench-plan:docs/2026-12-31-desktop-learning-workbench-p0-execution-plan.md",
+    "verifiedIdentical": true
+  },
+  "objective": "按 §5.11、§6、§7.3 实现无副作用纯函数规则集：DAG 校验/依赖解析/状态机/幂等/取消传播；角色路由、能力三源交集、预授权备胎链、Owner 仲裁；配对/租约/掉线/孤儿/节点能力；备份生命周期/配额/恢复冲突/动作策略；双轨准入/门禁/批量原子；版本向量/墓碑/队列/恢复规则。零内部可变状态，零 DOM/fetch/WebSocket/存储/node:fs/node:path/node:crypto/网络库/React/Provider import。",
+  "allowedWritePaths": [
+    "web/src/runtime/rules/dag/**",
+    "web/src/runtime/rules/route/**",
+    "web/src/runtime/rules/node/**",
+    "web/src/runtime/rules/backup/**",
+    "web/src/runtime/rules/admission/**",
+    "web/src/runtime/rules/sync/**",
+    "web/test/runtime/*.test.ts",
+    "web/test/runtime/rules/**",
+    "AGENTS.md",
+    "work/desktop-runtime/contracts/**",
+    "work/desktop-runtime/l1/**",
+    "docs/review/p0-pr2-code-*"
+  ],
+  "forbiddenWritePaths": [
+    "contracts/runtime/v1/**",
+    "fixtures/runtime/v1/**",
+    "web/src/runtime/contracts/**",
+    "web/src/runtime/fakes/**",
+    "PR1 已有测试文件",
+    "web/package.json",
+    "pnpm-lock.yaml",
+    "web/src/ 既有业务代码",
+    "web/src/learning/ports/",
+    ".github",
+    "web/.github"
+  ],
+  "baseline": {
+    "node": "v22.24.0",
+    "pnpm": "11.7.0",
+    "commands": [
+      {"cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "durationSec": 126, "log": "/tmp/p0-pr2-baseline/install.log", "note": "pnpm-lock.yaml 无 diff"},
+      {"cmd": "pnpm type", "exitCode": 0, "durationSec": 6, "log": "/tmp/p0-pr2-baseline/type.log"},
+      {"cmd": "pnpm lint", "exitCode": 0, "durationSec": 3, "log": "/tmp/p0-pr2-baseline/lint.log", "note": "282 files, 0 warning / 0 error"},
+      {"cmd": "pnpm test", "exitCode": 0, "durationSec": 20, "log": "/tmp/p0-pr2-baseline/test.log", "tests": 493, "pass": 493, "fail": 0},
+      {"cmd": "pnpm test:runtime", "exitCode": 0, "durationSec": 3, "log": "/tmp/p0-pr2-baseline/test-runtime.log", "tests": 50, "pass": 50, "fail": 0, "testFiles": 13},
+      {"cmd": "pnpm build", "exitCode": 0, "durationSec": 16, "log": "/tmp/p0-pr2-baseline/build.log"}
+    ]
+  },
+  "acceptanceGates": [
+    {"cmd": "pnpm type", "mustExit": 0},
+    {"cmd": "pnpm lint", "mustExit": 0, "mustWarnings": 0, "mustErrors": 0},
+    {"cmd": "pnpm test", "mustExit": 0, "fail": 0, "passFormula": "baseline.pass(493) + PR2 新增通过顶层 test 数"},
+    {"cmd": "pnpm test:runtime", "mustExit": 0, "mustCover": "web/test/runtime/**/*.test.ts 根直属与子目录全部文件"},
+    {"cmd": "pnpm build", "mustExit": 0, "note": "web/dist/ 为 ignored 产物，不提交"}
+  ],
+  "evidenceFiles": {
+    "reportJson": "work/desktop-runtime/l1/report-pr2.json",
+    "reportMd": "work/desktop-runtime/l1/report-pr2.md",
+    "exceptionCoverage": "work/desktop-runtime/l1/pr2-exception-coverage.json",
+    "pr1Protected": "不得覆盖或改写 work/desktop-runtime/l1/report.json / report.md / review-r1.* / review-r2.*"
+  },
+  "ftOwnership": {
+    "ownerPr2Count": 88,
+    "cumulativeAfter": 113,
+    "ownerPr3Count": 17,
+    "note": "PR1 已注册 25 个 FT 顶层 test；PR2 再加 88；17 个 ownerPr===3 的 FT 不在 PR2 注册 FT 前缀顶层 test。",
+    "pr2FtIds": ["FT-A07", "FT-A08", "FT-B02", "FT-B03", "FT-B04", "FT-B05", "FT-B07", "FT-C01", "FT-C03", "FT-C04", "FT-C05", "FT-C06", "FT-C08", "FT-C09", "FT-C10", "FT-D01", "FT-D02", "FT-D03", "FT-D04", "FT-D05", "FT-D06", "FT-D07", "FT-D08", "FT-D09", "FT-D10", "FT-D11", "FT-D12", "FT-D13", "FT-D14", "FT-D16", "FT-E01", "FT-E03", "FT-E04", "FT-E05", "FT-E06", "FT-E07", "FT-E08", "FT-E10", "FT-E11", "FT-F01", "FT-F02", "FT-F03", "FT-F04", "FT-F05", "FT-F07", "FT-F09", "FT-F10", "FT-F12", "FT-F14", "FT-G01", "FT-G02", "FT-G03", "FT-G04", "FT-G05", "FT-G06", "FT-G07", "FT-G08", "FT-G09", "FT-G10", "FT-G11", "FT-G12", "FT-G13", "FT-G14", "FT-G15", "FT-G16", "FT-G17", "FT-H02", "FT-H03", "FT-H09", "FT-H10", "FT-I01", "FT-I04", "FT-I05", "FT-I06", "FT-I07", "FT-I08", "FT-I10", "FT-I11", "FT-I12", "FT-I13", "FT-I14", "FT-J01", "FT-J02", "FT-J03", "FT-J04", "FT-J05", "FT-J07", "FT-J08"]
+  },
+  "rollback": "纯新增目录；回退即删除 web/src/runtime/rules/、web/test/runtime/rules/ 及本 PR2 契约/证据文件，回滚 AGENTS.md §2 追加行；栈叠 PR1 不动，既有 web/src 业务代码无行为变化。",
+  "fixLoop": {
+    "maxRetryPerFingerprint": 3,
+    "noProgressCircuitBreaker": 3,
+    "classification": "代码缺陷（最小改动修根因）/ 瞬时环境（RETRY，不改代码）/ 权限阻塞（ESCALATE，不绕过）",
+    "note": "同一失败指纹 + 同一改动集合无进展达 3 次即停并报告；不通过删改测试断言变绿。"
+  },
+  "stopConditions": [
+    "基线任一红（install/type/lint/test fail/build）即停止施工，不修无关基线代码",
+    "发现必须改 PR1 已冻 Schema/TS 契约/ft-coverage-map.json 才能闭合规格的硬阻塞：停下报告，不擅改",
+    "需要读取聊天 BYOK 配置根、既有会话/卡片数据才能继续",
+    "需要引入新依赖、真实网络、真实 CLI、真机、DB 迁移或后端",
+    "同一失败指纹 + 同一改动集合连续无进展 3 次即熔断并报告"
+  ],
+  "redLines": [
+    "严禁 push、创建/修改/合并 PR、merge/rebase origin/main 或其他分支",
+    "严禁进入或修改主 checkout /home/user/Doubao/chats/729305557991426/chat-app 或其他 worktree",
+    "严禁触碰 web/.github/；严禁 git add . / git add -A（显式路径 git add）",
+    "严禁安装新依赖；不改 lockfile 或 web/package.json",
+    "严禁写 Tauri/Go/真实 CLI/OAuth/账号/真实网络/vLLM/GPU/IndexedDB/DB v12/归档 v5/真实同步代码",
+    "严禁改既有聊天/学习业务行为；严禁反向 import fakes 或业务层",
+    "不改 docs/decisions.md 的 ADR 状态；不把 PR #11 docs 复制进本代码 PR",
+    "规则模块顶层不得有可变 let 状态或可变 Map/Set 缓存；调用不得 mutate 入参；测试深冻结输入验证"
+  ],
+  "evidenceLevel": "L1（纯函数单测）；L2–L5 记 null + 原因，不虚标"
+}

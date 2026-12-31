@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "runtime/v1-pr3-errata",
+  "generatedAt": "2026-12-31",
+  "note": "P0 PR3 承接 PR1/PR2 审核遗留非阻断项的正式勘误与分码登记。PR1 contracts/enums.ts、codes.ts、schemaRegistryData.ts 与 PR2 rules 源码均未改写；下列分码以 PR2 规则层实际分支为准，供独立审核与全局终审裁决。",
+  "errata": [
+    {
+      "errataId": "ERR-P3-1",
+      "specLabel": "FT-E06 续接检查点缺失 / 封口非法分码歧义（承接 PR2 R2-N1）",
+      "specRef": "§9.3 FT-E06；§5.9.3 错误码 #23 CHECKPOINT_MISSING；§5.7 LearningCheckpoint",
+      "specQuote": "规格将「续接检查点缺失」与「封口状态非法」并列到 FT-E06；码表 #23 标注「续接检查点不存在 / 封口状态非法 CHECKPOINT_MISSING」，但未在子条件级别拆分 gateStatus 非 passed、teachable=false、证据缺失等分支的精确分码。",
+      "frozenConstraint": "PR1 47 错误码闭集（codes.ts）与准入门禁规则（rules/admission/gates.ts）已在 PR2 冻结；PR3 不改规则源码，仅实测各子条件真实输出并登记精确分码。",
+      "alignment": "本分码映射与 PR2 勘误 ERR-4 一致；复述 retellState 优先分支已由 PR2 R3 补齐并经 R3 复审 PASS，闭环情况见 ERR-P3-2。",
+      "branchMatrix": [
+        {
+          "condition": "draft.checkpoint 为 null，或 checkpoint.id 为空",
+          "code": "CHECKPOINT_MISSING",
+          "ruleRef": "rules/admission/gates.ts 检查点存在性分支",
+          "audit": "denied / CHECKPOINT_MISSING",
+          "assertion": "admission-errata.test.ts 断言 checkpoint=null 与 id='' 均返回 CHECKPOINT_MISSING"
+        },
+        {
+          "condition": "checkpoint.gateStatus 为 open / denied / blocked（非 passed）",
+          "code": "GATE_DENIED",
+          "ruleRef": "rules/admission/gates.ts gateStatus 分支",
+          "audit": "denied / GATE_DENIED",
+          "assertion": "admission-errata.test.ts 对 open/denied/blocked 三态均断言 GATE_DENIED"
+        },
+        {
+          "condition": "gateStatus=passed 但 checkpoint.teachable=false",
+          "code": "EVIDENCE_BROKEN",
+          "ruleRef": "rules/admission/gates.ts teachable 分支",
+          "audit": "denied / EVIDENCE_BROKEN",
+          "assertion": "admission-errata.test.ts 断言 teachable=false 返回 EVIDENCE_BROKEN"
+        },
+        {
+          "condition": "evidencePresent=false 或 evidenceValid=false",
+          "code": "EVIDENCE_BROKEN",
+          "ruleRef": "rules/admission/gates.ts 证据完整分支",
+          "audit": "denied / EVIDENCE_BROKEN",
+          "assertion": "admission-errata.test.ts 分别断言 evidencePresent/evidenceValid 缺失返回 EVIDENCE_BROKEN"
+        },
+        {
+          "condition": "draft.sealed=false（草稿未封口）",
+          "code": "DRAFT_NOT_SEALED",
+          "ruleRef": "rules/admission/gates.ts 封口分支",
+          "audit": "denied / DRAFT_NOT_SEALED",
+          "assertion": "admission-errata.test.ts 断言 sealed=false 返回 DRAFT_NOT_SEALED"
+        },
+        {
+          "condition": "teachingPhase=modeled / guided",
+          "code": "GATE_DENIED",
+          "ruleRef": "rules/admission/gates.ts 阶段分支",
+          "audit": "denied / STAGE_NOT_ALLOWED",
+          "assertion": "admission-errata.test.ts 断言 modeled/guided 返回 GATE_DENIED"
+        },
+        {
+          "condition": "cardKey 命中既有卡（重复卡）",
+          "code": "GATE_DENIED",
+          "ruleRef": "rules/admission/gates.ts 查重分支",
+          "audit": "denied / DUPLICATE_CARD",
+          "assertion": "admission-errata.test.ts 断言重复卡 GATE_DENIED 且既有卡不被覆盖"
+        }
+      ],
+      "resolution": "规则层按「存在性 → 复述 retellState → gateStatus → teachable → 封口 → 证据 → 阶段 → 查重」有序短路；规格把「封口状态非法」笼统并入 CHECKPOINT_MISSING 的表述，在实现侧细化为上表 GATE_DENIED / EVIDENCE_BROKEN / DRAFT_NOT_SEALED 精确分码。CHECKPOINT_MISSING 仅保留给检查点对象/标识缺失；gateStatus 与 teachable/证据断裂不再复用 CHECKPOINT_MISSING。",
+      "openQuestionForReview": "若终审认为「封口状态非法」必须统一映射 CHECKPOINT_MISSING，需先扩 §5.9.3 码表与规则层分支并补 FT；PR3 不擅自改规则闭集。"
+    },
+    {
+      "errataId": "ERR-P3-2",
+      "specLabel": "复述门禁（retellState pending）L2 复核 —— 已闭环（PR2 R3 规则层补齐，经 merge 530971a 进入本分支）",
+      "specRef": "§5.8 双轨准入；§5.7 检查点封口与复述；§9.3 FT-E03/FT-J04/J05",
+      "status": "closed",
+      "closedBy": {
+        "ruleLayer": "PR2 原实现者在 PR2 分支完成规则层复述门禁字段与分支：gates.ts 在检查点存在性之后、gateStatus 之前短路 retellState；省略按默认 none，闭集外 CONTRACT_ENUM_UNKNOWN，pending → GATE_DENIED，审计本地 reasonCode=RETELL_PENDING（Error.code 仍为闭集码 GATE_DENIED）。",
+        "review": "PR2 原审核员 R3 复审 PASS；规则代码 commit f2e5233e…，分码登记于 PR2 ERR-4。",
+        "merge": "经 organizer 合并 commit 530971a（合入经 R3 审核的 PR2 head 5bc1d95faeed10b268d1ab74fa8e8beb33d8d046）进入 PR3 分支；git diff 5bc1d95..HEAD 仅含 PR3 侧文件。"
+      },
+      "coveredPaths": [
+        "缺检查点 CHECKPOINT_MISSING → card_admission denied，零正式写入",
+        "草稿未封口 DRAFT_NOT_SEALED → denied",
+        "证据断裂 EVIDENCE_BROKEN → denied",
+        "阶段非法 modeled/guided → GATE_DENIED denied",
+        "重复卡 GATE_DENIED → 保留既有卡，新稿不覆盖",
+        "复述 retellState=pending → GATE_DENIED / RETELL_PENDING 拒绝，零 admitted；retellState=corrected 准入放行"
+      ],
+      "l2Assertions": {
+        "testFile": "web/test/runtime/integration/retell-gate-l2.test.ts",
+        "points": [
+          "retellState=pending 且 gateStatus=passed/teachable/sealed/证据有效：evaluateDraft ok=false、code=GATE_DENIED、audit.reasonCode=RETELL_PENDING、state.admitted=false（零正式写入）",
+          "对照 retellState=corrected：准入 admitted=true",
+          "批量路径：含 pending 复述稿的批次整批原子回滚 pending，admittedIds=[]；全合规批次整批 admitted"
+        ]
+      },
+      "evidence": "admission-errata.test.ts 断言被拒分支 ok=false、admitted=false、既有卡不被覆盖；retell-gate-l2.test.ts 复核复述门禁 L2 集成路径；walkthrough 主链路显式卡 admitted、AI 卡两阶段 pending→admitted。"
+    },
+    {
+      "errataId": "ERR-P3-3",
+      "specLabel": "PR1 R2 非阻断备注知悉",
+      "note": "部分非独立消息 DTO 的 schemaVersion 豁免：作为顶层消息出站时 Fake 消息主动带合法 schemaVersion='runtime/v1' 并通过 Schema 校验；profileHash 数组内 undefined 会被转 null，fixture 画像不构造含 undefined 数组。"
+    },
+    {
+      "errataId": "ERR-P3-4",
+      "specLabel": "FT-A14/A15 map 短标签与 §9.3 场景漂移（冻结 map 未改；测试同时实现并断言两边场景）",
+      "specRef": "§9.3 行 1680–1681；contracts/runtime/v1/ft-coverage-map.json（冻结，未改）",
+      "tension": [
+        {
+          "ft": "FT-A14",
+          "mapScenario": "重启前事件流续接：待序缓冲回放一致性",
+          "specScenario": "背压超缓冲上限：暂停产出；不丢小事件；超预算终止",
+          "note": "map 短标签为待序缓冲回放一致性；§9.3 另要求有界缓冲背压（达上限暂停、已入队小事件零丢失、排空后按序恢复）与超预算不无限缓冲终止。"
+        },
+        {
+          "ft": "FT-A15",
+          "mapScenario": "事件流快照与回放一致性",
+          "specScenario": "续读 afterSeq 事件已回收：显式错误，不静默重放",
+          "note": "map 短标签为快照/回放一致性；§9.3 另要求 afterSeq 指向已回收/不存在序号时抛携带 ErrorEnvelope 的受控错误，不静默从头重放、不假装正常 EOF。"
+        }
+      ],
+      "frozenConstraint": "ft-coverage-map.json 为 PR1 冻结产物，本轮不改；漂移在本勘误登记并由测试双侧覆盖。",
+      "implementation": {
+        "runtime": "web/src/runtime/fakes/runtime.ts：确定性有限泵 pump/有界缓冲上限 bufferLimit（缺省 1024，测试可注入更小上限）、paused 背压态、recycledBeforeSeq 已回收水位；afterSeq 指向已回收水位以下或 live run 上不存在的未来/非法序号时抛受控错误（审计本地 reasonCode CURSOR_RECYCLED / CURSOR_INVALID，信封 code 复用闭集 SEQ_CONFLICT；闭集无专用陈旧游标码）。",
+        "tests": [
+          "web/test/runtime/fakes/runtime-ft.test.ts FT-A14：保留 map 短标签回放一致性断言；追加背压暂停/零丢小事件/排空恢复、已回收游标与非法游标显式错误断言",
+          "web/test/runtime/fakes/runtime-ft.test.ts FT-A15：保留同种子两次回放哈希/序列一致性；追加已回收游标显式错误断言"
+        ],
+        "traceability": "两条场景在 FT-A14/A15 测试体内均可追溯；快照回放一致性与背压/回收错误各自独立断言，错误信封 code 精确相等断言，不使用宽 includes 多码。"
+      }
+    }
+  ]
+}

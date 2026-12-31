@@ -9,7 +9,8 @@
     "dev": "rspack serve -c rspack.config.ts",
     "build": "rm -rf dist && NODE_ENV=production rspack build -c rspack.config.ts && node ../work/collect-licenses.mjs",
     "type": "tsc -p tsconfig.json",
-    "test": "node --import \"${TSX_LOADER:-/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs}\" --test test/*.test.ts",
+    "test": "node --import \"${TSX_LOADER:-/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs}\" --test test/*.test.ts \"test/runtime/**/*.test.ts\"",
+    "test:runtime": "node --import \"${TSX_LOADER:-/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs}\" --test \"test/runtime/**/*.test.ts\"",
     "lint": "oxlint src test rspack.config.ts",
     "format": "oxfmt --write ."
   },

@@ -1,0 +1,101 @@
+{
+  "verdict": "pass",
+  "round": 3,
+  "reviewed_head_sha": "99444847b43e241fb00b2b7079a1c0a3685e16d5",
+  "code_commit_sha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
+  "base_for_delta": "4b03f174f4ff2a10a36539d527ef49f7ed3b32fe",
+  "parent_base_sha": "f3a1491708b4a5e1374368e2d6726f638e884312",
+  "reviewer_role": "R3 独立定向复审（未参与编写；仅写 /tmp/p0-pr2-review-r3/，未改 worktree 任何 tracked 文件，审完 git status --porcelain 为空）",
+  "delta_verification": {
+    "range": "4b03f174..99444847",
+    "files_changed": [
+      "web/src/runtime/rules/admission/gates.ts",
+      "web/src/runtime/rules/admission/types.ts",
+      "web/src/runtime/rules/sync/queue.ts",
+      "web/test/runtime/rules/ft-a-seq.test.ts",
+      "web/test/runtime/rules/ft-e-admission.test.ts",
+      "web/test/runtime/rules/ft-f-sync.test.ts",
+      "web/test/runtime/rules/ft-j-admission.test.ts",
+      "work/desktop-runtime/contracts/p0-pr2-errata.json",
+      "work/desktop-runtime/contracts/p0-pr2-errata.md",
+      "work/desktop-runtime/l1/report-pr2.json",
+      "work/desktop-runtime/l1/report-pr2.md"
+    ],
+    "count": "7 源码/测试 + 2 勘误 + 2 证据报告 = 11 文件；与实现者自报一致",
+    "code_to_evidence_split": "f2e5233..99444847 仅含 report-pr2.json / report-pr2.md 两份证据文件，其余 9 文件均在代码 commit A_r3，核实通过。"
+  },
+  "findings": [
+    {
+      "id": "R3-N1",
+      "severity": "info",
+      "file": "work/desktop-runtime/contracts/p0-pr2-errata.json",
+      "line": 79,
+      "message": "ERR-4 note 引用「PR3 R1 审核员已在 PR3 ERR-P3-1 审核中核实」属跨片旁证；R3 已独立对照 gates.ts 短路顺序逐条复核（阶段枚举→阶段 modeled/guided→空文本→检查点存在性→复述 retellState→gateStatus→teachable→草稿封口→证据完整→查重），与 ERR-4 codeMapping/shortCircuitOrder 逐字一致，不依赖该旁证。无阻断。",
+      "suggested_fix": "无需改动；后续全局终审归档时可保留 PR3 旁证引用。",
+      "blocking": false
+    }
+  ],
+  "retell_gate_review": {
+    "type_reuse": "CheckpointLike 新增 retellState?: RetellState，复用 PR1 RETELL_STATES=['none','pending','corrected','not_applicable']/RetellState（types.ts:4,10），未新建本地枚举。",
+    "default": "省略按规格默认 'none'（gates.ts:49 draft.checkpoint.retellState ?? 'none'）。",
+    "branch_order": "复述分支位于检查点存在性判定（:42-45）之后、gateStatus 判定（:70）之前，符合要求。",
+    "pending": "retellState==='pending' → failRule code='GATE_DENIED'，审计 eventType='card_admission'/outcome='denied'/reasonCode='RETELL_PENDING'（:59-67）；Error.code 为闭集码 GATE_DENIED，RETELL_PENDING 为本地 reasonCode（reasonCode 为自由串字段）。",
+    "closed_set": "none/corrected/not_applicable 放行；闭集外值 → CONTRACT_ENUM_UNKNOWN，审计 reasonCode='ILLEGAL_RETELL_STATE'（:50-58）。",
+    "batch_no_bypass": "admitBatch → evaluateSingle（batch.ts:37）复用 evaluateDraft，批次逐条经复述门禁；批次内一条 pending 触发整批回滚（ft-j 辅助测试断言 batchState=pending、admittedIds=0、pendingIds=2、code=GATE_DENIED、eventType=card_admission）。ai_discovered 轨既有 short-circuit 到 pending 为既有 track 行为，非显式稿门禁绕过。",
+    "ft_e03_retained": "FT-E03 原断言保留（gateStatus=denied → GATE_DENIED）；新增 pending 隔离断言：gateStatus='passed'/teachable=true/sealed=true 仅 retellState=pending，仍被拦，code=GATE_DENIED、reasonCode=RETELL_PENDING、eventType=card_admission。",
+    "aux_tests": "4 条新增非 FT 辅助测试，标题均不含 FT- token：①ft-e 复述四态（undefined/none/corrected/not_applicable）放行；②ft-e 非法复述 CONTRACT_ENUM_UNKNOWN；③ft-e 全空白 front/空 backText → EMPTY_TEXT；④ft-j 批次复述 pending 整批回滚。",
+    "ft_registration": "rules 目录 FT- 顶层 test 未新增 ID；全仓 FT 唯一 ID 仍 113（25 PR1 + 88 PR2），ft-ownership-map.test.ts 三条归属断言（113/88/17）保持不变且在 runtime 套件通过；17 个 PR3 FT 未提前注册，无矩阵外 ID。"
+  },
+  "exact_code_assertions_review": {
+    "dedup_sequence": "SequenceDedupResult 新增 code: ErrorCode | null（queue.ts:94）；冲突分支 code='SEQ_CONFLICT'，new/duplicate 分支 code=null（:103-105）；类型取自 contracts/codes.ts ErrorCode，与现有调用兼容。",
+    "ft_a08": "FT-A08 断言 conflict.code==='SEQ_CONFLICT'；duplicate/new 分支 code=null。",
+    "ft_f07": "FT-F07 断言 conflict.code==='SEQ_CONFLICT'、dup.code===null。",
+    "empty_text": "ft-e 辅助测试：front='   '（全空白）→ EMPTY_TEXT、audit.outcome=denied、reasonCode=EMPTY_TEXT；backText='' → EMPTY_TEXT。EMPTY_TEXT/SEQ_CONFLICT 均在 codes.ts 闭集内。"
+  },
+  "errata_review": {
+    "ERR-1": {
+      "status": "accepted",
+      "untouched": "R3 仅在 errata json/md 追加 ERR-4，ERR-1 原文未被篡改或削弱；coverage E-11 仍 emittedEventType=restore_attempt/emittedOutcome=failed 并附 errataId=ERR-1。"
+    },
+    "ERR-2": {"status": "accepted", "untouched": "动作分类/术语映射原内容保持不变。"},
+    "ERR-3": {"status": "accepted", "untouched": "E-04/E-17 审计边界原内容保持不变。"},
+    "ERR-4": {
+      "status": "accepted",
+      "title": "FT-E06 检查点子条件分码映射",
+      "rationale": "ERR-4 如实记录 §5.9.3 码 #23 与 §9.3 FT-E06 的规格内部张力（#23 把「封口状态非法」挂 CHECKPOINT_MISSING；FT-E06 把缺失/封口非法分别挂 CHECKPOINT_MISSING 与 EVIDENCE_BROKEN），未掩盖分歧。shortCircuitOrder 与 gates.ts 实际短路顺序逐条一致：阶段枚举→阶段 modeled/guided→EMPTY_TEXT→检查点存在性→复述 retellState（先于 gateStatus）→gateStatus 非 passed→teachable=false→草稿未封口→证据 present/valid→查重。codeMapping 各分支（CHECKPOINT_MISSING/GATE_DENIED/RETELL_PENDING 优先/EVIDENCE_BROKEN/DRAFT_NOT_SEALED）与代码行号对应：CHECKPOINT_MISSING:42-45；RETELL_PENDING:59-67；GATE_DENIED:70-73；EVIDENCE_BROKEN:74-77、86-89；DRAFT_NOT_SEALED:80-83。复述 pending 优先级先于 gateStatus 已明确登记。未改动 PR1 枚举/Schema/ft-coverage-map。认可。"
+    },
+    "overall": "ERR-1/2/3 保持并继续认可；ERR-4 认可。"
+  },
+  "boundary_check": {
+    "pr1_frozen_zero_change": "contracts/、fixtures/、web/src/runtime/contracts/、web/src/runtime/fakes/、PR1 测试（test/contracts、legacy）、PR1 证据 report.json/report.md/review-r1.*/review-r2.* 相对 f3a14917 零改动。",
+    "archives_intact": "docs/review/p0-pr2-code-review-r1.md、r2.md 与 work/desktop-runtime/l1/review-pr2-r1.json、review-pr2-r2.json 相对 4b03f174 blob 哈希一致（OK），R1/R2 归档未被篡改。",
+    "config_map_untouched": "ft-ownership-map.test.ts、contracts/runtime/v1/ft-coverage-map.json、web/package.json、pnpm-lock.yaml、AGENTS.md 在 R3 delta 中零改动。",
+    "sha_consistency": "report-pr2.json meta.implementationCommitSha/testedCodeCommitSha/implementationHeadSha 均为 A_r3 f2e5233…；commitDiscipline 记录两步不可变提交（A_r3 代码/测试/errata，B_r3 证据），父提交 4b03f174…；与实测 HEAD 关系正确。",
+    "forbidden_imports": "rules 源码无 node:fs/path/crypto、DOM、fetch、WebSocket、React、Provider、fakes、learning 依赖（security.ts 仅注释提及不调 node:path）；无模块级可变 Map/Set 缓存。",
+    "no_cross_slice": "R3 补丁仅落在 PR2 规则层 admission/sync 与本切片测试/勘误/证据，未跨片夹带 PR3 代码。"
+  },
+  "gate_results": {
+    "environment": "node v22.24.0, pnpm 11.7.0",
+    "install": {"cmd": "pnpm install --frozen-lockfile", "exit": 0, "lockfileChanged": false, "log": "/tmp/p0-pr2-review-r3/logs/install.log"},
+    "type": {"cmd": "pnpm type", "exit": 0, "log": "/tmp/p0-pr2-review-r3/logs/type.log"},
+    "lint": {"cmd": "pnpm lint", "exit": 0, "files": 328, "warnings": 0, "errors": 0, "log": "/tmp/p0-pr2-review-r3/logs/lint.log"},
+    "test_runtime": {"cmd": "pnpm test:runtime", "exit": 0, "tests": 173, "pass": 173, "fail": 0, "testFiles": 26, "log": "/tmp/p0-pr2-review-r3/logs/test-runtime.log"},
+    "test_legacy": {"cmd": "node --test test/*.test.ts（tsx loader）", "exit": 0, "tests": 443, "pass": 443, "fail": 0, "log": "/tmp/p0-pr2-review-r3/logs/test-legacy.log"},
+    "test_full": {"cmd": "pnpm test", "exit": 0, "tests": 616, "pass": 616, "fail": 0, "log": "/tmp/p0-pr2-review-r3/logs/test-full.log"},
+    "build": {"cmd": "pnpm build", "exit": 0, "note": "Rspack compiled successfully in 9.65 s；dist 为 ignored 产物", "log": "/tmp/p0-pr2-review-r3/logs/build.log"},
+    "formula_check": "legacy 443 + runtime 173 = 616 = pnpm test 总数，与 report-pr2.json 自报一致；runtime 13 基线 + 13 规则文件 = 26 文件；基线 612 + 4 新增非 FT 辅助测试 = 616。动态公式与文件数实测通过。"
+  },
+  "evidence_refs": [
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/admission/gates.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/admission/types.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/admission/batch.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/sync/queue.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/test/runtime/rules/ft-e-admission.test.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/test/runtime/rules/ft-j-admission.test.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/test/runtime/rules/ft-a-seq.test.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/test/runtime/rules/ft-f-sync.test.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/work/desktop-runtime/contracts/p0-pr2-errata.json",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/work/desktop-runtime/l1/report-pr2.json"
+  ],
+  "summary": "R3 定向复审：复述门禁缺口已闭合（CheckpointLike.retellState 复用 PR1 RETELL_STATES、省略默认 none、pending 在 gateStatus 之前拦截 GATE_DENIED/RETELL_PENDING、闭集外 CONTRACT_ENUM_UNKNOWN、批次经 evaluateDraft 不绕过）；精确码断言已升级（dedupSequence.code 冲突 SEQ_CONFLICT/其余 null，FT-A08/FT-F07 精确断言；EMPTY_TEXT 空白/空串隔离断言）。ERR-1/2/3 未被削弱，ERR-4 分码映射与 gates.ts 短路顺序逐条一致、如实记录规格张力，认可。PR1 冻结文件、R1/R2 归档、ownership/coverage-map/package/lock/AGENTS 零改动；无违规 import/模块可变状态；FT 唯一 ID 仍 113，PR3 FT 未提前注册。独立门禁全绿：type 0、lint 328 文件 0 错、test 616/616、test:runtime 173/173（26 文件）、legacy 443/443、build 0；公式 443+173=616 核验通过。无阻断问题。VERDICT: PASS。"
+}

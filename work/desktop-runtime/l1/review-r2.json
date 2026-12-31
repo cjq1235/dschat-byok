@@ -1,0 +1,102 @@
+{
+  "verdict": "pass",
+  "round": 2,
+  "reviewed_head_sha": "c2df1b49e5d1949a1d1f5a92b5d2400d09c56107",
+  "implementation_commit": "2c399c88a84b0457d5b1e9bf35f1421d93208f72",
+  "evidence_commit": "c2df1b49e5d1949a1d1f5a92b5d2400d09c56107",
+  "baseline_sha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+  "reviewer_role": "independent reviewer (not involved in implementation), R2 re-review",
+  "summary": "R2 复审：R1 提出的 17 项 findings（M1–M9、L1–L8）全部按 P0 原规格真实闭环，无旧前缀/ttlMs/多余排除键残留，fixture 与断言同步收紧而非放宽。返工代码经独立探针复核：静态注册表 37 份 Schema 与落盘 JSON 深度相等、生成器在 /tmp 副本重跑结果确定性一致；纯 TS SHA-256 与 node:crypto 在空串/55/56/63/64/65/119/120/121 字节填充边界/UTF-8 多字节/非 BMP 用例上零不一致；URL 守卫与 secretScan 正反例全部命中/不误杀符合 §5.1.4/§5.6；运行时源码零 node:fs/node:crypto/存储/DOM/网络 import，FT-C11 禁用清单已覆盖 node:fs/node:crypto。独立实跑门禁全绿：legacy 443/443/0 不变，pnpm test 493=443+50，test:runtime 50/50/0（13 文件），build 0。diff 全部落在任务契约白名单内，既有 web/src/learning、ports、runtime/rules、fakes 未改，无 ADR/.github 改动，R1 归档两份文件自 7f00c6e 起未被篡改，工作树门禁后 clean。遗留两项 low 级观察（非阻塞）：schemaVersion 豁免口径、undefined 数组元素归一化边缘情况，详见 findings。",
+  "gates": {
+    "install": {"cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "durationSec": 0.659, "note": "Already up to date；frozen-lockfile 通过，lockfile 与基线 diff 为空，dependencies/devDependencies 零改", "log": "/tmp/p0-pr1-review-r2/install.log"},
+    "type": {"cmd": "pnpm type", "exitCode": 0, "durationSec": 6.630, "log": "/tmp/p0-pr1-review-r2/type.log"},
+    "lint": {"cmd": "pnpm lint", "exitCode": 0, "durationSec": 2.792, "files": 282, "warnings": 0, "errors": 0, "log": "/tmp/p0-pr1-review-r2/lint.log"},
+    "test": {"cmd": "pnpm test", "exitCode": 0, "durationSec": 20.311, "tests": 493, "pass": 493, "fail": 0, "formula": "legacy 443（56 文件）+ runtime 50（13 文件）= 493", "log": "/tmp/p0-pr1-review-r2/test.log"},
+    "test_runtime": {"cmd": "pnpm test:runtime", "exitCode": 0, "durationSec": 3.649, "tests": 50, "pass": 50, "fail": 0, "files": 13, "fileBreakdown": "12 个 test/runtime/ 根直属 + 1 个 test/runtime/integration/registry.test.ts；on-disk test() 计数合计 50，与 runner 一致", "log": "/tmp/p0-pr1-review-r2/test-runtime.log"},
+    "legacy": {"cmd": "node --import tsx --test test/*.test.ts", "exitCode": 0, "tests": 443, "pass": 443, "fail": 0, "note": "既有链路基线不变，443/443/0", "log": "/tmp/p0-pr1-review-r2/legacy.log"},
+    "build": {"cmd": "pnpm build", "exitCode": 0, "durationSec": 17.674, "note": "dist 为忽略产物，未提交", "log": "/tmp/p0-pr1-review-r2/build.log"}
+  },
+  "closure_check": {
+    "M1": {"status": "closed", "evidence": "role-assignment.schema.json:9 与 attempt.schema.json:11 前缀 ^asgn_；fixture/FT 样本同步"},
+    "M2": {"status": "closed", "evidence": "fallback-attempt.schema.json:9 前缀 ^fb_"},
+    "M3": {"status": "closed", "evidence": "offline-queue-item.schema.json:9 前缀 ^offq_；FT-F11/F13 样本同步"},
+    "M4": {"status": "closed", "evidence": "task.schema.json:12 dependsOn items 用 taskKey 正则 ^[a-z0-9][a-z0-9_-]{1,40}$；:13 inputRef type:string 必填；缺键/null/坏 key 三条非法 fixture 齐全"},
+    "M5": {"status": "closed", "evidence": "schemaValidator.ts:164 minItems→FIELD_MISSING；:145 minLength→MALFORMED_JSON；evidence.eventIds / card-admission rejected.reasonCodes / ClozeState.slots 均 minItems:1；空数组回归测试三条全拒，admitted 空 reasonCodes 仍通过"},
+    "M6": {"status": "closed", "evidence": "新增 urlGuard.ts：拒 userinfo(@)/危险协议(ftp/file/javascript/data)/空 host；secretScan 拆分查询串套用形态正则；非敏感查询串保留；探针正反例 0 误判"},
+    "M7": {"status": "closed", "evidence": "secretScan.ts:52 bare-hex ≥32、:53 long-base64 ≥40；sha256:<64hex> 白名单豁免；纯字母 200 串/正常中文/普通 URL 不误杀"},
+    "M8": {"status": "closed", "evidence": "role-route.schema.json:31 与 attempt.schema.json:17 fallbackChain maxItems 50"},
+    "M9": {"status": "closed", "evidence": "generate-registry.mjs 构建期生成 schemaRegistryData.ts；运行时 schemaRegistry.ts/schemaValidator.ts/secretScan.ts 仅相对 import，零 node:fs/node:crypto/DOM/网络/存储；FT-C11 禁用清单补 node:fs/node:crypto（ft-c-contract.test.ts:39-40）；集成测试回读磁盘 JSON 与静态数据 deepEqual"},
+    "L1": {"status": "closed", "evidence": "tombstone.schema.json:21 ttl type [integer,null] 移出 required；ttlMs 仅出现在非法 fixture 与 policy.budget（规格合法字段）"},
+    "L2": {"status": "closed", "evidence": "learning-checkpoint.schema.json summary 移出 required、maxLength 500；denied/blocked then 分支 reasonCode non-null string minLength 1；open/passed null-only"},
+    "L3": {"status": "closed", "evidence": "profileHash.ts:11 HASH_EXCLUDED_KEYS 严格四键；自描述哈希经可选 extraExcluded 追加；探针实测默认归一化保留 evidenceHash/sourceHash/reportHash 等；extraExcluded 仅 B01 显式调用方传入"},
+    "L4": {"status": "closed", "evidence": "ft-coverage-map.json FT-G13 errorCodes=[]、场景改回终态分离；DEPENDENCY_TIMEOUT 仅挂 G05；47 码覆盖率不变"},
+    "L5": {"status": "closed_with_note", "evidence": "run-handle/cancel-ack/run-input/tool-ownership 补 schemaVersion required+properties；Error/AccountRefMetadata/EvidenceRef/CapabilityProbeRequest/SyncRevision 豁免，依据为各自字段表（§5.2.1/§5.9.1/§5.11.2）未列该字段；残留观察见 findings F1"},
+    "L6": {"status": "closed", "evidence": "attempt.schema.json:17 fallbackChain 为 string[] + ^fb_ pattern，不再引用实体 $ref"},
+    "L7": {"status": "closed", "evidence": "schemaValidator.ts:132-135 null-only 类型违例→CONTRACT_FIELD_UNKNOWN；FT-B06 三分支码值逐一精确断言：sealed/confirmed 缺 sealedAt→MISSING，draft 带非 null sealedAt→UNKNOWN"},
+    "L8": {"status": "closed", "evidence": "recovery-record.schema.json:16 source.ref ^(bkr_|wchk_)[0-9A-Za-z]{8,}$；backup-record.schema.json:87 与 irreversible-action-policy.schema.json:11 actionKind $ref common ActionKind 单一事实源"}
+  },
+  "scope_check": {
+    "whitelist_compliant": true,
+    "changed_vs_baseline": "contracts/runtime/v1/**, fixtures/runtime/v1/**, web/src/runtime/contracts/**, web/test/runtime/**, work/desktop-runtime/**, docs/review/p0-pr1-code-review-r1.md, web/package.json(仅 scripts), AGENTS.md(仅 §2 两行)",
+    "untouched_existing_source": "web/src/learning/、web/src/learning/ports/cardPort.ts、web/src/runtime/rules、fakes 全部零改动",
+    "package_json": "仅 test 脚本调整 + 新增 test:runtime；dependencies/devDependencies/version/lockfile 零改",
+    "agents_md": "仅 §2 新增两行目录说明；§4 硬约束逐字未动",
+    "no_pr11_or_adrs_or_github": "无 PR #11 docs 混入、无 ADR 状态改动、无 web/.github/ 改动",
+    "r1_archive_intact": "7f00c6e..HEAD 对 docs/review/p0-pr1-code-review-r1.md 与 work/desktop-runtime/l1/review-r1.json diff 为空",
+    "worktree_clean_after_gates": "git status --porcelain 空（0 条）"
+  },
+  "independent_probes": {
+    "registry_sync": "verify-registry.mjs：37 份 Schema 静态数据与磁盘 JSON deepEqual，0 不匹配",
+    "generator_deterministic": "在 /tmp 副本复制 schema 与 generate-registry.mjs、改写 outFile 后重跑，diff 提交版 schemaRegistryData.ts 头部外正文，0 差异",
+    "sha256": "verify-registry.mjs：空串/abc/55/56/63/64/65/119/120/121 字节/中文 emoji/非 BMP/JSON 小例，与 node:crypto createHash 全部一致，0 不一致",
+    "code_point_sort": "profile-hash.test.ts:53-57 非 BMP U+10000 与 U+E000 按 code point 序；探针确认 [...a] 展开比较",
+    "url_guard": "verify-guards.mjs：8 个拒绝样本（userinfo 含/不含密码、ftp、file、javascript、data、空 host、mailto）全拒；4 个合法样本（https 带查询/http/带端口/子域）全收",
+    "secret_scan": "verify-guards.mjs：sk-/Bearer/PEM/裸 32hex/64hex/长 Base64 全命中；sha256 哈希/200 纯字母/中文摘录/普通 URL 不误杀；token/apiKey/password 查询串命中，section/page 非敏感参数保留",
+    "closure_counts": "130 FT（A17/B7/C11/D16/E13/F14/G17/H12/I14/J9）；ownerPr 25/88/17；14 需求闭集，VLLM-01 无 P0 FT；47 码 codes.ts 与 common ErrorCode 枚举双向集合相等；9 账号能力位 / 7 节点能力位 / 6 entityKind 闭集正确",
+    "pr1_ft_assertions": "25 个 ownerPr=1 FT 全部在 web/test/runtime/ 找到对应 test 断言，均为真实场景/码值断言，无空断言、无自指；41 个规则层业务码 fixture 诚实标注为契约信封覆盖，未冒充 PR2 业务规则已验证"
+  },
+  "findings": [
+    {
+      "severity": "low",
+      "file": "contracts/runtime/v1/error.schema.json",
+      "line": 1,
+      "message": "F1（遗留观察，非阻塞）：schemaVersion 豁免口径。§5.1.1 通用规则称『每条跨进程消息顶层带 schemaVersion』，但 Error（§5.9.1 字段表/示例无该字段）、AccountRefMetadata/EvidenceRef/CapabilityProbeRequest（§5.2.1 字段表未列）与内嵌 SyncRevision（§5.11.2 描述符）均未携带 schemaVersion。本轮按字段表权威判定豁免成立（与 R1 L5 处置一致），但属规格文本与字段表之间的歧义：若 PR2/3 集成层把 Error 信封或 CapabilityProbeRequest 作为独立序列化消息出站，对端将无法按 §5.1.1 做版本协商。",
+      "suggested_fix": "PR2/3 联调时确认这五类对象的出站边界：嵌入消息内则维持豁免；若作为顶层独立消息序列化，再按 §5.1.1 补 schemaVersion const 校验；当前 PR1 契约层无需改动。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/contracts/profileHash.ts",
+      "line": 50,
+      "message": "F2（边缘观察，非阻塞）：数组元素为 undefined 时，normalize 保留 undefined 进入数组，最终 JSON.stringify 会将数组内 undefined 序列化为 null（对象层 undefined 已在 :61-63 剔除）。当前实体哈希字段均为标量/对象，暂无触发路径；若后续哈希进入含 undefined 元素的数组，归一化结果与严格剔除口径可能不一致。",
+      "suggested_fix": "如未来出现数组标量可空语义，可在数组归一化阶段同步跳过 undefined 或显式转 null 并在规格写明；本轮不要求改动。"
+    }
+  ],
+  "evidence_refs": [
+    "/tmp/p0-pr1-review-r2/install.log",
+    "/tmp/p0-pr1-review-r2/type.log",
+    "/tmp/p0-pr1-review-r2/lint.log",
+    "/tmp/p0-pr1-review-r2/test.log",
+    "/tmp/p0-pr1-review-r2/test-runtime.log",
+    "/tmp/p0-pr1-review-r2/legacy.log",
+    "/tmp/p0-pr1-review-r2/build.log",
+    "/tmp/p0-pr1-review-r2/verify-registry.mjs",
+    "/tmp/p0-pr1-review-r2/verify-guards.mjs",
+    "work/desktop-runtime/l1/report.json",
+    "work/desktop-runtime/l1/report.md",
+    "docs/review/p0-pr1-code-review-r1.md",
+    "contracts/runtime/v1/ft-coverage-map.json",
+    "web/src/runtime/contracts/schemaRegistryData.ts"
+  ],
+  "evidence_levels": {
+    "L1": "done，50 条纯函数单测全绿（含 R1 后新增 8 条回归断言）",
+    "L2": null,
+    "L2_reason": "Fake Runtime/事件流/进程丢失/租约/重启集成归 PR3，本 PR 不含运行时桩与事件流",
+    "L3": null,
+    "L3_reason": "无头浏览器/真机 UI 截图归 PR3 桌面壳闭环",
+    "L4": null,
+    "L4_reason": "395 真实并发压测不在 P0 范围",
+    "L5": null,
+    "L5_reason": "vLLM GPU 验证未取得数据，VLLM-01 不闭环"
+  },
+  "open_items": "无阻塞项。PR2/3 承接：规则层业务码映射、向量比较/合并/墓碑解除/队列状态机、Fake Runtime 与真机集成。"
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/sync-envelope.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "entityKind", "entityId", "revision", "versionVector", "opType", "idempotencyKey", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "entityKind": { "type": "string", "enum": ["LearningWorkspace", "LearningQa", "LearningCheckpoint", "CardDraft", "FlashCard", "CardGroup"] },
+    "entityId": { "type": "string" },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" },
+    "versionVector": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "opType": { "type": "string", "enum": ["upsert", "delete", "restore"] },
+    "restoreOf": { "type": ["string", "null"], "pattern": "^tomb_[0-9A-Za-z]{8,}$" },
+    "idempotencyKey": { "type": "string", "maxLength": 200 },
+    "payload": { "type": "object", "additionalProperties": true }
+  },
+  "description": "信封顶层不得夹带账号元数据（accountRef/alias/capabilities 等）；领域层按业务闭集二次过滤。"
+}

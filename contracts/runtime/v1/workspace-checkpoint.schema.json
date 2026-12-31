@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/workspace-checkpoint.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "workspaceId", "runId", "oldUntrackedManifest", "additions", "status", "quota", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^wchk_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "workspaceId": { "type": "string" },
+    "runId": { "type": "string", "pattern": "^run_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "baseline": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "gitRef": { "type": "string" },
+        "baselineCommitHash": { "type": "string" },
+        "detached": { "type": "boolean" }
+      }
+    },
+    "oldUntrackedManifest": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["relPath", "hash", "sizeBytes"],
+        "properties": {
+          "relPath": { "type": "string" },
+          "hash": { "type": "string" },
+          "sizeBytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "additions": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["relPath", "hash", "sizeBytes"],
+        "properties": {
+          "relPath": { "type": "string" },
+          "hash": { "type": "string" },
+          "sizeBytes": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "overwrites": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["relPath", "previousHash"],
+        "properties": {
+          "relPath": { "type": "string" },
+          "previousHash": { "type": "string" },
+          "backupRef": { "type": "string", "pattern": "^bkr_[0-9A-Za-z]{8,}$" }
+        }
+      }
+    },
+    "status": { "type": "string", "enum": ["created", "committed", "prunable", "pruned", "reverted"] },
+    "revertPlan": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "removeNewUntracked": { "type": "array", "items": { "type": "string" } },
+        "restoreTracked": { "type": ["string", "null"], "enum": ["git_reset", "git_stash_pop", null] },
+        "preserveOldUntracked": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "parentCheckpointId": { "type": ["string", "null"], "pattern": "^wchk_[0-9A-Za-z]{8,}$" },
+    "quota": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxBytes", "maxCount", "maxAgeMs"],
+      "properties": {
+        "maxBytes": { "type": "integer", "minimum": 1 },
+        "maxCount": { "type": "integer", "minimum": 1 },
+        "maxAgeMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "baselineHash": { "type": ["string", "null"], "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "manifestHash": { "type": ["string", "null"], "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "committedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "prunedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "extensions": { "type": ["object", "null"], "additionalProperties": true },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

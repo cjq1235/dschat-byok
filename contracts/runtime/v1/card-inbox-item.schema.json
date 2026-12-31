@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/card-inbox-item.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "draftId", "track", "status", "proposedAt", "reasonCodes", "batchId", "admissionRef", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^inbox_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "draftId": { "type": "string", "pattern": "^draft_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "track": { "type": "string", "const": "ai_discovered" },
+    "status": { "type": "string", "enum": ["pending", "admitted", "rejected", "discarded"] },
+    "proposedAt": { "$ref": "common.schema.json#/$defs/EpochMs" },
+    "reasonCodes": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 500 } },
+    "batchId": { "type": ["string", "null"] },
+    "admissionRef": { "type": ["string", "null"], "pattern": "^admit_[0-9A-Za-z]{8,}$" },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

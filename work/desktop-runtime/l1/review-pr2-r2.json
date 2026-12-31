@@ -1,0 +1,179 @@
+{
+  "verdict": "pass",
+  "round": 2,
+  "reviewed_head_sha": "4f2ef41b8fff395a6a8bed35a0744afcbfd2aed8",
+  "code_commit_sha": "862cf36cf7420414464e22f757b6f93bf818334b",
+  "parent_base_sha": "f3a1491708b4a5e1374368e2d6726f638e884312",
+  "r1_reviewed_commit_sha": "79b2ff0b8df17edb39cd7fa179816442624fa83e",
+  "r1_archive_commit_sha": "e392beb",
+  "reviewer_role": "R2 independent reviewer (no code-write permission; artifacts written only under /tmp/p0-pr2-review-r2/)",
+  "findings": [
+    {
+      "id": "R2-N1",
+      "severity": "low",
+      "file": "web/src/runtime/rules/admission/gates.ts",
+      "line": 40,
+      "message": "FT-E06 第二分支（封口/教态非法）分码口径存在规格歧义：实现按 gateStatus 非 passed→GATE_DENIED、teachable=false→EVIDENCE_BROKEN、缺 checkpoint→CHECKPOINT_MISSING 分码；规格错误码表 #23 将“封口状态非法”挂 CHECKPOINT_MISSING。实现者已在 report-pr2.md openItems 自陈待复核，当前分码不违反闭集与 fail-closed，但建议在勘误表补一条显式映射，避免 PR3 接入时再次歧义。",
+      "suggested_fix": "在 p0-pr2-errata.json 增加一条 E-06 分支→错误码的显式映射（gateStatus/teachable/checkpoint 三维分别对应 GATE_DENIED/EVIDENCE_BROKEN/CHECKPOINT_MISSING）；不阻断本次放行。",
+      "blocking": false
+    },
+    {
+      "id": "R2-N2",
+      "severity": "info",
+      "file": "web/src/runtime/rules/backup/policy.ts",
+      "line": 68,
+      "message": "A1/A2/A3/A5 各门禁 checklist 已由纯函数 buildGates 产出并参与 POLICY_BLOCKED 裁决，但缺少针对“某一前置门禁缺失即被拦截”的独立 FT 断言（现有 I07/I08 覆盖重定向与预算/TTL 阻断）。纯函数口径下真实备份/检查点状态由上层 PR3 提供，属可接受分层；建议 PR3 Fake 集成阶段补门禁缺失路径的端到端断言。",
+      "suggested_fix": "PR3 Fake 接入时补充：未记录备份/缺检查点/无预授权/白名单未命中各路径的阻断断言。",
+      "blocking": false
+    }
+  ],
+  "resolved_findings": [
+    {
+      "id": "M1",
+      "severity": "medium",
+      "status": "closed",
+      "evidence": "policy.ts 新增 KIND_TO_CLASS：public_upload/publish_release/external_pr/paid_api_call/cloud_gpu_alloc→A4，dependency_install/container_pull→A5；buildGates 按类产出有序门禁 checklist：A1 checkpoint committed + 三项清单；A2 backup recorded + kind=out_of_workspace_physical + untrackedIncluded + 预授权；A3 env_config_export recorded + 环境快照 + 预授权 + 不静默改宿主；A4 备份 recorded + checkpoint committed + 预授权；A5 白名单 + 预授权；policy_budget/policy_exposure 通用门禁参与裁决。七项 ACTION_KINDS 全部映射到 A4/A5，未知动作走 CONTRACT_ENUM_UNKNOWN。术语三层映射登记于 ERR-2，对齐 §6.5.2 表（行 1436–1448）。测试 ft-i-backup.test.ts:67-81 断言七项分类与未知动作闭集拒绝。"
+    },
+    {
+      "id": "M2",
+      "severity": "medium",
+      "status": "closed",
+      "evidence": "quota.ts:26-28 quotaExhaustedAudit 输出 eventType=backup_capture、outcome=blocked；coverage E-10 emittedEventType=backup_capture/emittedOutcome=blocked，与代码一致。"
+    },
+    {
+      "id": "M3",
+      "severity": "medium",
+      "status": "closed",
+      "evidence": "gates.ts:1 与 evidence.ts:9 审计 eventType 均为 card_admission；coverage E-12/E-13 emittedEventType=card_admission、outcome=denied，与代码一致。"
+    },
+    {
+      "id": "M4",
+      "severity": "medium",
+      "status": "closed",
+      "evidence": "policy.ts:37-39 闭集外 actionKind 返回 CONTRACT_ENUM_UNKNOWN、reasonCode=UNKNOWN_ACTION_KIND；ft-i-backup.test.ts:79-80 精确断言。"
+    },
+    {
+      "id": "M5",
+      "severity": "medium",
+      "status": "closed",
+      "evidence": "owner.ts:123-128 RUN_TIMEOUT→tool_invocation/failed；:131-143 CHANNEL_UNAVAILABLE 按 fallback.matched 分流 role_fallback/success 或 route_mismatch/denied；recoverAfterRestart 两分支均 failRule(RUN_PROCESS_LOST)（:211-239），主审计 session_lifecycle 并经 RuleResult.audits 数组补发 owner_switch。RuleResult.audits?: AuditInput[] 已在 result.ts:30 加类型；每条 AuditInput 的 eventType（session_lifecycle/owner_switch/tool_invocation/role_fallback/route_mismatch）与 outcome（success/denied/blocked/failed）均落在 PR1 闭集内，subjectRef.kind/id 满足 PR1 AuditEvent Schema。"
+    },
+    {
+      "id": "M6",
+      "severity": "medium",
+      "status": "closed",
+      "evidence": "report-pr2.json implementationCommitSha/testedCodeCommitSha/implementationHeadSha 均为代码 commit A 862cf36cf7420414464e22f757b6f93bf818334b；commitDiscipline 记录两步不可变提交（代码 A、证据 B）。git diff 862cf36..4f2ef41b 仅含 report-pr2.json/report-pr2.md，与实现者声称一致。"
+    },
+    {
+      "id": "L1",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "validate.ts:26 把 INVALID_DEPENDENCY_SPEC 纳入 track_lifecycle、outcome=failed；coverage E-02 emittedEventType=track_lifecycle/emittedOutcome=failed。"
+    },
+    {
+      "id": "L2",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "ft-e-admission.test.ts:50 精确断言 EVIDENCE_BROKEN；ft-j-admission.test.ts:59 精确断言 DRAFT_NOT_SEALED；全仓无 .includes(r.code …) 宽 or 残留。"
+    },
+    {
+      "id": "L3",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "新增 web/test/runtime/rules/immutability.test.ts 5 条深冻结不可变断言（DAG/备份策略/准入/sync/恢复记录）；ft-structure.test.ts:64-76 增加模块级 Map/可变 Set 扫描；无模块级可变缓存结构。"
+    },
+    {
+      "id": "L4",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "ft-g-sync.test.ts:85-89 断言 DEFAULT_DEPENDS_ON_MS=120_000、默认预算 120000；gates.ts 读入默认值并直断。"
+    },
+    {
+      "id": "L5",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "sync/restore.ts:29-31 闭集外实体 kind 返回 CONTRACT_ENUM_UNKNOWN；ft-f-sync.test.ts:96-97 断言。"
+    },
+    {
+      "id": "L6",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "queue.ts:107 conflict→pending 放行（ft-f:71-73）；chainKindIsolation 在 track.ts:27 有 ft-b:63-65 三态测试（runtime_learning=true；legacy_chat/legacy_learning=false）；cancelled 状态 retry 拒绝（ft-f:85-86）。"
+    },
+    {
+      "id": "L7",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "security.ts:55-60 checkPath 对相对 symlinkTarget 做词法归一化后比对 root；ft-c-security.test.ts:24-29 覆盖根内合法相对链接与 ../../etc、../../secrets 两类逃逸拒绝。"
+    },
+    {
+      "id": "L8",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "admission/types.ts:4,19 复用 PR1 TeachingPhase（modeled/guided/independent）；源码与测试中无 'resolved' 等非闭集相位值。"
+    },
+    {
+      "id": "L9",
+      "severity": "low",
+      "status": "closed",
+      "evidence": "pr2-exception-coverage.json E-11 emittedEventType=restore_attempt、emittedOutcome=failed，附 errataId=ERR-1；不再误记 conflict。"
+    }
+  ],
+  "errata_review": {
+    "ERR-1": {
+      "status": "accepted",
+      "title": "E-11 审计 outcome conflict→failed 映射",
+      "rationale": "PR1 AUDIT_OUTCOMES 闭集为 success/denied/blocked/failed/skipped/cancelled，确无 conflict；E-11 执行期前置失败用 failed 承载，冲突事实由 RecoveryRecord.status=conflicted + reasonCode=RESTORE_CONFLICT 承载。映射依据充分，未新增/改动 PR1 枚举或 Schema，不掩盖违规（冲突状态与恢复记录仍显式落盘）。"
+    },
+    "ERR-2": {
+      "status": "accepted",
+      "title": "actionClass/actionKind/BackupRecord.kind 三层术语映射",
+      "rationale": "映射表将七项 ACTION_KINDS 归并到 A4/A5 类，A2→out_of_workspace_physical、A3→env_config_export，与 §6.5.2 表及 PR1 BACKUP_KINDS 两项闭集一致；KIND_TO_CLASS 与代码实现一致。仅为规则层术语对齐登记，未改 PR1 契约。"
+    },
+    "ERR-3": {
+      "status": "accepted",
+      "title": "E-04/E-17 审计边界",
+      "rationale": "RUN_TIMEOUT→tool_invocation/failed（E-17）；CHANNEL_UNAVAILABLE 命中预授权备胎→role_fallback/success，穷尽→route_mismatch/denied（E-04）。分流条件与 owner.ts 代码、coverage 记录一致，边界清晰，未放宽 PR1 审计 eventType/outcome 闭集。"
+    },
+    "overall": "三条勘误均合理、明确，未改动 PR1 枚举/Schema/ft-coverage-map，未掩盖违规；全部认可。"
+  },
+  "boundary_check": {
+    "pr1_frozen_files_zero_change": true,
+    "note": "contracts/、fixtures/、web/src/runtime/contracts/、PR1 测试、work/desktop-runtime/l1/report.json/report.md/review-r1.*/review-r2.* 相对 f3a14917 零改动；git diff f3a14917..4f2ef41b 已逐项核对。",
+    "r1_archive_untampered": true,
+    "note": "docs/review/p0-pr2-code-review-r1.md 与 work/desktop-runtime/l1/review-pr2-r1.json 相对 e392beb blob 哈希一致（OK）；其中历史引用的 79b2ff0/65aaf17 为 R1 原始记录，属正常归档内容。",
+    "package_lock_agents_map_unchanged": true,
+    "note": "web/package.json、pnpm-lock.yaml、contracts/runtime/v1/ft-coverage-map.json、.github、docs/decisions.md 零改动；AGENTS.md 仅 §2 表追加一行，§1/§3/§4/§5/§6 未动。",
+    "implementation_commit_sha_correct": true,
+    "note": "report-pr2.json 引用的 implementationCommitSha=A 862cf36…，HEAD B=4f2ef41…，A..B 仅两份证据文件；实测 HEAD 与报告关系正确。",
+    "forbidden_imports": "规则层 import 仅指向 ../../contracts/* 与 rules 内相对模块；无 node:fs/node:path/node:crypto、DOM、fetch、WebSocket、React、Provider、fakes、learning 依赖；无模块级可变 Map/Set 缓存（只读 const Set 白名单允许）。",
+    "ft_registration": "88 个 PR2 FT 全部在 rules 测试目录注册，各一个顶层 test；累计 113 唯一 ID（rules 顶层 test 119 条 = 113 FT + 5 immutability 辅助断言）；17 个 PR3 FT（A09–A15、D15、H04–H08、H11、H12、I03、J06）未提前注册，无矩阵外 ID。"
+  },
+  "gate_results": {
+    "environment": "node v22.24.0, pnpm 11.7.0",
+    "install": {"cmd": "pnpm install --frozen-lockfile", "exit": 0, "log": "/tmp/p0-pr2-review-r2/install.log"},
+    "type": {"cmd": "pnpm type", "exit": 0, "log": "/tmp/p0-pr2-review-r2/type.log"},
+    "lint": {"cmd": "pnpm lint", "exit": 0, "files": 328, "warnings": 0, "errors": 0, "log": "/tmp/p0-pr2-review-r2/lint.log"},
+    "test_full": {"cmd": "pnpm test", "exit": 0, "tests": 612, "pass": 612, "fail": 0, "log": "/tmp/p0-pr2-review-r2/test-full.log"},
+    "test_runtime": {"cmd": "pnpm test:runtime", "exit": 0, "tests": 169, "pass": 169, "fail": 0, "files": 26, "log": "/tmp/p0-pr2-review-r2/test-runtime.log"},
+    "test_legacy": {"cmd": "node --test test/*.test.ts (web/ 根直跑 legacy)", "exit": 0, "tests": 443, "pass": 443, "fail": 0, "log": "/tmp/p0-pr2-review-r2/test-legacy.log"},
+    "build": {"cmd": "pnpm build", "exit": 0, "note": "Rspack compiled successfully in 9.77 s；web/dist 为 ignored 产物", "log": "/tmp/p0-pr2-review-r2/build.log"},
+    "formula_check": "legacy 443 + runtime 169 = 612 = pnpm test 总数，与 report-pr2.json 自报一致；runtime 13 基线 + 13 规则文件 = 26 文件。"
+  },
+  "evidence_refs": [
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/backup/policy.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/backup/quota.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/admission/gates.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/admission/evidence.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/owner/owner.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/validate/validate.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/sync/restore.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/queue/queue.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/src/runtime/rules/route/security.ts",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/web/test/runtime/rules/",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/work/desktop-runtime/contracts/p0-pr2-errata.json",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/work/desktop-runtime/l1/report-pr2.json",
+    "/home/user/Doubao/chats/729305557991426/wt-p0-pr2/work/desktop-runtime/l1/pr2-exception-coverage.json"
+  ],
+  "summary": "R2 复审：R1 6 Medium（M1–M6）+ 9 Low（L1–L9）全部闭合，代码与测试、coverage 记录逐条核对一致；三条正式勘误 ERR-1/2/3 全部认可，未改动 PR1 冻结枚举/Schema；PR1 冻结文件、R1 归档报告、package/lock/AGENTS §4/ft-coverage-map 均零改动；无违规 import、无模块可变缓存；88 个 PR2 FT 归属正确、17 个 PR3 FT 未提前注册。独立实跑门禁：install/type/lint/build 全绿，test 612/612、test:runtime 169/169（26 文件）、legacy 443/443，公式 443+169=612 核验通过。剩余两条为非阻断备注（R2-N1 E-06 分码口径建议补勘误映射；R2-N2 门禁缺失路径断言留待 PR3 集成）。VERDICT: PASS。"
+}

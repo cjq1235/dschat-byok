@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/irreversible-action-policy.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "runId", "actionKind", "actionClass", "rollbackGate", "fallbackChain", "decision", "exposure", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^pol_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "runId": { "type": "string", "pattern": "^run_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "actionKind": { "$ref": "common.schema.json#/$defs/ActionKind" },
+    "actionClass": { "type": "string", "enum": ["A0", "A1", "A2", "A3", "A4", "A5"] },
+    "policyMode": { "type": "string", "const": "auto_exec" },
+    "rollbackGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rollbackReady"],
+      "properties": {
+        "backupRef": { "type": "string", "pattern": "^bkr_[0-9A-Za-z]{8,}$" },
+        "checkpointRef": { "type": ["string", "null"], "pattern": "^wchk_[0-9A-Za-z]{8,}$" },
+        "rollbackReady": { "type": "boolean" }
+      }
+    },
+    "redirectTarget": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["private_repo", "draft_branch", "local_archive"] },
+        "ref": { "type": "string" },
+        "path": { "type": "string" }
+      }
+    },
+    "outboundScan": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "secretScrubbing": { "type": "boolean" },
+        "secretHits": { "type": "array", "items": { "type": "string" } },
+        "sanitized": { "type": "boolean" },
+        "scannedAt": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "budget": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "quotaAmount": { "type": "number" },
+        "quotaUnit": { "type": "string" },
+        "ttlMs": { "type": "integer", "minimum": 0 },
+        "spendCapReached": { "type": "boolean" },
+        "estimatedCostRef": { "type": "string" }
+      }
+    },
+    "fallbackChain": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string", "enum": ["same_role_alt", "declared_cheap_api", "local", "skip"] },
+          "ref": { "type": "string" }
+        }
+      }
+    },
+    "decision": { "type": "string", "enum": ["ALLOWED_AUTO", "REDIRECTED_PRIVATE", "BUDGET_BLOCKED", "DEFERRED_REPORT"] },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["public", "published"],
+      "properties": {
+        "public": { "type": "boolean" },
+        "published": { "type": "boolean" }
+      }
+    },
+    "tail": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["item", "reasonCode", "disposition"],
+        "properties": {
+          "item": { "type": "string" },
+          "reasonCode": { "type": "string", "maxLength": 500 },
+          "disposition": { "type": "string", "enum": ["fallback", "local", "skipped"] }
+        }
+      }
+    },
+    "reasonCode": { "type": ["string", "null"], "maxLength": 500 },
+    "idempotencyKey": { "type": ["string", "null"], "maxLength": 200 },
+    "evaluatedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

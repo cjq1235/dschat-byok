@@ -1,0 +1,199 @@
+{
+  "verdict": "request_changes",
+  "round": 1,
+  "reviewed_head_sha": "79b2ff0b8df17edb39cd7fa179816442624fa83e",
+  "parent_sha": "f3a1491708b4a5e1374368e2d6726f638e884312",
+  "branch": "feat/runtime-p0-pr2-rules",
+  "reviewer": "P0 PR2 独立审核者（未参与 PR1/PR2 编写与冲突处理）",
+  "slice_range": "f3a1491708b4a5e1374368e2d6726f638e884312..HEAD",
+  "gates": {
+    "pnpm_install_frozen_lockfile": {"exitCode": 0, "note": "Already up to date, pnpm 11.7.0, node v22.24.0"},
+    "pnpm_type": {"exitCode": 0, "note": "tsc -p tsconfig.json 无报错"},
+    "pnpm_lint": {"exitCode": 0, "note": "oxlint 327 files, 0 warning / 0 error"},
+    "pnpm_test": {"exitCode": 0, "tests": 604, "pass": 604, "fail": 0},
+    "pnpm_test_runtime": {"exitCode": 0, "tests": 161, "pass": 161, "fail": 0, "testFiles": 25, "baselineRuntimeFiles": 13, "rulesFiles": 12},
+    "legacy_root_test": {"exitCode": 0, "tests": 443, "pass": 443, "fail": 0, "cmd": "node --import tsx --test test/*.test.ts"},
+    "baseline_runtime_test": {"exitCode": 0, "tests": 50, "pass": 50, "fail": 0},
+    "pnpm_build": {"exitCode": 0, "note": "Rspack compiled successfully, licenses 130 packages"},
+    "dynamic_formula": {
+      "baseline_total": 493,
+      "new_top_level_tests": 111,
+      "final_total": 604,
+      "formula_verified": "493 + 111 = 604",
+      "runtime_formula": "50 + 111 = 161",
+      "legacy_split": "443 legacy root + 50 baseline runtime = 493"
+    }
+  },
+  "scope_check": {
+    "changed_files": 51,
+    "whitelist_compliant": true,
+    "frozen_pr1_files_touched": [],
+    "frozen_verify": "PR1 test/contracts 文件 sha256 与 f3a14917 全部一致（无 diff）",
+    "rules_dirs": ["dag", "route", "node", "backup", "admission", "sync"],
+    "prohibited_imports": "无 node:fs/node:path/node:crypto/DOM/fetch/WebSocket/React/Provider/fakes/learning 依赖；import 仅指向 ../../contracts 与 rules 内相对模块",
+    "module_mutable_state": "无顶层 let；顶层仅两个只读 Set（NON_SUCCESS_UPSTREAM/ACTIVE_STATES），无 add/delete/clear 可变缓存；未发现跨调用持久状态"
+  },
+  "ft_coverage": {
+    "pr1_count": 25,
+    "pr2_count": 88,
+    "pr3_count": 17,
+    "cumulative": 113,
+    "pr2_registered_in_rules": 88,
+    "pr3_leaked_in_rules": [],
+    "pr1_in_rules": ["FT-C11"],
+    "pr3_ids": ["FT-A09","FT-A10","FT-A11","FT-A12","FT-A13","FT-A14","FT-A15","FT-D15","FT-H04","FT-H05","FT-H06","FT-H07","FT-H08","FT-H11","FT-H12","FT-I03","FT-J06"],
+    "rules_top_level_tests": 111,
+    "assertion_audit": "88 个 PR2 FT 全部有顶层 test 且实际调用规则函数；2 处断言使用 includes/宽 or 容忍多码（E08/J08）；未发现对象构造后自证、纯 happy path 无码断言；C06/C10 两个 L2 FT 的 L1 规则路径已断言（路径/秘密根判定）",
+    "loose_assertions": [
+      "web/test/runtime/rules/ft-e-admission.test.ts:50",
+      "web/test/runtime/rules/ft-j-admission.test.ts:59"
+    ]
+  },
+  "exception_table": {
+    "E-01": {"code": "DEPENDENCY_NOT_FOUND", "match": true, "audit": "task_lifecycle(denied) 一致", "note": "dependencies.ts:77"},
+    "E-02": {"code": "CYCLE_DETECTED / INVALID_DEPENDENCY_SPEC", "match": "partial", "audit": "track_lifecycle(failed) 仅 CYCLE_DETECTED 命中；INVALID_DEPENDENCY_SPEC 分支为 task_lifecycle(denied)", "note": "validate.ts:109-137"},
+    "E-03": {"code": "DEPENDENCY_FAILED", "match": true, "audit": "task_lifecycle(failed) 一致", "note": "dependencies.ts:80"},
+    "E-04": {"code": "CHANNEL_UNAVAILABLE / AUTH_FORBIDDEN", "match": false, "audit": "spec role_fallback/route_mismatch，代码 tool_invocation(failed)", "note": "owner.ts:120；实现者 openItem 已自报"},
+    "E-05": {"code": "ROUTE_MISMATCH / OWNER_BLOCKED_ERROR", "match": true, "audit": "route_mismatch / owner_switch 一致"},
+    "E-06": {"code": "NODE_OFFLINE", "match": true, "audit": "node_offline(denied) 一致", "note": "lease.ts:66"},
+    "E-07": {"code": "LEASE_EXPIRED", "match": true, "audit": "lease_event(denied) + task_lifecycle(denied) 一致", "note": "lease.ts:157,178"},
+    "E-08": {"code": "RUN_PROCESS_LOST", "match": "partial", "audit": "spec session_lifecycle/owner_switch；代码仅 owner_switch(denied)，缺 session_lifecycle；persisted=null 分支 RuleResult.code 为 null", "note": "owner.ts:188-201"},
+    "E-09": {"code": "BACKUP_FAILED", "match": true, "audit": "backup_capture(failed) 一致", "note": "backupState.ts:69"},
+    "E-10": {"code": "BACKUP_QUOTA_EXHAUSTED", "match": false, "audit": "spec backup_capture(blocked)，代码 policy_decision(denied)；coverage json 自报 blocked 与代码不符", "note": "quota.ts:23,39"},
+    "E-11": {"code": "RESTORE_CONFLICT", "match": "partial", "audit": "spec restore_attempt(conflict)；conflict 不在 PR1 AUDIT_OUTCOMES 枚举内（规格内部冲突）；代码实际 emit restore_attempt(failed)，coverage json 记 emittedOutcome=conflict 与代码不符", "note": "restore.ts:26"},
+    "E-12": {"code": "EVIDENCE_BROKEN / DRAFT_NOT_SEALED / EMPTY_TEXT / GATE_DENIED", "match": "partial", "audit": "码一致；spec card_admission(denied)，代码 gate_decision / draft_lifecycle", "note": "gates.ts:16, evidence.ts"},
+    "E-13": {"code": "GATE_DENIED", "match": "partial", "audit": "码一致；spec card_admission(denied)，代码 gate_decision", "note": "gates.ts 查重分支"},
+    "E-14": {"code": "OWNER_UNASSIGNED", "match": true, "audit": "owner_switch(denied) 一致", "note": "owner.ts:36"},
+    "E-15": {"code": "OWNER_CONFLICT", "match": true, "audit": "owner_switch(denied) 一致", "note": "owner.ts:88"},
+    "E-16": {"code": "AUTH_UNAUTHENTICATED / AUTH_FORBIDDEN / CAPABILITY_UNSUPPORTED / RUN_PROCESS_LOST", "match": true, "audit": "gate_decision(blocked) / owner_switch(blocked) 一致"},
+    "E-17": {"code": "RUN_TIMEOUT / CHANNEL_UNAVAILABLE", "match": true, "audit": "tool_invocation(failed) 一致", "note": "owner.ts:120"},
+    "E-18": {"code": "SECRET_FIELD_FORBIDDEN", "match": true, "audit": "policy_decision(blocked) 一致", "note": "security.ts checkSecrets"},
+    "spec_internal_conflicts": [
+      "§7.3 E-11 审计 outcome=conflict，但 §5.9.5 / contracts/enums.ts AUDIT_OUTCOMES 仅 success/denied/blocked/failed/skipped/cancelled，无 conflict。需在契约层显式映射 conflict→denied|failed 并出勘误，不得静默放过。",
+      "code 闭集 #18 CONTRACT_ENUM_UNKNOWN 用于实体/动作/凭据类型闭集外；policy.ts 未知 actionKind 与 sync/restore 闭集外实体的错误码与该闭集表不一致（见 M4/L5）。"
+    ]
+  },
+  "findings": [
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/rules/backup/policy.ts",
+      "line": "13-40, 95-121",
+      "message": "动作分类词汇表与 §6.5.2 A0–A5 闭集不一致：classifyAction 使用内部标签(query/delete/upload/publish/call_model/switch_channel...)，并非 PR1 ACTION_KINDS 闭集(public_upload/publish_release/external_pr/paid_api_call/cloud_gpu_alloc/dependency_install/container_pull)；按 §6.5.2 表 upload/publish 应归 A4 而非 A3，call_model/agent/tool 不在闭集，switch_* 不应归 A5。且规则层仅 A2 校验 rollbackReady，A1 checkpoint committed / A3 环境快照 / A4 备份+检查点 / A5 白名单门禁未在规则层裁决。",
+      "suggested_fix": "按 §6.5.2 表把 classifyAction 对齐到 ACTION_KINDS 闭集并补齐各类前置门禁布尔裁决；若部分门禁由 PR3 领域层承担，需在规则层留下显式接缝与注释说明，测试按闭集标签重写。"
+    },
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/rules/backup/quota.ts",
+      "line": "23, 37-40",
+      "message": "E-10 配额耗尽审计事件与 §7.3 不符：spec 要求 backup_capture(blocked)，代码 emit policy_decision(denied)；pr2-exception-coverage.json E-10 自报 emittedOutcome=blocked，与实际代码不符。",
+      "suggested_fix": "将配额耗尽分支审计 eventType 改 backup_capture、outcome 改 blocked；同步修正 coverage json 的实际输出字段为代码真实值或先改代码再回填。"
+    },
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/rules/admission/gates.ts",
+      "line": "16",
+      "message": "E-12/E-13 准入审计事件类型与 §7.3 不符：spec card_admission(denied)，显式门禁/查重/证据分支 emit gate_decision，证据链分支 emit draft_lifecycle。",
+      "suggested_fix": "按 §7.3 将准入拒绝/重复卡审计 eventType 改 card_admission（denied）；若判定 gate_decision 为更通用接缝，需走契约勘误并在 PR 说明记录映射。"
+    },
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/rules/backup/policy.ts",
+      "line": "61-67",
+      "message": "未知 actionKind 错误码与闭集表不符：code 闭集 #18 规定动作/实体类型闭集外返回 CONTRACT_ENUM_UNKNOWN，代码返回 POLICY_BLOCKED + reasonCode UNKNOWN_ACTION_KIND；FT-I10 断言固化了该偏差码。",
+      "suggested_fix": "未知 actionKind 分支 failRule(CONTRACT_ENUM_UNKNOWN)，保留 reasonCode=UNKNOWN_ACTION_KIND 于审计；同步修正 ft-i-backup.test.ts 对应断言。"
+    },
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/rules/route/owner.ts",
+      "line": "120, 188-201",
+      "message": "E-04/E-08 审计事件类型偏差（实现者 openItem 已自报）：E-04 限流/通道不可用 spec role_fallback/route_mismatch，代码 tool_invocation(failed)；E-08 重启 spec session_lifecycle/owner_switch，代码仅 owner_switch(denied)，缺 session_lifecycle；persisted=null 分支未带 RUN_PROCESS_LOST 错误码。",
+      "suggested_fix": "二选一：按 §7.3 表补齐 role_fallback/route_mismatch/session_lifecycle 事件类型与对应 outcome；或提交正式契约勘误登记别名映射。persisted=null 分支补 RuleResult.code=RUN_PROCESS_LOST。"
+    },
+    {
+      "severity": "medium",
+      "file": "work/desktop-runtime/l1/report-pr2.json",
+      "line": "10",
+      "message": "证据记录的实现 commit 为 amend 前旧 SHA 65aaf17e634d9c0749ecf331d619373099ed77d1，当前 HEAD 为 79b2ff0b8df17edb39cd7fa179816442624fa83e；report-pr2.md:6 同。审计 trace 指向失效 commit，无法复核被测代码。",
+      "suggested_fix": "回填 implementationHeadSha=79b2ff0b… 并在 report.md 同步；若后续再有 amend，需重算 SHA 与门禁日志。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/rules/dag/validate.ts",
+      "line": "109-137",
+      "message": "E-02 INVALID_DEPENDENCY_SPEC 分支审计事件类型/结果与 spec track_lifecycle(failed) 不符，现为 task_lifecycle(denied)；仅 CYCLE_DETECTED 分支符合。",
+      "suggested_fix": "对齐 eventType=track_lifecycle、outcome=failed，或在勘误表登记。"
+    },
+    {
+      "severity": "low",
+      "file": "web/test/runtime/rules/ft-e-admission.test.ts",
+      "line": "50",
+      "message": "E08 证据缺失分支断言使用 includes(['GATE_DENIED','EVIDENCE_BROKEN']) 容忍双码，未锁定精确期望码；同问题 ft-j-admission.test.ts:59。",
+      "suggested_fix": "按 gates.ts 实际分支（evidencePresent=false → EVIDENCE_BROKEN；sealed=false → DRAFT_NOT_SEALED）断言精确码。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/rules/backup/policy.ts",
+      "line": "47-56",
+      "message": "输入不可变/深冻结断言覆盖不全：仅 C/D 组测试对入参 deepFreeze，DAG/backup/admission/sync 未做深冻结防 mutate 断言；结构测试顶层 let 正则较窄，未禁顶层可变 Map/Set 缓存（当前两个 Set 为只读常量，无实际违规）。",
+      "suggested_fix": "对批量准入、DAG 依赖裁决、同步合并/墓碑等批量入参补 deepFreeze 用例；结构测试增加顶层可变集合扫描。"
+    },
+    {
+      "severity": "low",
+      "file": "web/test/runtime/rules/ft-g-dag.test.ts",
+      "line": "77-85",
+      "message": "FT-G05 仅断言 min(dependsOnMs, 剩余 totalMs)，缺默认值 120000（DEFAULT_DEPENDS_ON_MS）的直接断言用例。",
+      "suggested_fix": "补 dependsOnMs 省略时 effectiveWaitBudget=120000 的断言。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/rules/sync/restore.ts",
+      "line": "29-31",
+      "message": "显式恢复闭集外实体返回 RESTORE_INVALID，与 FT-F14/闭集表要求的 CONTRACT_ENUM_UNKNOWN 不一致；tombstone.recordDelete 同场景返回 CONTRACT_ENUM_UNKNOWN，两处口径不统一。",
+      "suggested_fix": "闭集外实体分支统一返回 CONTRACT_ENUM_UNKNOWN，RESTORE_INVALID 仅用于七类恢复前置失败。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/rules/sync/queue.ts",
+      "line": "104-108",
+      "message": "队列 conflict 态直接 retry→pending 在迁移表被拒（仅 quarantined→retry 放行）；FT-F12 只覆盖隔离后重试。另 chainKindIsolation（admission/track.ts:27）无任何测试覆盖。",
+      "suggested_fix": "确认冲突条目是否应允许直接重试；若允许补 conflict→pending 迁移；补 legacy_chat 不外推的单元测试。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/rules/route/security.ts",
+      "line": "55-60",
+      "message": "符号链接相对目标未做受控根越界比对：checkPath 仅在 symlinkTarget 为绝对路径时校验 segmentsWithin，相对目标未比对 root。",
+      "suggested_fix": "对相对 symlinkTarget 也做归一化后与 root 的包含判定。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/rules/admission/types.ts",
+      "line": "24",
+      "message": "teachingPhase 本地类型标注为 'modeled'|'guided'|'resolved'，PR1 TEACHING_PHASES 闭集为 modeled/guided/independent；本地类型遮蔽了 PR1 枚举，tsc 不拦截不合法阶段值。",
+      "suggested_fix": "直接复用 PR1 TeachingPhase 类型，移除本地 'resolved' 字面量。"
+    },
+    {
+      "severity": "low",
+      "file": "work/desktop-runtime/l1/pr2-exception-coverage.json",
+      "line": "E-11",
+      "message": "E-11 emittedOutcome 记为 conflict，既不在 PR1 枚举也与代码实际 failed 不符；证据文件应记录代码真实输出，规格冲突另列勘误。",
+      "suggested_fix": "回填代码真实 emittedOutcome=failed，并在 spec 内部冲突清单登记 conflict 映射。"
+    }
+  ],
+  "summary": "切片范围干净：47 个改动文件全部在 PR2 白名单内，PR1 冻结文件零改动且 sha256 一致；规则层无禁用依赖、无模块级可变状态。独立门禁全绿：type/lint/test/test:runtime/build 均 exit 0，动态公式 493+111=604（runtime 50+111=161，25 个测试文件），legacy root 443、基线 runtime 50 全部通过。88 个 PR2 FT 均有真实顶层 test 并调用规则函数，17 个 PR3 FT 未提前注册；断言总体真实，仅 2 处宽 or 容忍多码。主要返工点集中在 §7.3 审计事件类型/结果对齐（E-02/E-04/E-08/E-10/E-12/E-13）、策略动作分类与 §6.5.2 闭集对齐、未知 actionKind/闭集外实体错误码，以及证据 SHA 回填；E-11 存在规格内部冲突（conflict 不在 outcome 枚举），需显式映射+勘误。",
+  "evidence_refs": [
+    "/tmp/p0-pr2-review/install.log",
+    "/tmp/p0-pr2-review/type.log",
+    "/tmp/p0-pr2-review/lint.log",
+    "/tmp/p0-pr2-review/test-full.log",
+    "/tmp/p0-pr2-review/test-runtime.log",
+    "/tmp/p0-pr2-review/test-legacy.log",
+    "/tmp/p0-pr2-review/build.log",
+    "work/desktop-runtime/contracts/p0-pr2-task-contract.json",
+    "work/desktop-runtime/contracts/p0-pr2-task-contract.md",
+    "work/desktop-runtime/l1/report-pr2.json",
+    "work/desktop-runtime/l1/report-pr2.md",
+    "work/desktop-runtime/l1/pr2-exception-coverage.json",
+    "contracts/runtime/v1/ft-coverage-map.json"
+  ]
+}

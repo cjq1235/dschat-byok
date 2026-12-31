@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/capability-report.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "adapterId", "supportedVersion", "platform", "capabilities", "requiredCapabilities", "unsupportedRequired", "limits", "reportHash"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "adapterId": { "type": "string", "enum": ["adapter_claude_code", "adapter_codex", "adapter_gemini", "adapter_agy", "adapter_dsh"] },
+    "supportedVersion": { "type": "string" },
+    "platform": { "type": "string", "enum": ["windows", "linux", "macos", "wsl", "container"] },
+    "capabilities": { "$ref": "common.schema.json#/$defs/AccountCapabilities" },
+    "requiredCapabilities": {
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "type": "string",
+        "enum": ["tools", "files", "speech", "headless", "streaming", "structuredOutput", "mcp", "hooks", "sessionResume"]
+      }
+    },
+    "unsupportedRequired": {
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "type": "string",
+        "enum": ["tools", "files", "speech", "headless", "streaming", "structuredOutput", "mcp", "hooks", "sessionResume"]
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxOutputBytes"],
+      "properties": { "maxOutputBytes": { "type": "integer", "minimum": 1 } }
+    },
+    "reportHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" }
+  }
+}

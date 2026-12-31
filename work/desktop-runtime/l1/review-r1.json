@@ -1,0 +1,166 @@
+{
+  "verdict": "request_changes",
+  "round": 1,
+  "reviewer": "独立审核者（未参与实现）",
+  "reviewed_head_sha": "2d244a918e3a99d826513073a091e8c233b796a0",
+  "implementation_sha": "b7cefb4b4d569b52cdf4fe7e9a8c892a13682bac",
+  "baseline_sha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+  "branch": "feat/runtime-p0-pr1-contracts",
+  "worktree": "/home/user/Doubao/chats/729305557991426/wt-p0-pr1",
+  "gates": {
+    "install": {"cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "durationSec": 0.947, "notes": "node_modules 已存在；lockfile 与基线 diff 为空，dependencies/devDependencies 零改"},
+    "type": {"cmd": "pnpm type", "exitCode": 0, "durationSec": 7.338},
+    "lint": {"cmd": "pnpm lint", "exitCode": 0, "durationSec": 3.461, "files": 280, "warnings": 0, "errors": 0},
+    "test": {"cmd": "pnpm test", "exitCode": 0, "durationSec": null, "tests": 485, "pass": 485, "fail": 0, "formula": "baseline 443 + PR1 新增 42 = 485", "formulaCheck": true},
+    "test_runtime": {"cmd": "pnpm test:runtime", "exitCode": 0, "durationSec": null, "tests": 42, "pass": 42, "fail": 0, "files": 13, "filesNote": "12 个根直属 + integration/registry.test.ts，递归 glob 引号勘误生效（探针实跑）"},
+    "build": {"cmd": "pnpm build", "exitCode": 0, "durationSec": 19.799, "distCommitted": false},
+    "legacy_legacy": {"cmd": "node --import <tsx-loader> --test test/*.test.ts", "exitCode": 0, "tests": 443, "pass": 443, "fail": 0, "notes": "既有测试未破坏，与基线 /tmp/p0-pr1-baseline/test.log 一致"}
+  },
+  "scope_check": {
+    "total_changed_files": 66,
+    "forbidden_paths_touched": [],
+    "notes": "变更仅落在 contracts/runtime/v1、fixtures/runtime/v1、web/src/runtime/contracts、web/test/runtime、web/package.json(scripts)、AGENTS.md(§2 两行)、work/desktop-runtime 证据目录；既有 web/src 业务代码、learning/ports/cardPort.ts、runtime/rules、runtime/fakes、docs/、web/.github 零改动；lockfile 零改；AGENTS.md §4 硬约束逐字未动；无 PR#11 docs 混入、无 ADR 状态改动"
+  },
+  "contract_consistency_checks": {
+    "error_codes": "47 码 TS codes.ts 与 common.schema.json ErrorCode 枚举双向一致（集合相等，无缺/多）；retriable 全部 false",
+    "ft_map": "130 条 FT 连续无缺无重；分组 A17/B7/C11/D16/E13/F14/G17/H12/I14/J9；ownerPr 25/88/17；14 需求闭集，VLLM-01 无 P0 FT；47 码每条至少一条 FT；规格 §5.9.3 列出的码-FT 关系全部成立（矩阵为超集，仅 G13 一条错配，见 L4）",
+    "schema_refs": "103 个 $ref 全部指向落盘文件与存在的公共 $defs，注册表真实 readFileSync 加载 36 实体，非 mock 自证",
+    "secret_fields_in_schema": "无禁区字段名（apiKey/accessToken/refreshToken/idToken/secret/password/passphrase/privateKey/sshPrivateKey/cookie/authorization/bearer/headerValue/hfToken/envToken）被定义",
+    "fixture_secret_scan": "36 合法 fixture 零秘密命中；非法 fixture 中的 sk-/Bearer 为故意样本",
+    "positive": [
+      "Anchor 跨域禁配（chat 禁 workspaceId/qaRecordId；learning 禁聊天域字段）校验器固化，FT-A03/A16/J09 双重断言",
+      "profileHash：非 BMP 键按 code point 排序（实测 U+E000 vs U+1F600 与 UTF-16 单元序不同，实现取 code point 序）；-0→0；NaN/±Infinity 拒绝；undefined 剔除；紧凑 JSON；sha256:<64hex>",
+      "41 个规则层业务码 fixture 诚实标注 layer=rule，契约层通过即止，未冒充 PR2 业务规则已验证",
+      "L2/L3/L4/L5 证据记 null + 原因，未假 0；L1 与后续层级严格区分"
+    ]
+  },
+  "findings": [
+    {
+      "severity": "medium",
+      "file": "contracts/runtime/v1/role-assignment.schema.json",
+      "line": 9,
+      "message": "RoleAssignment ID 前缀为 `assign_`，规格 §5.1.2/§5.10.3 冻结为 `asgn_`；attempt.schema.json:11 assignmentId 同一错误前缀。跨进程句柄闭集偏离规格，下游按 asgn_ 校验会误拒。",
+      "suggested_fix": "两处 pattern 改为 `^asgn_[0-9A-Za-z]{8,}$`；同步更新 fixture/测试中的句柄样本。"
+    },
+    {
+      "severity": "medium",
+      "file": "contracts/runtime/v1/fallback-attempt.schema.json",
+      "line": 9,
+      "message": "FallbackAttempt ID 前缀为 `fallback_`，规格 §5.1.2/§5.10.3 冻结为 `fb_`。",
+      "suggested_fix": "pattern 改为 `^fb_[0-9A-Za-z]{8,}$`；同步 fixture 样本。"
+    },
+    {
+      "severity": "medium",
+      "file": "contracts/runtime/v1/offline-queue-item.schema.json",
+      "line": 9,
+      "message": "OfflineQueueItem ID 前缀为 `queue_`，规格 §5.11.2 冻结为 `offq_`；FT-F11 测试样本 `queue_ww99xx00` 同样需改。",
+      "suggested_fix": "pattern 改为 `^offq_[0-9A-Za-z]{8,}$`；更新 ft-f-contract.test.ts 样本。"
+    },
+    {
+      "severity": "medium",
+      "file": "contracts/runtime/v1/task.schema.json",
+      "line": 12,
+      "message": "dependsOn 项 pattern 用 `^task_[0-9A-Za-z]{8,}$`（Task ID 前缀），规格 §5.10.3 明确 dependsOn 引用上游 taskKey（正则 `^[a-z0-9][a-z0-9_-]{1,40}$`）。同文件 :13 inputRef 规格必填（§5.10.3），实现为可选可空 `[\"string\",\"null\"]`。",
+      "suggested_fix": "dependsOn items 改用 taskKey 正则；inputRef 提为必填并去掉 null 类型（或按规格确认可空口径后显式标注）。"
+    },
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/contracts/schemaValidator.ts",
+      "line": 151,
+      "message": "校验器只实现 maxItems，未实现 minItems：规格要求 Evidence.eventIds 至少一条、CardAdmission(rejected).reasonCodes ≥1、ClozeState.slots ≥1；实测空数组均通过校验（probe 证实）。三处非空约束在契约层落空。",
+      "suggested_fix": "实现 minItems 检查（空数组按规格拒 CONTRACT_MALFORMED_JSON 或 CONTRACT_FIELD_MISSING，与 §5.1.3 口径一致），并补三条空数组非法 fixture。"
+    },
+    {
+      "severity": "medium",
+      "file": "contracts/runtime/v1/common.schema.json",
+      "line": null,
+      "message": "CardWebSource.url 仅用 `^https?://[^\\s]+$` 校验：实测 `https://user:pass@example.com/x`（userinfo）与 `https://example.com/?token=ghp_<40hex>`（查询串令牌）均通过；规格 §5.6/§5.1.4 禁 userinfo、查询串令牌按敏感策略剥离。secretScan 也未检查 URL query 参数。",
+      "suggested_fix": "URL 解析层拒绝 userinfo 形态；secretScan 拆分 query 参数后套用令牌形态正则；补两条非法 URL fixture。"
+    },
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/contracts/secretScan.ts",
+      "line": 27,
+      "message": "秘密形态正则仅 sk- / Bearer / PEM 三类；规格 §5.1.4 列明的「长十六进制/Base64 令牌串」未实现。实测裸 64hex 与长 base64 串命中 0（合法 sha256: 前缀哈希已有豁免，但裸令牌漏网）。",
+      "suggested_fix": "增加长度阈值的 hex/base64 令牌形态正则，豁免 sha256:<64hex> 与既有合法哈希；补正/反例 fixture。"
+    },
+    {
+      "severity": "medium",
+      "file": "contracts/runtime/v1/role-route.schema.json",
+      "line": 31,
+      "message": "fallbackChain maxItems=10，规格 §5.1.3 上限 50；attempt.schema.json:17 fallbackChain 同为 10。",
+      "suggested_fix": "两处 maxItems 改为 50。"
+    },
+    {
+      "severity": "medium",
+      "file": "web/src/runtime/contracts/schemaRegistry.ts",
+      "line": 6,
+      "message": "注册表运行时 `readFileSync`（node:fs）加载契约 JSON，profileHash.ts:9 用 node:crypto；FT-C11 结构扫描白名单未拦截 node:fs/node:crypto（ft-c-contract.test.ts:34-44 禁用清单仅 react/tauri/electron 与 DOM/网络/存储全局）。§3/§8.2 要求契约层零存储 import；当前无 app 耦合、build 绿，暂不阻断，但前端 TS 层一旦引入本契约层，浏览器/Rspack 打包无法解析 node:fs。",
+      "suggested_fix": "二选一：(a) 构建期由 JSON 生成 TS 注册表（resolveJsonModule 或代码生成），移除运行时 fs；(b) 组合根显式注入 schema 映射，注册表只持有纯函数。hash 计算经可注入 seam 对接浏览器 WebCrypto。结构扫描禁用清单补 node:fs/node:crypto（或显式记录 Node-only 边界并在前端接入前拆除）。"
+    },
+    {
+      "severity": "low",
+      "file": "contracts/runtime/v1/tombstone.schema.json",
+      "line": 5,
+      "message": "规格 §5.11.1 字段为 `ttl`（integer|null，可选，默认 null）；实现命名 `ttlMs`、required、非空 integer minimum 0（:21），三处口径偏离。",
+      "suggested_fix": "字段名改回 `ttl`，类型 [\"integer\",\"null\"]，移出 required（保留默认 null 口径）。"
+    },
+    {
+      "severity": "low",
+      "file": "contracts/runtime/v1/learning-checkpoint.schema.json",
+      "line": 5,
+      "message": "summary 规格可选（默认 \"\"）且上限 500 字符（§5.1.3）；实现为 required 且 maxLength 2000（:18）。另 reasonCode 在 denied/blocked 必带非空，schema then 仅 required 未拒 null。",
+      "suggested_fix": "summary 移出 required、maxLength 改 500；denied/blocked 分支 reasonCode 类型收紧为非空 string（open/passed 分支保持 null）。"
+    },
+    {
+      "severity": "low",
+      "file": "web/src/runtime/contracts/profileHash.ts",
+      "line": 12,
+      "message": "HASH_EXCLUDED_KEYS 除规格 §5.1.5 指定的 profileHash/createdAt/revision/extensions 外，多排 evidenceHash/sourceHash/reportHash/contentHash/baselineHash/manifestHash。自描述哈希排除有其合理性（避免自引用），但规格字面口径仅四键；当前为通用函数对所有实体生效，存在多排除风险。",
+      "suggested_fix": "按实体作用域区分排除键，或在契约/注释中显式记录自描述哈希排除口径并回写规格；避免把非自描述哈希字段也排除掉。"
+    },
+    {
+      "severity": "low",
+      "file": "contracts/runtime/v1/ft-coverage-map.json",
+      "line": 1266,
+      "message": "FT-G13 误标 DEPENDENCY_TIMEOUT 且场景写成「超时沿依赖链传播」（G05 口径）；规格 §9.3 G13 为「终态分离：partial/timed_out 不冒充 completed」状态断言，无错误码。",
+      "suggested_fix": "G13 errorCodes 置空（状态断言类），场景文本改回终态分离；DEPENDENCY_TIMEOUT 仅挂 G05。"
+    },
+    {
+      "severity": "low",
+      "file": "contracts/runtime/v1/run-handle.schema.json",
+      "line": null,
+      "message": "run-handle / cancel-ack / run-input / tool-ownership / sync-revision 未携带 schemaVersion 属性；与 §5.1.1「每条跨进程消息顶层带 schemaVersion」通用口径不一致（ToolOwnership 按 §5.4 仅豁免 revision，不豁免 schemaVersion）。",
+      "suggested_fix": "统一口径：这些 DTO 补 schemaVersion const 校验，或在规格中显式声明豁免并记录理由。"
+    },
+    {
+      "severity": "low",
+      "file": "contracts/runtime/v1/attempt.schema.json",
+      "line": 17,
+      "message": "attempt.fallbackChain 规格为 string[]（本次尝试经过的 fb_ 前缀序列，§5.10.3）；实现 items 为 fallback-attempt 实体 $ref，形状偏离。",
+      "suggested_fix": "items 改为 string + `^fb_[0-9A-Za-z]{8,}$` pattern；实体结构由 FallbackAttempt 自身 Schema 承载。"
+    },
+    {
+      "severity": "low",
+      "file": "web/test/runtime/ft-b-contract.test.ts",
+      "line": 60,
+      "message": "draft 带 sealedAt 的非法样本实现拒为 CONTRACT_MALFORMED_JSON（null 类型不匹配），规格 §9.3 FT-B06 列 CONTRACT_FIELD_MISSING / CONTRACT_FIELD_UNKNOWN；错误码口径偏差。",
+      "suggested_fix": "按规格口径在校验器映射类型/null 违例到对应契约码，或修订规格口径并记录。"
+    },
+    {
+      "severity": "low",
+      "file": "contracts/runtime/v1/recovery-record.schema.json",
+      "line": null,
+      "message": "recovery-record.source.ref 未加 bkr_/wchk_ 前缀 pattern；backup-record.triggeredBy.actionKind 未复用 actionKind 七项闭集枚举（现自由 string）。",
+      "suggested_fix": "ref 按来源类型加对应前缀 pattern；actionKind 引用公共 actionKind 枚举闭集。"
+    }
+  ],
+  "summary": "PR1 门禁独立复跑全绿：type/lint/test(485=443+42)/test:runtime(42)/build 均 exit 0，既有 443 基线未破坏；47 错误码双向一致、130 FT 归属与闭集核对通过、25 个 PR1 主归属 FT 断言真实、无禁区字段定义、fixture 无秘密泄漏、证据层级未虚标。存在 9 项 medium：三处 ID 前缀冻结偏离（asgn_/fb_/offq_）、Task dependsOn 正则与 inputRef 必填偏离、minItems 未实现、URL userinfo/查询串令牌未拦、长 hex/base64 秘密形态缺失、fallbackChain 上限 10 vs 50、node:fs/node:crypto 运行时依赖未被结构扫描拦截；另有 8 项 low 口径/数据瑕疵。均为契约符合性问题，无伪造证据、无安全门禁绕过、无既有链路破坏，未达 BLOCK 级，但合并前需按 findings 修正契约 Schema/校验器/映射。",
+  "evidence_refs": {
+    "review_logs": ["/tmp/p0-pr1-review/install.log", "/tmp/p0-pr1-review/type.log", "/tmp/p0-pr1-review/lint.log", "/tmp/p0-pr1-review/test.log", "/tmp/p0-pr1-review/test-runtime.log", "/tmp/p0-pr1-review/build.log", "/tmp/p0-pr1-review/legacy-test.log"],
+    "baseline_logs": "/tmp/p0-pr1-baseline/",
+    "implementation_report": "work/desktop-runtime/l1/report.md, work/desktop-runtime/l1/report.json",
+    "plan_snapshot": "/tmp/p0-execution-plan.md（与 docs/desktop-learning-workbench-plan:docs/2026-12-31-desktop-learning-workbench-p0-execution-plan.md 逐字节一致）",
+    "probes": "/tmp/p0-pr1-review/probe3.test.mjs, probe5.test.mjs, probe6.test.mjs, nonbmp2.test.mjs, fixture-secret.test.mjs"
+  }
+}

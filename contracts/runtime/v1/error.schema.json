@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/error.schema.json",
+  "type": "object",
+  "required": ["code", "errId", "retriable", "message"],
+  "additionalProperties": false,
+  "properties": {
+    "code": { "$ref": "common.schema.json#/$defs/ErrorCode" },
+    "errId": { "type": "string", "pattern": "^err_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "runId": { "type": ["string", "null"], "pattern": "^run_[0-9A-Za-z]{8,}$" },
+    "retriable": { "type": "boolean" },
+    "message": { "type": "string", "maxLength": 500 },
+    "detail": { "type": ["string", "null"], "maxLength": 500 },
+    "extensions": { "type": ["object", "null"], "additionalProperties": true }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/tool-ownership.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "sessionId", "ownerMode", "state", "explicit", "pendingRuns", "pendingToolCalls"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "sessionId": { "type": "string" },
+    "ownerMode": { "type": "string", "enum": ["deepchat_tool", "runtime_native", "offline"] },
+    "accountRef": { "type": ["string", "null"], "pattern": "^acct_ref_[0-9A-Za-z]{8,}$" },
+    "state": { "type": "string", "enum": ["UNASSIGNED", "DEEPCHAT_TOOL", "RUNTIME_NATIVE", "OFFLINE", "OWNER_BLOCKED"] },
+    "switchedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "explicit": { "type": "boolean" },
+    "pendingRuns": { "type": "integer", "minimum": 0 },
+    "pendingToolCalls": { "type": "integer", "minimum": 0 },
+    "reasonCode": { "type": ["string", "null"], "maxLength": 500 }
+  }
+}

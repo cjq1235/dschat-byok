@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "runtime/v1-pr2-errata",
+  "generatedAt": "2026-12-31",
+  "note": "P0 PR2 返工期间，规格 §7.3/§6.5.2 表述与 PR1 冻结枚举/闭集无法同时满足之处的正式勘误登记。每条记录规格原文标签、PR1 冻结闭集约束、规则层实际采用口径与映射依据；PR1 contracts/enums.ts、codes.ts、schemaRegistryData.ts 未被改写。",
+  "errata": [
+    {
+      "errataId": "ERR-1",
+      "specLabel": "E-11 恢复冲突审计 outcome=conflict",
+      "specRef": "§7.3 E-11；§6.5.3",
+      "specQuote": "恢复冲突（target_drift / symlink_changed / permission / path_missing / unknown_change）→ RESTORE_CONFLICT，RecoveryRecord.status=conflicted；规格表审计 outcome 标注为 conflict。",
+      "frozenConstraint": "PR1 AUDIT_OUTCOMES 闭集仅 success / denied / blocked / failed / skipped / cancelled，无 conflict。",
+      "runtimeOutcome": "failed",
+      "reasonCode": "RESTORE_CONFLICT",
+      "eventType": "restore_attempt",
+      "mapping": "specLabel 'conflict' -> runtimeOutcome 'failed'；冲突本身由 RecoveryRecord.status='conflicted' 与 Audit.reasonCode='RESTORE_CONFLICT' 承载，不引入闭集外审计 outcome。",
+      "evidence": "FT-I06 断言 code=RESTORE_CONFLICT、recordStatus=conflicted、审计 eventType=restore_attempt、outcome=failed、reasonCode=RESTORE_CONFLICT；pr2-exception-coverage.json E-11 emittedOutcome=failed 并附 errataId=ERR-1。",
+      "alternativesConsidered": "denied 语义上表示准入拒绝，而恢复冲突是执行期前置失败，与 CYCLE/DEPENDENCY_FAILED 等 failed 口径更一致；沿用 R1 reviewer 已核实的 failed 口径。"
+    },
+    {
+      "errataId": "ERR-2",
+      "specLabel": "actionClass / actionKind / BackupRecord.kind 三类术语映射",
+      "specRef": "§6.5.2 表（行 1436–1448）",
+      "note": "三类名称分属不同层，规则层不得混用；以下为规则裁决使用的唯一映射依据。",
+      "layers": [
+        {
+          "term": "actionClass",
+          "layer": "规则层输出分类",
+          "values": ["A0", "A1", "A2", "A3", "A4", "A5"],
+          "source": "PR1 ACTION_CLASSES（web/src/runtime/contracts/enums.ts）"
+        },
+        {
+          "term": "actionKind",
+          "layer": "外部动作闭集（七项）",
+          "values": ["public_upload", "publish_release", "external_pr", "paid_api_call", "cloud_gpu_alloc", "dependency_install", "container_pull"],
+          "source": "PR1 ACTION_KINDS；闭集外 actionKind 拒绝 CONTRACT_ENUM_UNKNOWN，Audit.reasonCode 保留 UNKNOWN_ACTION_KIND。",
+          "kindToClass": {
+            "public_upload": "A4",
+            "publish_release": "A4",
+            "external_pr": "A4",
+            "paid_api_call": "A4",
+            "cloud_gpu_alloc": "A4",
+            "dependency_install": "A5",
+            "container_pull": "A5"
+          }
+        },
+        {
+          "term": "BackupRecord.kind",
+          "layer": "备份实体类型闭集（两项）",
+          "values": ["out_of_workspace_physical", "env_config_export"],
+          "source": "PR1 BACKUP_KINDS；A2 对应 out_of_workspace_physical，A3 对应 env_config_export。"
+        }
+      ],
+      "classMatrix": {
+        "A0": { "description": "只读：扫描/读文件/测试；无外部 actionKind；无备份/检查点/预授权前置。", "actionKinds": [], "backupKind": null },
+        "A1": { "description": "工作区代码变更：本地编辑/格式化；无外部 actionKind；走检查点轨，要求 checkpoint committed（基线 + 旧未跟踪清单 + 新增清单就位）。", "actionKinds": [], "backupKind": null },
+        "A2": { "description": "工作区外物理目标：覆盖/删除工作区外文件/目录/私有文件；外部备份 recorded（含 untrackedIncluded 留痕）+ 预授权。", "actionKinds": [], "backupKind": "out_of_workspace_physical" },
+        "A3": { "description": "环境配置：改 WSL2/容器/宿主配置；env_config_export 原副本 recorded + 环境快照就位 + 预授权 + 不静默改宿主配置。", "actionKinds": [], "backupKind": "env_config_export" },
+        "A4": { "description": "不可撤销外部：回滚兜底备份 recorded + 检查点 committed + 预授权 + 预算/TTL + 私有落点/公开授权 + 外发秘密扫描。", "actionKinds": ["public_upload", "publish_release", "external_pr", "paid_api_call", "cloud_gpu_alloc"], "backupKind": "out_of_workspace_physical" },
+        "A5": { "description": "依赖/镜像拉取：仓库/镜像白名单 + 预授权 + 预算 + 秘密扫描；不自动换源/通道。", "actionKinds": ["dependency_install", "container_pull"], "backupKind": null }
+      },
+      "gateOrder": "分类 → 策略裁决（预算/兜底/曝光）→ 备份/检查点状态核对 → 派发；纯函数裁决返回有序 gate checklist 与阻断码，任一不满足 POLICY_BLOCKED（秘密 SECRET_FIELD_FORBIDDEN、路径 PATH_FORBIDDEN 等专用码按表优先），动作不执行。"
+    },
+    {
+      "errataId": "ERR-3",
+      "specLabel": "E-04 / E-17 审计事件边界",
+      "specRef": "§7.3 E-04、E-17",
+      "mapping": "RUN_TIMEOUT → tool_invocation/failed（E-17）；CHANNEL_UNAVAILABLE 归 E-04：命中预授权备胎 → role_fallback/success，穷尽/无承接 → route_mismatch/denied，保持 owner。两者不再统一走 tool_invocation。",
+      "evidence": "FT-D03 断言无备胎时 route_mismatch/denied、命中备胎时 role_fallback/success；FT-D05 断言 RUN_TIMEOUT 走 tool_invocation/failed。"
+    },
+    {
+      "errataId": "ERR-4",
+      "specLabel": "FT-E06 检查点子条件分码映射",
+      "specRef": "§5.9.3 码 #23；§9.3 FT-E06；gates.ts 短路顺序",
+      "specTension": "§5.9.3 码 #23 描述含「封口状态非法 → CHECKPOINT_MISSING」；§9.3 FT-E06 写明「续接检查点缺失 / 封口非法：两子条件分别 CHECKPOINT_MISSING 与 EVIDENCE_BROKEN」。两处口径存在内部张力。",
+      "shortCircuitOrder": "gates.ts 实际短路顺序：阶段枚举 → 阶段 modeled/guided → 空文本 EMPTY_TEXT → 检查点存在性 → 复述 retellState（在 gateStatus 之前）→ gateStatus 非 passed → teachable=false → 草稿未封口 sealed → 证据 present/valid → 查重。",
+      "codeMapping": {
+        "checkpoint_missing": "checkpoint 为 null 或 id 为空 → CHECKPOINT_MISSING",
+        "gate_denied": "gateStatus 非 passed（open/denied/blocked，且无更具体的复述 pending 触发）→ GATE_DENIED（审计本地 reasonCode 记录原始原因）",
+        "retell_priority": "retellState=pending 时优先输出审计 reasonCode=RETELL_PENDING（Error code 同为 GATE_DENIED），先于 gateStatus 分支判定",
+        "evidence_broken": "teachable=false 或 evidencePresent/evidenceValid=false → EVIDENCE_BROKEN",
+        "draft_not_sealed": "草稿未封口 → DRAFT_NOT_SEALED（未封口草稿在草稿门禁上先拦截，位于 teachable 判定之后、证据完整判定之前）"
+      },
+      "note": "本映射按「缺失检查点 → CHECKPOINT_MISSING、证据/教学资格断裂（teachable=false）→ EVIDENCE_BROKEN、门禁未过 → GATE_DENIED」区分层次，与 gates.ts 短路顺序自洽；PR3 R1 审核员已在 PR3 ERR-P3-1 审核中核实。"
+    }
+  ]
+}

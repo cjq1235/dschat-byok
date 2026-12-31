@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/logical-run.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "taskKey", "trackId", "status", "attemptIds", "idempotencyKey", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^lrun_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "taskKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,40}$" },
+    "trackId": { "type": "string", "pattern": "^trk_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "status": { "type": "string", "enum": ["settling", "completed", "failed", "cancelled"] },
+    "attemptIds": { "type": "array", "maxItems": 50, "items": { "type": "string", "pattern": "^att_[0-9A-Za-z]{8,}$" } },
+    "idempotencyKey": { "type": "string", "maxLength": 200 },
+    "settledAt": { "type": ["integer", "null"], "minimum": 0 },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}
