@@ -28,7 +28,7 @@
         "nodeId": { "type": "string" }
       }
     },
-    "fallbackChain": { "type": "array", "maxItems": 10, "items": { "$ref": "role-assignment.schema.json" } },
+    "fallbackChain": { "type": "array", "maxItems": 50, "items": { "$ref": "role-assignment.schema.json" } },
     "status": { "type": "string", "enum": ["pending", "matched", "mismatch", "exhausted"] },
     "revision": { "$ref": "common.schema.json#/$defs/Revision" }
   }

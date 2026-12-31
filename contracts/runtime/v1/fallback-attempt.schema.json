@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
-    "id": { "type": "string", "pattern": "^fallback_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "id": { "type": "string", "pattern": "^fb_[0-9A-Za-z]{8,}$", "maxLength": 64 },
     "logicalRunId": { "type": "string", "pattern": "^lrun_[0-9A-Za-z]{8,}$", "maxLength": 64 },
     "attemptId": { "type": "string", "pattern": "^att_[0-9A-Za-z]{8,}$", "maxLength": 64 },
     "from": {

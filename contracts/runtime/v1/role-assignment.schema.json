@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
-    "id": { "type": "string", "pattern": "^assign_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "id": { "type": "string", "pattern": "^asgn_[0-9A-Za-z]{8,}$", "maxLength": 64 },
     "adapterId": { "type": "string", "enum": ["adapter_claude_code", "adapter_codex", "adapter_gemini", "adapter_agy", "adapter_dsh"] },
     "accountRef": { "type": ["string", "null"], "pattern": "^acct_ref_[0-9A-Za-z]{8,}$" },
     "modelRef": { "type": "string", "pattern": "^(adapter-defined|default|[a-z0-9][a-z0-9-]{1,63})$" },

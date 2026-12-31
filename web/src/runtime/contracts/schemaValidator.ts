@@ -1,17 +1,19 @@
 /**
  * 受限 JSON Schema（Draft 2020-12 子集）校验器：Schema 驱动，与 TS 类型守卫结论一致。
  * 支持关键字：$ref / type（含数组形式）/ properties / required / additionalProperties /
- * pattern / minimum / maximum / maxLength / maxItems / enum / const / items / if / then / else。
+ * pattern / minimum / maximum / minLength / maxLength / minItems / maxItems / enum / const /
+ * items / if / then / else / format(http-url)。
  * 错误码优先级（无二选一，规格 §5.1.4/§5.1.5/§5.9.3）：
  *   1. malformed JSON / 超深度 → CONTRACT_MALFORMED_JSON
  *   2. 秘密字段名 / 形态命中（含未知字段上）→ SECRET_FIELD_FORBIDDEN
  *   3. major 版本不兼容 → CONTRACT_VERSION_UNSUPPORTED
  *   4. 缺必填 / 条件必填缺 → CONTRACT_FIELD_MISSING
- *   5. 顶层/嵌套 strict 未知字段、跨域禁配 → CONTRACT_FIELD_UNKNOWN
+ *   5. 顶层/嵌套 strict 未知字段、跨域禁配、条件分支内 null-only 类型违例 → CONTRACT_FIELD_UNKNOWN
  *   6. 闭集枚举外取值 → CONTRACT_ENUM_UNKNOWN
  *   7. type/pattern/长度/数值边界 → CONTRACT_MALFORMED_JSON
  */
 import type { ErrorCode } from './codes.js'
+import { isValidHttpUrl } from './urlGuard.js'
 
 export type ValidationResult = { ok: true } | { ok: false; code: ErrorCode; message: string }
 
@@ -125,9 +127,14 @@ function validateSchema(value: unknown, schema: Schema, ctx: Ctx): ValidationRes
     }
   }
 
-  // type
+  // type；条件分支内 null-only 类型违例按「该上下文未知字段」归 CONTRACT_FIELD_UNKNOWN
   if ('type' in schema && !checkType(value, schema)) {
-    return fail('CONTRACT_MALFORMED_JSON', `type mismatch: expected ${String(schema.type)}`, ctx.path)
+    const nullOnly = schema.type === 'null'
+    return fail(
+      nullOnly ? 'CONTRACT_FIELD_UNKNOWN' : 'CONTRACT_MALFORMED_JSON',
+      `type mismatch: expected ${String(schema.type)}`,
+      ctx.path,
+    )
   }
 
   // 标量边界
@@ -135,8 +142,14 @@ function validateSchema(value: unknown, schema: Schema, ctx: Ctx): ValidationRes
     if (typeof schema.pattern === 'string' && !new RegExp(schema.pattern).test(value)) {
       return fail('CONTRACT_MALFORMED_JSON', `pattern mismatch`, ctx.path)
     }
+    if (typeof schema.minLength === 'number' && value.length < schema.minLength) {
+      return fail('CONTRACT_MALFORMED_JSON', `below minLength ${schema.minLength}`, ctx.path)
+    }
     if (typeof schema.maxLength === 'number' && value.length > schema.maxLength) {
       return fail('CONTRACT_MALFORMED_JSON', `exceeds maxLength ${schema.maxLength}`, ctx.path)
+    }
+    if (schema.format === 'http-url' && !isValidHttpUrl(value)) {
+      return fail('CONTRACT_MALFORMED_JSON', `invalid http-url (userinfo / dangerous scheme / empty host): ${value}`, ctx.path)
     }
   }
   if (typeof value === 'number') {
@@ -148,6 +161,9 @@ function validateSchema(value: unknown, schema: Schema, ctx: Ctx): ValidationRes
     }
   }
   if (Array.isArray(value)) {
+    if (typeof schema.minItems === 'number' && value.length < schema.minItems) {
+      return fail('CONTRACT_FIELD_MISSING', `below minItems ${schema.minItems}: non-empty vector required`, ctx.path)
+    }
     if (typeof schema.maxItems === 'number' && value.length > schema.maxItems) {
       return fail('CONTRACT_MALFORMED_JSON', `exceeds maxItems ${schema.maxItems}`, ctx.path)
     }

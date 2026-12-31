@@ -1,29 +1,15 @@
 /**
- * 契约 Schema 注册表：从仓库根 contracts/runtime/v1/ 加载 Draft 2020-12 JSON Schema，
- * 提供实体级校验入口。Schema 为唯一事实源；TS 入口结论与 Schema 校验结果双重一致。
- * 本模块只读本地 JSON，不触网、不读凭据、不依赖浏览器 API。
+ * 契约 Schema 注册表：静态内嵌 Schema 数据（由 contracts/runtime/v1/generate-registry.mjs
+ * 从落盘 JSON 生成并提交），提供实体级校验入口。Schema 落盘 JSON 为唯一事实源；
+ * 本模块运行时零 node:fs / node:crypto / 存储 / DOM / 网络 import，浏览器/Rspack 可直接打包。
+ * 静态数据与磁盘 JSON 的一致性由测试 integration/registry.test.ts 深度核对。
  */
-import { readFileSync } from 'node:fs'
 import type { ErrorCode } from './codes.js'
 import { scanSecrets } from './secretScan.js'
 import { validateParsed, type ValidationResult } from './schemaValidator.js'
-
-const CONTRACTS_DIR = new URL('../../../../contracts/runtime/v1/', import.meta.url)
+import { SCHEMA_REGISTRY_DATA } from './schemaRegistryData.js'
 
 type Schema = Record<string, unknown>
-
-const schemaCache = new Map<string, Schema>()
-
-function loadFile(file: string): Schema {
-  const cached = schemaCache.get(file)
-  if (cached) {
-    return cached
-  }
-  const text = readFileSync(new URL(file, CONTRACTS_DIR), 'utf8')
-  const parsed = JSON.parse(text) as Schema
-  schemaCache.set(file, parsed)
-  return parsed
-}
 
 /** 实体名 → Schema 文件名（不含目录）。新增实体在此登记。 */
 export const SCHEMA_FILES: Readonly<Record<string, string>> = {
@@ -65,13 +51,18 @@ export const SCHEMA_FILES: Readonly<Record<string, string>> = {
   'sync-envelope': 'sync-envelope.schema.json',
 }
 
+function loadFile(file: string): Schema {
+  const cached = SCHEMA_REGISTRY_DATA[file]
+  if (!cached) {
+    throw new Error(`schema registry: missing static data for ${file}`)
+  }
+  return cached
+}
+
 function buildSchemas(): Map<string, Schema> {
   const map = new Map<string, Schema>()
-  map.set('common.schema.json', loadFile('common.schema.json'))
-  for (const file of Object.values(SCHEMA_FILES)) {
-    if (file !== 'common.schema.json') {
-      map.set(file, loadFile(file))
-    }
+  for (const file of Object.keys(SCHEMA_REGISTRY_DATA)) {
+    map.set(file, loadFile(file))
   }
   return map
 }
@@ -101,8 +92,7 @@ export function validateEntity(entity: string, value: unknown): ValidationResult
   if (pre) {
     return pre
   }
-  const root = loadFile(file)
-  return validateParsed(value, root, buildSchemas())
+  return validateParsed(value, loadFile(file), buildSchemas())
 }
 
 /** 校验原始 JSON 文本：解析、深度/秘密/版本/结构依次判定。 */

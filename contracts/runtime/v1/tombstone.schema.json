@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dschat.local/contracts/runtime/v1/tombstone.schema.json",
   "type": "object",
-  "required": ["schemaVersion", "tombstoneId", "entityKind", "entityId", "versionVector", "generation", "active", "supersededBy", "revision", "createdAt", "ttlMs", "acknowledgedDeviceIds"],
+  "required": ["schemaVersion", "tombstoneId", "entityKind", "entityId", "versionVector", "generation", "active", "supersededBy", "revision", "createdAt", "acknowledgedDeviceIds"],
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
@@ -18,7 +18,7 @@
     "supersededBy": { "type": ["string", "null"], "pattern": "^tomb_[0-9A-Za-z]{8,}$" },
     "revision": { "$ref": "common.schema.json#/$defs/Revision" },
     "createdAt": { "$ref": "common.schema.json#/$defs/EpochMs" },
-    "ttlMs": { "type": "integer", "minimum": 0 },
+    "ttl": { "type": ["integer", "null"], "minimum": 0 },
     "acknowledgedDeviceIds": { "type": "array", "maxItems": 50, "items": { "type": "string" } }
   }
 }

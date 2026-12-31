@@ -84,7 +84,7 @@
       "additionalProperties": false,
       "required": ["actionKind", "trigger"],
       "properties": {
-        "actionKind": { "type": "string" },
+        "actionKind": { "$ref": "common.schema.json#/$defs/ActionKind" },
         "policyRef": { "type": ["string", "null"], "pattern": "^pol_[0-9A-Za-z]{8,}$" },
         "trigger": { "type": "string", "enum": ["auto_prerun", "manual"] }
       }

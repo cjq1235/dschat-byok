@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dschat.local/contracts/runtime/v1/learning-checkpoint.schema.json",
   "type": "object",
-  "required": ["schemaVersion", "id", "workspaceId", "evidenceIds", "teachingPhase", "retellState", "teachable", "gateStatus", "summary", "revision"],
+  "required": ["schemaVersion", "id", "workspaceId", "evidenceIds", "teachingPhase", "retellState", "teachable", "gateStatus", "revision"],
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
@@ -14,13 +14,13 @@
     "retellState": { "type": "string", "enum": ["none", "pending", "corrected", "not_applicable"] },
     "teachable": { "type": "boolean" },
     "gateStatus": { "type": "string", "enum": ["open", "passed", "denied", "blocked"] },
-    "reasonCode": { "type": ["string", "null"], "maxLength": 500 },
-    "summary": { "type": "string", "maxLength": 2000 },
+    "reasonCode": { "type": ["string", "null"], "minLength": 1, "maxLength": 500 },
+    "summary": { "type": "string", "maxLength": 500 },
     "sealedAt": { "type": ["integer", "null"], "minimum": 0 },
     "revision": { "$ref": "common.schema.json#/$defs/Revision" }
   },
   "if": { "properties": { "gateStatus": { "enum": ["denied", "blocked"] } } },
-  "then": { "required": ["reasonCode"] },
+  "then": { "required": ["reasonCode"], "properties": { "reasonCode": { "type": "string", "minLength": 1, "maxLength": 500 } } },
   "else": {
     "if": { "properties": { "gateStatus": { "enum": ["open", "passed"] } } },
     "then": { "properties": { "reasonCode": { "type": "null" } } }

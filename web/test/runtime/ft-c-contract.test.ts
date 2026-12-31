@@ -31,7 +31,14 @@ test('FT-C07 载荷命中秘密字段名 / 形态：SECRET_FIELD_FORBIDDEN', () 
   assert.ok(bearer.some((h) => h.kind === 'form'))
 })
 
-const BANNED_MODULE_SPECIFIERS = [/^react$/, /^react-dom$/, /^@tauri-apps\//, /^electron$/]
+const BANNED_MODULE_SPECIFIERS = [
+  /^react$/,
+  /^react-dom$/,
+  /^@tauri-apps\//,
+  /^electron$/,
+  /^node:fs$/,
+  /^node:crypto$/,
+]
 const BANNED_GLOBALS = [
   /\bfetch\(/,
   /XMLHttpRequest/,

@@ -8,13 +8,13 @@
     "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
     "id": { "type": "string", "pattern": "^att_[0-9A-Za-z]{8,}$", "maxLength": 64 },
     "logicalRunId": { "type": "string", "pattern": "^lrun_[0-9A-Za-z]{8,}$", "maxLength": 64 },
-    "assignmentId": { "type": ["string", "null"], "pattern": "^assign_[0-9A-Za-z]{8,}$" },
+    "assignmentId": { "type": ["string", "null"], "pattern": "^asgn_[0-9A-Za-z]{8,}$" },
     "leaseId": { "type": ["string", "null"], "pattern": "^lease_[0-9A-Za-z]{8,}$" },
     "profileHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
     "status": { "type": "string", "enum": ["pending", "running", "succeeded", "failed", "cancelled", "blocked"] },
     "startedAt": { "type": ["integer", "null"], "minimum": 0 },
     "finishedAt": { "type": ["integer", "null"], "minimum": 0 },
-    "fallbackChain": { "type": "array", "maxItems": 10, "items": { "$ref": "fallback-attempt.schema.json" } },
+    "fallbackChain": { "type": "array", "maxItems": 50, "items": { "type": "string", "pattern": "^fb_[0-9A-Za-z]{8,}$" } },
     "revision": { "$ref": "common.schema.json#/$defs/Revision" }
   }
 }

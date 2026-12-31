@@ -6,7 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
-    "id": { "type": "string", "pattern": "^queue_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "id": { "type": "string", "pattern": "^offq_[0-9A-Za-z]{8,}$", "maxLength": 64 },
     "opType": { "type": "string", "enum": ["upsert", "delete", "restore"] },
     "entityKind": { "type": "string", "enum": ["LearningWorkspace", "LearningQa", "LearningCheckpoint", "CardDraft", "FlashCard", "CardGroup"] },
     "entityId": { "type": "string" },

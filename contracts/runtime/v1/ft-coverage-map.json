@@ -1270,10 +1270,8 @@
       "requirementIds": [
         "ORCH-01"
       ],
-      "errorCodes": [
-        "DEPENDENCY_TIMEOUT"
-      ],
-      "scenario": "超时沿依赖链传播：DEPENDENCY_TIMEOUT",
+      "errorCodes": [],
+      "scenario": "终态分离：partial/timed_out 不冒充 completed（状态断言，无错误码）",
       "evidencePath": "work/desktop-runtime/l1/pr2-rules/"
     },
     {

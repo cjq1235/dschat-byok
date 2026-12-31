@@ -11,6 +11,10 @@
     "EpochMs": { "type": "integer", "minimum": 0 },
     "Revision": { "type": "integer", "minimum": 1 },
     "Sha256Hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "ActionKind": {
+      "type": "string",
+      "enum": ["public_upload", "publish_release", "external_pr", "paid_api_call", "cloud_gpu_alloc", "dependency_install", "container_pull"]
+    },
     "ErrorCode": {
       "type": "string",
       "enum": [
@@ -119,7 +123,7 @@
       "required": ["kind", "url", "title"],
       "properties": {
         "kind": { "type": "string", "enum": ["citation", "search", "read_url"] },
-        "url": { "type": "string", "pattern": "^https?://[^\\s]+$", "maxLength": 2048 },
+        "url": { "type": "string", "format": "http-url", "maxLength": 2048 },
         "title": { "type": "string", "maxLength": 200 },
         "excerpt": { "type": "string", "maxLength": 2000 }
       }

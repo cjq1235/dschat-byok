@@ -40,7 +40,7 @@ test('FT-F08 活动墓碑六成员合法样本；闭集外非法样本 CONTRACT_
     supersededBy: null,
     revision: 1,
     createdAt: 1767100800000,
-    ttlMs: 2592000000,
+    ttl: 2592000000,
     acknowledgedDeviceIds: ['dev01'],
   }
   for (const kind of ['LearningWorkspace', 'LearningQa', 'LearningCheckpoint', 'CardDraft', 'FlashCard', 'CardGroup']) {
@@ -57,7 +57,7 @@ test('FT-F11 本地实体打包后无账号引用；夹带字段拒绝', () => {
   assert.ok(clean.ok)
   const leak = validateEntity('offline-queue-item', {
     schemaVersion: 'runtime/v1',
-    id: 'queue_ww99xx00',
+    id: 'offq_ww99xx00',
     opType: 'upsert',
     entityKind: 'CardDraft',
     entityId: 'draft_ii99jj00',
@@ -76,7 +76,7 @@ test('FT-F11 本地实体打包后无账号引用；夹带字段拒绝', () => {
 test('FT-F13 队列/信封 entityKind 六成员闭集拒绝；缺设备分量契约结构通过', () => {
   const bad = validateEntity('offline-queue-item', {
     schemaVersion: 'runtime/v1',
-    id: 'queue_ww99xx00',
+    id: 'offq_ww99xx00',
     opType: 'upsert',
     entityKind: 'LearningProfile',
     entityId: 'x',
@@ -101,7 +101,7 @@ test('FT-F13 队列/信封 entityKind 六成员闭集拒绝；缺设备分量契
     supersededBy: null,
     revision: 1,
     createdAt: 1767100800000,
-    ttlMs: 2592000000,
+    ttl: 2592000000,
     acknowledgedDeviceIds: [],
   })
   assert.ok(emptyVector.ok)

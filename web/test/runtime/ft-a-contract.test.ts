@@ -30,7 +30,7 @@ test('FT-A02 major 版本不兼容：CONTRACT_VERSION_UNSUPPORTED', () => {
 })
 
 test('FT-A03 顶层未知字段 / 跨域禁配：CONTRACT_FIELD_UNKNOWN', () => {
-  const top = validateEntity('run-handle', { runId: 'run_a1b2c3d4', unexpected: 'x' })
+  const top = validateEntity('run-handle', { schemaVersion: 'runtime/v1', runId: 'run_a1b2c3d4', unexpected: 'x' })
   assert.equal(top.ok, false)
   assert.equal(top.ok ? '' : top.code, 'CONTRACT_FIELD_UNKNOWN')
 

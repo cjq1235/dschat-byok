@@ -8,10 +8,7 @@
     "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
     "id": { "type": "string", "pattern": "^pol_[0-9A-Za-z]{8,}$", "maxLength": 64 },
     "runId": { "type": "string", "pattern": "^run_[0-9A-Za-z]{8,}$", "maxLength": 64 },
-    "actionKind": {
-      "type": "string",
-      "enum": ["public_upload", "publish_release", "external_pr", "paid_api_call", "cloud_gpu_alloc", "dependency_install", "container_pull"]
-    },
+    "actionKind": { "$ref": "common.schema.json#/$defs/ActionKind" },
     "actionClass": { "type": "string", "enum": ["A0", "A1", "A2", "A3", "A4", "A5"] },
     "policyMode": { "type": "string", "const": "auto_exec" },
     "rollbackGate": {
