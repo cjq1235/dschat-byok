@@ -10,7 +10,7 @@
     "testedCodeCommitSha": "98740befffb3fc426066673814bbf38acc64f5fc",
     "implementationHeadSha": "98740befffb3fc426066673814bbf38acc64f5fc",
     "reportedAt": "2026-12-31",
-    "reviewStatus": "PASS（R2 复审通过；待 P0 全局终审，未推 PR3）",
+    "reviewStatus": "PASS（PR3 R2 独立审核 PASS + P0 全局终审 Round 1 PASS）",
     "reviewHistory": {
       "r1": {
         "verdict": "REQUEST_CHANGES（1 Medium + 4 Low + 3 Info）",
@@ -80,6 +80,44 @@
           "R2-3（info）：EMPTY_TEXT 信封级 .code 断言在 ft-e-admission.test.ts L86–93 非 FT 辅助测试，ftRefs FT-C02/E09 为契约空字段层，PR 正文与终审如实说明。",
           "R2-4（info）：部分 FT 标题子串匹配为描述性文字。"
         ]
+      },
+      "globalFinalReviewR1": {
+        "verdict": "pass",
+        "round": 1,
+        "reviewerId": "s_000HEpjqWDG",
+        "reviewedHeadSha": "56ed6e918ed6623efd3bab4267a463ea6d1d4dc8",
+        "codeCommitSha": "98740befffb3fc426066673814bbf38acc64f5fc",
+        "stackBaseSha": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+        "archive": "docs/review/p0-global-final-review-r1.md；work/desktop-runtime/l2/review-global-r1.json",
+        "independentGates": "干净克隆实测 pnpm test 660 pass / 0 fail、test:runtime 217 pass / 39 文件、legacy 443 pass、type/lint/build exit 0；探针重跑零 diff；47 码按测试函数块独立核实。",
+        "nonBlockingFindings": [
+          {
+            "id": "F-01",
+            "severity": "low",
+            "message": "LOCAL-01 的 adrs 误挂 ADR-024（VLLM-01 的 vLLM 分层 ADR），plan §12.1 应为 ADR-019、ADR-023；FT-I14 与错误码映射不受影响。"
+          },
+          {
+            "id": "F-02",
+            "severity": "low",
+            "message": "LEASE_EXPIRED 无直接 ErrorEnvelope.code 断言：规则层 expireLease 为 pass 状态迁移，该码仅作 audit.reasonCode；fakes/node.ts 守卫失败分支（无在途租约/心跳未丢失）复用 LEASE_EXPIRED 信封亦无直断言。属证据分层标注缺口，非功能缺陷。"
+          },
+          {
+            "id": "F-03",
+            "severity": "info",
+            "message": "EMPTY_TEXT 精确 RuleResult.code 断言在非 FT 辅助测试；ftRefs FT-C02/E09 仅断言空白判定谓词。规则分支真实产出 EMPTY_TEXT。"
+          },
+          {
+            "id": "F-04",
+            "severity": "info",
+            "message": "覆盖生成器按文件/标题归因，存在同文件多测试张冠李戴风险（R2-2 已知）；本次独立按函数块复核 46/47 直断言成立，LEASE_EXPIRED 除外。"
+          },
+          {
+            "id": "F-05",
+            "severity": "info",
+            "message": "SEQ_CONFLICT 复用为 afterSeq 已回收/非法游标受控错误码（ERR-P3-4 已登记）；CURSOR_RECYCLED/CURSOR_INVALID 落 audit.reasonCode 与信封 detail 字段，信封无非 Schema 字段并经 makeError validateEntity，裁决合规。"
+          }
+        ],
+        "commitDisciplineNote": "终审 PASS 之后仅新增该两份终审报告归档并更新本报告审核状态字段；web/ 源码、测试与 scripts/ 相对代码 commit 98740be 零 diff。终审非阻断备注未在 PASS 后擅改代码或元数据，原样移交 Owner 审阅。"
       }
     },
     "commitDiscipline": "不可变提交，未 amend：A=1b556fa → A2=2c213a3 → B=d92632d（L2 证据初稿，位于 A2 与 A3 之间）→ A3=399c27c → 54e16d6（报告定稿，R1 被审 HEAD）→ b8297fb（R1 审核报告归档）→ 530971a（合入经 R3 审核的 PR2 head 5bc1d95）→ A4=98740be（本次 R1 返工：fakes 源码/测试/脚本/契约/勘误/重新生成的 L2 产物与两个 evidencePath 索引目录）→ B4=本次证据报告定稿。A4..B4 仅 report-pr3.json/.md 两份报告文件，不含 web/ 代码或测试改动。；R2 PASS 后另起一次审核归档 commit（仅新增 review-r2 两份报告与更新 report-pr3 审核状态字段，代码/测试零 diff）。",

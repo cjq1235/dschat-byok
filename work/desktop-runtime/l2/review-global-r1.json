@@ -1,0 +1,1136 @@
+{
+ "verdict": "pass",
+ "round": 1,
+ "reviewed_head_sha": "56ed6e918ed6623efd3bab4267a463ea6d1d4dc8",
+ "reviewed_code_commit_sha": "98740befffb3fc426066673814bbf38acc64f5fc",
+ "stack_base_sha": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+ "upstream_main_sha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+ "reviewer_id": "s_000HEpjqWDG",
+ "independence_statement": "全新全局终审 Agent，未参与 PR1/PR2/PR3 任何实现或切片审核；只读被审 worktree，未 commit/push/开改/合并 PR，未 merge/rebase；全部克隆、门禁、探针重跑在 /tmp/p0-global-review/clean-clone 独立克隆内执行，未改动被审 worktree；审毕被审 worktree git status --porcelain 为空、HEAD 未变。",
+ "remote_prs": {
+  "11": {
+   "title": "纯文档冲突合并",
+   "state": "open",
+   "merged": false,
+   "head": "63da04b393edf40d025ee68c8de0e7b97d8f775a",
+   "branch": "(文档)",
+   "base": "main"
+  },
+  "12": {
+   "title": "P0 PR1 契约层",
+   "state": "open",
+   "merged": false,
+   "head": "f3a1491708b4a5e1374368e2d6726f638e884312",
+   "branch": "feat/runtime-p0-pr1-contracts",
+   "base": "main"
+  },
+  "13": {
+   "title": "P0 PR2 规则层",
+   "state": "open",
+   "merged": false,
+   "head": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+   "branch": "feat/runtime-p0-pr2-rules",
+   "base": "main"
+  },
+  "pr3": {
+   "note": "本地分支 feat/runtime-p0-pr3-fakes 尚未推 fork、未开 PR；fork 上不存在该分支（gh api 实测）"
+  }
+ },
+ "gates": [
+  {
+   "cmd": "pnpm install --frozen-lockfile",
+   "cwd": "web",
+   "exit": 0,
+   "pass": null,
+   "fail": null,
+   "files": null,
+   "note": "lockfile 零 diff；pnpm store 复用",
+   "log": "logs/install.log"
+  },
+  {
+   "cmd": "pnpm type",
+   "cwd": "web",
+   "exit": 0,
+   "pass": null,
+   "fail": null,
+   "files": null,
+   "note": "tsc 无类型错误",
+   "log": "logs/type.log"
+  },
+  {
+   "cmd": "pnpm lint",
+   "cwd": "web",
+   "exit": 0,
+   "pass": 0,
+   "fail": 0,
+   "files": 356,
+   "note": "oxlint 0 warning / 0 error，356 文件，与自报一致",
+   "log": "logs/lint.log"
+  },
+  {
+   "cmd": "pnpm test",
+   "cwd": "web",
+   "exit": 0,
+   "pass": 660,
+   "fail": 0,
+   "files": 93,
+   "note": "443 legacy + 217 runtime",
+   "log": "logs/test.log"
+  },
+  {
+   "cmd": "pnpm test:runtime",
+   "cwd": "web",
+   "exit": 0,
+   "pass": 217,
+   "fail": 0,
+   "files": 39,
+   "note": "test/runtime/**/*.test.ts 递归 glob",
+   "log": "logs/test-runtime.log"
+  },
+  {
+   "cmd": "node --import .../loader.mjs --test test/*.test.ts",
+   "cwd": "web",
+   "exit": 0,
+   "pass": 443,
+   "fail": 0,
+   "files": 56,
+   "note": "legacy 根直跑，零回归",
+   "log": "logs/legacy.log"
+  },
+  {
+   "cmd": "pnpm build",
+   "cwd": "web",
+   "exit": 0,
+   "pass": null,
+   "fail": null,
+   "files": null,
+   "note": "Rspack 编译成功；dist 为忽略产物未提交",
+   "log": "logs/build.log"
+  },
+  {
+   "cmd": "run-l2-probes.mts",
+   "cwd": "repo root",
+   "exit": 0,
+   "note": "三链路确定性重跑，一致性自检通过",
+   "log": "logs/l2-probes.log"
+  },
+  {
+   "cmd": "build-l2-meta.mts",
+   "cwd": "repo root",
+   "exit": 0,
+   "note": "14 需求 / 47 码 / 0 uncovered；重跑后 git status/diff 零变化，未改报告审核状态与归档",
+   "log": "logs/l2-meta.log"
+  }
+ ],
+ "baseline_chain_verification": {
+  "measured_in_clean_clone": true,
+  "anchors": [
+   {
+    "sha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+    "label": "origin/main",
+    "legacy": 443,
+    "legacyFiles": 56,
+    "runtime": 0,
+    "runtimeFiles": 0,
+    "total": 443,
+    "fail": 0
+   },
+   {
+    "sha": "f3a1491708b4a5e1374368e2d6726f638e884312",
+    "label": "PR1 head",
+    "legacy": 443,
+    "legacyFiles": 56,
+    "runtime": 50,
+    "runtimeFiles": 13,
+    "total": 493,
+    "fail": 0
+   },
+   {
+    "sha": "4f2ef41b8fff395a6a8bed35a0744afcbfd2aed8",
+    "label": "PR2 R2",
+    "legacy": 443,
+    "legacyFiles": 56,
+    "runtime": 169,
+    "runtimeFiles": 26,
+    "total": 612,
+    "fail": 0
+   },
+   {
+    "sha": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+    "label": "PR2 R3",
+    "legacy": 443,
+    "legacyFiles": 56,
+    "runtime": 173,
+    "runtimeFiles": 26,
+    "total": 616,
+    "fail": 0
+   },
+   {
+    "sha": "56ed6e918ed6623efd3bab4267a463ea6d1d4dc8",
+    "label": "HEAD",
+    "legacy": 443,
+    "legacyFiles": 56,
+    "runtime": 217,
+    "runtimeFiles": 39,
+    "total": 660,
+    "fail": 0
+   }
+  ],
+  "note": "相邻增量均有新增测试支撑；全程 fail=0；legacy 443 全程零回归。",
+  "arithmetic": "443+217=660；443+173=616；443+169=612；443+50=493"
+ },
+ "error_code_matrix": [
+  {
+   "code": "CONTRACT_VERSION_UNSUPPORTED",
+   "layer": "契约",
+   "triggerFunction": "validateEntity（契约握手版本校验）",
+   "testFile": "test/runtime/ft-a-contract.test.ts",
+   "testTitle": "FT-A02 major 版本不兼容：CONTRACT_VERSION_UNSUPPORTED",
+   "assertionLine": 29,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A02"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CONTRACT_FIELD_MISSING",
+   "layer": "契约",
+   "triggerFunction": "validateEntity（必填字段校验）",
+   "testFile": "test/runtime/ft-a-contract.test.ts",
+   "testTitle": "FT-A01 必填字段缺失：CONTRACT_FIELD_MISSING",
+   "assertionLine": 23,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A01",
+    "FT-F13",
+    "FT-F14"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CONTRACT_FIELD_UNKNOWN",
+   "layer": "契约",
+   "triggerFunction": "validateEntity（未知字段/跨域禁配）",
+   "testFile": "test/runtime/ft-a-contract.test.ts",
+   "testTitle": "FT-A03 顶层未知字段 / 跨域禁配：CONTRACT_FIELD_UNKNOWN",
+   "assertionLine": 35,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A03"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CONTRACT_ENUM_UNKNOWN",
+   "layer": "契约",
+   "triggerFunction": "validateEntity / classifyActionKind（枚举闭集校验）",
+   "testFile": "test/runtime/ft-a-contract.test.ts",
+   "testTitle": "FT-A04 枚举闭集外取值：CONTRACT_ENUM_UNKNOWN",
+   "assertionLine": 55,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A04"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CONTRACT_MALFORMED_JSON",
+   "layer": "契约",
+   "triggerFunction": "validateEntity（未知实体/非法载荷兜底）",
+   "testFile": "test/runtime/ft-a-contract.test.ts",
+   "testTitle": "FT-A05 malformed JSON / 超深度：CONTRACT_MALFORMED_JSON",
+   "assertionLine": 61,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A05"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "SECRET_FIELD_FORBIDDEN",
+   "layer": "契约",
+   "triggerFunction": "checkSecrets（载荷秘密禁区扫描）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：凭据根跨访阻断（FT-C06）/ 外发秘密阻断（FT-C07、FT-C10）",
+   "assertionLine": 43,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-C07",
+    "FT-I09",
+    "FT-C10"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "RUN_TIMEOUT",
+   "layer": "执行",
+   "triggerFunction": "FakeRuntime 脚本化终态 timed_out（端口方法）",
+   "testFile": "test/runtime/fakes/runtime-ft.test.ts",
+   "testTitle": "FT-A09 事件流超时：RUN_TIMEOUT，保持当前 owner 不自动切换",
+   "assertionLine": 62,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A09",
+    "FT-D05"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "RUN_CANCELLED",
+   "layer": "执行",
+   "triggerFunction": "cancelRun / propagateCancel（显式取消传播）",
+   "testFile": "test/runtime/fakes/runtime-ft.test.ts",
+   "testTitle": "FT-A10 显式取消：RUN_CANCELLED，终态回收子进程",
+   "assertionLine": 87,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A10",
+    "FT-G12"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "RUN_PROCESS_LOST",
+   "layer": "执行",
+   "triggerFunction": "persistenceLost / orphanReclaim（重启孤儿回收）",
+   "testFile": "test/runtime/fakes/card-ft.test.ts",
+   "testTitle": "FT-D15 重启后 owner 未持久化：回 UNASSIGNED，在途 run 标 RUN_PROCESS_LOST 不自动续跑",
+   "assertionLine": 33,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A11",
+    "FT-H11",
+    "FT-G15",
+    "FT-D15"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "OUTPUT_TOO_LARGE",
+   "layer": "执行",
+   "triggerFunction": "FakeRuntime 输出预算终态（端口方法）",
+   "testFile": "test/runtime/fakes/runtime-ft.test.ts",
+   "testTitle": "FT-A13 输出超 maxOutputBytes：OUTPUT_TOO_LARGE，终止当前 run",
+   "assertionLine": 132,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-A13"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "PATH_FORBIDDEN",
+   "layer": "执行",
+   "triggerFunction": "checkPath（路径禁区/词法归一化）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：路径越界拒绝（FT-C01）/ 命令白名单拒绝（FT-C03）/ 注入拒绝（FT-C04）",
+   "assertionLine": 24,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-C01",
+    "FT-I13"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "COMMAND_FORBIDDEN",
+   "layer": "执行",
+   "triggerFunction": "checkCommand（命令白名单）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：路径越界拒绝（FT-C01）/ 命令白名单拒绝（FT-C03）/ 注入拒绝（FT-C04）",
+   "assertionLine": 28,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-C03"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "INJECTION_REJECTED",
+   "layer": "执行",
+   "triggerFunction": "scanInjection/checkCommand（注入特征匹配）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：路径越界拒绝（FT-C01）/ 命令白名单拒绝（FT-C03）/ 注入拒绝（FT-C04）",
+   "assertionLine": 32,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-C04"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "AUTH_UNAUTHENTICATED",
+   "layer": "通道",
+   "triggerFunction": "applyOwnerError（401 路由）",
+   "testFile": "test/runtime/rules/ft-d-owner-route.test.ts",
+   "testTitle": "FT-D01 401 映射 AUTH_UNAUTHENTICATED → OWNER_BLOCKED",
+   "assertionLine": 32,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-D01",
+    "FT-D09"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "AUTH_FORBIDDEN",
+   "layer": "通道",
+   "triggerFunction": "applyOwnerError（403 路由）",
+   "testFile": "test/runtime/rules/ft-d-owner-route.test.ts",
+   "testTitle": "FT-D02 403 映射 AUTH_FORBIDDEN → OWNER_BLOCKED",
+   "assertionLine": 40,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-D02",
+    "FT-D09"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CHANNEL_UNAVAILABLE",
+   "layer": "通道",
+   "triggerFunction": "resolveRoute（通道不可用裁决）",
+   "testFile": "test/runtime/rules/ft-d-owner-route.test.ts",
+   "testTitle": "FT-D03 通道不可用：CHANNEL_UNAVAILABLE 保持 owner，穷尽备胎记 route_mismatch",
+   "assertionLine": 47,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-D03",
+    "FT-D09"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "OWNER_UNASSIGNED",
+   "layer": "仲裁",
+   "triggerFunction": "requestNetworkToolCall（未归属拒绝联网）",
+   "testFile": "test/runtime/rules/ft-d-owner-route.test.ts",
+   "testTitle": "FT-D04 未归属即联网：OWNER_UNASSIGNED 拒绝工具调用",
+   "assertionLine": 60,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-D04"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "OWNER_CONFLICT",
+   "layer": "仲裁",
+   "triggerFunction": "requestSwitchOwner / rejectSecondOwner（切换前置冲突）",
+   "testFile": "test/runtime/rules/ft-d-owner-route.test.ts",
+   "testTitle": "FT-D07 切换前置未排空：拒绝切换 OWNER_CONFLICT",
+   "assertionLine": 87,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-D08",
+    "FT-D07",
+    "FT-D11"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "OWNER_BLOCKED_ERROR",
+   "layer": "仲裁",
+   "triggerFunction": "confirmBlockedExit（阻塞态未确认拒绝退出）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：阻塞态未显式确认不退出（FT-D10），确认后才回目标 owner",
+   "assertionLine": 92,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-D05",
+    "FT-D10"
+   ],
+   "notes": "FT-D10 直断言 error.code === OWNER_BLOCKED_ERROR（ft-d-owner-route L112 + security-l2 L92），区别于 OWNER_BLOCKED 状态；已核实为真码断言，非仅状态。",
+   "retriableFalse": true
+  },
+  {
+   "code": "CREDENTIAL_ROOT_CROSS_ACCESS",
+   "layer": "仲裁",
+   "triggerFunction": "checkCredentialRootAccess（凭据根跨访）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：凭据根跨访阻断（FT-C06）/ 外发秘密阻断（FT-C07、FT-C10）",
+   "assertionLine": 39,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-C06",
+    "FT-C10"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CAPABILITY_UNSUPPORTED",
+   "layer": "通道",
+   "triggerFunction": "Adapter attach（Fake 端口）/ 能力三源交集裁决",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：Adapter 闭集挂载，dsh-go 等闭集外标识拒绝（不自动换通道）",
+   "assertionLine": 223,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-D06",
+    "FT-D14"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "EVIDENCE_BROKEN",
+   "layer": "业务",
+   "triggerFunction": "evaluateDraft / appendEvidenceAllowed（证据/教学资格断裂）",
+   "testFile": "test/runtime/rules/ft-b-evidence.test.ts",
+   "testTitle": "FT-B02 孤儿证据：无合法事件链 → EVIDENCE_BROKEN + GATE_DENIED",
+   "assertionLine": 17,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-E01",
+    "FT-E02",
+    "FT-E06"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CHECKPOINT_MISSING",
+   "layer": "业务",
+   "triggerFunction": "evaluateDraft（检查点对象/标识缺失分支）",
+   "testFile": "test/runtime/rules/ft-e-admission.test.ts",
+   "testTitle": "FT-E06 续接检查点缺失 / 封口非法：CHECKPOINT_MISSING / EVIDENCE_BROKEN",
+   "assertionLine": 44,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-E06"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "DRAFT_NOT_SEALED",
+   "layer": "业务",
+   "triggerFunction": "evaluateDraft（草稿未封口分支）",
+   "testFile": "test/runtime/rules/ft-e-admission.test.ts",
+   "testTitle": "FT-E07 草稿未封口即准入：DRAFT_NOT_SEALED",
+   "assertionLine": 51,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-E07",
+    "FT-J08"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "GATE_DENIED",
+   "layer": "业务",
+   "triggerFunction": "evaluateDraft（gateStatus/retell/阶段/查重分支）",
+   "testFile": "test/runtime/integration/retell-gate-l2.test.ts",
+   "testTitle": "L2 复述门禁：pending 复述拒绝准入（GATE_DENIED / RETELL_PENDING），corrected 放行",
+   "assertionLine": 34,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-E03",
+    "FT-E08",
+    "FT-J08"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "EMPTY_TEXT",
+   "layer": "业务",
+   "triggerFunction": "evaluateDraft（文本空白/空串 textGuard 分支）",
+   "testFile": "test/runtime/rules/ft-e-admission.test.ts",
+   "testTitle": "规则补充：正面全空白 / 背面空串 → EMPTY_TEXT 精确码断言",
+   "assertionLine": 89,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-C02",
+    "FT-E09"
+   ],
+   "notes": "精确 RuleResult.code 断言在非 FT 辅助测试 ft-e-admission L89/L93；ftRefs FT-C02/E09 仅断言空白判定谓词（blankTextField）。规则分支真实产出 EMPTY_TEXT，trace 应标注分层。INFO。",
+   "retriableFalse": true
+  },
+  {
+   "code": "SEQ_CONFLICT",
+   "layer": "业务",
+   "triggerFunction": "addRunEvent（同序异哈希）/ subscribeRunEvents（陈旧游标受控错误）",
+   "testFile": "test/runtime/fakes/runtime-ft.test.ts",
+   "testTitle": "FT-A14 重启前事件流续接：afterSeq 游标回放一致性，不重放已确认事件；背压暂停/零丢小事件；已回收游标显式错误",
+   "assertionLine": 177,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-F07",
+    "FT-A08"
+   ],
+   "notes": "复用为 afterSeq 已回收/非法游标受控错误码（ERR-P3-4）；信封经 makeError validateEntity，CURSOR_RECYCLED/CURSOR_INVALID 落 audit.reasonCode 与信封 detail 字段，无非 Schema 字段。",
+   "retriableFalse": true
+  },
+  {
+   "code": "RESTORE_INVALID",
+   "layer": "业务",
+   "triggerFunction": "FakeBackup.restore（显式 restore 实体入队校验）",
+   "testFile": "test/runtime/rules/ft-f-sync.test.ts",
+   "testTitle": "FT-F14 显式 restore RESTORE_INVALID；闭集实体拒绝入队",
+   "assertionLine": 94,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-F14"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "ROUTE_MISMATCH",
+   "layer": "路由",
+   "triggerFunction": "resolveRoute / requestedAligns（请求/有效路由失配）",
+   "testFile": "test/runtime/rules/ft-d-owner-route.test.ts",
+   "testTitle": "FT-G16 补充：requested/effective 失配 ROUTE_MISMATCH",
+   "assertionLine": 185,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G16"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "INVALID_DEPENDENCY_SPEC",
+   "layer": "编排",
+   "triggerFunction": "validateTrack（依赖规格自依赖/键名非法）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G07 依赖规格非法：自依赖 INVALID_DEPENDENCY_SPEC",
+   "assertionLine": 104,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G07",
+    "FT-G09",
+    "FT-G17"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "DEPENDENCY_NOT_FOUND",
+   "layer": "编排",
+   "triggerFunction": "evaluateTaskDependencies（上游 taskKey 缺失）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G02 依赖未就绪：DEPENDENCY_NOT_FOUND",
+   "assertionLine": 56,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G02"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "DEPENDENCY_FAILED",
+   "layer": "编排",
+   "triggerFunction": "evaluateTaskDependencies（上游 failed/partial）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G03 依赖失败：DEPENDENCY_FAILED",
+   "assertionLine": 65,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G03",
+    "FT-G04"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "DEPENDENCY_TIMEOUT",
+   "layer": "编排",
+   "triggerFunction": "evaluateTaskDependencies（等待预算超时）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G05 依赖超时：DEPENDENCY_TIMEOUT，预算取 min(dependsOnMs, 剩余 totalMs)",
+   "assertionLine": 91,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G05"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "DUPLICATE_TASK_KEY",
+   "layer": "编排",
+   "triggerFunction": "validateTrack（同任务键重复）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G06 同任务键：DUPLICATE_TASK_KEY",
+   "assertionLine": 98,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G06"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "CYCLE_DETECTED",
+   "layer": "编排",
+   "triggerFunction": "validateTrack / hasCycle（依赖成环）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G08 循环：CYCLE_DETECTED",
+   "assertionLine": 111,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G08"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "LOGICAL_RUN_STILL_RUNNING",
+   "layer": "编排",
+   "triggerFunction": "reuseLogicalRun（在跑 logicalRun）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G10 logical run 仍在跑：LOGICAL_RUN_STILL_RUNNING，不调 Provider",
+   "assertionLine": 125,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G10"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "LOGICAL_RUN_ALREADY_COMPLETED",
+   "layer": "编排",
+   "triggerFunction": "reuseLogicalRun（已完成 logicalRun）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G11 已完成：LOGICAL_RUN_ALREADY_COMPLETED，不新建 attempt、不二次结算",
+   "assertionLine": 133,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G11"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "SCHEDULE_LIMIT_EXCEEDED",
+   "layer": "编排",
+   "triggerFunction": "validateTrack（maxDepth>1 / 并发>2）",
+   "testFile": "test/runtime/rules/ft-g-dag.test.ts",
+   "testTitle": "FT-G14 调度上限：深度 >1 / 并发 >2 → SCHEDULE_LIMIT_EXCEEDED",
+   "assertionLine": 167,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-G14"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "NODE_OFFLINE",
+   "layer": "节点",
+   "triggerFunction": "evaluateDispatch / reconnectNode（离线/未配对/坏指纹）",
+   "testFile": "test/runtime/fakes/node-ft.test.ts",
+   "testTitle": "FT-H06 重连指纹一致性校验：配对通过回 online；不通过保持离线转重新配对",
+   "assertionLine": 92,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-H03"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "LEASE_EXPIRED",
+   "layer": "节点",
+   "triggerFunction": "expireLease / heartbeatLost（心跳丢失；reasonCode 承载，无直断言）",
+   "testFile": "test/runtime/rules/ft-h-node.test.ts",
+   "testTitle": "FT-H03 补充：心跳丢失到期 LEASE_EXPIRED，可重派 requeued",
+   "assertionLine": 86,
+   "verifiedDirectCodeAssertion": false,
+   "ftRefs": [
+    "FT-H05"
+   ],
+   "notes": "无直接 ErrorEnvelope.code 断言：expireLease/reclaimExpired 为 pass 状态迁移，LEASE_EXPIRED 仅作 audit.reasonCode（ft-h-node L86 / node-ft H05 断言 expired 状态与 history）；fakes/node.ts 守卫失败分支复用该码信封但无直断言。LOW，非阻断。",
+   "retriableFalse": true
+  },
+  {
+   "code": "LEASE_CONFLICT",
+   "layer": "节点",
+   "triggerFunction": "evaluateDispatch / hasActiveLeaseConflict（同 logicalRun 活跃租约）",
+   "testFile": "test/runtime/rules/ft-h-node.test.ts",
+   "testTitle": "FT-H09 租约冲突：LEASE_CONFLICT，状态不变",
+   "assertionLine": 70,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-H09"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "NODE_CAPABILITY_MISMATCH",
+   "layer": "节点",
+   "triggerFunction": "evaluateDispatch / missingNodeCapabilities（能力位缺失）",
+   "testFile": "test/runtime/rules/ft-h-node.test.ts",
+   "testTitle": "FT-H10 节点能力不匹配：NODE_CAPABILITY_MISMATCH，记审计",
+   "assertionLine": 77,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-H10"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "TASK_NOT_RECLAIMABLE",
+   "layer": "节点",
+   "triggerFunction": "reclaimExpired（不可重派 hold）",
+   "testFile": "test/runtime/fakes/node-ft.test.ts",
+   "testTitle": "FT-H08 不可回收：TASK_NOT_RECLAIMABLE，租约 hold、人工介入，不自动重派",
+   "assertionLine": 126,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-H08"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "BACKUP_FAILED",
+   "layer": "备份",
+   "triggerFunction": "verifyBackup / FakeBackup.capture（写失败/哈希不符）",
+   "testFile": "test/runtime/fakes/backup-ft.test.ts",
+   "testTitle": "FT-I03 备份写失败注入：BACKUP_FAILED，目标虚拟内容原状，阻断后续破坏性动作",
+   "assertionLine": 31,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-I01",
+    "FT-I03"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "BACKUP_QUOTA_EXHAUSTED",
+   "layer": "备份",
+   "triggerFunction": "evaluateQuota（分轨配额耗尽，在用保留）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：A2 备份未就位阻断动作（FT-I01），备份/恢复哈希一致（FT-I02），配额耗尽不删在用副本（FT-I04），备份路径越界（FT-I13）",
+   "assertionLine": 181,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-I04"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "RESTORE_CONFLICT",
+   "layer": "备份",
+   "triggerFunction": "evaluateRestoreConflicts（目标漂移冲突）",
+   "testFile": "test/runtime/rules/ft-i-backup.test.ts",
+   "testTitle": "FT-I06 恢复冲突：RESTORE_CONFLICT，不静默覆盖",
+   "assertionLine": 44,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-I06"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  },
+  {
+   "code": "POLICY_BLOCKED",
+   "layer": "策略",
+   "triggerFunction": "evaluatePolicy / evaluateLocalModel（预算/曝光/本地模型禁用）",
+   "testFile": "test/runtime/fakes/security-l2.test.ts",
+   "testTitle": "L2 集成复核：A2 备份未就位阻断动作（FT-I01），备份/恢复哈希一致（FT-I02），配额耗尽不删在用副本（FT-I04），备份路径越界（FT-I13）",
+   "assertionLine": 158,
+   "verifiedDirectCodeAssertion": true,
+   "ftRefs": [
+    "FT-I08",
+    "FT-I10"
+   ],
+   "notes": "",
+   "retriableFalse": true
+  }
+ ],
+ "error_code_closure": {
+  "total": 47,
+  "schema_enum": 47,
+  "codes_ts_equals_schema_enum": true,
+  "all_retriable_false": true,
+  "ft_refs_bidirectional_with_map": true,
+  "codes_without_map_ft": [],
+  "direct_code_assertion_true": 46,
+  "direct_code_assertion_gap": [
+   "LEASE_EXPIRED"
+  ],
+  "independent_method": "按 test() 函数块边界解析，不依赖 error-code-coverage.json 的文件级标题归因；逐码定位 .code 精确相等断言行。"
+ },
+ "ft_and_trace_verification": {
+  "ft_total": 130,
+  "group_counts": {
+   "A": 17,
+   "B": 7,
+   "C": 11,
+   "D": 16,
+   "E": 13,
+   "F": 14,
+   "G": 17,
+   "H": 12,
+   "I": 14,
+   "J": 9
+  },
+  "owner_counts": {
+   "PR1": 25,
+   "PR2": 88,
+   "PR3": 17
+  },
+  "continuous_numbering": true,
+  "no_duplicate_or_out_of_matrix_id": true,
+  "map_unchanged_since_pr1": true,
+  "map_diff_f3a14917_to_HEAD": "empty",
+  "named_test_coverage": "130/130 FT 均有具名 test('FT-…')；无矩阵外游离 FT；无缺注册",
+  "trace_requirements": 14,
+  "requirements_without_p0_ft": [
+   "VLLM-01"
+  ],
+  "trace_matrix_vs_map_ft_consistent": true,
+  "trace_matrix_vs_map_code_consistent": true,
+  "evidencePath_exist_all": true,
+  "l1_index": {
+   "total": 88,
+   "matches_ownerPr2": true,
+   "testFile_title_exist": true
+  },
+  "l2_index": {
+   "total": 17,
+   "matches_ownerPr3": true,
+   "testFile_title_exist": true
+  },
+  "honesty": {
+   "VLLM_01": "无 P0 FT；level=null；note 标注 L4/L5 真实模型/并发/GPU 未闭环，未伪映射",
+   "GOOG_01": "L1 规则 + L2 Fake 适配器/凭据边界部分闭环；真实 Gemini CLI/agy 模型与 CLI 留 L4 验证位",
+   "BK21_BK26": "附录 C 的 L3–L5 调研项未映射为 P0 L1/L2 已验证；L3/L4/L5 证据字段均为 null 并附原因",
+   "levels": {
+    "L1": "PR1/PR2 规则/契约单测",
+    "L2": "PR3 Fake 本地探针（纯内存、确定性虚拟时钟）",
+    "L3": null,
+    "L4": null,
+    "L5": null
+   }
+  },
+  "adr_mismatch": "LOCAL-01 trace adrs=[ADR-019, ADR-024]，plan §12.1 为 [ADR-019, ADR-023]；ADR-024 属 VLLM-01。LOW（见 F-01）"
+ },
+ "rules_and_exceptions_check": {
+  "forbidden_imports_in_rules": "无 node:fs/node:crypto/node:path/node:net/child_process/localStorage/document/window/fetch/require（仅注释提及 node:path）",
+  "module_mutable_state": "无模块级可变状态；无 exported let/var；顶层均为 readonly 转换表/模式表",
+  "exceptions_e01_e18": "18 条异常在 pr2-exception-coverage.json 均有确定性错误码、安全状态、恢复/回滚与审计事件；emitted eventType/outcome 与规则源码一致",
+  "spot_checks": [
+   "E-02 CYCLE_DETECTED",
+   "E-04 CHANNEL_UNAVAILABLE",
+   "E-08 RUN_PROCESS_LOST",
+   "E-10 BACKUP_QUOTA_EXHAUSTED",
+   "E-11 RESTORE_CONFLICT",
+   "E-12 EVIDENCE_BROKEN/DRAFT_NOT_SEALED/EMPTY_TEXT/GATE_DENIED",
+   "E-13 GATE_DENIED",
+   "E-09 BACKUP_FAILED"
+  ],
+  "retell_gate": "ERR-4 复述门禁已闭环：pending → GATE_DENIED / RETELL_PENDING，corrected 放行；批量混 pending 整回滚 pending"
+ },
+ "walkthroughs_check": {
+  "main_chain": {
+   "dir": "work/desktop-runtime/l2/walkthrough",
+   "files_present": [
+    "track.json",
+    "events.jsonl",
+    "evidence.json",
+    "checkpoint.json",
+    "admissions.json",
+    "inbox-batch.json",
+    "audit-events.jsonl"
+   ],
+   "two_tasks_completed": true,
+   "provenance_reader_to_executor": true,
+   "events_per_run_seq_unique": true,
+   "evidence_text_view_plus_webSources": true,
+   "evidence_hash_recomputable": true,
+   "checkpoint_passed_teachable_sealed": true,
+   "explicit_admitted": true,
+   "ai_card_two_phase": "pending 阶段 inReviewQueue=false、不进复习/同步；批量 submitted 后 admitted",
+   "audit_complete_no_secret": true,
+   "trace_bidirectional": true
+  },
+  "chain_backup": {
+   "dir": "work/desktop-runtime/l2/chain-backup",
+   "files_present": [
+    "backup-records.json",
+    "policy-decision.json",
+    "audit-events.jsonl"
+   ],
+   "backup_failed": true,
+   "action_blocked_target_unchanged": "targetBefore/After 哈希一致（7c1b3400…）",
+   "retry_recorded_then_allowed": true,
+   "quota_keeps_in_use": true,
+   "restore_conflict_conflicted": "RESTORE_CONFLICT / status=conflicted / explicit_confirm"
+  },
+  "chain_node": {
+   "dir": "work/desktop-runtime/l2/chain-node",
+   "files_present": [
+    "leases.json",
+    "fallbacks.json",
+    "node-events.json",
+    "audit-events.jsonl"
+   ],
+   "lease_expired_expired_trace": true,
+   "requeued_idempotent_dedup": true,
+   "not_reclaimable_held": "TASK_NOT_RECLAIMABLE，Task held，不被新租约抢占",
+   "fallback_ring": "same_role_alt → declared_cheap_api → local → skip（FT-I08 断言闭环顺序）；未授权不切",
+   "offline_rejected": "NODE_OFFLINE",
+   "orphan_no_auto_resume": "RUN_PROCESS_LOST"
+  },
+  "l2_integration_scenarios": [
+   "J05 批量一条失败整批回滚",
+   "G12 取消传播",
+   "A17 chainKind 隔离",
+   "C06/C10 凭据根跨访阻断",
+   "retell pending L2 阻断与批次回滚"
+  ],
+  "artifact_consistency_test": "l2-artifact-consistency.test.ts 用内存驱动器深比较磁盘 JSON/JSONL，通过",
+  "secret_scan": "全目录 JSON/JSONL 无 sk-/Bearer/token/私钥；唯一 userinfo 命中为 R1 审核报告中引用的被拒样例 URL，非真实泄露"
+ },
+ "rollback_and_redline_check": {
+  "existing_business_code_zero_change": "除新增 runtime 域/测试/契约/夹具/工作产物/审核报告外，既有 web/src 业务文件零修改",
+  "package_json_diff": "仅 scripts.test 与 scripts.test:runtime 增加双引号 glob \"test/runtime/**/*.test.ts\"；无 dependencies/devDependencies 改动",
+  "lockfile_diff": "zero",
+  "decisions_md_unchanged": true,
+  "docs_non_review_untouched": "docs/ 下仅 docs/review/ 审核记录，无其他文档混入代码 PR",
+  "agents_md_section4_byte_identical": true,
+  "agents_md_change": "仅 §2 目录/证据索引行",
+  "web_github_ci_untouched": true,
+  "no_tauri_go_shell_or_credential_code": true,
+  "main_checkout": "/home/user/Doubao/chats/729305557991426/chat-app 仍为 docs/desktop-learning-workbench-plan 分支，HEAD e184975，仅原有未跟踪 web/.github/",
+  "pr3_slice_boundary": "5bc1d95..56ed6e9：PR2 规则源码零修改；PR2 测试仅 ft-ownership-map.test.ts 一处 M；其余为新增 fakes/L2/索引/勘误/报告",
+  "pr1_contracts_frozen_after_f3a14917": true
+ },
+ "slice_review_chain_verification": {
+  "pr1": {
+   "r1": "request_changes (2d244a9)",
+   "r2": "pass (c2df1b49)",
+   "reviewer_independent": "报告记录独立审核，未参与实现"
+  },
+  "pr2": {
+   "r1": "request_changes 6M+9L (79b2ff0b)",
+   "r2": "pass (4f2ef41b)",
+   "r3": "pass 复述门禁/精确码/ERR-4 补丁 (99444847)",
+   "reviewer_independent": true
+  },
+  "pr3": {
+   "r1": "request_changes 1M+4L+3I (54e16d64)",
+   "r2": "pass (985d7ec)",
+   "reviewer_independent": true
+  },
+  "reviewed_head_ancestor_check": "7 个归档 reviewed_head_sha 全部为 56ed6e9 祖先（git merge-base --is-ancestor 全 OK）",
+  "post_pass_commits": "PASS 后 commit 仅审核归档/证据状态更新；PR2 R2→R3 跨片定向补丁已有 R3 报告闭环覆盖 99444847，99444847→5bc1d95 web/scripts 零 diff",
+  "pr3_archive_delta": "985d7ec..56ed6e9 仅 4 文件：p0-pr3-code-review-r2.md、report-pr3.json/md、review-pr3-r2.json；web/ 与 scripts/ 零 diff",
+  "note": "归档 JSON 未持久化 s_ 形式 agent_id；独立性以各轮报告自述 + R1 返工→R2/R3 PASS 链条佐证。"
+ },
+ "errata_reconciliation": {
+  "pr2_errata": {
+   "ERR-1": "E-11 恢复冲突审计 outcome 用 failed（闭集无 conflict），由 status=conflicted + reasonCode 承载；与 FT-I06 断言一致",
+   "ERR-2": "actionClass/actionKind/BackupRecord.kind 三类术语映射；与 policy.ts/classifyActionKind 一致",
+   "ERR-3": "E-04/E-17 审计事件边界：RUN_TIMEOUT→tool_invocation/failed；CHANNEL_UNAVAILABLE→role_fallback/route_mismatch；与 D03/D05 一致",
+   "ERR-4": "FT-E06 子条件分码短路顺序；与 gates.ts 及 ERR-P3-1 一致"
+  },
+  "pr3_errata": {
+   "ERR-P3-1": "E06 精确分码矩阵，与 admission-errata.test.ts 断言一致",
+   "ERR-P3-2": "复述门禁 closed，规则层 PR2 R3 补齐，merge 530971a 入本分支；无旧“复述未实现”矛盾表述残留",
+   "ERR-P3-3": "PR1 R2 两项非阻断备注（schemaVersion 豁免 / 数组 undefined 归一化）知悉，无冲突",
+   "ERR-P3-4": "A14/A15 map 短标签与 §9.3 场景漂移；双侧场景由测试覆盖；SEQ_CONFLICT 复用为陈旧游标码，信封 schema 合规"
+  },
+  "cross_consistency": "PR2 与 PR3 勘误互相一致；未发现旧矛盾表述；冻结 Schema/枚举未被改写"
+ },
+ "findings": [
+  {
+   "id": "F-01",
+   "severity": "low",
+   "belongsToSlice": "PR3",
+   "file": "work/desktop-runtime/l2/trace-matrix.json",
+   "line": null,
+   "message": "LOCAL-01 的 adrs 误挂 ADR-024（VLLM-01 的 vLLM 分层 ADR），plan §12.1 应为 ADR-019、ADR-023；FT-I14 与错误码映射不受影响。",
+   "suggested_fix": "将 LOCAL-01 adrs 中 ADR-024 改为 ADR-023，保持与 §12.1 ADR 关联表一致。"
+  },
+  {
+   "id": "F-02",
+   "severity": "low",
+   "belongsToSlice": "PR3",
+   "file": "web/src/runtime/fakes/node.ts",
+   "line": 221,
+   "message": "LEASE_EXPIRED 无直接 ErrorEnvelope.code 断言：规则层 expireLease 为 pass 状态迁移，该码仅作 audit.reasonCode；fakes/node.ts 守卫失败分支（无在途租约/心跳未丢失）复用 LEASE_EXPIRED 信封亦无直断言。属证据分层标注缺口，非功能缺陷。",
+   "suggested_fix": "在 error-code-coverage/证据矩阵中标注 LEASE_EXPIRED 由审计 reasonCode + expired 状态承载；可选补一条 fakes 守卫失败路径的 error.code 直断言。"
+  },
+  {
+   "id": "F-03",
+   "severity": "info",
+   "belongsToSlice": "PR2",
+   "file": "web/test/runtime/rules/ft-e-admission.test.ts",
+   "line": 89,
+   "message": "EMPTY_TEXT 精确 RuleResult.code 断言在非 FT 辅助测试；ftRefs FT-C02/E09 仅断言空白判定谓词。规则分支真实产出 EMPTY_TEXT。",
+   "suggested_fix": "在 trace/覆盖索引中诚实标注“契约谓词 FT + 规则码辅助测试”分层；冻结 codes.ts 无需改动。"
+  },
+  {
+   "id": "F-04",
+   "severity": "info",
+   "belongsToSlice": "PR3",
+   "file": "work/desktop-runtime/l2/error-code-coverage.json",
+   "line": null,
+   "message": "覆盖生成器按文件/标题归因，存在同文件多测试张冠李戴风险（R2-2 已知）；本次独立按函数块复核 46/47 直断言成立，LEASE_EXPIRED 除外。",
+   "suggested_fix": "后续可将归因下沉到 test 函数块级；当前不阻断 P0 退出。"
+  },
+  {
+   "id": "F-05",
+   "severity": "info",
+   "belongsToSlice": "PR3",
+   "file": "web/src/runtime/fakes/runtime.ts",
+   "line": 353,
+   "message": "SEQ_CONFLICT 复用为 afterSeq 已回收/非法游标受控错误码（ERR-P3-4 已登记）；CURSOR_RECYCLED/CURSOR_INVALID 落 audit.reasonCode 与信封 detail 字段，信封无非 Schema 字段并经 makeError validateEntity，裁决合规。",
+   "suggested_fix": "保持现状；如后续新增专用陈旧游标码再回写闭集。"
+  }
+ ],
+ "summary": "P0 §10.2 退出条件实质满足：47 码闭集与 Schema 枚举闭合、retriable 恒 false、ftRefs 与 map 双向一致；130 FT 分组/归属/连续号闭合，14 需求 ADR→工作项→端口/码→FT→证据路径双向可反查；规则层纯净、18 异常有确定性处置与审计；三条 L2 链路在纯内存 Fake 下端到端闭环且磁盘产物经内存驱动器深比较一致；干净克隆全量门禁全绿（660/0、217/0/39、443/0/56、lint 356 零警、build 成功），基线链零回归；证据层级诚实（VLLM-01/GOOG-01/L3-L5 不虚报）；纯新增可回退，既有业务零改动，审核归档链完整。遗留 1 low（trace ADR 标注）+ 1 low（LEASE_EXPIRED 直断言缺口）+ 3 info，均不阻断 P0 退出。",
+ "evidence_refs": [
+  "logs/install.log",
+  "logs/type.log",
+  "logs/lint.log",
+  "logs/test.log",
+  "logs/test-runtime.log",
+  "logs/legacy.log",
+  "logs/build.log",
+  "logs/l2-probes.log",
+  "logs/l2-meta.log",
+  "contracts/runtime/v1/ft-coverage-map.json",
+  "work/desktop-runtime/l2/trace-matrix.json",
+  "work/desktop-runtime/l2/error-code-coverage.json",
+  "work/desktop-runtime/l1/pr2-exception-coverage.json",
+  "work/desktop-runtime/l1/pr2-rules/index.json",
+  "work/desktop-runtime/l2/pr3-runtime/index.json",
+  "work/desktop-runtime/l2/walkthrough/",
+  "work/desktop-runtime/l2/chain-backup/",
+  "work/desktop-runtime/l2/chain-node/"
+ ]
+}
