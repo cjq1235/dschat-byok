@@ -4,7 +4,7 @@
  */
 import type { RuleResult, AuditInput } from '../route/result.js'
 import { failRule, passRule } from '../route/result.js'
-import { TEACHING_PHASES } from '../../contracts/enums.js'
+import { RETELL_STATES, TEACHING_PHASES } from '../../contracts/enums.js'
 import type { DraftLike, ExistingCard, GateOutcome, PriorDecision } from './types.js'
 
 function audit(outcome: 'success' | 'denied' | 'blocked', reasonCode: string | null, detail: string): AuditInput {
@@ -42,6 +42,28 @@ export function evaluateDraft(draft: DraftLike, existingCards: ExistingCard[]): 
   if (!draft.checkpoint || !draft.checkpoint.id) {
     reasonCodes.push('CHECKPOINT_MISSING')
     return failRule('CHECKPOINT_MISSING', { admitted: false, reasonCodes }, audit('denied', 'CHECKPOINT_MISSING', '缺少对应学习检查点'))
+  }
+
+  // 复述门禁（§5.7/§6.4/FT-E03）：retellState 省略按默认 none；闭集外 → CONTRACT_ENUM_UNKNOWN；
+  // pending 复述未达标 → GATE_DENIED，审计本地 reasonCode=RETELL_PENDING（Error.code 仍为闭集码 GATE_DENIED）。
+  const retellState = draft.checkpoint.retellState ?? 'none'
+  if (!RETELL_STATES.includes(retellState)) {
+    reasonCodes.push('CONTRACT_ENUM_UNKNOWN')
+    return failRule(
+      'CONTRACT_ENUM_UNKNOWN',
+      { admitted: false, reasonCodes },
+      audit('denied', 'ILLEGAL_RETELL_STATE', `非法复述状态: ${String(retellState)}`),
+      'ILLEGAL_RETELL_STATE',
+    )
+  }
+  if (retellState === 'pending') {
+    reasonCodes.push('GATE_DENIED')
+    return failRule(
+      'GATE_DENIED',
+      { admitted: false, reasonCodes },
+      audit('denied', 'RETELL_PENDING', '复述未达标（pending），拒绝准入'),
+      'RETELL_PENDING',
+    )
   }
 
   // 检查点门禁状态：未 passed → GATE_DENIED；不可教 → EVIDENCE_BROKEN。

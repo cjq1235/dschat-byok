@@ -47,7 +47,9 @@ test('FT-F07 同序号哈希不一致：SEQ_CONFLICT', () => {
   const existing = [mkItem({ id: 'run_1', seq: 1, seqHash: 'h_old' })]
   const conflict = dedupSequence(existing, 'run_1', 1, 'h_new')
   assert.equal(conflict.status, 'conflict')
+  assert.equal(conflict.code, 'SEQ_CONFLICT')
   const dup = dedupSequence(existing, 'run_1', 1, 'h_old')
+  assert.equal(dup.code, null)
   assert.equal(dup.status, 'duplicate')
 })
 

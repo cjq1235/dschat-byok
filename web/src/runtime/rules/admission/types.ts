@@ -1,13 +1,15 @@
 /**
  * 准入规则输入类型（对齐 §5.10.6/7/8 与 PR1 冻结 schema 闭集）。
  */
-import type { AdmissionDecision, AdmissionTrack, ChainKind, GateStatus, TeachingPhase } from '../../contracts/enums.js'
+import type { AdmissionDecision, AdmissionTrack, ChainKind, GateStatus, RetellState, TeachingPhase } from '../../contracts/enums.js'
 
 export interface CheckpointLike {
   id: string
   gateStatus: GateStatus
   teachable: boolean
   sealed: boolean
+  /** 复述状态（§5.7 闭集）；省略按规格默认 'none'。 */
+  retellState?: RetellState
 }
 
 export interface DraftLike {
