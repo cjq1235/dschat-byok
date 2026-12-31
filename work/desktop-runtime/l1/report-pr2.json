@@ -7,12 +7,12 @@
     "stackParentSha": "f3a1491708b4a5e1374368e2d6726f638e884312",
     "stackNote": "本分支栈叠在 PR1 最终已审 PASS head f3a14917…（上游 PR #12 已 OPEN，未合并）；PR1 主分支原基线为 origin/main b7f8744。",
     "sliceRange": "f3a1491708b4a5e1374368e2d6726f638e884312..HEAD",
-    "implementationCommitSha": "862cf36cf7420414464e22f757b6f93bf818334b",
-    "testedCodeCommitSha": "862cf36cf7420414464e22f757b6f93bf818334b",
-    "implementationHeadSha": "862cf36cf7420414464e22f757b6f93bf818334b",
+    "implementationCommitSha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
+    "testedCodeCommitSha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
+    "implementationHeadSha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
     "reportedAt": "2026-12-31",
-    "reviewStatus": "PASS（R2 复审通过）",
-    "commitDiscipline": "两步不可变提交：代码/测试/coverage/errata 为 commit A（862cf36…）；本报告两份证据文件为 commit B；未 amend A/B，未自引用。",
+    "reviewStatus": "R1/R2 PASS；R3 定向补丁待独立复审（补齐 retellState 复述门禁与 SEQ_CONFLICT/EMPTY_TEXT 精确码断言）",
+    "commitDiscipline": "R3 两步不可变提交：代码/测试/errata 为 commit A_r3（f2e5233…，父提交 4b03f174…）；本报告两份证据文件为 commit B_r3；未 amend，未自引用，未 push。",
     "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
     "evidenceLevel": "L1",
     "evidenceLevelNote": "本 PR 全部证据为无副作用纯函数单测（L1）；L2 Fake Runtime/事件流/节点/备份闭环用例归 PR3，L3 浏览器/真机、L4 395 真实并发压测、L5 vLLM GPU 验证本 PR 均未取得数据，记 null + 原因，不虚标。",
@@ -43,7 +43,18 @@
         "reportPath": "docs/review/p0-pr2-code-review-r2.md",
         "jsonPath": "work/desktop-runtime/l1/review-pr2-r2.json"
       }
-    ]
+    ],
+    "r3Patch": {
+      "trigger": "PR3 Fake 集成层 R1 独立审核抓出的两处继承自 PR2 规则层的真实缺口（F1 medium 复述门禁未编码；F4 low SEQ_CONFLICT/EMPTY_TEXT 仅状态级弱断言），按 P0 §10.4 在 PR2 同片分支修复，不跨片夹带。",
+      "codeCommitSha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
+      "parentCommitSha": "4b03f174f4ff2a10a36539d527ef49f7ed3b32fe",
+      "retellGate": "CheckpointLike 增加 retellState?: RetellState（省略按规格默认 none）；evaluateDraft 复述分支位于检查点存在性之后、gateStatus 判定之前。闭集外 → CONTRACT_ENUM_UNKNOWN（审计 reasonCode ILLEGAL_RETELL_STATE）；pending → GATE_DENIED / 审计 card_admission·denied·reasonCode RETELL_PENDING；none/corrected/not_applicable 放行。",
+      "exactCodeAssertions": "dedupSequence 返回值补 code 字段（冲突 SEQ_CONFLICT，新/幂等 null）；FT-A08、FT-F07 补 code===SEQ_CONFLICT；FT-E 辅助测试命中空文本分支并断言 code===EMPTY_TEXT、审计 outcome=denied、reasonCode=EMPTY_TEXT。",
+      "newAuxTests": 4,
+      "newAuxTestNote": "4 条均为非 FT 命名辅助测试（标题不含 FT- token）：复述四态放行、非法复述 CONTRACT_ENUM_UNKNOWN、EMPTY_TEXT 精确码、批次复述 pending 整批回滚；未新增顶层 FT- ID，累计 FT 仍 25(PR1)+88(PR2)=113。",
+      "errata": "ERR-4 登记 FT-E06 子条件分码映射与规格内部张力（§5.9.3 #23 vs §9.3 FT-E06），与 gates.ts 短路顺序逐字对齐；R2-N1 非阻断备注闭合。",
+      "verdictPending": "R3 正式审核结论由 organizer 后续归档，本报告不提前记 PASS。"
+    }
   },
   "environment": {
     "node": "v22.24.0",
@@ -103,12 +114,12 @@
       {
         "cmd": "pnpm type",
         "exitCode": 0,
-        "durationSec": 7.016
+        "durationSec": 7
       },
       {
         "cmd": "pnpm lint",
         "exitCode": 0,
-        "durationSec": 2.1,
+        "durationSec": 3,
         "files": 328,
         "warnings": 0,
         "errors": 0
@@ -116,32 +127,39 @@
       {
         "cmd": "pnpm test",
         "exitCode": 0,
-        "durationSec": 23.122,
-        "tests": 612,
-        "pass": 612,
+        "durationSec": 23,
+        "tests": 616,
+        "pass": 616,
         "fail": 0,
-        "formula": "legacy 443 + runtime 169 = 612",
+        "formula": "legacy 443 + runtime 173 = 616；基线 612 + 本次新增非 FT 辅助测试 4 = 616",
         "formulaCheck": true
       },
       {
         "cmd": "pnpm test:runtime",
         "exitCode": 0,
-        "durationSec": 7.2,
-        "tests": 169,
-        "pass": 169,
+        "durationSec": 8,
+        "tests": 173,
+        "pass": 173,
         "fail": 0,
         "testFiles": 26,
         "formula": "PR1 根 runtime 13 文件 + PR2 规则 13 文件（含 immutability 辅助测试）= 26 文件",
         "formulaCheck": true
       },
       {
+        "cmd": "legacy node --test test/*.test.ts（tsx loader）",
+        "exitCode": 0,
+        "tests": 443,
+        "pass": 443,
+        "fail": 0
+      },
+      {
         "cmd": "pnpm build",
         "exitCode": 0,
-        "durationSec": 9.79,
+        "durationSec": 18,
         "distCommitted": false
       }
     ],
-    "legacyCheck": "非 runtime 旧链路 443 条保持不变（612 − 169 = 443），与 PR1 收尾口径一致。",
+    "legacyCheck": "非 runtime 旧链路 443 条保持不变（616 − 173 = 443），与 PR1 收尾口径一致。",
     "runtimeTestFiles": [
       "web/test/runtime/fixtures.test.ts",
       "web/test/runtime/ft-a-contract.test.ts",
@@ -170,7 +188,7 @@
       "web/test/runtime/rules/ft-structure.test.ts",
       "web/test/runtime/rules/immutability.test.ts"
     ],
-    "gateEvidenceLogs": "/tmp/p0-pr2-gates/{type,lint,test,test-runtime,build}.log"
+    "gateEvidenceLogs": "/tmp/p0-pr2-r3-gates/{install,type,lint,test,test-runtime,legacy,build}.log"
   },
   "ftOwnership": {
     "total": 130,
@@ -454,7 +472,7 @@
       },
       {
         "code": "EMPTY_TEXT",
-        "reason": "空文本门禁分支已在规则 gates 内实现；主归属 FT-C02/FT-E09 为 ownerPr===1，PR1 契约/准入层已断言，PR2 无同名 FT 顶层断言"
+        "reason": "空文本门禁分支已在规则 gates 内实现；主归属 FT-C02/FT-E09 为 ownerPr===1，PR1 契约/准入层已断言。R3 补一条 PR2 非 FT 辅助测试直接命中该分支并断言 code===EMPTY_TEXT、审计 outcome=denied、reasonCode=EMPTY_TEXT（未新增顶层 FT- ID）"
       }
     ],
     "note": "LEASE_EXPIRED / TASK_NOT_RECLAIMABLE / BACKUP_FAILED 的规则纯函数在相邻 PR2 FT 旁路断言；其主归属 FT-H05/FT-H08/FT-I03 为 ownerPr===3，L2 Fake 流程留 PR3，不在 PR2 重复注册同名 FT。"
