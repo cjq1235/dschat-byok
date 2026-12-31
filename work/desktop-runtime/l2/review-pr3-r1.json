@@ -1,0 +1,310 @@
+{
+  "verdict": "request_changes",
+  "round": 1,
+  "reviewed_head_sha": "54e16d644d1aa6a2be4c27cac279e061bdda8d60",
+  "code_commit_sha": "399c27c9c2729445474fe607cdccbbc67274f2d6",
+  "parent_base_sha": "4b03f174f4ff2a10a36539d527ef49f7ed3b32fe",
+  "reviewer_role": "独立审核 Agent（R1），未参与 PR1/PR2/PR3 任何实现或先前审核；本报告仅在 /tmp/p0-pr3-review/ 下写盘，被审 worktree 未被修改/提交/推送。",
+  "independence": "首次接触被审切片；门禁与复现均在隔离临时克隆（/tmp/p0-pr3-review/base-clone、/tmp/p0-pr3-review/repro-clone）中独立实跑，未复用实现者日志结论。",
+  "scope": {
+    "worktree": "/home/user/Doubao/chats/729305557991426/wt-p0-pr3",
+    "branch": "feat/runtime-p0-pr3-fakes",
+    "protected_zero_diff": [
+      "contracts/", "fixtures/", "web/src/runtime/contracts/", "web/src/runtime/rules/",
+      "web/package.json", "web/pnpm-lock.yaml", ".gitignore", "web/.github/"
+    ],
+    "single_allowed_pr2_test_change": "web/test/runtime/rules/ft-ownership-map.test.ts"
+  },
+  "gate_results": [
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "cwd": "wt-p0-pr3/web",
+      "exitCode": 0,
+      "durationMs": 584,
+      "pass": null,
+      "fail": null,
+      "files": null,
+      "lockfileChanged": false,
+      "logPath": "/tmp/p0-pr3-review/logs/install.log",
+      "note": "Already up to date；pnpm-lock.yaml 无 diff。"
+    },
+    {
+      "command": "pnpm type",
+      "cwd": "wt-p0-pr3/web",
+      "exitCode": 0,
+      "durationMs": null,
+      "pass": null,
+      "fail": null,
+      "files": null,
+      "logPath": "/tmp/p0-pr3-review/logs/type.log",
+      "note": "tsc -p tsconfig.json 无类型错误。"
+    },
+    {
+      "command": "pnpm lint",
+      "cwd": "wt-p0-pr3/web",
+      "exitCode": 0,
+      "durationMs": 2100,
+      "pass": null,
+      "fail": null,
+      "files": 354,
+      "warnings": 0,
+      "errors": 0,
+      "logPath": "/tmp/p0-pr3-review/logs/lint.log",
+      "note": "oxlint 354 files，0 warning / 0 error。"
+    },
+    {
+      "command": "pnpm test",
+      "cwd": "wt-p0-pr3/web",
+      "exitCode": 0,
+      "durationMs": null,
+      "pass": 651,
+      "fail": 0,
+      "files": 93,
+      "logPath": "/tmp/p0-pr3-review/logs/test.log",
+      "note": "基线 612 + 新增 39 = 651（基线在 base-clone 4b03f174 独立实测 612）。"
+    },
+    {
+      "command": "pnpm test:runtime",
+      "cwd": "wt-p0-pr3/web",
+      "exitCode": 0,
+      "durationMs": 11211,
+      "pass": 208,
+      "fail": 0,
+      "files": 37,
+      "logPath": "/tmp/p0-pr3-review/logs/test-runtime.log",
+      "note": "基线 169 + 新增 39 = 208；shell find test/runtime -name '*.test.ts' = 37，与报告一致。"
+    },
+    {
+      "command": "node --import /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs --test test/*.test.ts",
+      "cwd": "wt-p0-pr3/web",
+      "exitCode": 0,
+      "durationMs": 15963,
+      "pass": 443,
+      "fail": 0,
+      "files": 56,
+      "logPath": "/tmp/p0-pr3-review/logs/test-legacy.log",
+      "note": "根直属 legacy 443/0，与基线 443 一致，零回归。"
+    },
+    {
+      "command": "pnpm build",
+      "cwd": "wt-p0-pr3/web",
+      "exitCode": 0,
+      "durationMs": 9600,
+      "pass": null,
+      "fail": null,
+      "files": null,
+      "logPath": "/tmp/p0-pr3-review/logs/build.log",
+      "note": "rspack 编译成功；web/dist/ 未提交（git status 无 dist）。"
+    }
+  ],
+  "baseline_independently_verified": {
+    "checkedOutSha": "4b03f174f4ff2a10a36539d527ef49f7ed3b32fe",
+    "baselineClone": "/tmp/p0-pr3-review/base-clone",
+    "legacyRoot": { "pass": 443, "fail": 0, "files": 56 },
+    "runtime": { "pass": 169, "fail": 0, "files": 26 },
+    "full": { "pass": 612, "fail": 0 },
+    "arithmetic": "612 + 39 = 651；169 + 39 = 208；legacy 443 = 443（零回归），与报告自报一致。"
+  },
+  "ft_verification": {
+    "totalUniqueFtInTitles": 130,
+    "matrixTotal": 130,
+    "equalToMatrix": true,
+    "ownerGroups": { "1": 25, "2": 88, "3": 17 },
+    "orphanTokens": [],
+    "callsites": 151,
+    "multiCallsiteIds": ["FT-C11", "FT-B05", "FT-C01", "FT-D03", "FT-G16", "FT-F09", "FT-F14", "FT-G01", "FT-G11", "FT-H02", "FT-H03", "FT-H10", "FT-I01", "FT-I06", "FT-J05"],
+    "note": "130 个唯一 FT ID 全部由真实 test('FT-…') 标题首位注册；全仓（含根直属 test/*.test.ts）token 集合与矩阵完全相等，无游离 ID、无矩阵外 ID；同 ID 多点为参数化/重复注册，未用于灌水唯一计数。",
+    "pr3Owned17": [
+      { "id": "FT-A09", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "line": 54, "conclusion": "真实驱动 FakeRuntime 脚本化 timed_out 终端：断言 RUN_TIMEOUT、retriable=false、账号未自动切换、审计 RUN_TIMEOUT；非空转。" },
+      { "id": "FT-A10", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "line": 71, "conclusion": "显式取消 RUN_CANCELLED：acknowledged/recycled/reasonCode 断言，终态回收、审计 cancelled，订阅终态终止不再投递。" },
+      { "id": "FT-A11", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "line": 90, "conclusion": "进程丢失 RUN_PROCESS_LOST：在途 run 受控拒绝；不存在/已回收 run 订阅同样受控拒绝，不自动续跑。" },
+      { "id": "FT-A12", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "line": 106, "conclusion": "乱序待序缓冲：仅回流 seq=1，seq=3 缺口未补造；afterSeq=1/2 续读不提前吐出，序列单调递增。" },
+      { "id": "FT-A13", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "line": 125, "conclusion": "OUTPUT_TOO_LARGE：200000B > 100000B 预算终止 run，retriable=false，审计 blocked；L2 真实触发并断言该码（PR2 未直接测，闭环成立）。" },
+      { "id": "FT-A14", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "line": 137, "conclusion": "实现为 afterSeq 游标回放一致性；与计划 §9.3 A14「背压超缓冲上限」场景漂移，见 F3。" },
+      { "id": "FT-A15", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "line": 151, "conclusion": "实现为同种子双世界快照/回放一致性；计划 §9.3 A15「afterSeq 已回收显式错误」未覆盖，见 F3。" },
+      { "id": "FT-D15", "file": "web/test/runtime/fakes/card-ft.test.ts", "line": 29, "conclusion": "重启未持久化：recoverAfterRestart(null,1) → RUN_PROCESS_LOST；快照 UNASSIGNED/offline/无账号上下文，审计在途丢失。" },
+      { "id": "FT-H04", "file": "web/test/runtime/fakes/node-ft.test.ts", "line": 40, "conclusion": "配对后派发 running、activeLeaseCount=1、心跳续期在途。" },
+      { "id": "FT-H05", "file": "web/test/runtime/fakes/node-ft.test.ts", "line": 56, "conclusion": "心跳丢失 15s > leaseTimeout：审计 LEASE_EXPIRED，租约终态 requeued；expired 瞬态未单独断言（见 F8）。" },
+      { "id": "FT-H06", "file": "web/test/runtime/fakes/node-ft.test.ts", "line": 70, "conclusion": "指纹通过回 online；不通过 NODE_OFFLINE 且保持离线；pairing 状态未回退 pairing_rejected（见 F8）。" },
+      { "id": "FT-H07", "file": "web/test/runtime/fakes/node-ft.test.ts", "line": 86, "conclusion": "可重派同幂等键新租约 running，活跃租约仅 1 份（幂等去重不二次结算）。" },
+      { "id": "FT-H08", "file": "web/test/runtime/fakes/node-ft.test.ts", "line": 105, "conclusion": "不可重派 TASK_NOT_RECLAIMABLE，租约 hold；hold 后新派发不重置 hold 租约，不被抢占。" },
+      { "id": "FT-H11", "file": "web/test/runtime/fakes/node-ft.test.ts", "line": 127, "conclusion": "孤儿恢复 runLost=true、审计 RUN_PROCESS_LOST/failed，节点 orphaned，不自动续接。" },
+      { "id": "FT-H12", "file": "web/test/runtime/fakes/node-ft.test.ts", "line": 140, "conclusion": "孤儿节点再派发 NODE_OFFLINE 拒派，掉线期间不续发新任务。" },
+      { "id": "FT-I03", "file": "web/test/runtime/fakes/backup-ft.test.ts", "line": 25, "conclusion": "写失败注入 BACKUP_FAILED/retriable=false，目标虚拟内容前后 deepEqual 原状，审计 backup_capture/failed；重试 recorded + 64 位哈希复算一致。" },
+      { "id": "FT-J06", "file": "web/test/runtime/fakes/card-ft.test.ts", "line": 42, "conclusion": "崩溃重启：已 admitted 批次按幂等键复用不重复准入；未完成批次 restartUnfinishedBatch 保持 pending；rejected 终态键不复用。重启为规则层状态透传，未重新实例化 FakeWorld（见 F8 备注）。" }
+    ],
+    "fakeTestAssessment": "未发现恒真断言、仅 typeof 检查或 FT 字符串只出现在注释的用例；17 个 FT 均驱动 Fake + PR1/PR2 规则/契约真实裁决。"
+  },
+  "error_code_verification": {
+    "totalCodes": 47,
+    "reportedCovered": 47,
+    "reportedUncovered": [],
+    "closureCheck": "codes.ts ERROR_CODES 47 条唯一码；Error.code 闭集与错误信封一致。",
+    "method": "机检每个声称覆盖的码在其映射 FT 测试块内是否字面出现该码；再人工抽查任务书列出的弱覆盖项。",
+    "spotCheckedWeak": {
+      "OUTPUT_TOO_LARGE": "FT-A13 L2 真实触发并断言 code=OUTPUT_TOO_LARGE ✓",
+      "BACKUP_FAILED": "FT-I03 L2 断言 ✓",
+      "LEASE_EXPIRED": "FT-H05 审计 reasonCode=LEASE_EXPIRED ✓",
+      "TASK_NOT_RECLAIMABLE": "FT-H08 L2 断言 ✓",
+      "POLICY_BLOCKED": "FT-I08/I10 L1 + chain-backup L2 断言 ✓",
+      "OWNER_BLOCKED_ERROR": "FT-D05/D10 L1 ✓",
+      "CAPABILITY_UNSUPPORTED": "FT-D06/D14 L1 + dsh-go 拒绝 L2 ✓",
+      "ROUTE_MISMATCH": "FT-G16 ✓",
+      "OWNER_CONFLICT": "FT-D07/D08/D11 ✓",
+      "CHANNEL_UNAVAILABLE": "FT-D03/D09 ✓",
+      "RESTORE_CONFLICT": "FT-I06 断言 code=RESTORE_CONFLICT ✓",
+      "CHECKPOINT_MISSING": "FT-E06 L1 断言 ✓"
+    },
+    "weakCoverageCodes": [
+      { "code": "EMPTY_TEXT", "mappedFts": ["FT-C02", "FT-E09"], "issue": "两个 FT 仅断言 blankTextField 返回字段名（front/backText），未断言 Error.code='EMPTY_TEXT'；规则层该码分支未被行为级断言锁定。" },
+      { "code": "SEQ_CONFLICT", "mappedFts": ["FT-F07", "FT-A08"], "issue": "两个 FT 仅断言 lease/序列 status='conflict'，未断言 Error.code='SEQ_CONFLICT'。" }
+    ],
+    "conclusion": "47/47 按 codes.ts ftRefs→标题映射闭合；其中 2 码为状态级弱覆盖，其余抽查均为真实触发 + 码断言。报告「47/47 均有真实行为或规则单测断言」对上述 2 码偏乐观。"
+  },
+  "l2_chains_verification": {
+    "reproClone": "/tmp/p0-pr3-review/repro-clone",
+    "reproHeadSha": "54e16d644d1aa6a2be4c27cac279e061bdda8d60",
+    "determinism": "在临时克隆 checkout 被审 HEAD，node_modules 软链至被审仓库外；先后执行 run-l2-probes.mts 与 build-l2-meta.mts，重跑后 git status --porcelain 与 git diff 对已追踪文件均为空；与跑前快照 /tmp/p0-pr3-review/l2-pre 逐文件 diff = ZERO_DIFF。无 Date.now/Math.random/随机 UUID；未重写 reviewStatus。",
+    "artifactProvenance": "l2-artifact-consistency.test.ts 在内存驱动器上重算并与磁盘 JSON/JSONL deepEqual（test:runtime 208 全绿）；磁盘产物由 Fake/规则真实产出，非手编死数据。",
+    "walkthrough": {
+      "dir": "work/desktop-runtime/l2/walkthrough/",
+      "filesPresent": ["track.json", "events.jsonl", "evidence.json", "checkpoint.json", "admissions.json", "inbox-batch.json", "audit-events.jsonl"],
+      "results": "两任务 completed；executor 带 reader provenance（evidenceHash/runId/status）；Evidence text/view + webSources(https://example.local/guide，无 query/userinfo)；evidenceHash 可复算；Checkpoint passed/teachable/sealedAt 非空；显式卡 admitted；AI 卡终态 pending。",
+      "issues": [
+        "events.jsonl 仅 1 条 reader 事件；executor 事件 seq=2 被待序缓冲卡住（缺 seq=1），executor runId 在 track 中有但无 event 回流，trace 事件一环不闭合（F5）。",
+        "报告/索引称「AI 卡批量整批 admitted」，但 inbox-batch.json 终态 admittedIds=[]，未演示二次批量放行（F5）。"
+      ]
+    },
+    "chainBackup": {
+      "dir": "work/desktop-runtime/l2/chain-backup/",
+      "filesPresent": ["backup-records.json", "policy-decision.json", "audit-events.jsonl"],
+      "results": "首次捕获 capture_failed/BACKUP_FAILED；targetBefore===targetAfter 原状；A2 门禁 fail-closed POLICY_BLOCKED；重试 recorded + 预授权 ALLOWED_AUTO；配额耗尽 BACKUP_QUOTA_EXHAUSTED 在用副本保留；RESTORE_CONFLICT/conflicted + explicit_confirm。"
+    },
+    "chainNode": {
+      "dir": "work/desktop-runtime/l2/chain-node/",
+      "filesPresent": ["leases.json", "fallbacks.json", "node-events.json", "audit-events.jsonl"],
+      "results": "配对成功；可重派 requeued 同幂等键新租约；不可重派 hold + TASK_NOT_RECLAIMABLE；备胎 same_role_alt 预授权命中、toAdapter=adapter_codex、未授权 cheap_api 跳过；掉线 NODE_OFFLINE；孤儿 RUN_PROCESS_LOST 不续跑。",
+      "issues": ["备胎四环中 local/skip 未在链路产物中演示（仅 same_role_alt + declared_cheap_api 两环）。"]
+    },
+    "levels": "L1/L2 标注真实；L3/L4/L5 均 null + 原因；无真实模型/真机/GPU 已验证字样。"
+  },
+  "errata_review": {
+    "ERR-P3-1": {
+      "status": "已核实自洽",
+      "conclusion": "admission-errata.test.ts 逐子条件断言：checkpoint null/id''→CHECKPOINT_MISSING；gateStatus open/denied/blocked→GATE_DENIED；teachable=false→EVIDENCE_BROKEN；evidencePresent/valid=false→EVIDENCE_BROKEN；sealed=false→DRAFT_NOT_SEALED；modeled/guided→GATE_DENIED；重复卡→GATE_DENIED。与规则 gates.ts 短路顺序一致，未发现与 §9.3 FT-E06 / §5.9.3 #22-#25 明文冲突。",
+      "note": "矩阵中 audit 标注 STAGE_NOT_ALLOWED / DUPLICATE_CARD 为本地 reasonCode 描述，非 Error.code，不违反两层错误码纪律。"
+    },
+    "ERR-P3-2": {
+      "status": "阻断项（medium）——复述门禁在规则层缺失，需 P0 闭环前补齐或显式登记为待验缺口",
+      "finding": "规格 §5.7（retellState none/pending/corrected/not_applicable，pending→blocked + RETELL_PENDING）、§6.4 L1402（阶段与复述满足 §5.7）、§9.3 FT-E03「准入门禁未过（复述/阶段/证据）→ GATE_DENIED」均要求复述作为准入门禁维度；但 rules/admission/types.ts CheckpointLike（L6-11）未带 retellState，rules/admission/gates.ts（L22-76）无复述分支；全 rules/ 目录 grep 不到 retell/RETELL；FT-E03 仅断言 gateStatus=denied，无 pending 复述触发路径。带 retellState='pending' 且 gateStatus='passed' 的检查点当前可通过准入，与 §5.7 示例相悖。",
+      "classification": "继承自 PR2 规则层的规格缺口（PR2 R2 复核未捕获）；PR3 按写路径白名单未改 rules/**，Fake 层未违规，但 P0 退出条件 §10.2「§6 规则纯函数全绿 / 门禁闭合」不能据此判定达成。",
+      "suggestedFix": "在后续规则层补丁（非 PR3 fakes 内夹带）：CheckpointLike 增加 retellState 字段；gates 增加复述分支——pending（及未达 corrected/not_applicable）阻断 → GATE_DENIED/blocked + RETELL_PENDING 本地 reasonCode；补 FT-E03 复述分支真实触发 + 码断言；error-code-coverage 与 trace-matrix 重算；在终审报告把该项列为显式开放缺口，经 Owner 确认后再闭环。"
+    },
+    "ERR-P3-3": {
+      "status": "知悉项",
+      "conclusion": "顶层消息带合法 schemaVersion、画像不构造 undefined 数组；未发现与契约冲突。"
+    }
+  },
+  "boundary_check": {
+    "protectedPathsZeroDiff": true,
+    "onlyAllowedPr2TestChanged": "web/test/runtime/rules/ft-ownership-map.test.ts",
+    "ftOwnershipMapUpgrade": "升级为断言真实具名测试标题覆盖全部 130 矩阵 FT（25/88/17），集合与矩阵相等、无游离 ID；非仅注释/字符串提到 ID。",
+    "contractsFixturesZeroDiff": true,
+    "agreementsMd": "仅 §2 追加 1 行索引；§4 六条硬约束逐字未改（与 4b03f174 版 diff 比对确认）。",
+    "packageLockGitignore": "package.json / pnpm-lock.yaml / .gitignore 未改。",
+    "pushState": "git ls-remote --heads git@github.com:ki0p-ec/dschat-byok.git feat/runtime-p0-pr3-fakes 返回空；本地分支未 push。",
+    "commitDiscipline": "提交序：1b556fa(A) → 2c213a3(A2) → d92632d(B, L2 证据) → 399c27c(A3) → 54e16d6(报告定稿)；399c27c..54e16d6 仅 report-pr3.json/.md。commitDiscipline 文案把 B 记为 B2 且列在 A3 之后，未显式标注 B 先于 A3（见 F6，轻微文案）。",
+    "worktreeFinalState": "git status --porcelain 为空，HEAD=54e16d644d1aa6a2be4c27cac279e061bdda8d60 未变；web/dist 未跟踪。"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "medium",
+      "file": "web/src/runtime/rules/admission/gates.ts",
+      "line": 22,
+      "message": "复述（retellState）门禁未编码进规则层：CheckpointLike 缺 retellState 字段，gates.ts 无复述分支；FT-E03 的「复述」子条件无真实触发与断言。规格 §5.7/§6.4/§9.3 FT-E03 明确要求复述参与准入门禁；当前 pending 复述检查点可被放行。属 PR2 规则层继承缺口，PR3 写路径白名单禁止改 rules，但 P0 闭环前必须补规则补丁并登记开放缺口。",
+      "suggested_fix": "规则层后续补丁：types.ts CheckpointLike 增加 retellState；gates.ts 增加复述阻断分支（pending/未达标 → GATE_DENIED，RETELL_PENDING reasonCode）；补 FT-E03 复述分支行为断言并重算 coverage/trace；终审报告列显式开放缺口，Owner 确认后闭环。"
+    },
+    {
+      "id": "F2",
+      "severity": "low",
+      "file": "work/desktop-runtime/l2/report-pr3.md",
+      "line": 78,
+      "message": "复现命令 loader 路径误写为不存在的 loader.mts（真实为 loader.mjs）。同误见 scripts/run-l2-probes.mts L8 注释、scripts/build-l2-meta.mts L6 注释；index.json reproductionCommand 与 report-pr3.json tsxLoader 已用正确 .mjs。",
+      "suggested_fix": "将 3 处 loader.mts 改为 loader.mjs，与真实文件 /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs 对齐。"
+    },
+    {
+      "id": "F3",
+      "severity": "low",
+      "file": "contracts/runtime/v1/ft-coverage-map.json",
+      "line": 0,
+      "message": "FT-A14/A15 矩阵场景与计划 §9.3 漂移：计划 A14=背压超缓冲上限（暂停产出/不丢小事件/超预算终止）、A15=afterSeq 指向已回收事件显式错误；实现 A14=afterSeq 回放一致性、A15=快照回放一致性。fakes 无缓冲上限/背压机制，且 afterSeq 在 live run 上指向已回收/缺失 seq 时静默无错（runtime.ts L294-327），未抛受控错误。",
+      "suggested_fix": "二选一：(a) fakes 补缓冲上限与背压暂停产出、afterSeq 已回收显式错误分支并补 FT 断言；(b) 在方案/矩阵把 A14/A15 场景口径改为实现侧描述并登记勘误，消除规格-实现分歧。"
+    },
+    {
+      "id": "F4",
+      "severity": "low",
+      "file": "web/test/runtime/rules/ft-f-sync.test.ts",
+      "line": 1,
+      "message": "EMPTY_TEXT（FT-C02/FT-E09）、SEQ_CONFLICT（FT-F07/FT-A08）仅断言返回字段名/状态，未断言 Error.code 等于对应码；47/47 覆盖存在少量状态级弱断言。",
+      "suggested_fix": "在对应规则单测补 assert.equal(r.code, 'EMPTY_TEXT') / assert.equal(r.code, 'SEQ_CONFLICT')，锁定错误码分支。"
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "file": "work/desktop-runtime/l2/walkthrough/inbox-batch.json",
+      "line": 1,
+      "message": "主链路 AI 卡终态仍 pending、admittedIds=[]，未演示「批量整批 admitted」；报告/索引断言口径高于产物。同时 executor run 无 event 回流（events.jsonl 仅 reader 1 条），track→run→event 追溯环对 executor 不闭合。",
+      "suggested_fix": "驱动器按 run 内 seq 重新编号（executor 事件 seq=1）使事件回流；补第二批次 admitted 演示；或下调报告/index.json 的断言口径与产物一致。"
+    },
+    {
+      "id": "F6",
+      "severity": "info",
+      "file": "work/desktop-runtime/l2/report-pr3.json",
+      "line": 0,
+      "message": "commitDiscipline 文案：B=d92632d 实际位于 A2 与 A3 之间（git log 已核），文案称「本报告与 L2 证据…为 commit B2」未显式标注 B 先于 A3，顺序易误读；代码证据本身一致。",
+      "suggested_fix": "文案注明提交序 A → A2 → B(d92632d) → A3(399c27c) → 报告定稿。"
+    },
+    {
+      "id": "F7",
+      "severity": "info",
+      "file": "work/desktop-runtime/l2/report-pr3.md",
+      "line": 15,
+      "message": "lint 文件数自报 353，实测与 json 为 354；基线 runtime 文件数 26 与实测一致（当前 37）。小笔误。",
+      "suggested_fix": "353 改为 354。"
+    },
+    {
+      "id": "F8",
+      "severity": "info",
+      "file": "web/src/runtime/fakes/node.ts",
+      "line": 213,
+      "message": "H06 坏重连仅置 NODE_OFFLINE，未将 pairing 状态回退 pairing_rejected；H05 终态观察 requeued、expired 瞬态未断言；H08 held 落在 lease.status='hold'，无独立 Task.status='held' 实体（规则层模型简化）；J06 重启为规则层状态透传，未重新实例化 FakeWorld。",
+      "suggested_fix": "后续 L2 补强：坏重连回退 pairing_rejected；断言 expired 瞬态；视需要补 Task held 实体；J06 重启可显式注释为规则层状态恢复口径。"
+    }
+  ],
+  "summary": "门禁独立复跑全绿：install/type/lint(354,0/0)/test 651/0/test:runtime 208/0/37 文件/legacy 443/0/build 0；基线在 4b03f174 独立实测 612/169/443，新增 39 算术闭合。130 唯一 FT 标题与矩阵相等（25/88/17），17 个 PR3 FT 真实驱动 Fake+规则，未发现假测试。47 码闭集合法，抽查主归属弱码均有真实触发，2 码状态级弱覆盖。三链路产物由内存驱动器重算、临时克隆重跑零 diff、可复现。边界干净：PR1/PR2 冻结路径零 diff，唯一改动的 PR2 测试为 ft-ownership-map.test.ts，未 push。唯一阻断项 F1：复述门禁未编码进 PR2 规则层（规格 §5.7/§6.4/FT-E03 要求），PR3 未违规但 P0 不能据此判定门禁全绿闭环，需规则层补丁 + FT 补强并登记开放缺口后再终审。",
+  "evidence_refs": [
+    "work/desktop-runtime/l2/report-pr3.json",
+    "work/desktop-runtime/l2/report-pr3.md",
+    "work/desktop-runtime/contracts/p0-pr3-task-contract.json",
+    "work/desktop-runtime/contracts/p0-pr3-task-contract.md",
+    "work/desktop-runtime/contracts/p0-pr3-errata.json",
+    "work/desktop-runtime/contracts/p0-pr3-errata.md",
+    "work/desktop-runtime/l2/index.json",
+    "work/desktop-runtime/l2/trace-matrix.json",
+    "work/desktop-runtime/l2/error-code-coverage.json",
+    "work/desktop-runtime/l2/walkthrough/track.json",
+    "work/desktop-runtime/l2/walkthrough/events.jsonl",
+    "work/desktop-runtime/l2/walkthrough/evidence.json",
+    "work/desktop-runtime/l2/walkthrough/checkpoint.json",
+    "work/desktop-runtime/l2/walkthrough/admissions.json",
+    "work/desktop-runtime/l2/walkthrough/inbox-batch.json",
+    "work/desktop-runtime/l2/chain-backup/backup-records.json",
+    "work/desktop-runtime/l2/chain-backup/policy-decision.json",
+    "work/desktop-runtime/l2/chain-node/leases.json",
+    "work/desktop-runtime/l2/chain-node/fallbacks.json",
+    "work/desktop-runtime/l2/chain-node/node-events.json",
+    "web/test/runtime/rules/ft-ownership-map.test.ts",
+    "web/test/runtime/integration/l2-artifact-consistency.test.ts"
+  ]
+}
