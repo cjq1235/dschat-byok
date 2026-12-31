@@ -23,6 +23,10 @@ function audit(record: BackupRecordLike, outcome: 'success' | 'denied', reasonCo
   return { eventType: 'policy_decision', outcome, reasonCode, subjectRef: { kind: 'backup', id: record.id }, detail }
 }
 
+function quotaExhaustedAudit(record: BackupRecordLike, detail: string): AuditInput {
+  return { eventType: 'backup_capture', outcome: 'blocked', reasonCode: 'BACKUP_QUOTA_EXHAUSTED', subjectRef: { kind: 'backup', id: record.id }, detail }
+}
+
 /** 分轨配额 / TTL 裁决。 */
 export function evaluateQuota(record: BackupRecordLike, nowMs: number): RuleResult<QuotaDecision> {
   const track: BackupTrack = record.quota.track
@@ -36,7 +40,7 @@ export function evaluateQuota(record: BackupRecordLike, nowMs: number): RuleResu
 
   if (exhausted) {
     const decision: QuotaDecision = { exhausted, expired, reclaimable, reason: overCount ? '检查点数量超界' : '分轨字节配额超界' }
-    return failRule('BACKUP_QUOTA_EXHAUSTED', decision, audit(record, 'denied', 'BACKUP_QUOTA_EXHAUSTED', decision.reason ?? ''))
+    return failRule('BACKUP_QUOTA_EXHAUSTED', decision, quotaExhaustedAudit(record, decision.reason ?? ''))
   }
   if (expired) {
     return passRule({ exhausted, expired, reclaimable, reason: 'TTL 到期' }, audit(record, 'denied', 'POLICY_BLOCKED', 'TTL 到期，触发策略阻断'))

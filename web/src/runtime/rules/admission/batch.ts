@@ -55,7 +55,7 @@ export function admitBatch(
 
   if (rejected.length > 0) {
     const audit: AuditInput = {
-      eventType: 'gate_decision',
+      eventType: 'card_admission',
       outcome: 'denied',
       reasonCode: rejected[0].reasonCode,
       subjectRef: { kind: 'batch', id: batchId },
@@ -74,7 +74,7 @@ export function admitBatch(
 
   return passRule(
     { batchState, admittedIds, rejectedIds: [], pendingIds },
-    { eventType: 'gate_decision', outcome: 'success', reasonCode: null, subjectRef: { kind: 'batch', id: batchId }, detail: '整批评估完成' },
+    { eventType: 'card_admission', outcome: 'success', reasonCode: null, subjectRef: { kind: 'batch', id: batchId }, detail: '整批评估完成' },
   )
 }
 

@@ -4,10 +4,11 @@
  */
 import type { RuleResult, AuditInput } from '../route/result.js'
 import { failRule, passRule } from '../route/result.js'
+import { TEACHING_PHASES } from '../../contracts/enums.js'
 import type { DraftLike, ExistingCard, GateOutcome, PriorDecision } from './types.js'
 
 function audit(outcome: 'success' | 'denied' | 'blocked', reasonCode: string | null, detail: string): AuditInput {
-  return { eventType: 'gate_decision', outcome, reasonCode, subjectRef: null, detail }
+  return { eventType: 'card_admission', outcome, reasonCode, subjectRef: null, detail }
 }
 
 function blank(text: string): boolean {
@@ -21,7 +22,11 @@ function blank(text: string): boolean {
 export function evaluateDraft(draft: DraftLike, existingCards: ExistingCard[]): RuleResult<GateOutcome> {
   const reasonCodes: string[] = []
 
-  // 阶段门禁：modeled/guided 阶段不允许生成草稿。
+  // 阶段门禁：阶段须落在 PR1 TEACHING_PHASES 闭集；modeled/guided 阶段不允许生成草稿。
+  if (!TEACHING_PHASES.includes(draft.teachingPhase)) {
+    reasonCodes.push('CONTRACT_ENUM_UNKNOWN')
+    return failRule('CONTRACT_ENUM_UNKNOWN', { admitted: false, reasonCodes }, audit('denied', 'ILLEGAL_TEACHING_PHASE', `非法教学阶段: ${String(draft.teachingPhase)}`), 'ILLEGAL_TEACHING_PHASE')
+  }
   if (draft.teachingPhase === 'modeled' || draft.teachingPhase === 'guided') {
     reasonCodes.push('GATE_DENIED')
     return failRule('GATE_DENIED', { admitted: false, reasonCodes }, audit('denied', 'STAGE_NOT_ALLOWED', '当前阶段不允许生成草稿'), 'STAGE_NOT_ALLOWED')

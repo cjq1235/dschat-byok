@@ -104,7 +104,7 @@ export function dedupSequence(existing: QueueItemLike[], runId: string, seq: num
 
 const QUEUE_TRANSITIONS: Record<QueueStatus, readonly QueueStatus[]> = {
   pending: ['applied', 'conflict', 'quarantined', 'cancelled'],
-  conflict: ['quarantined', 'cancelled'],
+  conflict: ['quarantined', 'pending', 'cancelled'],
   quarantined: ['pending', 'cancelled'],
   applied: [],
   cancelled: [],

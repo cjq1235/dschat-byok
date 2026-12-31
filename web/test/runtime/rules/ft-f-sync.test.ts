@@ -67,14 +67,23 @@ test('FT-F10 队列五态状态机断言', () => {
   assert.equal(cancelled.state.status, 'cancelled')
 })
 
-test('FT-F12 队列冲突 / 隔离可显式重试；取消留审计', () => {
-  const q = transitionQueue(mkItem(), 'mark_conflict')
-  const re = transitionQueue(q.state, 'quarantine')
+test('FT-F12 队列冲突 / 隔离可显式重试；取消仅显式取消 + 审计', () => {
+  const conflict = transitionQueue(mkItem(), 'mark_conflict')
+  const retryConflict = transitionQueue(conflict.state, 'retry')
+  assert.equal(retryConflict.state.status, 'pending')
+
+  const quarantined = transitionQueue(mkItem(), 'quarantine')
+  const retryQuar = transitionQueue(quarantined.state, 'retry')
+  assert.equal(retryQuar.state.status, 'pending')
+
+  const re = transitionQueue(conflict.state, 'quarantine')
   assert.equal(re.state.status, 'quarantined')
-  const retry = transitionQueue(re.state, 'retry')
-  assert.equal(retry.state.status, 'pending')
+
   const cancel = transitionQueue(mkItem(), 'cancel')
   assert.equal(cancel.audit?.eventType, 'sync_apply')
+  // cancelled 仅显式取消，不可自动或再次重试。
+  const retryCancelled = transitionQueue(cancel.state, 'retry')
+  assert.equal(retryCancelled.ok, false)
 })
 
 test('FT-F14 显式 restore RESTORE_INVALID；闭集实体拒绝入队', () => {
@@ -84,6 +93,8 @@ test('FT-F14 显式 restore RESTORE_INVALID；闭集实体拒绝入队', () => {
 
   const closed = validateEnqueue(mkItem({ entityKind: 'Evidence' }))
   assert.equal(closed.code, 'CONTRACT_ENUM_UNKNOWN')
+  const restoreClosed = evaluateRestore({ restoreOf: 'tb_x', entityKind: 'Evidence', entityId: 'c1', vector: { n1: 2 } }, [tomb])
+  assert.equal(restoreClosed.code, 'CONTRACT_ENUM_UNKNOWN')
   const emptyVec = validateEnqueue(mkItem({ vector: {} }))
   assert.equal(emptyVec.code, 'CONTRACT_FIELD_MISSING')
 })

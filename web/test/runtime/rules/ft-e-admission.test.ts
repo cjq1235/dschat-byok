@@ -6,7 +6,7 @@ import type { DraftLike, PriorDecision } from '../../../src/runtime/rules/admiss
 
 const mkDraft = (over: Partial<DraftLike> = {}): DraftLike => ({
   id: 'd1', cardKey: 'c1', front: 'front', backText: 'back', source: 'user_explicit',
-  teachingPhase: 'resolved', sealed: true, evidencePresent: true,
+  teachingPhase: 'independent', sealed: true, evidencePresent: true,
   checkpoint: { id: 'wchk_1', gateStatus: 'passed', teachable: true, sealed: true },
   evidenceValid: true, idempotencyKey: 'k1', chainKind: 'runtime_learning', ...over,
 })
@@ -45,9 +45,10 @@ test('FT-E07 草稿未封口即准入：DRAFT_NOT_SEALED', () => {
   assert.equal(r.code, 'DRAFT_NOT_SEALED')
 })
 
-test('FT-E08 显式轨道门禁任一不过：GATE_DENIED', () => {
+test('FT-E08 证据缺失：EVIDENCE_BROKEN（证据完好而门禁未过才为 GATE_DENIED）', () => {
   const r = evaluateDraft(mkDraft({ evidencePresent: false }), [])
-  assert.ok(['GATE_DENIED', 'EVIDENCE_BROKEN'].includes(r.code ?? ''))
+  assert.equal(r.code, 'EVIDENCE_BROKEN')
+  assert.equal(r.audit?.eventType, 'card_admission')
 })
 
 test('FT-E10 重复卡查重命中：GATE_DENIED，保留既有卡', () => {

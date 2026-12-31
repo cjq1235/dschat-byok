@@ -61,11 +61,17 @@ test('FT-C11 规则层：零禁用全局调用（DOM / 网络 / 存储 / 进程 
   }
 })
 
-test('FT-C11 规则层：模块顶层无可变 let 状态 / 可变缓存', () => {
+test('FT-C11 规则层：模块顶层无可变 let/var 状态 / 可变缓存', () => {
   for (const file of files) {
     const source = readFileSync(file, 'utf8')
-    const topLevelLet = /^let\s+\w/gm
-    assert.equal(topLevelLet.test(source), false, `${file} 顶层存在可变 let 状态`)
+    const lines = source.split('\n')
+    for (const line of lines) {
+      assert.ok(!/^(let|var)\s+\w/.test(line), `${file} 顶层存在可变 let/var 状态: ${line.trim()}`)
+    }
+    // 模块级 Map 属于可变缓存，禁止；模块级 Map 仅允许出现在函数局部。
+    assert.ok(!/^(const|let|var)\s+\w+\s*=\s*new Map\(/m.test(source), `${file} 存在模块级可变 Map 缓存`)
+    // 模块级可变 Set 禁止；只读 const Set（闭集白名单）允许。
+    assert.ok(!/^(let|var)\s+\w+\s*=\s*new Set\(/m.test(source), `${file} 存在模块级可变 Set 缓存`)
   }
 })
 

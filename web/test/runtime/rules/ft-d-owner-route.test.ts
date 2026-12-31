@@ -41,13 +41,17 @@ test('FT-D02 403 映射 AUTH_FORBIDDEN → OWNER_BLOCKED', () => {
   assert.equal(r.state.state, 'OWNER_BLOCKED')
 })
 
-test('FT-D03 通道不可用：CHANNEL_UNAVAILABLE 保持 owner，不自动切换', () => {
+test('FT-D03 通道不可用：CHANNEL_UNAVAILABLE 保持 owner，穷尽备胎记 route_mismatch', () => {
   const s = mkState()
   const r = applyOwnerError(deepFreeze(s), 'CHANNEL_UNAVAILABLE')
   assert.equal(r.code, 'CHANNEL_UNAVAILABLE')
   assert.equal(r.state.state, 'RUNTIME_NATIVE')
   assert.equal(r.state.ownerMode, 'runtime_native')
-  assert.equal(r.audit?.eventType, 'tool_invocation')
+  assert.equal(r.audit?.eventType, 'route_mismatch')
+  assert.equal(r.audit?.outcome, 'denied')
+  const fallback = applyOwnerError(deepFreeze(s), 'CHANNEL_UNAVAILABLE', undefined, { matched: true })
+  assert.equal(fallback.audit?.eventType, 'role_fallback')
+  assert.equal(fallback.audit?.outcome, 'success')
 })
 
 test('FT-D04 未归属即联网：OWNER_UNASSIGNED 拒绝工具调用', () => {
@@ -165,10 +169,15 @@ test('FT-D16 会话隔离：owner/账号/会话互不可见断言', () => {
 
 test('FT-D03 补充：重启恢复未持久化回 UNASSIGNED；在途 RUN_PROCESS_LOST 阻塞', () => {
   const r1 = recoverAfterRestart({ persisted: null, inProgressRuns: 0 })
+  assert.equal(r1.code, 'RUN_PROCESS_LOST')
   assert.equal(r1.state.state, 'UNASSIGNED')
+  assert.equal(r1.audit?.eventType, 'session_lifecycle')
+  assert.equal(r1.audits?.[0].eventType, 'owner_switch')
   const r2 = recoverAfterRestart({ persisted: { ownerMode: 'runtime_native', accountRef: 'acc_1' }, inProgressRuns: 3 })
   assert.equal(r2.code, 'RUN_PROCESS_LOST')
   assert.equal(r2.state.state, 'OWNER_BLOCKED')
+  assert.equal(r2.audit?.eventType, 'session_lifecycle')
+  assert.equal(r2.audits?.[0].eventType, 'owner_switch')
 })
 
 test('FT-G16 补充：requested/effective 失配 ROUTE_MISMATCH', () => {

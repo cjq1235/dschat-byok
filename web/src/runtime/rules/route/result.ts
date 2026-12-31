@@ -26,6 +26,8 @@ export interface RuleResult<T = Record<string, unknown>> {
   code: ErrorCode | null
   state: T
   audit: AuditInput | null
+  /** 一次裁决产生多条审计事件时的补充事件；主审计仍在 audit。 */
+  audits?: AuditInput[]
   reasonCode?: string | null
 }
 
@@ -38,8 +40,9 @@ export function failRule<T>(
   state: T,
   audit: AuditInput,
   reasonCode: string | null = null,
+  extra: { audits?: AuditInput[] } = {},
 ): RuleResult<T> {
-  return { ok: false, code, state, audit, reasonCode }
+  return { ok: false, code, state, audit, reasonCode, audits: extra.audits }
 }
 
 /** 深冻结输入（测试用）；规则实现不得依赖冻结副作用。 */

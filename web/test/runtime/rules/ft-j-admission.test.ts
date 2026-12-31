@@ -8,7 +8,7 @@ import type { DraftLike, PriorDecision } from '../../../src/runtime/rules/admiss
 let seq = 0
 const mkDraft = (over: Partial<DraftLike> = {}): DraftLike => ({
   id: `d${++seq}`, cardKey: `c${seq}`, front: 'front', backText: 'back', source: 'user_explicit',
-  teachingPhase: 'resolved', sealed: true, evidencePresent: true,
+  teachingPhase: 'independent', sealed: true, evidencePresent: true,
   checkpoint: { id: 'wchk_1', gateStatus: 'passed', teachable: true, sealed: true },
   evidenceValid: true, idempotencyKey: `k${seq}`, chainKind: 'runtime_learning', ...over,
 })
@@ -56,7 +56,8 @@ test('FT-J07 rejected 幂等键不复用', () => {
 test('FT-J08 显式门禁失败 rejected + DRAFT_NOT_SEALED / GATE_DENIED', () => {
   const unsealed = admitBatch('b5', [mkDraft({ sealed: false })], [], [])
   assert.equal(unsealed.state.batchState, 'pending')
-  assert.ok(['DRAFT_NOT_SEALED', 'GATE_DENIED'].includes(unsealed.code ?? ''))
+  assert.equal(unsealed.code, 'DRAFT_NOT_SEALED')
+  assert.equal(unsealed.audit?.eventType, 'card_admission')
 
   const duplicate = admitBatch('b6', [mkDraft({ cardKey: 'dup' })], [{ cardKey: 'dup' }], [])
   assert.equal(duplicate.code, 'GATE_DENIED')

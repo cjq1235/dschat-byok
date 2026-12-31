@@ -20,6 +20,15 @@ test('FT-C01 路径 .. / 绝对路径 / 符号链接越界：PATH_FORBIDDEN', ()
   assert.equal(ok.ok, true)
 })
 
+test('FT-C01 补充：相对符号链接根内合法 / 相对 .. 逃逸拒绝', () => {
+  const inside = checkPath('docs/link', { root: ROOT, isSymlink: true, symlinkTarget: '../src/main.ts' })
+  assert.equal(inside.ok, true)
+  const escape = checkPath('docs/link', { root: ROOT, isSymlink: true, symlinkTarget: '../../etc/passwd' })
+  assert.equal(escape.code, 'PATH_FORBIDDEN')
+  const relOutside = checkPath('docs/link', { root: ROOT, isSymlink: true, symlinkTarget: '../../secrets/key' })
+  assert.equal(relOutside.code, 'PATH_FORBIDDEN')
+})
+
 test('FT-C03 命令名不在白名单 / 参数结构非法：COMMAND_FORBIDDEN', () => {
   const ctx = { allowedCommands: new Set(['compile', 'build']), envAllowList: new Set(['PATH']), commandEnv: {} }
   const bad = checkCommand({ command: 'curl', args: [] }, ctx)

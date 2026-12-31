@@ -2,7 +2,7 @@
  * 显式 / AI 轨道判定（§5.10.6、FT-J01/J02/J03）：
  * 模型自称用户要求不置显式授权；legacy_chat 成卡策略不外推到 runtime_learning。纯函数。
  */
-import type { AdmissionTrack } from '../../contracts/enums.js'
+import type { AdmissionTrack, ChainKind } from '../../contracts/enums.js'
 import type { RuleResult } from '../route/result.js'
 import { passRule } from '../route/result.js'
 
@@ -12,7 +12,7 @@ export function decideAdmissionTrack(source: AdmissionTrack, modelClaimsUserWant
     return passRule({ track: 'user_explicit' })
   }
   return passRule({ track: 'ai_discovered' }, {
-    eventType: 'gate_decision',
+    eventType: 'card_admission',
     outcome: 'success',
     reasonCode: null,
     subjectRef: null,
@@ -22,8 +22,8 @@ export function decideAdmissionTrack(source: AdmissionTrack, modelClaimsUserWant
 
 /**
  * 链路隔离：旧聊天链成卡策略不得外推到 runtime_learning。
- * 返回 true 表示该草稿链路可按 runtime_learning 规则评估。
+ * 返回 true 表示该草稿链路可按 runtime_learning 规则评估；legacy_chat / legacy_learning 不外推。
  */
-export function chainKindIsolation(chainKind: 'legacy_chat' | 'runtime_learning'): boolean {
+export function chainKindIsolation(chainKind: ChainKind): boolean {
   return chainKind === 'runtime_learning'
 }

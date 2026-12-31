@@ -7,42 +7,45 @@ import { FALLBACK_RING_ORDER } from '../route/routing.js'
 import { checkPath, checkSecrets } from '../route/security.js'
 import type { RuleResult, AuditInput } from '../route/result.js'
 import { failRule, passRule } from '../route/result.js'
-import type { ActionClass, PolicyInput } from './types.js'
+import type { ErrorCode } from '../../contracts/codes.js'
+import { ACTION_CLASSES, ACTION_KINDS, type ActionClass, type ActionKind } from '../../contracts/enums.js'
+import type { PolicyGateCheck, PolicyInput } from './types.js'
 import { GIB_BYTES } from './quota.js'
-
-export const ACTION_CLASSIFICATION: Record<string, ActionClass> = {
-  query: 'A0',
-  search: 'A0',
-  inspect: 'A0',
-  list: 'A0',
-  read: 'A0',
-  append_card: 'A1',
-  append_checkpoint: 'A1',
-  append_evidence: 'A1',
-  append_note: 'A1',
-  delete: 'A2',
-  overwrite: 'A2',
-  replace: 'A2',
-  clean: 'A2',
-  reclaim: 'A2',
-  upload: 'A3',
-  publish: 'A3',
-  export: 'A3',
-  sync: 'A3',
-  call_model: 'A4',
-  call_agent: 'A4',
-  call_tool: 'A4',
-  switch_channel: 'A5',
-  switch_owner: 'A5',
-  switch_account: 'A5',
-  start_session: 'A5',
-  revoke: 'A5',
-}
 
 export const LOCAL_MODEL_WEIGHT_CAP_BYTES = 8 * GIB_BYTES
 
-export function classifyAction(kind: string): ActionClass | null {
-  return ACTION_CLASSIFICATION[kind] ?? null
+/** 七项外部 actionKind → 规则动作分类（§6.5.2 表行 1436–1448）。 */
+const KIND_TO_CLASS: Record<ActionKind, ActionClass> = {
+  public_upload: 'A4',
+  publish_release: 'A4',
+  external_pr: 'A4',
+  paid_api_call: 'A4',
+  cloud_gpu_alloc: 'A4',
+  dependency_install: 'A5',
+  container_pull: 'A5',
+}
+
+/** 外部 actionKind 映射到动作分类；闭集外返回 null（由调用方记 CONTRACT_ENUM_UNKNOWN）。 */
+export function classifyActionKind(kind: string): ActionClass | null {
+  if (!ACTION_KINDS.includes(kind as ActionKind)) {return null}
+  return KIND_TO_CLASS[kind as ActionKind]
+}
+
+/** 规则动作分类闭集校验。 */
+export function resolveActionClass(input: PolicyInput): { actionClass: ActionClass | null; code: ErrorCode | null; reason: string | null } {
+  if (input.actionKind !== undefined) {
+    if (!ACTION_KINDS.includes(input.actionKind as ActionKind)) {
+      return { actionClass: null, code: 'CONTRACT_ENUM_UNKNOWN', reason: 'UNKNOWN_ACTION_KIND' }
+    }
+    return { actionClass: classifyActionKind(input.actionKind), code: null, reason: null }
+  }
+  if (input.actionClass !== undefined) {
+    if (!ACTION_CLASSES.includes(input.actionClass)) {
+      return { actionClass: null, code: 'CONTRACT_ENUM_UNKNOWN', reason: 'UNKNOWN_ACTION_CLASS' }
+    }
+    return { actionClass: input.actionClass, code: null, reason: null }
+  }
+  return { actionClass: null, code: 'CONTRACT_FIELD_MISSING', reason: 'ACTION_NOT_CLASSIFIED' }
 }
 
 export interface PolicyDecision {
@@ -50,30 +53,85 @@ export interface PolicyDecision {
   decision: 'ALLOWED_AUTO' | 'REDIRECTED_PRIVATE' | 'BUDGET_BLOCKED' | 'DEFERRED_REPORT'
   exposure: { public: boolean; published: boolean }
   fallbackChain: readonly string[]
+  gates: PolicyGateCheck[]
 }
 
 function audit(outcome: 'success' | 'denied' | 'blocked', reasonCode: string | null, detail: string): AuditInput {
   return { eventType: 'policy_decision', outcome, reasonCode, subjectRef: null, detail }
 }
 
+function budgetExhausted(budget: PolicyInput['budget']): boolean {
+  return Boolean(budget?.spendCapReached || budget?.ttlExpired)
+}
+
+/** 按分类构造有序 gate checklist：分类 → 策略裁决（预算/曝光）→ 备份/检查点状态核对 → 派发。 */
+function buildGates(input: PolicyInput, actionClass: ActionClass): PolicyGateCheck[] {
+  const gates: PolicyGateCheck[] = []
+  const budgetOk = !budgetExhausted(input.budget)
+  gates.push({ gate: 'policy_budget', required: true, satisfied: budgetOk, detail: budgetOk ? '预算 / TTL 未触顶' : '预算触顶或 TTL 到期' })
+
+  const exposurePrivate = !input.exposure.public || input.explicitAuthorizePublic
+  gates.push({ gate: 'policy_exposure', required: true, satisfied: exposurePrivate, detail: exposurePrivate ? '私有落点或公开已显式授权' : '公开落点未显式授权' })
+
+  const backup = input.backupGate
+  const checkpoint = input.checkpointGate
+  switch (actionClass) {
+    case 'A1': {
+      const ok = Boolean(checkpoint?.committed && checkpoint.baselineManifestOk !== false && checkpoint.oldUntrackedListOk !== false && checkpoint.newListOk !== false)
+      gates.push({ gate: 'checkpoint_committed', required: true, satisfied: ok, detail: '检查点 committed（基线 + 旧未跟踪清单 + 新增清单就位）' })
+      break
+    }
+    case 'A2': {
+      const ok = Boolean(backup?.recorded && backup.kind === 'out_of_workspace_physical' && backup.untrackedIncluded !== false)
+      gates.push({ gate: 'backup_recorded', required: true, satisfied: ok, detail: '外部备份 recorded 且含旧未跟踪清单留痕' })
+      gates.push({ gate: 'pre_authorized', required: true, satisfied: input.preAuthorized, detail: '预授权' })
+      break
+    }
+    case 'A3': {
+      const ok = Boolean(backup?.recorded && backup.kind === 'env_config_export')
+      gates.push({ gate: 'env_config_export_recorded', required: true, satisfied: ok, detail: 'env_config_export 原副本 recorded' })
+      gates.push({ gate: 'env_snapshot_ready', required: true, satisfied: Boolean(input.envSnapshotReady), detail: '环境快照就位' })
+      gates.push({ gate: 'pre_authorized', required: true, satisfied: input.preAuthorized, detail: '预授权' })
+      gates.push({ gate: 'host_config_not_silent', required: true, satisfied: !input.hostConfigChangedSilently, detail: '不静默改宿主配置' })
+      break
+    }
+    case 'A4': {
+      gates.push({ gate: 'rollback_backup_recorded', required: true, satisfied: Boolean(backup?.recorded), detail: '回滚兜底备份 recorded' })
+      gates.push({ gate: 'checkpoint_committed', required: true, satisfied: Boolean(checkpoint?.committed), detail: '检查点 committed' })
+      gates.push({ gate: 'pre_authorized', required: true, satisfied: input.preAuthorized, detail: '预授权' })
+      break
+    }
+    case 'A5': {
+      gates.push({ gate: 'whitelist_matched', required: true, satisfied: Boolean(input.whitelistMatched), detail: '仓库 / 镜像白名单命中' })
+      gates.push({ gate: 'pre_authorized', required: true, satisfied: input.preAuthorized, detail: '预授权' })
+      break
+    }
+    case 'A0':
+      break
+  }
+  return gates
+}
+
 export function evaluatePolicy(input: PolicyInput, workdirRoot: string): RuleResult<PolicyDecision> {
-  const actionClass = classifyAction(input.actionKind)
-  if (!actionClass) {
+  const resolved = resolveActionClass(input)
+  const exposure = { ...input.exposure }
+  if (resolved.code) {
     return failRule(
-      'POLICY_BLOCKED',
-      { actionClass: null, decision: 'DEFERRED_REPORT', exposure: { ...input.exposure }, fallbackChain: FALLBACK_RING_ORDER },
-      audit('denied', 'UNKNOWN_ACTION_KIND', `未知 actionKind: ${input.actionKind}`),
-      'UNKNOWN_ACTION_KIND',
+      resolved.code,
+      { actionClass: null, decision: 'DEFERRED_REPORT', exposure, fallbackChain: FALLBACK_RING_ORDER, gates: [] },
+      audit('denied', resolved.reason, `动作分类失败: ${resolved.reason}`),
+      resolved.reason,
     )
   }
+  const actionClass = resolved.actionClass as ActionClass
 
-  // 外发载荷秘密扫描（A3/A4 外发场景）。
+  // 外发载荷秘密扫描（A4/A5 外发场景）。
   if (input.payload !== undefined) {
     const secret = checkSecrets(input.payload)
     if (!secret.ok) {
       return failRule(
         'SECRET_FIELD_FORBIDDEN',
-        { actionClass, decision: 'DEFERRED_REPORT', exposure: { ...input.exposure }, fallbackChain: FALLBACK_RING_ORDER },
+        { actionClass, decision: 'DEFERRED_REPORT', exposure, fallbackChain: FALLBACK_RING_ORDER, gates: [] },
         audit('blocked', 'SECRET_FIELD_FORBIDDEN', '外发载荷命中秘密禁区'),
       )
     }
@@ -85,43 +143,36 @@ export function evaluatePolicy(input: PolicyInput, workdirRoot: string): RuleRes
     if (!path.ok) {
       return failRule(
         'PATH_FORBIDDEN',
-        { actionClass, decision: 'DEFERRED_REPORT', exposure: { ...input.exposure }, fallbackChain: FALLBACK_RING_ORDER },
+        { actionClass, decision: 'DEFERRED_REPORT', exposure, fallbackChain: FALLBACK_RING_ORDER, gates: [] },
         audit('denied', 'PATH_FORBIDDEN', '目标路径越界'),
       )
     }
   }
 
-  // A2 破坏性动作：前置回滚门禁未就位 → fail-closed 阻断。
-  if (actionClass === 'A2' && !input.rollbackGate.rollbackReady) {
-    return failRule(
-      'POLICY_BLOCKED',
-      { actionClass, decision: 'DEFERRED_REPORT', exposure: { ...input.exposure }, fallbackChain: FALLBACK_RING_ORDER },
-      audit('denied', 'ROLLBACK_GATE_NOT_READY', '破坏性动作前置门禁未就位，阻断'),
-      'ROLLBACK_GATE_NOT_READY',
-    )
-  }
+  const gates = buildGates(input, actionClass)
+  const blockedGate = gates.find((g) => g.required && !g.satisfied)
 
   // 公开上传未显式授权 → 改道私有（public=false），不静默公开发布。
-  const exposure = { ...input.exposure }
-  if (exposure.public && !input.explicitAuthorizePublic) {
+  if (actionClass === 'A4' && exposure.public && !input.explicitAuthorizePublic) {
     exposure.public = false
     return passRule(
-      { actionClass, decision: 'REDIRECTED_PRIVATE', exposure, fallbackChain: FALLBACK_RING_ORDER },
+      { actionClass, decision: 'REDIRECTED_PRIVATE', exposure, fallbackChain: FALLBACK_RING_ORDER, gates },
       audit('success', null, '公开上传改道私有'),
     )
   }
 
-  // 预算触顶 / TTL 到期 → 阻断。
-  if (input.budget?.spendCapReached || input.budget?.ttlExpired) {
+  if (blockedGate) {
+    const decision = budgetExhausted(input.budget) ? 'BUDGET_BLOCKED' : 'DEFERRED_REPORT'
     return failRule(
       'POLICY_BLOCKED',
-      { actionClass, decision: 'BUDGET_BLOCKED', exposure, fallbackChain: FALLBACK_RING_ORDER },
-      audit('blocked', 'POLICY_BLOCKED', '预算触顶或 TTL 到期'),
+      { actionClass, decision, exposure, fallbackChain: FALLBACK_RING_ORDER, gates },
+      audit('blocked', 'POLICY_BLOCKED', `前置门禁未就位: ${blockedGate.gate}`),
+      'POLICY_BLOCKED',
     )
   }
 
   return passRule(
-    { actionClass, decision: 'ALLOWED_AUTO', exposure, fallbackChain: FALLBACK_RING_ORDER },
+    { actionClass, decision: 'ALLOWED_AUTO', exposure, fallbackChain: FALLBACK_RING_ORDER, gates },
     audit('success', null, `A${actionClass.slice(1)} 动作放行`),
   )
 }

@@ -7,6 +7,7 @@ import {
   transitionTask,
   reuseLogicalRun,
   dedupAttempt,
+  DEFAULT_DEPENDS_ON_MS,
   propagateCancel,
   persistenceLost,
   injectProvenance,
@@ -80,6 +81,12 @@ test('FT-G05 依赖超时：DEPENDENCY_TIMEOUT，预算取 min(dependsOnMs, 剩�
   const byKey = new Map([['task_a', upstream]])
   const budget = effectiveWaitBudget({ dependsOnMs: 120_000, totalMs: 60_000, elapsedMs: 0 })
   assert.equal(budget, 60_000)
+  // dependsOnMs 省略时取 DEFAULT_DEPENDS_ON_MS = 120000，且受 totalMs 剩余预算 min 约束。
+  const omitted = effectiveWaitBudget({ totalMs: 60_000, elapsedMs: 0 })
+  assert.equal(omitted, 60_000)
+  const defaultBudget = effectiveWaitBudget({})
+  assert.equal(DEFAULT_DEPENDS_ON_MS, 120_000)
+  assert.equal(defaultBudget, 120_000)
   const ev = evaluateTaskDependencies(deepFreeze(down), byKey, new Map(), { totalMs: 60_000 }, 60_001)
   assert.equal(ev.code, 'DEPENDENCY_TIMEOUT')
 })

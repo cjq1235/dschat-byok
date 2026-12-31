@@ -6,7 +6,7 @@ import type { RuleResult, AuditInput } from '../route/result.js'
 import { failRule, passRule } from '../route/result.js'
 
 function audit(outcome: 'success' | 'denied', reasonCode: string | null, detail: string): AuditInput {
-  return { eventType: 'draft_lifecycle', outcome, reasonCode, subjectRef: null, detail }
+  return { eventType: 'card_admission', outcome, reasonCode, subjectRef: null, detail }
 }
 
 /** 孤儿证据：无合法事件链 / 证据缺失 → EVIDENCE_BROKEN + GATE_DENIED。 */

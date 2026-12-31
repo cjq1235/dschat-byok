@@ -23,7 +23,7 @@ export function taskKeyOk(key: string): boolean {
 
 function auditFor(code: ErrorCode, taskKey: string | null, detail: string, outcome: 'denied' | 'failed'): AuditInput {
   return {
-    eventType: code === 'CYCLE_DETECTED' || code === 'DUPLICATE_TASK_KEY' ? 'track_lifecycle' : 'task_lifecycle',
+    eventType: code === 'CYCLE_DETECTED' || code === 'DUPLICATE_TASK_KEY' || code === 'INVALID_DEPENDENCY_SPEC' ? 'track_lifecycle' : 'task_lifecycle',
     outcome,
     reasonCode: code,
     subjectRef: taskKey ? { kind: 'task', id: taskKey } : null,
@@ -106,17 +106,17 @@ export function validateTrack(track: TrackLike): RuleResult<TrackLike> {
   // 2. 依赖规格形态：dependsOn 必须是字符串数组，键名符合正则
   for (const t of tasks) {
     if (!Array.isArray(t.dependsOn)) {
-      const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, 'dependsOn 非数组', 'denied')
+      const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, 'dependsOn 非数组', 'failed')
       return failRule('INVALID_DEPENDENCY_SPEC', { ...track, tasks }, audit, 'DEPENDENCY_DECLARATION_REQUIRED')
     }
     for (const dep of t.dependsOn) {
       if (typeof dep !== 'string' || !taskKeyOk(dep)) {
-        const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, `依赖键名非法: ${String(dep)}`, 'denied')
+        const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, `依赖键名非法: ${String(dep)}`, 'failed')
         return failRule('INVALID_DEPENDENCY_SPEC', { ...track, tasks }, audit, 'DEPENDENCY_DECLARATION_REQUIRED')
       }
     }
     if (!taskKeyOk(t.taskKey)) {
-      const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, `taskKey 正则不符: ${t.taskKey}`, 'denied')
+      const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, `taskKey 正则不符: ${t.taskKey}`, 'failed')
       return failRule('INVALID_DEPENDENCY_SPEC', { ...track, tasks }, audit, 'DEPENDENCY_DECLARATION_REQUIRED')
     }
   }
@@ -124,7 +124,7 @@ export function validateTrack(track: TrackLike): RuleResult<TrackLike> {
   // 3. 自依赖
   for (const t of tasks) {
     if (selfDepends(t)) {
-      const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, '任务依赖自身', 'denied')
+      const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, '任务依赖自身', 'failed')
       return failRule('INVALID_DEPENDENCY_SPEC', { ...track, tasks }, audit)
     }
   }
@@ -133,7 +133,7 @@ export function validateTrack(track: TrackLike): RuleResult<TrackLike> {
   for (const t of tasks) {
     for (const ref of t.implicitWaitRefs ?? []) {
       if (!t.dependsOn.includes(ref)) {
-        const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, `隐含等待未声明为依赖: ${ref}`, 'denied')
+        const audit = auditFor('INVALID_DEPENDENCY_SPEC', t.taskKey, `隐含等待未声明为依赖: ${ref}`, 'failed')
         return failRule('INVALID_DEPENDENCY_SPEC', { ...track, tasks }, audit, 'DEPENDENCY_DECLARATION_REQUIRED')
       }
     }

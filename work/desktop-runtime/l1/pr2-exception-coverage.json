@@ -60,13 +60,13 @@
       "safeState": "未授权通道不自动切换；备胎链留痕；穷尽则 skipped / OWNER_BLOCKED",
       "recovery": "备胎链留痕；不自动重试未授权通道",
       "auditEventType": "role_fallback | route_mismatch",
-      "auditOutcome": "denied",
-      "emittedEventType": "tool_invocation",
-      "emittedOutcome": "failed",
+      "auditOutcome": "success | denied",
+      "emittedEventType": "role_fallback | route_mismatch",
+      "emittedOutcome": "success | denied",
       "testIds": ["FT-D03", "FT-D09"],
       "assertedInPr2L1": true,
-      "reviewerNotes": "规格 §7.3 标注 role_fallback/route_mismatch；当前 owner 规则对 KEEP_OWNER_ERRORS（CHANNEL_UNAVAILABLE/RUN_TIMEOUT）输出 tool_invocation(failed)，备胎留痕由 routing/role_fallback 分支承担。审计事件名映射请审核员核对是否需在契约层补 role_fallback 触发口径。",
-      "assertedValues": { "codes": ["CHANNEL_UNAVAILABLE", "AUTH_FORBIDDEN"], "ownerKept": true, "auditEventType": "tool_invocation", "auditOutcome": "failed" }
+      "reviewerNotes": "CHANNEL_UNAVAILABLE 命中预授权备胎 → role_fallback/success；穷尽/无承接 → route_mismatch/denied，保持 owner 不自动换通道；AUTH_FORBIDDEN 走 E-16 阻塞（owner_switch/blocked）。RUN_TIMEOUT 归 E-17 tool_invocation/failed。",
+      "assertedValues": { "codes": ["CHANNEL_UNAVAILABLE", "AUTH_FORBIDDEN"], "ownerKept": true, "auditEventType": "role_fallback | route_mismatch", "auditOutcome": "success | denied" }
     },
     {
       "exceptionId": "E-05",
@@ -78,11 +78,11 @@
       "recovery": "人工确认账号/通道后恢复；不回退未授权通道",
       "auditEventType": "route_mismatch | owner_switch",
       "auditOutcome": "denied | blocked",
-      "emittedEventType": "route_mismatch",
-      "emittedOutcome": "denied",
+      "emittedEventType": "route_mismatch | owner_switch",
+      "emittedOutcome": "denied | blocked",
       "testIds": ["FT-G16", "FT-D05", "FT-D10"],
       "assertedInPr2L1": true,
-      "assertedValues": { "codes": ["ROUTE_MISMATCH", "OWNER_BLOCKED_ERROR"], "auditEventType": "route_mismatch", "auditOutcome": "denied" }
+      "assertedValues": { "codes": ["ROUTE_MISMATCH", "OWNER_BLOCKED_ERROR"], "auditEventType": "route_mismatch | owner_switch", "auditOutcome": "denied | blocked" }
     },
     {
       "exceptionId": "E-06",
@@ -110,12 +110,12 @@
       "recovery": "可重派类新租约；不可重派类人工介入",
       "auditEventType": "lease_event | task_lifecycle",
       "auditOutcome": "denied",
-      "emittedEventType": "lease_event",
+      "emittedEventType": "lease_event | task_lifecycle",
       "emittedOutcome": "denied",
       "testIds": ["FT-H03 补充（可重派 requeued）", "FT-H10 补充（不可重派 hold）"],
       "assertedInPr2L1": true,
-      "reviewerNotes": "主归属 FT-H05（LEASE_EXPIRED）、FT-H08（TASK_NOT_RECLAIMABLE）ownerPr===3，按边界不在 PR2 注册同名 FT 顶层 test；规则纯函数与相邻 PR2 FT 的旁路断言已覆盖，L2 Fake 节点流程留 PR3 补充验证。",
-      "assertedValues": { "codes": ["LEASE_EXPIRED", "TASK_NOT_RECLAIMABLE"], "auditEventType": "lease_event", "auditOutcome": "denied" }
+      "reviewerNotes": "LEASE_EXPIRED 走 lease_event/denied；TASK_NOT_RECLAIMABLE 走 task_lifecycle/denied。主归属 FT-H05、FT-H08 ownerPr===3，按边界不在 PR2 注册同名 FT 顶层 test；规则纯函数与相邻 PR2 FT 旁路断言已覆盖，L2 Fake 节点流程留 PR3。",
+      "assertedValues": { "codes": ["LEASE_EXPIRED", "TASK_NOT_RECLAIMABLE"], "auditEventType": "lease_event | task_lifecycle", "auditOutcome": "denied" }
     },
     {
       "exceptionId": "E-08",
@@ -127,12 +127,12 @@
       "recovery": "人工确认后续接；状态恢复前零出站",
       "auditEventType": "session_lifecycle | owner_switch",
       "auditOutcome": "denied | blocked",
-      "emittedEventType": "owner_switch",
+      "emittedEventType": "session_lifecycle | owner_switch",
       "emittedOutcome": "denied | blocked",
       "testIds": ["FT-G15", "FT-D03 补充（重启恢复）"],
       "assertedInPr2L1": true,
-      "reviewerNotes": "规则统一以 owner_switch 审计承载重启恢复分支；规格列出的 session_lifecycle 未在当前规则输出中单独发射，事件名映射请审核员核对。",
-      "assertedValues": { "code": "RUN_PROCESS_LOST", "inProgressBlocked": true, "auditEventType": "owner_switch" }
+      "reviewerNotes": "主审计为 session_lifecycle；owner 状态审计在 RuleResult.audits 补充事件（owner_switch）。persisted=null 分支 code=RUN_PROCESS_LOST、安全 state=UNASSIGNED；在途 run 未持久化分支 state=OWNER_BLOCKED。",
+      "assertedValues": { "code": "RUN_PROCESS_LOST", "inProgressBlocked": true, "auditEventType": "session_lifecycle | owner_switch" }
     },
     {
       "exceptionId": "E-09",
@@ -176,12 +176,14 @@
       "safeState": "不静默覆盖；保持现状待人工",
       "recovery": "按 resolution 闭集处置；人工确认后恢复，否则保持现状",
       "auditEventType": "restore_attempt",
-      "auditOutcome": "conflict",
+      "auditOutcome": "failed",
       "emittedEventType": "restore_attempt",
-      "emittedOutcome": "conflict",
+      "emittedOutcome": "failed",
+      "errataId": "ERR-1",
       "testIds": ["FT-I06"],
       "assertedInPr2L1": true,
-      "assertedValues": { "code": "RESTORE_CONFLICT", "recordStatus": "conflicted", "auditEventType": "restore_attempt", "auditOutcome": "conflict" }
+      "reviewerNotes": "规格 §7.3 E-11 记审计 outcome=conflict，PR1 AUDIT_OUTCOMES 闭集无 conflict；按 ERR-1 映射 runtimeOutcome=failed，Audit reasonCode=RESTORE_CONFLICT，RecoveryRecord.status=conflicted。测试同时断言 RESTORE_CONFLICT、conflicted 状态与审计。",
+      "assertedValues": { "code": "RESTORE_CONFLICT", "recordStatus": "conflicted", "auditEventType": "restore_attempt", "auditOutcome": "failed", "reasonCode": "RESTORE_CONFLICT" }
     },
     {
       "exceptionId": "E-12",
@@ -258,18 +260,18 @@
       "recovery": "人工显式确认后退出阻塞；不自动恢复",
       "auditEventType": "gate_decision | owner_switch",
       "auditOutcome": "blocked",
-      "emittedEventType": "owner_switch",
+      "emittedEventType": "gate_decision | owner_switch",
       "emittedOutcome": "blocked",
       "testIds": ["FT-D01", "FT-D02", "FT-D06", "FT-D09", "FT-D14"],
       "assertedInPr2L1": true,
-      "assertedValues": { "codes": ["AUTH_UNAUTHENTICATED", "AUTH_FORBIDDEN", "CAPABILITY_UNSUPPORTED", "RUN_PROCESS_LOST"], "state": "OWNER_BLOCKED", "zeroOutbound": true, "auditEventType": "owner_switch", "auditOutcome": "blocked" }
+      "assertedValues": { "codes": ["AUTH_UNAUTHENTICATED", "AUTH_FORBIDDEN", "CAPABILITY_UNSUPPORTED", "RUN_PROCESS_LOST"], "state": "OWNER_BLOCKED", "zeroOutbound": true, "auditEventType": "gate_decision | owner_switch", "auditOutcome": "blocked" }
     },
     {
       "exceptionId": "E-17",
       "specRef": "§7.3 E-17；§5.4",
-      "trigger": "超时 / 通道不可用",
-      "errorCode": "RUN_TIMEOUT | CHANNEL_UNAVAILABLE",
-      "branchCondition": "保持当前 owner；当前 run 终止；不自动切换通道",
+      "trigger": "超时（RUN_TIMEOUT）；通道不可用归 E-04",
+      "errorCode": "RUN_TIMEOUT",
+      "branchCondition": "超时保持当前 owner；当前 run 终止；不自动切换通道；CHANNEL_UNAVAILABLE 按 E-04 走备胎/路由裁决",
       "safeState": "保持 owner；当前 run 终止",
       "recovery": "人工确认后重开",
       "auditEventType": "tool_invocation",
@@ -278,7 +280,7 @@
       "emittedOutcome": "failed",
       "testIds": ["FT-D05"],
       "assertedInPr2L1": true,
-      "assertedValues": { "codes": ["RUN_TIMEOUT", "CHANNEL_UNAVAILABLE"], "ownerKept": true, "auditEventType": "tool_invocation", "auditOutcome": "failed" }
+      "assertedValues": { "codes": ["RUN_TIMEOUT"], "ownerKept": true, "auditEventType": "tool_invocation", "auditOutcome": "failed" }
     },
     {
       "exceptionId": "E-18",

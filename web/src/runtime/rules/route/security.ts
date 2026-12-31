@@ -26,13 +26,6 @@ export function normalizeSegments(p: string): string[] {
   return out
 }
 
-function segmentsWithin(root: string, target: string): boolean {
-  const rootSeg = normalizeSegments(root)
-  const targetSeg = normalizeSegments(target)
-  if (targetSeg.length < rootSeg.length) {return false}
-  return rootSeg.every((seg, i) => targetSeg[i] === seg)
-}
-
 export interface PathContext {
   root: string
   /** 输入 metadata：目标是否为符号链接（绝不读真实 fs）。 */
@@ -55,8 +48,18 @@ export function checkPath(path: string, ctx: PathContext): RuleResult<{ path: st
   }
   if (ctx.isSymlink) {
     const target = ctx.symlinkTarget ?? ''
-    if (target.startsWith('/') && !segmentsWithin(ctx.root, target)) {
-      return failRule('PATH_FORBIDDEN', { path }, { ...audit, detail: '符号链接指向受控根之外' })
+    if (target === '') {
+      return failRule('PATH_FORBIDDEN', { path }, { ...audit, detail: '符号链接目标缺失' })
+    }
+    // 相对目标结合链接所在目录做纯词法归一化（不读 fs、不调 node:path）。
+    const rootSeg = normalizeSegments(ctx.root)
+    const linkDir = splitSegments(path).slice(0, -1)
+    const targetSeg = target.startsWith('/')
+      ? normalizeSegments(target)
+      : normalizeSegments([...rootSeg, ...linkDir, target].join('/'))
+    const within = targetSeg.length >= rootSeg.length && rootSeg.every((seg, i) => targetSeg[i] === seg)
+    if (!within) {
+      return failRule('PATH_FORBIDDEN', { path }, { ...audit, detail: '符号链接指向受控根之外（含相对/.. 逃逸）' })
     }
   }
   return passRule({ path }, { eventType: 'policy_decision', outcome: 'success', reasonCode: null, subjectRef: { kind: 'path', id: path }, detail: '相对路径在受控范围内' })

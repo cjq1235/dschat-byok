@@ -27,7 +27,7 @@ function audit(outcome: 'success' | 'denied', reasonCode: string | null, detail:
 
 export function evaluateRestore(req: RestoreRequest, tombstones: TombstoneLike[]): RuleResult<RestoreDecision> {
   if (!validateEntityKind(req.entityKind)) {
-    return failRule('RESTORE_INVALID', { restored: false, tombstone: null, reason: 'entity_closed' }, audit('denied', 'RESTORE_INVALID', '实体类型闭集外'))
+    return failRule('CONTRACT_ENUM_UNKNOWN', { restored: false, tombstone: null, reason: 'entity_closed' }, audit('denied', 'CONTRACT_ENUM_UNKNOWN', `实体类型闭集外: ${req.entityKind}`))
   }
 
   const tombstone = tombstones.find((t) => t.id === req.restoreOf)

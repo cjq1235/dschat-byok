@@ -4,7 +4,7 @@
  * 零自动回退：不自动换 owner/账号/Provider/Adapter。纯函数，不 mutate 入参。
  */
 import type { ErrorCode } from '../../contracts/codes.js'
-import type { OwnershipState as OwnershipStateEnum, OwnerMode } from '../../contracts/enums.js'
+import type { AuditEventType, OwnershipState as OwnershipStateEnum, OwnerMode } from '../../contracts/enums.js'
 import type { RuleResult, AuditInput } from '../route/result.js'
 import { failRule, passRule } from '../route/result.js'
 
@@ -31,9 +31,9 @@ const BLOCKING_ERRORS: ReadonlySet<ErrorCode> = new Set([
 /** 保持当前 owner、当前 run 终止、不自动切换的错误码。 */
 const KEEP_OWNER_ERRORS: ReadonlySet<ErrorCode> = new Set(['RUN_TIMEOUT', 'CHANNEL_UNAVAILABLE'])
 
-function audit(state: OwnershipState, outcome: 'denied' | 'blocked' | 'failed' | 'success', reasonCode: string | null, detail: string): AuditInput {
+function audit(state: OwnershipState, outcome: 'denied' | 'blocked' | 'failed' | 'success', reasonCode: string | null, detail: string, eventType: AuditEventType = 'owner_switch'): AuditInput {
   return {
-    eventType: 'owner_switch',
+    eventType,
     outcome,
     reasonCode,
     subjectRef: { kind: 'session', id: state.sessionId },
@@ -104,7 +104,12 @@ function mapStateFromMode(mode: OwnerMode): OwnershipStateEnum {
  * 阻塞类：转 OWNER_BLOCKED，原始触发码只进审计 reasonCode；
  * 超时/通道不可用：保持当前 owner；OWNER_CONFLICT：拒绝且状态不变。
  */
-export function applyOwnerError(state: OwnershipState, errorCode: ErrorCode, rawTrigger?: string): RuleResult<OwnershipState> {
+export function applyOwnerError(
+  state: OwnershipState,
+  errorCode: ErrorCode,
+  rawTrigger?: string,
+  fallback?: { matched: boolean },
+): RuleResult<OwnershipState> {
   if (BLOCKING_ERRORS.has(errorCode)) {
     const next: OwnershipState = { ...clone(state), state: 'OWNER_BLOCKED', reasonCode: errorCode }
     return failRule(
@@ -114,10 +119,27 @@ export function applyOwnerError(state: OwnershipState, errorCode: ErrorCode, raw
     )
   }
   if (KEEP_OWNER_ERRORS.has(errorCode)) {
+    // E-17 超时：tool_invocation 终止当前 run。
+    if (errorCode === 'RUN_TIMEOUT') {
+      return failRule(
+        errorCode,
+        clone(state),
+        { eventType: 'tool_invocation', outcome: 'failed', reasonCode: rawTrigger ?? errorCode, subjectRef: { kind: 'session', id: state.sessionId }, detail: `${errorCode} 保持当前 owner，当前 run 终止`, ownerMode: state.ownerMode },
+      )
+    }
+    // E-04 限流 / 通道不可用：命中预授权备胎 → role_fallback；穷尽 / 无承接 → route_mismatch，保持 owner 不自动换通道。
+    const hitFallback = fallback?.matched === true
     return failRule(
       errorCode,
       clone(state),
-      { eventType: 'tool_invocation', outcome: 'failed', reasonCode: rawTrigger ?? errorCode, subjectRef: { kind: 'session', id: state.sessionId }, detail: `${errorCode} 保持当前 owner，当前 run 终止`, ownerMode: state.ownerMode },
+      {
+        eventType: hitFallback ? 'role_fallback' : 'route_mismatch',
+        outcome: hitFallback ? 'success' : 'denied',
+        reasonCode: rawTrigger ?? errorCode,
+        subjectRef: { kind: 'session', id: state.sessionId },
+        detail: hitFallback ? '命中预授权备胎，按备胎链切换' : '备胎穷尽 / 无承接，终止 attempt，保持当前 owner',
+        ownerMode: state.ownerMode,
+      },
     )
   }
   if (errorCode === 'OWNER_UNASSIGNED') {
@@ -195,9 +217,11 @@ export function recoverAfterRestart(input: RestartRecoveryInput): RuleResult<Own
       explicit: false,
       pendingRuns: 0,
       pendingToolCalls: 0,
-      reasonCode: null,
+      reasonCode: 'RUN_PROCESS_LOST',
     }
-    return passRule(state, audit(state, 'denied', 'RUN_PROCESS_LOST', '重启后 owner 未持久化，回 UNASSIGNED'))
+    const sessionAudit: AuditInput = { eventType: 'session_lifecycle', outcome: 'denied', reasonCode: 'RUN_PROCESS_LOST', subjectRef: { kind: 'session', id: state.sessionId }, detail: '重启后进程状态丢失' }
+    const ownerAudit: AuditInput = { eventType: 'owner_switch', outcome: 'denied', reasonCode: 'RUN_PROCESS_LOST', subjectRef: { kind: 'session', id: state.sessionId }, detail: 'owner 未持久化，回 UNASSIGNED', ownerMode: 'offline' }
+    return failRule('RUN_PROCESS_LOST', state, sessionAudit, 'RUN_PROCESS_LOST', { audits: [ownerAudit] })
   }
   if (input.inProgressRuns > 0) {
     const state: OwnershipState = {
@@ -210,11 +234,9 @@ export function recoverAfterRestart(input: RestartRecoveryInput): RuleResult<Own
       pendingToolCalls: 0,
       reasonCode: 'RUN_PROCESS_LOST',
     }
-    return failRule(
-      'RUN_PROCESS_LOST',
-      state,
-      audit(state, 'blocked', 'RUN_PROCESS_LOST', '重启后在途 run 不可续，转阻塞待人工确认'),
-    )
+    const sessionAudit: AuditInput = { eventType: 'session_lifecycle', outcome: 'blocked', reasonCode: 'RUN_PROCESS_LOST', subjectRef: { kind: 'session', id: state.sessionId }, detail: '重启后在途 run 不可续' }
+    const ownerAudit: AuditInput = { eventType: 'owner_switch', outcome: 'blocked', reasonCode: 'RUN_PROCESS_LOST', subjectRef: { kind: 'session', id: state.sessionId }, detail: '在途 run 丢失，转阻塞待人工确认', ownerMode: state.ownerMode }
+    return failRule('RUN_PROCESS_LOST', state, sessionAudit, 'RUN_PROCESS_LOST', { audits: [ownerAudit] })
   }
   const state: OwnershipState = {
     sessionId: '',

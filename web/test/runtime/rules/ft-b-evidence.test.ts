@@ -2,11 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { validateEvidenceChain, stripEvidenceVariants, appendEvidenceAllowed, lineageValid } from '../../../src/runtime/rules/admission/evidence.js'
 import { evaluateDraft, reuseIdempotencyKey } from '../../../src/runtime/rules/admission/gates.js'
+import { chainKindIsolation } from '../../../src/runtime/rules/admission/track.js'
 import type { DraftLike, PriorDecision } from '../../../src/runtime/rules/admission/types.js'
 
 const mkDraft = (over: Partial<DraftLike> = {}): DraftLike => ({
   id: 'd1', cardKey: 'c1', front: 'front', backText: 'back', source: 'user_explicit',
-  teachingPhase: 'resolved', sealed: true, evidencePresent: true,
+  teachingPhase: 'independent', sealed: true, evidencePresent: true,
   checkpoint: { id: 'wchk_1', gateStatus: 'passed', teachable: true, sealed: true },
   evidenceValid: true, idempotencyKey: 'k1', chainKind: 'runtime_learning', ...over,
 })
@@ -50,4 +51,16 @@ test('FT-B07 草稿 lineage 链 / 幂等键不复用', () => {
   const reuse = reuseIdempotencyKey(mkDraft({ idempotencyKey: 'k1' }), prior)
   assert.equal(reuse.ok, false)
   assert.equal(reuse.state.reuse, false)
+})
+
+test('FT-B05 补充：非法教学阶段（旧本地 resolved）拒绝，CONTRACT_ENUM_UNKNOWN', () => {
+  const illegal = evaluateDraft(mkDraft({ teachingPhase: 'resolved' as never }), [])
+  assert.equal(illegal.code, 'CONTRACT_ENUM_UNKNOWN')
+  assert.equal(illegal.reasonCode, 'ILLEGAL_TEACHING_PHASE')
+})
+
+test('链路隔离：runtime_learning 可评估；legacy_chat / legacy_learning 不外推', () => {
+  assert.equal(chainKindIsolation('runtime_learning'), true)
+  assert.equal(chainKindIsolation('legacy_chat'), false)
+  assert.equal(chainKindIsolation('legacy_learning'), false)
 })

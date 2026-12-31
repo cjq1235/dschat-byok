@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { verifyBackup, transitionBackup, recomputeContentHash } from '../../../src/runtime/rules/backup/backupState.js'
 import { evaluateQuota, untrackedDiff, EXTERNAL_QUOTA_BYTES, CHECKPOINT_QUOTA_BYTES, CHECKPOINT_MAX_COUNT, TRACK_TTL_MS, GIB_BYTES } from '../../../src/runtime/rules/backup/quota.js'
-import { evaluatePolicy, evaluateLocalModel, classifyAction, LOCAL_MODEL_WEIGHT_CAP_BYTES } from '../../../src/runtime/rules/backup/policy.js'
+import { evaluatePolicy, evaluateLocalModel, classifyActionKind, LOCAL_MODEL_WEIGHT_CAP_BYTES } from '../../../src/runtime/rules/backup/policy.js'
 import { FALLBACK_RING_ORDER } from '../../../src/runtime/rules/route/routing.js'
 import { evaluateRestoreConflicts, resolveConflict, protectedUntracked } from '../../../src/runtime/rules/backup/restore.js'
 import { checkPath } from '../../../src/runtime/rules/route/security.js'
@@ -47,7 +47,7 @@ test('FT-I06 恢复冲突：RESTORE_CONFLICT，不静默覆盖', () => {
 
 test('FT-I07 公开上传未授权转私有仓', () => {
   const r = evaluatePolicy(
-    { actionKind: 'upload', rollbackGate: { rollbackReady: true }, exposure: { public: true, published: false }, budget: null, explicitAuthorizePublic: false },
+    { actionKind: 'public_upload', backupGate: { recorded: true }, checkpointGate: { committed: true }, preAuthorized: true, exposure: { public: true, published: false }, budget: null, explicitAuthorizePublic: false },
     '/home/user/workspace',
   )
   assert.equal(r.state.decision, 'REDIRECTED_PRIVATE')
@@ -56,7 +56,7 @@ test('FT-I07 公开上传未授权转私有仓', () => {
 
 test('FT-I08 预算 / TTL：POLICY_BLOCKED + 备胎链顺序', () => {
   const r = evaluatePolicy(
-    { actionKind: 'call_model', rollbackGate: { rollbackReady: true }, exposure: { public: false, published: false }, budget: { spendCapReached: true }, explicitAuthorizePublic: false },
+    { actionKind: 'paid_api_call', backupGate: { recorded: true }, checkpointGate: { committed: true }, preAuthorized: true, exposure: { public: false, published: false }, budget: { spendCapReached: true }, explicitAuthorizePublic: false },
     '/home/user/workspace',
   )
   assert.equal(r.code, 'POLICY_BLOCKED')
@@ -64,15 +64,20 @@ test('FT-I08 预算 / TTL：POLICY_BLOCKED + 备胎链顺序', () => {
   assert.deepEqual(FALLBACK_RING_ORDER, ['same_role_alt', 'declared_cheap_api', 'local', 'skip'])
 })
 
-test('FT-I10 动作分类唯一 + actionKind 闭集；未知动作 POLICY_BLOCKED', () => {
-  assert.equal(classifyAction('delete'), 'A2')
-  assert.equal(classifyAction('upload'), 'A3')
-  assert.equal(classifyAction('call_model'), 'A4')
+test('FT-I10 动作分类唯一 + actionKind 闭集；未知动作 CONTRACT_ENUM_UNKNOWN', () => {
+  assert.equal(classifyActionKind('public_upload'), 'A4')
+  assert.equal(classifyActionKind('publish_release'), 'A4')
+  assert.equal(classifyActionKind('external_pr'), 'A4')
+  assert.equal(classifyActionKind('paid_api_call'), 'A4')
+  assert.equal(classifyActionKind('cloud_gpu_alloc'), 'A4')
+  assert.equal(classifyActionKind('dependency_install'), 'A5')
+  assert.equal(classifyActionKind('container_pull'), 'A5')
   const r = evaluatePolicy(
-    { actionKind: 'explode', rollbackGate: { rollbackReady: true }, exposure: { public: false, published: false }, budget: null, explicitAuthorizePublic: false },
+    { actionKind: 'explode', preAuthorized: true, exposure: { public: false, published: false }, budget: null, explicitAuthorizePublic: false },
     '/home/user/workspace',
   )
-  assert.equal(r.code, 'POLICY_BLOCKED')
+  assert.equal(r.code, 'CONTRACT_ENUM_UNKNOWN')
+  assert.equal(r.reasonCode, 'UNKNOWN_ACTION_KIND')
 })
 
 test('FT-I11 备份九态非法迁移拒绝', () => {

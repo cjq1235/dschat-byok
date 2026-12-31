@@ -1,7 +1,7 @@
 /**
  * 准入规则输入类型（对齐 §5.10.6/7/8 与 PR1 冻结 schema 闭集）。
  */
-import type { AdmissionDecision, AdmissionTrack, GateStatus } from '../../contracts/enums.js'
+import type { AdmissionDecision, AdmissionTrack, ChainKind, GateStatus, TeachingPhase } from '../../contracts/enums.js'
 
 export interface CheckpointLike {
   id: string
@@ -16,13 +16,13 @@ export interface DraftLike {
   front: string
   backText: string
   source: AdmissionTrack
-  teachingPhase: 'modeled' | 'guided' | 'resolved'
+  teachingPhase: TeachingPhase
   sealed: boolean
   evidencePresent: boolean
   checkpoint: CheckpointLike | null
   evidenceValid: boolean
   idempotencyKey: string
-  chainKind: 'legacy_chat' | 'runtime_learning'
+  chainKind: ChainKind
 }
 
 export interface ExistingCard {
