@@ -4,7 +4,9 @@
 - 上游 main 基线：`b7f87447d78435900afb75318f6fd3eb55deafec`
 - 栈叠 parent HEAD（PR1 已审 PASS）：`f3a1491708b4a5e1374368e2d6726f638e884312`（PR #12 OPEN，未合并）
 - 代码 commit A（被测代码）：`862cf36cf7420414464e22f757b6f93bf818334b`；本报告两份证据文件为 commit B；slice 范围 `f3a14917..HEAD`，未 amend A/B
-- 审核状态：R1 request_changes 已返工，待 R2 复审
+- 审核状态：**PASS（R2 复审通过）**。R1 `request_changes`（6 Medium + 9 Low）已全数修复关闭；R2 由同一独立审核员复审，勘误 ERR-1/2/3 均认可。
+- R1 被审代码提交：`79b2ff0b8df17edb39cd7fa179816442624fa83e`（归档 `docs/review/p0-pr2-code-review-r1.md`）；R2 被审 HEAD：`4f2ef41b8fff395a6a8bed35a0744afcbfd2aed8`（代码 commit A `862cf36cf7420414464e22f757b6f93bf818334b`，`A..B` 仅证据报告；归档 `docs/review/p0-pr2-code-review-r2.md`）。R2 之后仅归档审核报告与更新本报告审核状态字段，代码/测试零 diff。
+- R2 非阻断备注（留 PR3/全局终审复核，不影响 R2 PASS）：① R2-N1 FT-E06 封口非法分支分码与错误码表 #23 口径歧义，建议补勘误或按 PR3 集成统一核对；② R2-N2 门禁缺失路径断言留 PR3 Fake 集成补。
 - 授权口径：Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。
 
 ## 1. 环境与基线
