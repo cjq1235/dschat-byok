@@ -1,0 +1,240 @@
+{
+  "verdict": "pass",
+  "round": 2,
+  "reviewed_head_sha": "985d7ec942d9bf3d199ca5d990acdfad036ea423",
+  "code_commit_sha": "98740befffb3fc426066673814bbf38acc64f5fc",
+  "slice_base_sha": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+  "reviewer_role": "P0 PR3 同一独立审核员（R1 审核人，R2 复审；未参与 PR3 返工实现）",
+  "independence": "只读审查被审 worktree；门禁在 worktree web/ 实跑；基线与干净复现克隆在 /tmp/p0-pr3-review-r2/；未修改/新增/删除被审 tracked/untracked 文件，未 commit/push/开改 PR。审毕 git status --porcelain 为空，HEAD = 985d7ec 未变。",
+  "scope": "PR3 Fake 集成层 / L2 探针切片，独立 diff 基线 5bc1d95..985d7ec；不含 PR2 规则源码、不含其他 PR2 测试改动。",
+  "gate_results": {
+    "worktree": {
+      "install_frozen_lockfile": { "exitCode": 0, "lockfileChanged": false, "note": "pnpm-lock.yaml 无 diff", "log": "/tmp/p0-pr3-review-r2/logs/install.log" },
+      "type": { "exitCode": 0, "note": "tsc 退出 0，无类型错误", "log": "/tmp/p0-pr3-review-r2/logs/type.log" },
+      "lint": { "exitCode": 0, "warnings": 0, "errors": 0, "files": 356, "log": "/tmp/p0-pr3-review-r2/logs/lint.log" },
+      "test": { "exitCode": 0, "tests": 660, "pass": 660, "fail": 0, "log": "/tmp/p0-pr3-review-r2/logs/test.log" },
+      "test_runtime": { "exitCode": 0, "tests": 217, "pass": 217, "fail": 0, "testFiles": 39, "log": "/tmp/p0-pr3-review-r2/logs/test-runtime.log" },
+      "legacy_root": { "exitCode": 0, "tests": 443, "pass": 443, "fail": 0, "testFiles": 56, "note": "node --import …/loader.mjs --test test/*.test.ts 直跑", "log": "/tmp/p0-pr3-review-r2/logs/test-legacy.log" },
+      "build": { "exitCode": 0, "note": "rspack 编译成功；dist/ 不提交", "log": "/tmp/p0-pr3-review-r2/logs/build.log" }
+    },
+    "clean_clone": {
+      "location": "/tmp/p0-pr3-review-r2/clean-clone",
+      "checkout": "985d7ec942d9bf3d199ca5d990acdfad036ea423",
+      "command": "pnpm test",
+      "tests": 660,
+      "pass": 660,
+      "fail": 0,
+      "note": "干净临时克隆独立跑全量测试，不依赖未提交本地文件；排除本地假绿",
+      "log": "/tmp/p0-pr3-review-r2/logs/clean-clone-test.log"
+    },
+    "deterministic_reproduction": {
+      "note": "干净克隆内重跑 run-l2-probes.mts + build-l2-meta.mts 后，tracked 文件 git status/diff = 0；与跑前快照 ZERO_DIFF；无随机 UUID/墙钟，meta 重写字节不变，不覆盖 report-pr3 与归档文件。"
+    }
+  },
+  "baseline_independently_verified": {
+    "location": "/tmp/p0-pr3-review-r2/base-clone",
+    "checkout": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+    "runtime": { "pass": 173, "fail": 0, "testFiles": 26 },
+    "legacy": { "pass": 443, "fail": 0, "testFiles": 56 },
+    "full_total": 616,
+    "formula": {
+      "test": "616 基线 + 44 净增 = 660 最终（实测 660/0）",
+      "test_runtime": "173 基线 + 44 净增 = 217 最终（实测 217/0），文件 26 → 39",
+      "legacy": "443 = 443，零回归（56 文件）"
+    },
+    "test_churn": { "added": 13, "modified": 1, "deleted": 0, "note": "唯一改动的 PR2 测试为 ft-ownership-map.test.ts；无删旧测试凑数，未发现 R1 已存在断言被放宽改写。" }
+  },
+  "ft_verification": {
+    "total_titles": 130,
+    "matrix_entries": 130,
+    "sets_equal": true,
+    "groups": { "ownerPr1": 25, "ownerPr2": 88, "ownerPr3": 17 },
+    "ownership_map_test": "web/test/runtime/rules/ft-ownership-map.test.ts 是唯一获准改动的 PR2 测试：标题首位注册集合 = 矩阵 130；源码 FT token 全在闭集、无游离 ID；token 闭集检查为 R2 强化，无放宽。",
+    "pr2_index": "work/desktop-runtime/l1/pr2-rules/index.json 88 条与 map ownerPr=2 集合精确相等；testFile 存在、testTitle 源码命中。",
+    "pr3_index": "work/desktop-runtime/l2/pr3-runtime/index.json 17 条与 map ownerPr=3 集合精确相等；testFile/title/evidenceRefs 全部磁盘存在。",
+    "evidence_path_check": "130 条 map evidencePath 目录在干净克隆 checkout HEAD 下全部存在（evidence-index.test.ts 断言）；被索引证据文件均已提交，无依赖未提交本地文件。"
+  },
+  "error_code_verification": {
+    "closure_total": 47,
+    "covered": 47,
+    "gap": [],
+    "every_code_has_test_reference": true,
+    "direct_assertion_note": "生成器 build-l2-meta.mts L87-98 为文件级字面量扫描：按整文件 src.includes(literal) 判定，标题取文件首个 test() 标题（firstTitle），未定位到具体断言该码的测试函数体块。多测试文件内码字面量会被归因到文件首标题，存在标题级张冠李戴风险；存在性判定不受影响，但归属标注偏粗。",
+    "seq_conflict": {
+      "r1_weak_fixed": true,
+      "evidence": "FT-A08（rules/ft-a-seq.test.ts:22）、FT-F07（rules/ft-f-sync.test.ts:50）均有 assert.equal(result.code, 'SEQ_CONFLICT') 精确码断言，不再仅断言 status/audit reasonCode。",
+      "cursor_code_adjudication": "low（非阻断）"
+    },
+    "empty_text": {
+      "frozen_ft_refs": ["FT-C02", "FT-E09"],
+      "ft_body_assertion": "FT-C02（ft-c-contract.test.ts:8）、FT-E09（ft-e-contract.test.ts:30）仅断言 blankTextField 返回空字段名（front/backText），未断言准入信封 Error.code === 'EMPTY_TEXT'。",
+      "precise_code_assertion_location": "精确 .code 断言在非 FT 辅助测试 ft-e-admission.test.ts L86-93（正面全空白/背面空串 → EMPTY_TEXT + reasonCode=EMPTY_TEXT）。",
+      "self_consistency": "codes.ts ftRefs 指向契约层空文本判定 FT，准入路径码断言由辅助测试补足；映射自洽，但 47 码中 EMPTY_TEXT 的信封级 .code 断言不在其 ftRefs 具名 FT 标题测试内，需在全局终审/PR 正文如实说明此分层。",
+      "conclusion": "47 码每条均有真实行为/规则或辅助测试引用；除上述 EMPTY_TEXT 分层与生成器归属粒度外，未发现恒真断言或码字面量仅出现在注释中。"
+    },
+    "cursor_code": {
+      "implementation": "web/src/runtime/fakes/runtime.ts L345-363：afterSeq < recycledBeforeSeq → 审计 CURSOR_RECYCLED；afterSeq > maxSeq → 审计 CURSOR_INVALID；两者均抛携带 ErrorEnvelope 的受控错误，不静默重放、不假装 EOF。run 不存在/已回收走 RUN_PROCESS_LOST（L473/L516）。",
+      "envelope_code": "SEQ_CONFLICT",
+      "spec_definition": "§5.9.3 #27 / 码表 #27：SEQ_CONFLICT = 同序号 profileHash/sourceHash 不一致（哈希冲突），FT-F07/A08。",
+      "semantic_note": "已回收/非法游标属于陈旧或非法状态引用，并非同序号哈希不一致；复用 SEQ_CONFLICT 存在语义拉伸。ErrorEnvelope 按 errors.ts 设计不携带业务 reasonCode（reasonCode 仅在 AuditEvent），调用方在抛出信封上只能看到 code=SEQ_CONFLICT，需凭 message/detail 文本区分；审计侧另有 CURSOR_RECYCLED/INVALID 本地 reasonCode。",
+      "adjudication": "R2 判定 low 非阻断：FT-A15 规格仅要求「显式错误，不静默重放」，未指定唯一闭集码；47 码闭集无专用陈旧游标码，ERR-P3-4 已登记该映射依据。建议终审择一：(a) 接受当前映射，以 ERR-P3-4 + 审计 reasonCode 作为可追溯说明；(b) 后续契约层补专用陈旧游标码，或将已回收游标改映射 RUN_PROCESS_LOST（run/进程状态已失）、非法游标改映射 CONTRACT_MALFORMED_JSON（非法请求游标），并保留本地 reasonCode。当前不阻断本轮 PASS。",
+      "recommended_fix": "可选（未来 PR）：在 codes.ts 闭集增列 STALE_CURSOR 类专用码，或把 recycled→RUN_PROCESS_LOST、invalid→CONTRACT_MALFORMED_JSON；在 ERR-P3-4 补充映射到现码的语义依据，避免调用方按 SEQ_CONFLICT 的「不覆盖前者」哈希冲突恢复路径处理陈旧游标。"
+    }
+  },
+  "l2_chains_verification": {
+    "walkthrough": {
+      "artifacts": ["track.json", "events.jsonl", "evidence.json", "checkpoint.json", "admissions.json", "inbox-batch.json", "audit-events.jsonl"],
+      "two_stage_admission": "AI 卡由状态机真实两阶段迁移：inbox-batch.json stages.pending 快照 batchState=pending、pendingIds=[draft_ai_01]、admittedIds=[]、inReviewQueue=false；批量整批原子提交后 batchState=admitted、admittedIds=[draft_ai_01]。",
+      "two_run_events": "events.jsonl 含 reader/executor 两个 run，各自 seq 从 1 递增；(runId, seq) 唯一；evidence.eventIds 回指两条 run 事件；track→task→run→event→evidence→draft→admission 双向链闭合。",
+      "evidence": "Evidence 含 text/view 块、webSources 无 userinfo，evidenceHash 可复算；Checkpoint passed/teachable/sealed；全链路无 sk-/Bearer 秘密。"
+    },
+    "chain_backup": {
+      "artifacts": ["backup-records.json", "policy-decision.json", "audit-events.jsonl"],
+      "assertions": "BACKUP_FAILED 阻断 + 目标前后哈希一致；POLICY_BLOCKED fail-closed；重试 recorded + 预授权放行 ALLOWED_AUTO；BACKUP_QUOTA_EXHAUSTED 在用副本不删；RESTORE_CONFLICT → status=conflicted、conflictKind 留痕。"
+    },
+    "chain_node": {
+      "artifacts": ["leases.json", "fallbacks.json", "node-events.json", "audit-events.jsonl"],
+      "assertions": "LEASE_EXPIRED 先入 expired 瞬态再处置；可重派 requeued 幂等去重；不可重派 hold + Task 实体 status=held + TASK_NOT_RECLAIMABLE；held 不被后续新租约抢占；坏指纹 pairing_rejected；备胎 same_role_alt 留痕；NODE_OFFLINE 拒派；孤儿 RUN_PROCESS_LOST 不续跑。"
+    },
+    "l2_artifact_consistency": "l2-artifact-consistency.test.ts 在内存驱动器重算并与磁盘 JSON/JSONL deepEqual；干净克隆重跑探针后磁盘产物与内存一致，非手编死数据。"
+  },
+  "errata_review": {
+    "ERR-P3-1": { "status": "self_consistent", "conclusion": "FT-E06 子条件分码与 gates.ts 短路顺序（存在性 → 复述 → gateStatus → teachable → 封口 → 证据 → 阶段 → 查重）一致；CHECKPOINT_MISSING 仅保留给检查点对象/标识缺失，其余分支不再复用，与 PR2 ERR-4 对齐。" },
+    "ERR-P3-2": { "status": "closed", "conclusion": "复述门禁已由 PR2 R3 规则层补齐（merge 530971a 带入本分支）；retellState 省略默认 none、闭集外 CONTRACT_ENUM_UNKNOWN、pending → GATE_DENIED/审计 RETELL_PENDING；L2 集成测试 retell-gate-l2.test.ts 真实驱动。errata 状态 = closed。" },
+    "ERR-P3-3": { "status": "acknowledged_carryover", "conclusion": "PR1 R2 非阻断备注知悉项，非本轮代码缺口；知悉记录保留。" },
+    "ERR-P3-4": { "status": "documented", "conclusion": "FT-A14/A15 map 短标签与 §9.3 场景漂移已登记；冻结 ft-coverage-map.json 未改；测试双侧（回放/快照一致性 + 背压/回收错误）各自独立断言。游标码复用 SEQ_CONFLICT 的语义问题见 error_code_verification.cursor_code（low 非阻断）。" },
+    "residue_check": "grep errata/task-contract/report/trace-matrix/index.json 无「尚未编码/开放缺口/待 Owner 确认缺口/后续补强」等与当前代码矛盾的旧口径残留；R1 归档报告中的历史描述按历史文件保留不改。"
+  },
+  "resolved_findings": [
+    {
+      "finding": "F1",
+      "severity": "medium",
+      "topic": "复述门禁缺失",
+      "status": "closed",
+      "evidence": "rules/admission/gates.ts L47-67 实现 retellState 分支；types.ts CheckpointLike.retellState 可选；integration/retell-gate-l2.test.ts 断言 pending → GATE_DENIED/admitted=false/审计 RETELL_PENDING、零正式 admitted；corrected 放行；混 pending 稿整批回滚 pending、零 admitted；clean 批次 admitted。ERR-P3-2 closed，旧口径清理彻底。"
+    },
+    {
+      "finding": "F2",
+      "severity": "low",
+      "topic": "loader.mts 笔误",
+      "status": "closed",
+      "evidence": "scripts/run-l2-probes.mts L8、build-l2-meta.mts L6/L227、index.json reproductionCommand、report-pr3.md L95-96 均为真实 loader.mjs；非归档文件无 .mts 命令路径残留；现存 .mts 字样仅出现在 R1 归档与历史叙述文本中。"
+    },
+    {
+      "finding": "F3",
+      "severity": "low",
+      "topic": "背压与 afterSeq 已回收/非法游标 + 双场景",
+      "status": "closed_with_residual_note",
+      "evidence": "bufferLimit 有界（缺省 1024，测试可注入 2）；pump 有限泵，达上限 paused 暂停产出；已入队小事件零丢失，排空后 pumpRun 恢复按序拿到 seq=3；超预算 OUTPUT_TOO_LARGE 终止且码精确断言；不无限缓冲；测试为有限可终止过程。afterSeq 已回收水位以下 / 不存在未来序号均抛受控错误，合法 afterSeq 仍正确续读。FT-A14/A15 同时保留 map 短标签回放/快照一致性断言与 §9.3 背压、受控错误断言；ERR-P3-4 登记漂移。残余：游标信封 code 复用 SEQ_CONFLICT 语义存疑，见 R2-1（low 非阻断）。"
+    },
+    {
+      "finding": "F4",
+      "severity": "low",
+      "topic": "47 码覆盖与直断言扫描",
+      "status": "closed_with_residual_note",
+      "evidence": "SEQ_CONFLICT 已在 FT-A08/F07 精确 .code 断言；47/47 covered、gap 空。残余两项 info：EMPTY_TEXT 精确 .code 在非 FT 辅助测试（见 error_code_verification.empty_text）；覆盖生成器为文件级 grep、标题归因到文件首标题（见 R2-2）。"
+    },
+    {
+      "finding": "F5",
+      "severity": "low",
+      "topic": "walkthrough 两阶段与双 run 事件",
+      "status": "closed",
+      "evidence": "磁盘 inbox-batch.json 同时保留 pending 快照与 admitted 结果；events.jsonl 两 run 各自 seq=1、(runId,seq) 唯一；evidence/trace 链闭合，见 l2_chains_verification.walkthrough。"
+    },
+    {
+      "finding": "F6",
+      "severity": "info",
+      "topic": "commitDiscipline 文案顺序",
+      "status": "closed",
+      "evidence": "report-pr3.json commitDiscipline 序列 A=1b556fa → A2=2c213a3 → B=d92632d → A3=399c27c → 54e16d6 → b8297fb → 530971a → A4=98740be → B4=985d7ec，与 git log --oneline 逐条一致。"
+    },
+    {
+      "finding": "F7",
+      "severity": "info",
+      "topic": "lint 文件数",
+      "status": "closed",
+      "evidence": "实测 oxlint 356 文件、0 warning / 0 error，与报告自报一致。"
+    },
+    {
+      "finding": "F8",
+      "severity": "info",
+      "topic": "4 项 L2 补强",
+      "status": "closed",
+      "evidence": "H06 坏指纹 pairing_rejected 状态真实迁移（node-ft.test.ts:95-96）；H05 expired 瞬态在处置前断言且 history 落痕（node-ft.test.ts:62-69）；H08 Task 实体 status=held、history 落痕、新租约不抢占（node-ft.test.ts:130-152）；J06 崩溃后新建独立 makeWorld 实例从快照恢复、pending 幂等重试不重复准入（card-ft.test.ts:42-110）。"
+    }
+  ],
+  "boundary_check": {
+    "protected_unchanged": [
+      "contracts/runtime/v1/（PR1 冻结契约 schema/枚举/码表/ft-coverage-map.json）",
+      "fixtures/runtime/v1/",
+      "web/src/runtime/contracts/",
+      "web/src/runtime/rules/",
+      "web/package.json",
+      "web/pnpm-lock.yaml",
+      "web/.github/",
+      "codes.ts / ft-coverage-map.json 零改动"
+    ],
+    "sole_modified_pr2_test": "web/test/runtime/rules/ft-ownership-map.test.ts",
+    "slice_diff": "git diff --name-only 5bc1d95..985d7ec 仅含 PR3 新增 fakes 源码/测试/集成测试/PR3 契约勘误/L2 证据/脚本/两个新 evidencePath 索引目录 + 上述唯一改动的 PR2 测试；无 PR2 规则源码、无其他 PR2 测试、无原 PR2 L1 文件改动。",
+    "a4_to_b4": "git diff 98740be..985d7ec 仅 work/desktop-runtime/l2/report-pr3.json 与 report-pr3.md 两份报告文件。",
+    "r1_archive": "docs/review/p0-pr3-code-review-r1.md、work/desktop-runtime/l2/review-pr3-r1.json 相对 b8297fb 零改动。",
+    "report_shas": "report-pr3.json 指向 implementationCommitSha/testedCodeCommitSha = 98740be；stackParentSha = 5bc1d95；stackNote 记录 merge 530971a。",
+    "levels": "L1/L2 真实标注；L3/L4/L5 均 null + 原因，无虚标真机/真实模型/GPU/真人验收。",
+    "secrets_imports": "fakes 源码无 process.env/fetch/真实 URL/child_process/fs 访问；无 sk-/Bearer 明文字面量；Adapter 闭集挂载、dsh-go 等闭集外标识拒绝 CAPABILITY_UNSUPPORTED。",
+    "remote_branch": "feat/runtime-p0-pr3-fakes 仍未 push（git ls-remote origin 无该分支）。"
+  },
+  "findings": [
+    {
+      "id": "R2-1",
+      "severity": "low",
+      "status": "non_blocking",
+      "topic": "游标错误信封 code 复用 SEQ_CONFLICT 存在语义拉伸",
+      "location": "web/src/runtime/fakes/runtime.ts L345-363；web/src/runtime/fakes/errors.ts L11；work/desktop-runtime/contracts/p0-pr3-errata.json ERR-P3-4",
+      "detail": "SEQ_CONFLICT 规格语义为同序号哈希不一致（§5.9.3 #27，FT-F07/A08）；已回收/非法游标是陈旧/非法状态引用。ErrorEnvelope 不携带业务 reasonCode，调用方在信封上仅凭 code 无法区分哈希冲突与陈旧游标，需读 message/detail。",
+      "suggested_fix": "可选未来 PR：(1) 闭集增列专用陈旧游标码；或 (2) 已回收→RUN_PROCESS_LOST、非法游标→CONTRACT_MALFORMED_JSON，保留审计 reasonCode；并在 ERR-P3-4 写明映射依据。终审可先行接受当前映射。"
+    },
+    {
+      "id": "R2-2",
+      "severity": "info",
+      "status": "non_blocking",
+      "topic": "错误码覆盖直断言扫描为文件级 grep，标题归因偏粗",
+      "location": "work/desktop-runtime/scripts/build-l2-meta.mts L87-98",
+      "detail": "整文件 src.includes(码字面量) 即计入该码，标题取文件首个 test()；多测试文件内的码字面量会被归因到文件首标题，存在标题级张冠李戴风险。存在性结论（47/47）不受影响。",
+      "suggested_fix": "后续可改为按 test() 函数体块解析（定位断言所在函数体的标题），再生成 direct 归属。"
+    },
+    {
+      "id": "R2-3",
+      "severity": "info",
+      "status": "non_blocking",
+      "topic": "EMPTY_TEXT 信封级 .code 断言位于非 FT 辅助测试",
+      "location": "web/test/runtime/rules/ft-e-admission.test.ts L86-93；ft-c-contract.test.ts L8；ft-e-contract.test.ts L30",
+      "detail": "ftRefs 具名 FT C02/E09 只断言空文本字段名；精确 Error.code='EMPTY_TEXT' 在辅助测试。映射自洽，但需在全局终审/PR 正文如实说明该分层，勿表述为「47 码每条都在其具名 FT 标题测试内断言信封码」。"
+    },
+    {
+      "id": "R2-4",
+      "severity": "info",
+      "status": "non_blocking",
+      "topic": "evidence-index 标题匹配为子串包含，非标题首位精确匹配",
+      "location": "web/test/runtime/integration/evidence-index.test.ts L49、L62",
+      "detail": "src.includes(testTitle) 子串判定；当前 17/88 全部命中，未造成误配；若未来标题被其他测试子串包含，可能漏检。属健壮性备注，不影响本轮结论。"
+    }
+  ],
+  "summary": "R2 复审：R1 八条 findings 全部闭环（F1 复述门禁经 PR2 R3 补丁合入并由 L2 集成测试复核；F2/F3/F4/F5/F6/F7/F8 返工到位）。独立门禁复跑全绿：test 660/0、test:runtime 217/0/39 文件、legacy 443/0/56 文件、lint 356 文件 0/0、type/build exit 0；干净临时克隆 checkout 985d7ec 独立 pnpm test = 660/0，排除本地未提交文件假绿；探针/meta 重跑 ZERO_DIFF，产物确定性可复现。基线 5bc1d95 独立实测 616（runtime 173/26 + legacy 443），净增 44/44、文件 +13，无删旧测试。130 FT 标题集合与冻结矩阵精确相等；47 码全覆盖、gap 空。边界纪律：PR1 冻结契约/规则源码/lockfile/AGENTS §4/.github 零改动，唯一改动 PR2 测试为 ft-ownership-map.test.ts；A4..B4 仅两份报告；R1 归档零改动；远端分支未 push；L3-L5 null + 原因。遗留 1 条 low（游标码语义拉伸，非阻断）+ 3 条 info（覆盖扫描粒度、EMPTY_TEXT 分层、标题子串匹配）。判定 PASS，可进入全局终审。",
+  "evidence_refs": [
+    "/tmp/p0-pr3-review-r2/logs/install.log",
+    "/tmp/p0-pr3-review-r2/logs/type.log",
+    "/tmp/p0-pr3-review-r2/logs/lint.log",
+    "/tmp/p0-pr3-review-r2/logs/test.log",
+    "/tmp/p0-pr3-review-r2/logs/test-runtime.log",
+    "/tmp/p0-pr3-review-r2/logs/test-legacy.log",
+    "/tmp/p0-pr3-review-r2/logs/build.log",
+    "/tmp/p0-pr3-review-r2/logs/clean-clone-test.log",
+    "work/desktop-runtime/l2/error-code-coverage.json",
+    "work/desktop-runtime/l2/pr3-runtime/index.json",
+    "work/desktop-runtime/l1/pr2-rules/index.json",
+    "work/desktop-runtime/contracts/p0-pr3-errata.json",
+    "web/src/runtime/fakes/runtime.ts",
+    "web/test/runtime/integration/retell-gate-l2.test.ts",
+    "web/test/runtime/integration/evidence-index.test.ts"
+  ]
+}
