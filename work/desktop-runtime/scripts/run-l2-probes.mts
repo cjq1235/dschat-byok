@@ -5,7 +5,7 @@
  * - 写入后回读逐字节比对，证明磁盘产物与内存驱动器计算结果一致。
  *
  * 用法（仓库根目录）：
- *   node --import /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mts work/desktop-runtime/scripts/run-l2-probes.mts
+ *   node --import /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs work/desktop-runtime/scripts/run-l2-probes.mts
  */
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
@@ -87,6 +87,8 @@ async function main(): Promise<void> {
     offlineDispatch: nd.offlineDispatch,
     orphan: nd.orphan,
     holdCode: nd.holdCode,
+    tasks: nd.tasks,
+    pairingRejected: nd.pairingRejected,
   }))
   record('chain-node/audit-events.jsonl', writeJsonl('chain-node', 'audit-events.jsonl', ndWorld.audit.events()))
 

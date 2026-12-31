@@ -15,15 +15,25 @@ export interface LeaseRecord {
   status: string
   idempotencyKey: string
   outcome: 'requeued' | 'hold' | 'active'
+  history: string[]
+}
+
+export interface TaskRecord {
+  taskId: string
+  taskKey: string
+  status: string
+  history: string[]
 }
 
 export interface ChainNodeResult {
   paired: boolean
   leases: LeaseRecord[]
+  tasks: TaskRecord[]
   fallback: { ring: string | null; toAdapter: string | null; exhausted: boolean; reasonCode: string }
   offlineDispatch: { code: string | null }
   orphan: { runLost: boolean; code: string | null }
   holdCode: string | null
+  pairingRejected: { rejected: boolean; code: string | null }
 }
 
 const FP = {
@@ -43,6 +53,12 @@ function pairNode(world: FakeWorld, id: string): boolean {
   return confirm.ok
 }
 
+function leaseHistory(world: FakeWorld, nodeId: string): string[] {
+  const node = world.nodes.describe(nodeId)
+  const last = node?.leases.at(-1)
+  return last ? [...last.history] : []
+}
+
 export async function runChainNode(world: FakeWorld): Promise<ChainNodeResult> {
   const paired = pairNode(world, 'node_ctrl_01')
   const leases: LeaseRecord[] = []
@@ -59,12 +75,12 @@ export async function runChainNode(world: FakeWorld): Promise<ChainNodeResult> {
     heartbeatIntervalMs: 1_000,
   })
   if (reclaimable.ok) {
-    leases.push({ leaseId: reclaimable.value.leaseId, taskKey: 'reader', taskClass: 'idempotent_read', status: reclaimable.value.status, idempotencyKey: 'idem_read_01', outcome: 'active' })
+    leases.push({ leaseId: reclaimable.value.leaseId, taskKey: 'reader', taskClass: 'idempotent_read', status: reclaimable.value.status, idempotencyKey: 'idem_read_01', outcome: 'active', history: leaseHistory(world, 'node_ctrl_01') })
   }
   world.clock.advance(15_000)
   const expiredReclaim = world.nodes.expireNode('node_ctrl_01', world.clock.now())
   if (expiredReclaim.ok) {
-    leases.push({ leaseId: expiredReclaim.value.leaseId, taskKey: 'reader', taskClass: 'idempotent_read', status: 'requeued', idempotencyKey: 'idem_read_01', outcome: 'requeued' })
+    leases.push({ leaseId: expiredReclaim.value.leaseId, taskKey: 'reader', taskClass: 'idempotent_read', status: 'requeued', idempotencyKey: 'idem_read_01', outcome: 'requeued', history: leaseHistory(world, 'node_ctrl_01') })
     const redispatch = world.nodes.dispatch('node_ctrl_01', {
       logicalRunId: 'lr_read_01',
       taskId: 'task_read_01',
@@ -76,11 +92,11 @@ export async function runChainNode(world: FakeWorld): Promise<ChainNodeResult> {
       heartbeatIntervalMs: 1_000,
     })
     if (redispatch.ok) {
-      leases.push({ leaseId: redispatch.value.leaseId, taskKey: 'reader', taskClass: 'idempotent_read', status: redispatch.value.status, idempotencyKey: 'idem_read_01', outcome: 'requeued' })
+      leases.push({ leaseId: redispatch.value.leaseId, taskKey: 'reader', taskClass: 'idempotent_read', status: redispatch.value.status, idempotencyKey: 'idem_read_01', outcome: 'requeued', history: leaseHistory(world, 'node_ctrl_01') })
     }
   }
 
-  // 3. 不可重派任务（独立节点）→ hold + TASK_NOT_RECLAIMABLE，人工介入不自动重派。
+  // 3. 不可重派任务（独立节点）→ hold + TASK_NOT_RECLAIMABLE，任务 held，人工介入不自动重派。
   pairNode(world, 'node_ctrl_02')
   const nonReclaimable = world.nodes.dispatch('node_ctrl_02', {
     logicalRunId: 'lr_write_01',
@@ -94,7 +110,7 @@ export async function runChainNode(world: FakeWorld): Promise<ChainNodeResult> {
   })
   let holdCode: string | null = null
   if (nonReclaimable.ok) {
-    leases.push({ leaseId: nonReclaimable.value.leaseId, taskKey: 'executor', taskClass: 'non_idempotent_write', status: nonReclaimable.value.status, idempotencyKey: 'idem_write_01', outcome: 'active' })
+    leases.push({ leaseId: nonReclaimable.value.leaseId, taskKey: 'executor', taskClass: 'non_idempotent_write', status: nonReclaimable.value.status, idempotencyKey: 'idem_write_01', outcome: 'active', history: leaseHistory(world, 'node_ctrl_02') })
   }
   world.clock.advance(15_000)
   const expiredHold = world.nodes.expireNode('node_ctrl_02', world.clock.now())
@@ -102,7 +118,7 @@ export async function runChainNode(world: FakeWorld): Promise<ChainNodeResult> {
     holdCode = expiredHold.error.code
     const node2 = world.nodes.describe('node_ctrl_02')
     const holdLease = node2?.leases[0]
-    leases.push({ leaseId: holdLease?.id ?? '', taskKey: 'executor', taskClass: 'non_idempotent_write', status: holdLease?.status ?? 'hold', idempotencyKey: 'idem_write_01', outcome: 'hold' })
+    leases.push({ leaseId: holdLease?.id ?? '', taskKey: 'executor', taskClass: 'non_idempotent_write', status: holdLease?.status ?? 'hold', idempotencyKey: 'idem_write_01', outcome: 'hold', history: holdLease ? [...holdLease.history] : [] })
   }
 
   // 4. 备胎四环：same_role_alt 预授权命中；未授权条目跳过。
@@ -119,7 +135,7 @@ export async function runChainNode(world: FakeWorld): Promise<ChainNodeResult> {
     toAdapter = rec.to.adapterId
   }
 
-  // 5. 掉线期间新任务拒派 NODE_OFFLINE。
+  // 5. 掉线期间新任务拒派 NODE_OFFLINE；坏指纹重连 → 配对真实迁移 pairing_rejected。
   const node = world.nodes.describe('node_ctrl_01')
   if (node) {
     node.status = 'offline'
@@ -134,16 +150,22 @@ export async function runChainNode(world: FakeWorld): Promise<ChainNodeResult> {
     leaseTimeoutMs: 10_000,
     heartbeatIntervalMs: 1_000,
   })
+  const badReconnect = world.nodes.reconnect('node_ctrl_01', false)
+  const pairingRejected = { rejected: !badReconnect.ok, code: badReconnect.ok ? null : badReconnect.error.code }
 
   // 6. 重启孤儿回收：在途 run RUN_PROCESS_LOST。
   const orphan = world.nodes.orphanReclaim('node_ctrl_01')
 
+  const tasks: TaskRecord[] = world.nodes.listTasks().map((t) => ({ taskId: t.taskId, taskKey: t.taskKey, status: t.status, history: [...t.history] }))
+
   return {
     paired,
     leases,
+    tasks,
     fallback: { ring: sel.ring, toAdapter, exhausted: sel.exhausted, reasonCode: fallbackReason },
     offlineDispatch: { code: offlineDispatch.ok ? null : offlineDispatch.error.code },
     orphan: { runLost: orphan.ok ? orphan.value.runLost : false, code: orphan.ok ? null : orphan.error.code },
     holdCode,
+    pairingRejected,
   }
 }

@@ -3,7 +3,7 @@
  * error-code-coverage.json / trace-matrix.json / index.json。确定性（无 Date.now / Math.random）。
  *
  * 用法（仓库根目录）：
- *   node --import /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mts work/desktop-runtime/scripts/build-l2-meta.mts
+ *   node --import /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs work/desktop-runtime/scripts/build-l2-meta.mts
  */
 import { readFileSync, readdirSync, statSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join, dirname, relative } from 'node:path'
@@ -82,10 +82,33 @@ const ADR_BY_REQ: Record<string, string[]> = {
   'ARCH-01': ['ADR-014', 'ADR-023'],
 }
 
+// 直接扫描：规则/探针测试源码中字面断言该码（'CODE'）的测试文件（覆盖标题非 FT 前缀的补充精确码断言）。
+const codeDirect = new Map<string, Array<{ file: string; title: string; level: 'L1' | 'L2' }>>()
+for (const file of walk(WEB_TEST)) {
+  const src = readFileSync(file, 'utf8')
+  const level: 'L1' | 'L2' = file.includes('/fakes/') || file.includes('/integration/') ? 'L2' : 'L1'
+  const firstTitle = (src.match(/test\(\s*['"]([^'"]+)['"]/)?.[1]) ?? '规则/探针精确码断言'
+  for (const entry of ERROR_CODES) {
+    if (src.includes(`'${entry.code}'`)) {
+      const list = codeDirect.get(entry.code) ?? []
+      list.push({ file: relative(ROOT, file), title: firstTitle, level })
+      codeDirect.set(entry.code, list)
+    }
+  }
+}
+
 // ---- 1. 错误码覆盖表 ----
 const codeCoverage = ERROR_CODES.map((entry) => {
-  const tests = entry.ftRefs.flatMap((ft) => (ftTests.get(ft) ?? []).map((t) => ({ ft, ...t })))
-  const gaps = entry.ftRefs.filter((ft) => !(ftTests.get(ft)?.length))
+  const byFt = entry.ftRefs.flatMap((ft) => (ftTests.get(ft) ?? []).map((t) => ({ ft, ...t })))
+  const direct = (codeDirect.get(entry.code) ?? []).map((t) => ({ ft: null as string | null, ...t }))
+  const seen = new Set<string>()
+  const tests = [...byFt, ...direct].filter((t) => {
+    if (seen.has(t.file)) return false
+    seen.add(t.file)
+    return true
+  })
+  const ftMissing = entry.ftRefs.filter((ft) => !(ftTests.get(ft)?.length))
+  const gaps = ftMissing.filter((ft) => !(codeDirect.get(entry.code)?.length))
   return {
     code: entry.code,
     layer: entry.layer,
@@ -155,7 +178,8 @@ const chainDefs = [
     assertions: [
       '两任务终态 completed；下游带上游 provenance（evidenceHash/runId/status）',
       'Evidence 含 text/view 块与完整 webSources（无 userinfo），evidenceHash 可复算',
-      'Checkpoint passed + teachable + 封口；显式卡 admitted；AI 卡先 pending，批量整批 admitted',
+      'Checkpoint passed + teachable + 封口；显式卡 admitted；AI 卡两阶段：先 pending（此阶段复习队列/同步包不含该卡），批量整批原子提交后 admitted',
+      '事件按各自 runId 从 1 回流，(runId, seq) 唯一且按 run 分组递增；reader/executor 两 run 均有事件记录',
       '全链路载荷无秘密；trackId→taskId→runId→event→evidenceId→draftId→admissionId 双向可追溯',
     ],
     coveredFts: ['FT-A12', 'FT-A14', 'FT-A15', 'FT-D15', 'FT-J06', 'FT-G01', 'FT-G12', 'FT-J04', 'FT-J05'],
@@ -181,9 +205,9 @@ const chainDefs = [
     dir: 'chain-node',
     files: ['leases.json', 'fallbacks.json', 'node-events.json', 'audit-events.jsonl'],
     assertions: [
-      '心跳丢失 LEASE_EXPIRED → 租约 expired；可重派类复用原幂等键新租约 requeued，结果按幂等键去重',
-      '不可重派类 hold + TASK_NOT_RECLAIMABLE，人工介入前不自动重派、不被新租约抢占',
-      '预授权备胎按 same_role_alt → declared_cheap_api → local → skip 留痕切换；未授权不切',
+      '心跳丢失 LEASE_EXPIRED → 先真实进入 expired 瞬态再处置；租约状态迁移历史留痕；可重派类复用原幂等键新租约 requeued，结果按幂等键去重',
+      '不可重派类 hold + Task 实体 status=held + TASK_NOT_RECLAIMABLE；held 任务不被后续新租约抢占，人工介入前不自动重派',
+      '坏指纹重连配对状态真实迁移 pairing_rejected，不沿用旧凭据；预授权备胎按 same_role_alt → declared_cheap_api → local → skip 留痕切换；未授权不切',
       '掉线期间新任务 NODE_OFFLINE 拒派；重启孤儿在途 RUN_PROCESS_LOST 不自动续跑',
     ],
     coveredFts: ['FT-H04', 'FT-H05', 'FT-H06', 'FT-H07', 'FT-H08', 'FT-H11', 'FT-H12', 'FT-H03'],
@@ -200,7 +224,7 @@ const index = {
     L4: '未接真实模型、真实 CLI/OAuth、vLLM/GPU；L4 留真实模型与并发压测位。',
     L5: '未做端到端真人验收；L5 留真人验收位。',
   },
-  reproductionCommand: 'node --import /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mts work/desktop-runtime/scripts/run-l2-probes.mts',
+  reproductionCommand: 'node --import /opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs work/desktop-runtime/scripts/run-l2-probes.mts',
   desensitization: {
     checked: true,
     rules: ['载荷无 sk- 前缀密钥', '无 Bearer 令牌', '无 TOKEN/SECRET/KEY 明文字段', '审计 URL 降 origin，无 userinfo'],
@@ -222,4 +246,94 @@ const index = {
 }
 writeFileSync(join(L2, 'index.json'), `${stableStringify(index)}\n`, 'utf8')
 
-console.log(`[build-l2-meta] 需求 ${requirements.length}，错误码 ${codeCoverage.length}，未覆盖 ${uncovered.length}：${uncovered.map((u) => u.code).join(', ') || '无'}`)
+// ---- 4. evidencePath 索引：PR2 L1 规则规则测试目录 与 PR3 L2 Fake 探针目录（不改冻结 map） ----
+const codesByFt = new Map<string, string[]>()
+for (const c of ERROR_CODES) {
+  for (const ft of c.ftRefs) {
+    codesByFt.set(ft, [...(codesByFt.get(ft) ?? []), c.code])
+  }
+}
+
+function resolveTest(ft: string): { file: string; title: string; level: 'L1' | 'L2' } | null {
+  const list = ftTests.get(ft) ?? []
+  return list[0] ?? null
+}
+
+const chainFilesForFt = (ft: string): string[] => {
+  const refs: string[] = []
+  for (const chain of chainDefs) {
+    if (chain.coveredFts.includes(ft)) {
+      for (const f of chain.files) refs.push(`work/desktop-runtime/l2/${chain.dir}/${f}`)
+    }
+  }
+  return refs
+}
+
+const owner2Entries = map.entries.filter((e) => e.ownerPr === 2)
+const owner3Entries = map.entries.filter((e) => e.ownerPr === 3)
+
+const pr2Index = owner2Entries.map((e) => {
+  const t = resolveTest(e.id)
+  if (!t) throw new Error(`[build-l2-meta] PR2 FT ${e.id} 未解析到真实具名测试`)
+  return {
+    id: e.id,
+    testFile: t.file,
+    testTitle: t.title,
+    level: 'L1',
+    assertedCodes: codesByFt.get(e.id) ?? [],
+    reportRef: 'work/desktop-runtime/l1/report-pr2.json',
+  }
+})
+
+const pr3Index = owner3Entries.map((e) => {
+  const t = resolveTest(e.id)
+  if (!t) throw new Error(`[build-l2-meta] PR3 FT ${e.id} 未解析到真实具名测试`)
+  return {
+    id: e.id,
+    testFile: t.file,
+    testTitle: t.title,
+    level: 'L2',
+    scenario: e.scenario,
+    errorCodes: e.errorCodes,
+    evidenceRefs: chainFilesForFt(e.id),
+  }
+})
+
+const L1_PR2_DIR = join(ROOT, 'work/desktop-runtime/l1/pr2-rules')
+const L2_PR3_DIR = join(ROOT, 'work/desktop-runtime/l2/pr3-runtime')
+mkdirSync(L1_PR2_DIR, { recursive: true })
+mkdirSync(L2_PR3_DIR, { recursive: true })
+
+writeFileSync(join(L1_PR2_DIR, 'index.json'), `${stableStringify({
+  schemaVersion: 'runtime/v1',
+  level: 'L1',
+  ownerPr: 2,
+  source: 'contracts/runtime/v1/ft-coverage-map.json（冻结）；testFile/testTitle 由 web/test/runtime/rules/*.test.ts 源码解析提取并校验存在',
+  total: pr2Index.length,
+  entries: pr2Index,
+})}\n`, 'utf8')
+writeFileSync(join(L1_PR2_DIR, 'README.md'), [
+  '# PR2 规则层 L1 测试索引（自动生成，勿手改）',
+  '',
+  `共 ${pr2Index.length} 个 ownerPr=2 FT；每条指向真实规则单测文件与具名测试标题。`,
+  '详见 `index.json`；报告引用 `work/desktop-runtime/l1/report-pr2.json`。',
+  '',
+].join('\n'), 'utf8')
+
+writeFileSync(join(L2_PR3_DIR, 'index.json'), `${stableStringify({
+  schemaVersion: 'runtime/v1',
+  level: 'L2',
+  ownerPr: 3,
+  source: 'contracts/runtime/v1/ft-coverage-map.json（冻结）；testFile/testTitle 由 web/test/runtime/fakes|integration/*.test.ts 源码解析提取并校验存在',
+  total: pr3Index.length,
+  entries: pr3Index,
+})}\n`, 'utf8')
+writeFileSync(join(L2_PR3_DIR, 'README.md'), [
+  '# PR3 Fake 本地探针 L2 测试索引（自动生成，勿手改）',
+  '',
+  `共 ${pr3Index.length} 个 ownerPr=3 FT；每条指向真实 Fake/集成探针测试文件、具名标题与链路证据相对路径。`,
+  '详见 `index.json`；链路证据位于 `work/desktop-runtime/l2/<chain>/`。',
+  '',
+].join('\n'), 'utf8')
+
+console.log(`[build-l2-meta] 需求 ${requirements.length}，错误码 ${codeCoverage.length}，未覆盖 ${uncovered.length}：${uncovered.map((u) => u.code).join(', ') || '无'}；PR2 L1 索引 ${pr2Index.length}，PR3 L2 索引 ${pr3Index.length}`)

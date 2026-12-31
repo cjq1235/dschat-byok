@@ -55,12 +55,24 @@ export interface LeaseDispatchRequest {
   heartbeatIntervalMs: number
 }
 
+interface TrackedLease extends LeaseLike {
+  /** 租约状态迁移时间线（leased/running → expired → requeued/hold），供证据落盘复核。 */
+  history: string[]
+}
+
+interface FakeTask {
+  taskId: string
+  taskKey: string
+  status: 'dispatched' | 'held'
+  history: string[]
+}
+
 interface FakeNodeState extends NodeLike {
   alias: string
   deviceKind: DeviceKind
   role: NodeRole
   pairing: PairingState | null
-  leases: LeaseLike[]
+  leases: TrackedLease[]
 }
 
 export interface FakeNodeManager {
@@ -69,12 +81,15 @@ export interface FakeNodeManager {
   confirmPairing(nodeId: string, presented: PairingFingerprints, nowMs: number): PortResult<{ pairingStatus: PairingStatus }>
   dispatch(nodeId: string, req: LeaseDispatchRequest): PortResult<{ leaseId: string; status: LeaseLike['status'] }>
   beat(nodeId: string, leaseId: string, nowMs: number): PortResult<{ leaseId: string }>
+  snapshotExpired(nodeId: string, nowMs: number): PortResult<{ leaseId: string; status: LeaseLike['status'] }>
   expireNode(nodeId: string, nowMs: number): PortResult<{ leaseId: string; outcome: 'requeued' | 'hold' }>
   reconnect(nodeId: string, pairingPaired: boolean): PortResult<{ status: NodeStatus }>
   orphanReclaim(nodeId: string): PortResult<{ runLost: boolean }>
   selectFallback(chain: FallbackChainEntry[], role: string): { ring: string | null; assignment: { id: string } | null; exhausted: boolean }
   recordFallback(logicalRunId: string, attemptId: string, from: { adapterId: string; accountRef: string | null; reasonCode: string }, to: { adapterId: string; accountRef: string | null; modelRef?: string }, reasonCode: string): FallbackRecord
   describe(nodeId: string): FakeNodeState | null
+  describeTask(taskKey: string): FakeTask | null
+  listTasks(): FakeTask[]
 }
 
 export function makeNodeManager(
@@ -83,6 +98,7 @@ export function makeNodeManager(
   audit: AuditCollector,
 ): FakeNodeManager {
   const nodes = new Map<string, FakeNodeState>()
+  const tasks = new Map<string, FakeTask>()
 
   function toNodeLike(n: FakeNodeState): NodeLike {
     return { id: n.id, status: n.status, pairingStatus: n.pairingStatus, capabilities: n.capabilities, activeLeaseCount: n.activeLeaseCount }
@@ -155,13 +171,18 @@ export function makeNodeManager(
     dispatch(nodeId, req) {
       const node = nodes.get(nodeId)
       if (!node) {return fail(makeError(ids, 'NODE_OFFLINE', '节点不存在', null))}
+      // 已 held 的不可重派任务不被后续新租约抢占：拒绝再派，任务仍 held。
+      const heldTask = tasks.get(req.taskKey)
+      if (heldTask?.status === 'held') {
+        return fail(makeError(ids, 'TASK_NOT_RECLAIMABLE', `任务 ${req.taskKey} 已 held，等待人工介入，不被新租约抢占`, null, req.taskKey))
+      }
       const activeLeases = node.leases.filter((l) => l.status === 'leased' || l.status === 'running')
       const result = evaluateDispatch(toNodeLike(node), req.requiredNodeCaps, activeLeases, req.logicalRunId)
       recordAudit(result)
       if (!result.ok) {
         return fail(makeError(ids, result.code ?? 'NODE_OFFLINE', '派发前置未通过', null))
       }
-      const lease: LeaseLike = {
+      const lease: TrackedLease = {
         id: ids.next('lease'),
         nodeRef: nodeId,
         logicalRunId: req.logicalRunId,
@@ -172,14 +193,17 @@ export function makeNodeManager(
         reclaimable: reclaimableFor(req.taskClass),
         idempotencyKey: req.idempotencyKey,
         heartbeat: { lastBeatAt: clock.now(), leaseTimeoutMs: req.leaseTimeoutMs, heartbeatIntervalMs: req.heartbeatIntervalMs },
+        history: ['proposed'],
       }
       const accepted = advanceLease(lease, 'accept')
       recordAudit(accepted)
       const running = advanceLease(accepted.state, 'start')
       recordAudit(running)
-      node.leases.push(running.state)
+      const tracked: TrackedLease = { ...running.state, history: [...lease.history, 'leased', 'running'] }
+      node.leases.push(tracked)
       node.activeLeaseCount += 1
-      return ok({ leaseId: running.state.id, status: running.state.status })
+      tasks.set(req.taskKey, { taskId: req.taskId, taskKey: req.taskKey, status: 'dispatched', history: ['dispatched'] })
+      return ok({ leaseId: tracked.id, status: tracked.status })
     },
 
     beat(nodeId, leaseId, nowMs) {
@@ -190,7 +214,7 @@ export function makeNodeManager(
       return ok({ leaseId })
     },
 
-    expireNode(nodeId, nowMs) {
+    snapshotExpired(nodeId, nowMs) {
       const node = nodes.get(nodeId)
       if (!node) {return fail(makeError(ids, 'NODE_OFFLINE', '节点不存在', null))}
       const active = node.leases.find((l) => l.status === 'leased' || l.status === 'running')
@@ -200,11 +224,38 @@ export function makeNodeManager(
       }
       const expired = expireLease(active)
       recordAudit(expired)
-      const reclaimed = reclaimExpired(expired.state)
+      active.status = expired.state.status
+      active.history.push('expired')
+      return ok({ leaseId: active.id, status: active.status })
+    },
+
+    expireNode(nodeId, nowMs) {
+      const node = nodes.get(nodeId)
+      if (!node) {return fail(makeError(ids, 'NODE_OFFLINE', '节点不存在', null))}
+      const active = node.leases.find((l) => l.status === 'leased' || l.status === 'running' || l.status === 'expired')
+      if (!active) {return fail(makeError(ids, 'LEASE_EXPIRED', '无在途租约', null))}
+      if (!heartbeatLost(active, nowMs)) {
+        return fail(makeError(ids, 'LEASE_EXPIRED', '心跳未丢失', null))
+      }
+      if (active.status !== 'expired') {
+        const expired = expireLease(active)
+        recordAudit(expired)
+        active.status = expired.state.status
+        active.history.push('expired')
+      }
+      const reclaimed = reclaimExpired(active)
       recordAudit(reclaimed)
       active.status = reclaimed.state.lease.status
+      active.history.push(reclaimed.state.outcome === 'hold' ? 'hold' : 'requeued')
       if (reclaimed.state.outcome === 'hold') {
         node.activeLeaseCount = Math.max(0, node.activeLeaseCount - 1)
+        const task = tasks.get(active.taskKey)
+        if (task) {
+          task.status = 'held'
+          task.history.push('held')
+        } else {
+          tasks.set(active.taskKey, { taskId: active.taskId, taskKey: active.taskKey, status: 'held', history: ['held'] })
+        }
         return fail(makeError(ids, 'TASK_NOT_RECLAIMABLE', '不可重派任务 hold，等待人工介入', null, active.taskKey))
       }
       return ok({ leaseId: active.id, outcome: 'requeued' })
@@ -217,6 +268,11 @@ export function makeNodeManager(
       recordAudit(result)
       if (!result.ok) {
         node.status = result.state.status
+        // 坏指纹重连：配对状态真实迁移到 pairing_rejected，不沿用旧凭据，须重新发起配对。
+        if (node.pairing) {
+          node.pairing = { ...node.pairing, status: 'pairing_rejected' }
+        }
+        node.pairingStatus = 'pairing_rejected'
         return fail(makeError(ids, 'NODE_OFFLINE', '重连指纹不通过，重新配对', null, 'FINGERPRINT_MISMATCH'))
       }
       node.status = result.state.status
@@ -262,6 +318,14 @@ export function makeNodeManager(
 
     describe(nodeId) {
       return nodes.get(nodeId) ?? null
+    },
+
+    describeTask(taskKey) {
+      return tasks.get(taskKey) ?? null
+    },
+
+    listTasks() {
+      return [...tasks.values()].map((t) => ({ ...t, history: [...t.history] }))
     },
   }
 }

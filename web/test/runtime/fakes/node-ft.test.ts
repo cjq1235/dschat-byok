@@ -53,18 +53,28 @@ test('FT-H04 租约派发 / 心跳在途：节点在线配对后派发，心跳�
   assert.equal(lease.heartbeat.heartbeatIntervalMs, 1_000)
 })
 
-test('FT-H05 心跳丢失：LEASE_EXPIRED，在途任务挂起', () => {
+test('FT-H05 心跳丢失：LEASE_EXPIRED，先真实进入 expired 瞬态再处置，租约状态迁移留痕', () => {
   const world = makeWorld()
   pairReady(world, 'node_h05')
   const d = dispatch(world, 'node_h05', { taskKey: 'reader', idempotencyKey: 'idem_h05' })
   assert.ok(d.ok)
   world.clock.advance(15_000) // 超过 leaseTimeoutMs=10_000
+  // 处置前先观察 expired 瞬态：租约真实进入 expired，历史时间线留痕。
+  const snap = world.nodes.snapshotExpired('node_h05', world.clock.now())
+  assert.ok(snap.ok)
+  assert.equal(snap.value.status, 'expired')
+  const nodeBefore = world.nodes.describe('node_h05')
+  assert.ok(nodeBefore)
+  assert.equal(nodeBefore.leases[0].status, 'expired')
+  assert.ok(nodeBefore.leases[0].history.includes('expired'))
+  // 随后处置：可重派任务 requeued，时间线补记 requeued。
   const expired = world.nodes.expireNode('node_h05', world.clock.now())
   assert.ok(expired.ok)
   assert.ok(world.audit.events().some((a) => a.reasonCode === 'LEASE_EXPIRED'))
   const node = world.nodes.describe('node_h05')
   assert.ok(node)
   assert.equal(node.leases[0].status, 'requeued')
+  assert.ok(node.leases[0].history.includes('requeued'))
 })
 
 test('FT-H06 重连指纹一致性校验：配对通过回 online；不通过保持离线转重新配对', () => {
@@ -81,6 +91,9 @@ test('FT-H06 重连指纹一致性校验：配对通过回 online；不通过保
   assert.ok(!badReconnect.ok)
   assert.equal(badReconnect.error.code, 'NODE_OFFLINE')
   assert.equal(node.status, 'offline')
+  // 坏指纹重连：配对状态真实迁移到 pairing_rejected，不沿用旧凭据。
+  assert.equal(node.pairingStatus, 'pairing_rejected')
+  assert.equal(node.pairing?.status, 'pairing_rejected')
 })
 
 test('FT-H07 可回收重派：可重派类同幂等键新租约 requeued，结果按幂等键去重', () => {
@@ -114,7 +127,21 @@ test('FT-H08 不可回收：TASK_NOT_RECLAIMABLE，租约 hold、人工介入，
   const node = world.nodes.describe('node_h08')
   assert.ok(node)
   assert.equal(node.leases[0].status, 'hold')
-  // hold 后不可被新租约抢占：同节点再派可重派任务不重置 hold 租约。
+  // Task 实体真实落 held：状态 held，历史留痕；held 不被后续新租约抢占。
+  const heldTask = world.nodes.describeTask('executor')
+  assert.ok(heldTask)
+  assert.equal(heldTask.status, 'held')
+  assert.ok(heldTask.history.includes('held'))
+  // 同 taskKey 再派：拒绝 TASK_NOT_RECLAIMABLE，任务仍 held。
+  const rePeekHeld = world.nodes.dispatch('node_h08', {
+    logicalRunId: 'lr_h08c', taskId: 'task_executor_re', taskKey: 'executor',
+    taskClass: 'non_idempotent_write', idempotencyKey: 'idem_h08c',
+    requiredNodeCaps: ['clone'], leaseTimeoutMs: 10_000, heartbeatIntervalMs: 1_000,
+  })
+  assert.ok(!rePeekHeld.ok)
+  assert.equal(rePeekHeld.error.code, 'TASK_NOT_RECLAIMABLE')
+  assert.equal(world.nodes.describeTask('executor')?.status, 'held')
+  // 不同 taskKey 的可重派任务可另派；原 hold 租约与 held 任务不被抢占。
   const peek = world.nodes.dispatch('node_h08', {
     logicalRunId: 'lr_h08b', taskId: 'task_re', taskKey: 'reader',
     taskClass: 'idempotent_read', idempotencyKey: 'idem_h08b',
@@ -122,6 +149,7 @@ test('FT-H08 不可回收：TASK_NOT_RECLAIMABLE，租约 hold、人工介入，
   })
   assert.ok(peek.ok)
   assert.equal(node.leases[0].status, 'hold')
+  assert.equal(world.nodes.describeTask('executor')?.status, 'held')
 })
 
 test('FT-H11 重启孤儿回收：在途 run RUN_PROCESS_LOST，不自动续跑', () => {

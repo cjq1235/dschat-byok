@@ -37,10 +37,31 @@ test('L2 主链路：两任务 completed、provenance 注入、证据哈希可�
   assert.equal(r.checkpoint.teachable, true)
   assert.notEqual(r.checkpoint.sealedAt, null)
 
-  // 显式卡 admitted；AI 卡先 pending（此阶段不进复习队列），批量整批放行。
+  // 显式卡 admitted；AI 卡两阶段：先 pending（此阶段复习队列/同步包不含该卡），批量整批提交后 admitted。
   assert.equal(r.explicitAdmission.decision, 'admitted')
-  assert.equal(r.inboxBatch.batchState, 'pending')
-  assert.deepEqual(r.inboxBatch.pendingIds, ['draft_ai_01'])
+  assert.equal(r.inboxBatch.stages.pending.batchState, 'pending')
+  assert.deepEqual(r.inboxBatch.stages.pending.pendingIds, ['draft_ai_01'])
+  assert.deepEqual(r.inboxBatch.stages.pending.admittedIds, [])
+  assert.equal(r.inboxBatch.stages.pending.inReviewQueue, false)
+  assert.equal(r.inboxBatch.batchDecision, 'admitted')
+  assert.equal(r.inboxBatch.batchState, 'admitted')
+  assert.deepEqual(r.inboxBatch.admittedIds, ['draft_ai_01'])
+  assert.deepEqual(r.inboxBatch.items, [{ draftId: 'draft_ai_01', decision: 'admitted', status: 'admitted' }])
+
+  // 事件按 runId 分组回流：reader / executor 两个 run 均有事件，(runId, seq) 唯一且各组从 1 递增。
+  const byRun = new Map<string, number[]>()
+  for (const ev of r.events) {
+    const list = byRun.get(ev.runId) ?? []
+    list.push(ev.seq)
+    byRun.set(ev.runId, list)
+  }
+  assert.equal(byRun.size, 2)
+  for (const [runId, seqs] of byRun) {
+    assert.deepEqual(seqs, [...seqs].sort((a, b) => a - b))
+    assert.equal(seqs[0], 1)
+    const seen = new Set(seqs)
+    assert.equal(seen.size, seqs.length, `${runId} 内 (runId, seq) 唯一`)
+  }
 
   // trace 双向可追溯：track→task→run→event→evidence→draft→admission。
   assert.equal(r.trace.trackId, r.track.trackId)
@@ -48,7 +69,7 @@ test('L2 主链路：两任务 completed、provenance 注入、证据哈希可�
   assert.equal(r.trace.executorRunId, executor.runId)
   assert.equal(r.trace.evidenceId, r.evidence.evidenceId)
   assert.equal(r.trace.explicitDraftId, r.explicitAdmission.draftId)
-  assert.equal(r.trace.aiDraftId, r.inboxBatch.pendingIds[0])
+  assert.equal(r.trace.aiDraftId, r.inboxBatch.admittedIds[0])
 
   // 全链路载荷无秘密。
   const blob = JSON.stringify(r)

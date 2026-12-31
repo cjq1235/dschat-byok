@@ -2,8 +2,8 @@
   "meta": {
     "pr": "P0 PR3（Fake 集成层 / L2 探针）",
     "branch": "feat/runtime-p0-pr3-fakes",
-    "stackParentSha": "4b03f174f4ff2a10a36539d527ef49f7ed3b32fe",
-    "stackNote": "栈叠在 PR2 最终已审 PASS head 4b03f17…（上游 PR #12 / #13 均 OPEN 未合并）；本分支不修改 PR1/PR2 冻结代码。",
+    "stackParentSha": "5bc1d95faeed10b268d1ab74fa8e8beb33d8d046",
+    "stackNote": "PR3 分支经 merge 530971a 合入经 PR2 R3 复审 PASS 的 PR2 head 5bc1d95…（复述门禁补丁）；独立切片审核 diff 基线为 5bc1d95..最终 HEAD。本分支不修改 PR1/PR2 冻结代码。",
     "reportedAt": "2026-12-31",
     "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。"
   },
@@ -15,7 +15,8 @@
     "web/test/runtime/rules/ft-ownership-map.test.ts（唯一授权的 PR2 测试单文件阶段升级，只加强不放宽）",
     "work/desktop-runtime/contracts/p0-pr3-task-contract.json/.md",
     "work/desktop-runtime/contracts/p0-pr3-errata.json/.md",
-    "work/desktop-runtime/l2/**（index.json、trace-matrix.json、error-code-coverage.json、三条链路产物、report-pr3.json/.md）",
+    "work/desktop-runtime/l2/**（index.json、trace-matrix.json、error-code-coverage.json、pr3-runtime/ 索引、三条链路产物、report-pr3.json/.md）",
+    "work/desktop-runtime/l1/pr2-rules/**（新增子目录：index.json + README.md；不触碰 work/desktop-runtime/l1/ 下任何已有文件）",
     "work/desktop-runtime/scripts/run-l2-probes.mts、build-l2-meta.mts",
     "AGENTS.md（仅 §2 表格追加 PR3 fakes/集成/L2 证据索引行；§4 六条硬约束逐字不动）"
   ],
@@ -55,14 +56,31 @@
     "ownershipGateUpgrade": "ft-ownership-map.test.ts 升级为全三片累计门禁：统计 test('FT-…')/test(\"FT-…\") 标题首位具名测试的唯一 FT ID 集合，Set 大小=130 且与矩阵完全相等；按 ownerPr 1/2/3 分组核对 25/88/17 全覆盖；所有源码中 FT- token 属矩阵闭集；PR1/PR2 归属 ID 一个不少。"
   },
   "baselineMeasured": {
-    "note": "未改代码前在 wt-p0-pr3/web/ 实测，日志 /tmp/p0-pr3-baseline/",
+    "r1Initial": {
+      "note": "R1 初次开工基线（旧 PR2 head 4b03f174），日志 /tmp/p0-pr3-baseline/",
+      "test": { "pass": 612, "fail": 0 },
+      "testRuntime": { "pass": 169, "fail": 0, "testFiles": 26 },
+      "legacyRoot": { "pass": 443, "fail": 0, "testFiles": 56 }
+    },
+    "r1ReworkStack": {
+      "note": "R1 返工后当前栈基线（PR2 R3 head 5bc1d95，PR2 R3 审核员实跑确认；本 PR3 工作树复核）",
+      "test": { "pass": 616, "fail": 0 },
+      "testRuntime": { "pass": 173, "fail": 0, "testFiles": 26 },
+      "legacyRoot": { "pass": 443, "fail": 0, "testFiles": 56 }
+    },
+    "dynamicFormula": "final pnpm test pass = 616 + 本 PR 相对 5bc1d95 净增 runtime/单测通过数；final test:runtime pass = 173 + 净增 runtime 通过数；fail=0；legacy 443 零回归。",
     "installFrozenLockfile": { "exitCode": 0, "lockfileChanged": false },
     "type": { "exitCode": 0 },
     "lint": { "exitCode": 0, "warnings": 0, "errors": 0 },
-    "test": { "exitCode": 0, "tests": 612, "pass": 612, "fail": 0 },
-    "testRuntime": { "exitCode": 0, "tests": 169, "pass": 169, "fail": 0, "testFiles": 26 },
-    "legacyRoot": { "tests": 443, "pass": 443, "fail": 0, "testFiles": 56 },
     "build": { "exitCode": 0 }
+  },
+  "reworkRevisionR1": {
+    "trigger": "R1 独立审核 REQUEST_CHANGES（1 Medium + 4 Low + 3 Info），报告归档 docs/review/p0-pr3-code-review-r1.md 与 work/desktop-runtime/l2/review-pr3-r1.json（只读，未改）。",
+    "revision": "R1 返工：F1 复述门禁 L2 集成收口（PR2 R3 规则层补丁经 merge 530971a 带入）；F2 loader.mts 笔误修正；F3 背压有界缓冲 + afterSeq 已回收/非法游标显式错误 + FT-A14/A15 双场景断言；F4 错误码覆盖复核；F5 AI 卡两阶段准入 + 事件按 runId 回流；F6 提交序列文案；F7 lint 文件数实测；F8 坏指纹 pairing_rejected / expired 瞬态留痕 / Task held 实体不被抢占 / 崩溃重启独立实例快照恢复；新增 l1/pr2-rules 与 l2/pr3-runtime 证据索引目录及存在性测试。",
+    "newWriteAllowlistDirs": [
+      "work/desktop-runtime/l1/pr2-rules/（仅新增 index.json + README.md）",
+      "work/desktop-runtime/l2/pr3-runtime/（index.json + README.md）"
+    ]
   },
   "acceptanceGates": [
     "pnpm install --frozen-lockfile exit 0 且 lockfile 无 diff",

@@ -59,6 +59,8 @@ test('L2 一致性：chain-node 磁盘产物与内存驱动器逐字段一致', 
     offlineDispatch: nd.offlineDispatch,
     orphan: nd.orphan,
     holdCode: nd.holdCode,
+    tasks: nd.tasks,
+    pairingRejected: nd.pairingRejected,
   })
   assert.deepEqual(readJsonl('chain-node/audit-events.jsonl'), world.audit.events())
 })

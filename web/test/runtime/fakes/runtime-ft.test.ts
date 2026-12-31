@@ -11,8 +11,8 @@ import { FakeRuntimeError } from '../../../src/runtime/fakes/errors.js'
 
 const anchor = { kind: 'learning' as const, workspaceId: 'ws_001', qaRecordId: 'qa_001' }
 
-function script(events: RunScript['events'], terminal: RunScript['terminal'], deferredSeqs: number[] = []): RunScript {
-  return { events, terminal, deferredSeqs }
+function script(events: RunScript['events'], terminal: RunScript['terminal'], deferredSeqs: number[] = [], bufferLimit?: number): RunScript {
+  return { events, terminal, deferredSeqs, bufferLimit }
 }
 
 function ev(seq: number, kind: RunEvent['kind'], payloadRef: RunEvent['payloadRef']): RunScript['events'][number]['event'] {
@@ -134,7 +134,8 @@ test('FT-A13 输出超 maxOutputBytes：OUTPUT_TOO_LARGE，终止当前 run', as
   assert.ok(world.audit.events().some((a) => a.reasonCode === 'OUTPUT_TOO_LARGE' && a.outcome === 'blocked'))
 })
 
-test('FT-A14 重启前事件流续接：afterSeq 游标回放一致性，不重放已确认事件', async () => {
+test('FT-A14 重启前事件流续接：afterSeq 游标回放一致性，不重放已确认事件；背压暂停/零丢小事件；已回收游标显式错误', async () => {
+  // map 短标签：待序缓冲回放一致性，afterSeq 不重放已确认事件。
   const world = makeWorld()
   const handle = startSeeded(world, script([
     { event: ev(1, 'chat_turn', { kind: 'task', ref: 'task_f1' }), bytes: 128 },
@@ -146,6 +147,38 @@ test('FT-A14 重启前事件流续接：afterSeq 游标回放一致性，不重�
   // 不重放：再读 afterSeq=2 无事件。
   const tail = await collect(world, handle.runId, 2)
   assert.equal(tail.events.length, 0)
+
+  // §9.3 背压：有界缓冲达上限暂停产出；已合法入队的小事件不丢弃；排空后继续按序产出。
+  const bp = makeWorld()
+  const hBp = startSeeded(bp, script([
+    { event: ev(1, 'chat_turn', { kind: 'task', ref: 'task_b1' }), bytes: 128 },
+    { event: ev(2, 'chat_turn', { kind: 'task', ref: 'task_b2' }), bytes: 128 },
+    { event: ev(3, 'chat_turn', { kind: 'task', ref: 'task_b3' }), bytes: 128 },
+  ], { kind: 'completed' }, [], 2))
+  const pausedDesc = bp.runtime.describeRun(hBp.runId)
+  assert.ok(pausedDesc)
+  assert.equal(pausedDesc.paused, true)
+  assert.equal(pausedDesc.pendingBuffer, 2)
+  assert.deepEqual(pausedDesc.events, [1, 2])
+  // 排空已缓冲事件后，泵恢复产出，第三条小事件零丢失、按序拿到。
+  const drained = await collect(bp, hBp.runId)
+  assert.deepEqual(drained.events.map((e) => e.seq), [1, 2])
+  const pump = bp.runtime.pumpRun(hBp.runId)
+  assert.ok(pump.ok)
+  assert.equal(pump.value.paused, false)
+  const after = await collect(bp, hBp.runId)
+  assert.deepEqual(after.events.map((e) => e.seq), [3])
+
+  // §9.3 afterSeq 已回收：游标指向已回收水位以下 → 显式受控错误，不静默从头重放。
+  const recycled = bp.runtime.recycleBefore(hBp.runId, 2)
+  assert.ok(recycled.ok)
+  const recycledRead = await collect(bp, hBp.runId, 1)
+  assert.ok(recycledRead.err)
+  assert.equal(recycledRead.err.code, 'SEQ_CONFLICT')
+  // 指向 live run 上明确不存在的未来/非法序号：同样显式错误，不假装正常 EOF。
+  const invalid = await collect(bp, hBp.runId, 99)
+  assert.ok(invalid.err)
+  assert.equal(invalid.err.code, 'SEQ_CONFLICT')
 })
 
 test('FT-A15 事件流快照与回放一致性：同种子两次回放事件哈希与序列一致', async () => {
@@ -162,4 +195,12 @@ test('FT-A15 事件流快照与回放一致性：同种子两次回放事件哈�
   assert.deepEqual(r1.events.map((e) => e.seq), r2.events.map((e) => e.seq))
   assert.deepEqual(r1.events.map((e) => e.kind), r2.events.map((e) => e.kind))
   assert.deepEqual(r1.events.map((e) => e.sourceHash), r2.events.map((e) => e.sourceHash))
+
+  // §9.3 afterSeq 已回收：回收后游标指向已回收事件 → 显式受控错误，不静默重放。
+  const w3 = makeWorld()
+  const h3 = startSeeded(w3, sc)
+  w3.runtime.recycleBefore(h3.runId, 1)
+  const recycled = await collect(w3, h3.runId, 0)
+  assert.ok(recycled.err)
+  assert.equal(recycled.err.code, 'SEQ_CONFLICT')
 })

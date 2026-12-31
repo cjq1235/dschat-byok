@@ -47,6 +47,8 @@ export interface RunScript {
   terminal: RunTerminal
   /** 缺口场景：声明后续才补齐的 seq（FT-A12 用，记录用，不补造事件）。 */
   deferredSeqs?: number[]
+  /** 有界缓冲上限（未确认/未消费待序事件数）；缺省按 §5.1.3 1024 待序上限。测试可注入更小上限建模背压。 */
+  bufferLimit?: number
 }
 
 type RunStatus = 'active' | 'completed' | 'cancelled' | 'timed_out' | 'lost' | 'budget'
@@ -64,7 +66,19 @@ interface RunState {
   cursor: number
   outputBytes: number
   script: RunScript
-  chainKind: string
+  /** 尚未注入待序缓冲的生产者事件队列（确定性有限泵，禁止无限缓冲）。 */
+  queue: ScriptedEvent[]
+  /** 有界缓冲上限：未确认/未消费事件达到此值后生产者暂停产出。 */
+  bufferLimit: number
+  /** 生产者是否因缓冲达上限而暂停（背压；已合法入队的小事件不丢弃）。 */
+  paused: boolean
+  /** 已回收水位：seq < recycledBeforeSeq 的事件已被回收，游标不可再指向该水位以下。 */
+  recycledBeforeSeq: number
+}
+
+/** 待序缓冲中未确认/未消费的事件数（背压判据）。 */
+function pendingBufferSize(run: RunState): number {
+  return run.events.size - run.emitted.size
 }
 
 export interface FakeRuntimeOptions {
@@ -82,6 +96,8 @@ export interface FakeRuntimeOptions {
 }
 
 const DEFAULT_BYTES = 128
+/** §5.1.3 待序缓冲上限缺省值；测试可经 RunScript.bufferLimit 注入更小上限建模背压。 */
+const DEFAULT_BUFFER_LIMIT = 1024
 
 function capabilitiesAllFalse() {
   return {
@@ -139,30 +155,51 @@ export function makeFakeRuntime(opts: FakeRuntimeOptions) {
     return event
   }
 
-  function ingest(run: RunState, script: RunScript): void {
-    script.events.forEach((raw, idx) => {
-      const seq = raw.event.seq ?? idx + 1
-      const event = buildEvent(run, raw, seq)
-      const priorHash = run.seenHash.get(seq)
-      if (priorHash !== undefined) {
-        if (priorHash === event.sourceHash) {
-          // 同 (runId,seq) 同哈希：幂等去重，不重复入库。
-          return
-        }
-        // 同 seq 异哈希：SEQ_CONFLICT，保留前者，不覆盖。
-        opts.audit.record({
-          eventType: 'gate_decision',
-          outcome: 'denied',
-          reasonCode: 'SEQ_CONFLICT',
-          subjectRef: { kind: 'run', id: run.runId },
-          detail: `seq ${seq} 事件哈希冲突，保留首条`,
-        })
-        return
+  /** 注入单条脚本事件（去重 / 同序异哈希冲突保留前者）；返回是否入库。 */
+  function injectOne(run: RunState, raw: ScriptedEvent, idx: number): boolean {
+    const seq = raw.event.seq ?? idx + 1
+    const event = buildEvent(run, raw, seq)
+    const priorHash = run.seenHash.get(seq)
+    if (priorHash !== undefined) {
+      if (priorHash === event.sourceHash) {
+        // 同 (runId,seq) 同哈希：幂等去重，不重复入库。
+        return false
       }
-      run.seenHash.set(seq, event.sourceHash)
-      run.events.set(seq, event)
-      run.outputBytes += raw.bytes ?? DEFAULT_BYTES
-    })
+      // 同 seq 异哈希：SEQ_CONFLICT，保留前者，不覆盖。
+      opts.audit.record({
+        eventType: 'gate_decision',
+        outcome: 'denied',
+        reasonCode: 'SEQ_CONFLICT',
+        subjectRef: { kind: 'run', id: run.runId },
+        detail: `seq ${seq} 事件哈希冲突，保留首条`,
+      })
+      return false
+    }
+    run.seenHash.set(seq, event.sourceHash)
+    run.events.set(seq, event)
+    run.outputBytes += raw.bytes ?? DEFAULT_BYTES
+    return true
+  }
+
+  /**
+   * 确定性有限泵：按有限步注入生产者事件；待序缓冲达到 bufferLimit 后暂停产出（背压），
+   * 已合法入队的小事件不丢弃；消费者排空后再次 pump 可继续按序产出。不无限缓冲。
+   */
+  function pump(run: RunState, limit: number): { injected: number; paused: boolean } {
+    let injected = 0
+    let idx = 0
+    while (run.queue.length > 0 && injected < limit) {
+      if (pendingBufferSize(run) >= run.bufferLimit) {
+        run.paused = true
+        return { injected, paused: true }
+      }
+      const raw = run.queue.shift() as ScriptedEvent
+      injectOne(run, raw, idx + 1)
+      injected += 1
+      idx += 1
+    }
+    run.paused = run.queue.length > 0
+    return { injected, paused: run.paused }
   }
 
   function terminalToError(run: RunState): ErrorEnvelope | null {
@@ -233,10 +270,11 @@ export function makeFakeRuntime(opts: FakeRuntimeOptions) {
       }
 
       const runId = opts.ids.next('run')
-      const script = pendingScripts.get(profile.profileHash) ?? {
+      const script: RunScript = pendingScripts.get(profile.profileHash) ?? {
         events: [],
         terminal: { kind: 'completed' } as const,
       }
+      const bufferLimit = script.bufferLimit ?? DEFAULT_BUFFER_LIMIT
       const state: RunState = {
         runId,
         profile: { ...profile, capabilities: { ...profile.capabilities } },
@@ -250,11 +288,14 @@ export function makeFakeRuntime(opts: FakeRuntimeOptions) {
         cursor: 0,
         outputBytes: 0,
         script,
-        chainKind: runtimeChainKind,
+        queue: [...script.events],
+        bufferLimit,
+        paused: false,
+        recycledBeforeSeq: 0,
       }
-      ingest(state, script)
+      pump(state, Infinity)
 
-      // 超预算裁决：累计输出超 maxOutputBytes → OUTPUT_TOO_LARGE 终止。
+      // 超预算裁决：累计输出超 maxOutputBytes → OUTPUT_TOO_LARGE 终止（不无限缓冲）。
       if (state.outputBytes > profile.budget.maxOutputBytes) {
         state.status = 'budget'
         state.terminalError = makeError(opts.ids, 'OUTPUT_TOO_LARGE', `输出超 maxOutputBytes ${profile.budget.maxOutputBytes}`, runId)
@@ -295,6 +336,32 @@ export function makeFakeRuntime(opts: FakeRuntimeOptions) {
       const run = ensureRun(runId)
       if (!run) {
         throw toError(makeError(opts.ids, 'RUN_PROCESS_LOST', 'run 不存在或已被回收', runId))
+      }
+      // 游标不变量：合法续读游标须 ≥ 已回收水位，且指向当前仍存在的事件；
+      // 指向已回收水位以下（事件已回收）或 live run 上明确不存在的未来/非法序号时，
+      // 抛携带 ErrorEnvelope 的受控错误，不静默从头重放、也不假装正常 EOF。
+      if (afterSeq !== undefined) {
+        const maxSeq = [...run.events.keys()].reduce((a, b) => Math.max(a, b), 0)
+        if (afterSeq < run.recycledBeforeSeq) {
+          opts.audit.record({
+            eventType: 'gate_decision',
+            outcome: 'denied',
+            reasonCode: 'CURSOR_RECYCLED',
+            subjectRef: { kind: 'run', id: runId },
+            detail: `afterSeq=${afterSeq} 指向已回收水位 ${run.recycledBeforeSeq} 以下的事件，不静默重放`,
+          })
+          throw toError(makeError(opts.ids, 'SEQ_CONFLICT', `续读游标 afterSeq=${afterSeq} 指向已回收/不存在事件，显式拒绝`, runId, 'CURSOR_RECYCLED'))
+        }
+        if (afterSeq > maxSeq) {
+          opts.audit.record({
+            eventType: 'gate_decision',
+            outcome: 'denied',
+            reasonCode: 'CURSOR_INVALID',
+            subjectRef: { kind: 'run', id: runId },
+            detail: `afterSeq=${afterSeq} 指向不存在的未来序号（最大已有 seq=${maxSeq}）`,
+          })
+          throw toError(makeError(opts.ids, 'SEQ_CONFLICT', `续读游标 afterSeq=${afterSeq} 非法：指向不存在序号`, runId, 'CURSOR_INVALID'))
+        }
       }
       const startAfter = afterSeq ?? 0
       // 续读游标：不重放 seq ≤ afterSeq 的已确认事件。
@@ -400,9 +467,58 @@ export function makeFakeRuntime(opts: FakeRuntimeOptions) {
     },
   }
 
+  function recycleBefore(runId: string, seq: number): PortResult<{ recycledBeforeSeq: number }> {
+    const run = runs.get(runId)
+    if (!run) {
+      return fail(makeError(opts.ids, 'RUN_PROCESS_LOST', 'run 不存在或已被回收', runId))
+    }
+    const removed: number[] = []
+    for (const k of [...run.events.keys()]) {
+      if (k < seq) {
+        run.events.delete(k)
+        run.emitted.delete(k)
+        run.seenHash.delete(k)
+        removed.push(k)
+      }
+    }
+    run.recycledBeforeSeq = seq
+    opts.audit.record({
+      eventType: 'session_lifecycle',
+      outcome: 'denied',
+      reasonCode: 'EVENT_RECYCLED',
+      subjectRef: { kind: 'run', id: runId },
+      detail: `回收 seq < ${seq} 的 ${removed.length} 条事件；游标水位提升至 ${seq}`,
+    })
+    return ok({ recycledBeforeSeq: seq })
+  }
+
+  function describeRun(runId: string) {
+    const run = runs.get(runId)
+    if (!run) {return null}
+    return {
+      runId,
+      status: run.status,
+      paused: run.paused,
+      bufferLimit: run.bufferLimit,
+      pendingBuffer: pendingBufferSize(run),
+      queued: run.queue.length,
+      recycledBeforeSeq: run.recycledBeforeSeq,
+      events: [...run.events.keys()].sort((a, b) => a - b),
+    }
+  }
+
   return {
     ...port,
     seedScript,
+    pumpRun(runId: string, limit = Infinity): PortResult<{ injected: number; paused: boolean }> {
+      const run = runs.get(runId)
+      if (!run) {
+        return fail(makeError(opts.ids, 'RUN_PROCESS_LOST', 'run 不存在或已被回收', runId))
+      }
+      return ok(pump(run, limit))
+    },
+    recycleBefore,
+    describeRun,
     _runs: runs,
   }
 }

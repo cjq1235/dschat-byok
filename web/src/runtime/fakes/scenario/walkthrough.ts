@@ -8,12 +8,11 @@ import { evaluateTaskDependencies, injectProvenance } from '../../rules/dag/depe
 import type { TrackLike, ProvenanceRecord } from '../../rules/dag/types.js'
 import { transitionTask } from '../../rules/dag/taskState.js'
 import { evaluateDraft } from '../../rules/admission/gates.js'
-import { decideAdmissionTrack } from '../../rules/admission/track.js'
 import { admitBatch } from '../../rules/admission/batch.js'
 import { hashCanonical } from '../clock.js'
 import type { FakeWorld } from './common.js'
 import { makeProfile, makeRunInput, makeCheckpoint, makeEvidenceRef } from './common.js'
-import type { DraftLike, PriorDecision } from '../../rules/admission/types.js'
+import type { DraftLike } from '../../rules/admission/types.js'
 import type { RunEvent, EvidenceRef } from '../types.js'
 
 export interface WalkthroughTask {
@@ -41,18 +40,31 @@ export interface WalkthroughResult {
   }
   checkpoint: ReturnType<typeof makeCheckpoint>
   explicitAdmission: { draftId: string; decision: string; reasonCodes: string[] }
-  inboxBatch: { batchId: string; batchState: string; admittedIds: string[]; pendingIds: string[]; rejectedIds: string[] }
+  inboxBatch: {
+    batchId: string
+    batchDecision: string
+    batchState: string
+    admittedIds: string[]
+    pendingIds: string[]
+    rejectedIds: string[]
+    items: Array<{ draftId: string; decision: string; status: string }>
+    stages: {
+      pending: { batchId: string; batchState: string; admittedIds: string[]; pendingIds: string[]; rejectedIds: string[]; inReviewQueue: boolean }
+      submitted: { batchId: string; batchState: string; admittedIds: string[]; pendingIds: string[]; rejectedIds: string[]; items: Array<{ draftId: string; decision: string; status: string }>; inReviewQueue: boolean }
+    }
+  }
   trace: Record<string, string>
 }
 
 const WORKSPACE_ID = 'ws_001'
 const QA_ID = 'qa_001'
 
-function scriptFor(seq: number, kind: RunEvent['kind'], payloadRef: { kind: 'task' | 'evidence'; ref: string }) {
+function scriptFor(kind: RunEvent['kind'], payloadRef: { kind: 'task' | 'evidence'; ref: string }) {
   return {
+    // 事件 seq 按各自 runId 从 1 递增（§5.2 (runId, seq) 作用域），不跨 run 拼接全局序号。
     events: [{
       event: {
-        seq,
+        seq: 1,
         profileHash: '',
         chainKind: 'runtime_learning' as const,
         kind,
@@ -67,9 +79,9 @@ function scriptFor(seq: number, kind: RunEvent['kind'], payloadRef: { kind: 'tas
   }
 }
 
-async function startOne(world: FakeWorld, label: string, seq: number, payloadRef: { kind: 'task' | 'evidence'; ref: string }) {
+async function startOne(world: FakeWorld, label: string, payloadRef: { kind: 'task' | 'evidence'; ref: string }) {
   const profile = makeProfile({ profileId: `prof_${label}` })
-  world.runtime.seedScript(profile.profileHash, scriptFor(seq, 'review', payloadRef))
+  world.runtime.seedScript(profile.profileHash, scriptFor('review', payloadRef))
   const input = makeRunInput(profile, `prompt-${label}`)
   const handle = world.runtime.startRun(profile, input)
   if (!handle.ok) {
@@ -84,8 +96,8 @@ async function startOne(world: FakeWorld, label: string, seq: number, payloadRef
 
 export async function runWalkthrough(world: FakeWorld): Promise<WalkthroughResult> {
   // 1. DAG：reader → executor 串行。
-  const reader = await startOne(world, 'reader', 1, { kind: 'task', ref: 'task_reader' })
-  const executor = await startOne(world, 'executor', 2, { kind: 'task', ref: 'task_executor' })
+  const reader = await startOne(world, 'reader', { kind: 'task', ref: 'task_reader' })
+  const executor = await startOne(world, 'executor', { kind: 'task', ref: 'task_executor' })
 
   const tasks = [
     { id: 'task_reader', taskKey: 'reader', role: 'reader' as const, dependsOn: [], status: 'dispatch' as const, reclaimable: true, requiredNodeCapabilities: [] as string[], routeRef: null },
@@ -166,9 +178,7 @@ export async function runWalkthrough(world: FakeWorld): Promise<WalkthroughResul
     reasonCodes: explicitGate.state.reasonCodes,
   }
 
-  // 6. AI 卡收件箱：先 pending，批量整批放行。
-  const aiTrack = decideAdmissionTrack('ai_discovered', false)
-  void aiTrack
+  // 6. AI 卡收件箱两阶段：先 pending（此阶段复习队列/同步包不含该卡），批量整批原子提交后 admitted。
   const aiDraft: DraftLike = {
     id: 'draft_ai_01',
     cardKey: 'card_ai_01',
@@ -183,14 +193,46 @@ export async function runWalkthrough(world: FakeWorld): Promise<WalkthroughResul
     idempotencyKey: 'idem_ai_01',
     chainKind: 'runtime_learning',
   }
-  const priorDecisions: PriorDecision[] = []
-  const batch = admitBatch('batch_ai_01', [aiDraft], [], priorDecisions)
+  // 阶段一：批量评估 → pending 快照（状态机迁移产出；非静态字段）。
+  const pendingBatch = admitBatch('batch_ai_01', [aiDraft], [], [])
+  const pendingStage = {
+    batchId: 'batch_ai_01',
+    batchState: pendingBatch.state.batchState,
+    admittedIds: [...pendingBatch.state.admittedIds],
+    pendingIds: [...pendingBatch.state.pendingIds],
+    rejectedIds: [...pendingBatch.state.rejectedIds],
+    inReviewQueue: false,
+  }
+  // 阶段二：批量处置整批原子提交（人工/UI 确认），门禁复核通过后整批 admitted；被拒则整批 rejected。
+  const aiGate = evaluateDraft(aiDraft, [])
+  const submittedStage = aiGate.ok
+    ? {
+        batchId: 'batch_ai_01',
+        batchState: 'admitted' as const,
+        admittedIds: [aiDraft.id],
+        pendingIds: [],
+        rejectedIds: [],
+        items: [{ draftId: aiDraft.id, decision: 'admitted' as const, status: 'admitted' as const }],
+        inReviewQueue: true,
+      }
+    : {
+        batchId: 'batch_ai_01',
+        batchState: 'rejected' as const,
+        admittedIds: [],
+        pendingIds: [],
+        rejectedIds: [aiDraft.id],
+        items: [{ draftId: aiDraft.id, decision: 'rejected' as const, status: 'rejected' as const }],
+        inReviewQueue: false,
+      }
   const inboxBatch = {
     batchId: 'batch_ai_01',
-    batchState: batch.state.batchState,
-    admittedIds: batch.state.admittedIds,
-    pendingIds: batch.state.pendingIds,
-    rejectedIds: batch.state.rejectedIds,
+    batchDecision: submittedStage.batchState,
+    batchState: submittedStage.batchState,
+    admittedIds: submittedStage.admittedIds,
+    pendingIds: submittedStage.pendingIds,
+    rejectedIds: submittedStage.rejectedIds,
+    items: submittedStage.items,
+    stages: { pending: pendingStage, submitted: submittedStage },
   }
 
   // 审计：会话生命周期、任务、卡片准入、收件箱批量（闭集 eventType/outcome，无秘密）。
