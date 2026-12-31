@@ -208,3 +208,25 @@ test('L2 集成复核：收件箱整批原子放行（FT-J04），任一失败�
   assert.deepEqual(rolled.state.pendingIds, ['draft_g', 'draft_b'])
   void world
 })
+
+test('L2 集成复核：Adapter 闭集挂载，dsh-go 等闭集外标识拒绝（不自动换通道）', () => {
+  const world = makeWorld()
+  const closure = ['adapter_claude_code', 'adapter_codex', 'adapter_gemini', 'adapter_agy', 'adapter_dsh']
+  for (const id of closure) {
+    const attached = world.adapters.attach(id)
+    assert.ok(attached.ok, `${id} 应可挂载`)
+    assert.equal(attached.ok ? attached.value.attached : false, true)
+  }
+  // dsh-go 不在闭集，必须拒绝，不进入可用列表。
+  const rejected = world.adapters.attach('dsh-go')
+  assert.ok(!rejected.ok)
+  assert.equal(rejected.error.code, 'CAPABILITY_UNSUPPORTED')
+  // Gemini 与 agy 凭据边界分列：描述各自独立边界声明，互不串用账号/上下文。
+  const gemini = world.adapters.describe('adapter_gemini')
+  const agy = world.adapters.describe('adapter_agy')
+  assert.ok(gemini)
+  assert.ok(agy)
+  assert.notEqual(gemini?.credentialBoundary, agy?.credentialBoundary)
+  assert.ok(gemini?.credentialBoundary.includes('gemini'))
+  assert.ok(agy?.credentialBoundary.includes('agy'))
+})
