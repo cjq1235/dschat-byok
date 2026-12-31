@@ -15,6 +15,7 @@
 | 知识库 | `docs/` | 架构、决策、路线图、进度、技术债；全部文档索引见 `docs/README.md` |
 | P0 运行时契约 | `contracts/runtime/v1/`、`fixtures/runtime/v1/` | 跨进程 DTO JSON Schema、枚举/错误码闭集与合法/非法/边界 fixture（PR1 契约层） |
 | P0 契约层代码 | `web/src/runtime/contracts/`、`web/test/runtime/` | 纯函数校验器、profileHash 归一化、秘密扫描与对应 FT 单测；零 DOM/网络/存储/Provider/React |
+| P0 规则层代码 | `web/src/runtime/rules/{dag,route,node,backup,admission,sync}/`、`web/test/runtime/rules/` | PR2 无副作用纯函数规则集（DAG 编排 / 角色路由与 Owner 仲裁 / 节点租约 / 备份策略 / 双轨准入 / 同步合并）；零 DOM/网络/存储/可变状态，仅单向依赖 PR1 contracts 与规则内相对模块 |
 ## 3. 参考工程（只读对照，不回写其源码树）
 | 参考 | 借鉴点 | 路径 |
 |---|---|---|

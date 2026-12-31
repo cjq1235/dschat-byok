@@ -1,0 +1,178 @@
+{
+  "meta": {
+    "pr": "P0 PR2（规则层）",
+    "branch": "feat/runtime-p0-pr2-rules",
+    "baseHeadSha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+    "baseRef": "origin/main",
+    "stackParentSha": "f3a1491708b4a5e1374368e2d6726f638e884312",
+    "stackNote": "本分支栈叠在 PR1 最终已审 PASS head f3a14917…（上游 PR #12 已 OPEN，未合并）；PR1 主分支原基线为 origin/main b7f8744。",
+    "sliceRange": "f3a1491708b4a5e1374368e2d6726f638e884312..HEAD",
+    "implementationHeadSha": "65aaf17e634d9c0749ecf331d619373099ed77d1",
+    "reportedAt": "2026-12-31",
+    "reviewStatus": "pending（待独立审核 agent 复核）",
+    "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
+    "evidenceLevel": "L1",
+    "evidenceLevelNote": "本 PR 全部证据为无副作用纯函数单测（L1）；L2 Fake Runtime/事件流/节点/备份闭环用例归 PR3，L3 浏览器/真机、L4 395 真实并发压测、L5 vLLM GPU 验证本 PR 均未取得数据，记 null + 原因，不虚标。"
+  },
+  "environment": {
+    "node": "v22.24.0",
+    "pnpm": "11.7.0",
+    "tsxLoader": "/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs",
+    "note": "未新增任何依赖；package.json / pnpm-lock.yaml 未改；规则层零 DOM/fetch/WebSocket/存储适配/node:fs/node:path/node:crypto/网络库/React/Provider import。"
+  },
+  "baseline": {
+    "source": "未改任何代码前在 worktree web/ 下执行，日志 /tmp/p0-pr2-baseline/",
+    "commands": [
+      { "cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "lockfileChanged": false, "note": "pnpm-lock.yaml 无 diff" },
+      { "cmd": "pnpm type", "exitCode": 0 },
+      { "cmd": "pnpm lint", "exitCode": 0, "files": 282, "warnings": 0, "errors": 0 },
+      { "cmd": "pnpm test", "exitCode": 0, "tests": 493, "pass": 493, "fail": 0 },
+      { "cmd": "pnpm test:runtime", "exitCode": 0, "tests": 50, "pass": 50, "fail": 0, "testFiles": 13 },
+      { "cmd": "pnpm build", "exitCode": 0 }
+    ]
+  },
+  "finalGates": {
+    "commands": [
+      { "cmd": "pnpm type", "exitCode": 0, "durationSec": 6.702 },
+      { "cmd": "pnpm lint", "exitCode": 0, "durationSec": 1.6, "files": 327, "warnings": 0, "errors": 0 },
+      { "cmd": "pnpm test", "exitCode": 0, "durationSec": 22.153, "tests": 604, "pass": 604, "fail": 0, "testFiles": 69, "formula": "baseline 493 + PR2 新增 111 = 604", "formulaCheck": true },
+      { "cmd": "pnpm test:runtime", "exitCode": 0, "durationSec": 6.114, "tests": 161, "pass": 161, "fail": 0, "testFiles": 25, "formula": "PR1 runtime 50（13 文件）+ PR2 规则 111（12 文件）= 161", "formulaCheck": true },
+      { "cmd": "pnpm build", "exitCode": 0, "durationSec": 9.77, "distCommitted": false }
+    ],
+    "legacyCheck": "非 runtime 旧链路 443 条保持不变（604 − 161 = 443），与 PR1 收尾口径一致。",
+    "runtimeTestFiles": [
+      "web/test/runtime/fixtures.test.ts",
+      "web/test/runtime/ft-a-contract.test.ts",
+      "web/test/runtime/ft-b-contract.test.ts",
+      "web/test/runtime/ft-c-contract.test.ts",
+      "web/test/runtime/ft-e-contract.test.ts",
+      "web/test/runtime/ft-f-contract.test.ts",
+      "web/test/runtime/ft-h-contract.test.ts",
+      "web/test/runtime/ft-i-contract.test.ts",
+      "web/test/runtime/ft-j-contract.test.ts",
+      "web/test/runtime/ft-map.test.ts",
+      "web/test/runtime/integration/registry.test.ts",
+      "web/test/runtime/profile-hash.test.ts",
+      "web/test/runtime/secret-scan.test.ts",
+      "web/test/runtime/rules/ft-a-seq.test.ts",
+      "web/test/runtime/rules/ft-b-evidence.test.ts",
+      "web/test/runtime/rules/ft-c-security.test.ts",
+      "web/test/runtime/rules/ft-d-owner-route.test.ts",
+      "web/test/runtime/rules/ft-e-admission.test.ts",
+      "web/test/runtime/rules/ft-f-sync.test.ts",
+      "web/test/runtime/rules/ft-g-dag.test.ts",
+      "web/test/runtime/rules/ft-h-node.test.ts",
+      "web/test/runtime/rules/ft-i-backup.test.ts",
+      "web/test/runtime/rules/ft-j-admission.test.ts",
+      "web/test/runtime/rules/ft-ownership-map.test.ts",
+      "web/test/runtime/rules/ft-structure.test.ts"
+    ],
+    "gateEvidenceLogs": "/tmp/p0-pr2-gates/{type,lint,test,test-runtime,build}.log"
+  },
+  "ftOwnership": {
+    "total": 130,
+    "ownerPr1": 25,
+    "ownerPr2": 88,
+    "ownerPr3": 17,
+    "cumulativeAfterPr2": 113,
+    "pr2GroupCounts": { "A": 2, "B": 5, "C": 8, "D": 15, "E": 9, "F": 10, "G": 17, "H": 4, "I": 11, "J": 7 },
+    "pr2FtIds": [
+      "FT-A07", "FT-A08", "FT-B02", "FT-B03", "FT-B04", "FT-B05", "FT-B07",
+      "FT-C01", "FT-C03", "FT-C04", "FT-C05", "FT-C06", "FT-C08", "FT-C09", "FT-C10",
+      "FT-D01", "FT-D02", "FT-D03", "FT-D04", "FT-D05", "FT-D06", "FT-D07", "FT-D08", "FT-D09", "FT-D10", "FT-D11", "FT-D12", "FT-D13", "FT-D14", "FT-D16",
+      "FT-E01", "FT-E03", "FT-E04", "FT-E05", "FT-E06", "FT-E07", "FT-E08", "FT-E10", "FT-E11",
+      "FT-F01", "FT-F02", "FT-F03", "FT-F04", "FT-F05", "FT-F07", "FT-F09", "FT-F10", "FT-F12", "FT-F14",
+      "FT-G01", "FT-G02", "FT-G03", "FT-G04", "FT-G05", "FT-G06", "FT-G07", "FT-G08", "FT-G09", "FT-G10", "FT-G11", "FT-G12", "FT-G13", "FT-G14", "FT-G15", "FT-G16", "FT-G17",
+      "FT-H02", "FT-H03", "FT-H09", "FT-H10",
+      "FT-I01", "FT-I04", "FT-I05", "FT-I06", "FT-I07", "FT-I08", "FT-I10", "FT-I11", "FT-I12", "FT-I13", "FT-I14",
+      "FT-J01", "FT-J02", "FT-J03", "FT-J04", "FT-J05", "FT-J07", "FT-J08"
+    ],
+    "pr3FtIdsDeferred": [
+      "FT-A09", "FT-A10", "FT-A11", "FT-A12", "FT-A13", "FT-A14", "FT-A15", "FT-D15",
+      "FT-H04", "FT-H05", "FT-H06", "FT-H07", "FT-H08", "FT-H11", "FT-H12", "FT-I03", "FT-J06"
+    ],
+    "ownershipScanTest": "web/test/runtime/rules/ft-ownership-map.test.ts：断言 113 唯一无重、88 齐全、17 PR3 未提前注册、无矩阵外 ID；已在本切片通过。"
+  },
+  "ruleModules": {
+    "dag": {
+      "dir": "web/src/runtime/rules/dag/",
+      "files": ["types.ts", "validate.ts", "dependencies.ts", "taskState.ts", "logicalRun.ts", "index.ts"],
+      "responsibility": "Track/Task 键唯一与 taskKey 正则、依赖存在/自依赖/非法规格/环检测、上游终态与失败/超时/未声明拒绝、Task 状态机终态分离、provenance 注入、LogicalRun/Attempt 幂等、取消向下传播、深度/并发上界、持久化丢失、路由失配终止。"
+    },
+    "route": {
+      "dir": "web/src/runtime/rules/route/",
+      "files": ["result.ts", "capability.ts", "routing.ts", "owner.ts", "security.ts", "index.ts"],
+      "responsibility": "能力三源交集、备胎四环 same_role_alt→declared_cheap_api→local→skip、ROUTE_MISMATCH、Owner 仲裁（401/403/通道不可用/未归属/冲突/阻塞退出/重启恢复/会话隔离）、安全纯函数（路径/命令/注入/凭据根/秘密/URL 降 origin）。"
+    },
+    "node": {
+      "dir": "web/src/runtime/rules/node/",
+      "files": ["registration.ts", "pairing.ts", "lease.ts", "index.ts"],
+      "responsibility": "role/deviceKind 闭集解耦、配对六态与指纹禁 TOFU、租约心跳推进、离线/掉线派发拒绝、租约到期、可重派/不可重派处置、租约冲突、节点七项能力位比对、重启/孤儿 RUN_PROCESS_LOST。"
+    },
+    "backup": {
+      "dir": "web/src/runtime/rules/backup/",
+      "files": ["types.ts", "backupState.ts", "quota.ts", "policy.ts", "restore.ts", "index.ts"],
+      "responsibility": "备份九态迁移与哈希复算、写失败/哈希不符 BACKUP_FAILED、A2 前置门禁 fail-closed、分轨配额（外部 20 GiB/30 天；检查点 10 GiB/20 个/30 天）、恢复五类冲突与 resolution 闭集、动作 A0–A5 分类与门禁、公开上传改私有、预算/TTL/POLICY_BLOCKED、本地模型默认 disabled 与 8 GiB 上限。"
+    },
+    "admission": {
+      "dir": "web/src/runtime/rules/admission/",
+      "files": ["types.ts", "track.ts", "gates.ts", "batch.ts", "evidence.ts", "index.ts"],
+      "responsibility": "显式/AI 轨道判定与链路隔离、显式门禁布尔聚合、AI 挖掘稿 pending 收件箱、复述/阶段/证据/封口/查重/空文本门禁、幂等键复用与终态不复用、整批原子与崩溃重启保持 pending、孤儿证据与变体剥离。"
+    },
+    "sync": {
+      "dir": "web/src/runtime/rules/sync/",
+      "files": ["vector.ts", "queue.ts", "tombstone.ts", "restore.ts", "merge.ts", "index.ts"],
+      "responsibility": "版本向量比较（缺项按 0）、本机优先只补空、账号元数据剥离、序号哈希 SEQ_CONFLICT、活动墓碑唯一与代次、update 不自动解除墓碑、队列五态、非空向量校验、实体闭集、显式 restore RESTORE_INVALID 七类分支。"
+    }
+  },
+  "exceptionCoverage": {
+    "artifact": "work/desktop-runtime/l1/pr2-exception-coverage.json",
+    "rows": 18,
+    "range": "E-01～E-18",
+    "allBranchesAssertedInPr2L1": true,
+    "auditEnumCrossCheck": "§7.3 审计事件名均存在于 PR1 冻结 AUDIT_EVENT_TYPES；规则实际 eventType 与规格分支的局部偏差见各 exception reviewerNotes，未改 PR1 Schema/枚举。"
+  },
+  "codeDistribution": {
+    "totalContractCodes": 47,
+    "assertedInPr2L1": 42,
+    "deferredOutOfPr2L1": [
+      { "code": "CONTRACT_VERSION_UNSUPPORTED", "reason": "契约层握手校验，PR1 ownerPr===1 FT-A02 已覆盖，规则层不重复实现" },
+      { "code": "CONTRACT_FIELD_UNKNOWN", "reason": "契约层字段校验，PR1 ownerPr===1 FT-A03 已覆盖" },
+      { "code": "CONTRACT_MALFORMED_JSON", "reason": "契约层 JSON 解析校验，PR1 ownerPr===1 FT-A05 已覆盖" },
+      { "code": "OUTPUT_TOO_LARGE", "reason": "输出尺寸上限属 L2 编排链路，主归属 ownerPr===3 FT-A13，留 PR3 验证；规则层未实现缓冲截断" },
+      { "code": "EMPTY_TEXT", "reason": "空文本门禁分支已在规则 gates 内实现；主归属 FT-C02/FT-E09 为 ownerPr===1，PR1 契约/准入层已断言，PR2 无同名 FT 顶层断言" }
+    ],
+    "note": "LEASE_EXPIRED / TASK_NOT_RECLAIMABLE / BACKUP_FAILED 的规则纯函数在相邻 PR2 FT 旁路断言；其主归属 FT-H05/FT-H08/FT-I03 为 ownerPr===3，L2 Fake 流程留 PR3，不在 PR2 重复注册同名 FT。"
+  },
+  "evidenceLevels": {
+    "L1": "已取得：六子目录纯函数单测 111 条（含 88 条 PR2 主归属 FT + 归属映射/结构扫描元测试）。",
+    "L2": null,
+    "L2reason": "Fake Runtime/事件流/节点/备份闭环与持久化进出站链路归 PR3；本 PR 仅提供纯规则接缝，未跑集成闭环。",
+    "L3": null,
+    "L3reason": "浏览器/真机 UI 与 WebView 运行时验证不在 PR2 范围。",
+    "L4": null,
+    "L4reason": "395 节点真实并发压测未取得数据。",
+    "L5": null,
+    "L5reason": "vLLM/GPU 真实能力未取得数据，本 PR 不涉及 GPU 路径。"
+  },
+  "structureGuarantees": {
+    "noMutableModuleState": true,
+    "noDomOrNetworkOrStorage": true,
+    "noBannedImports": true,
+    "doesNotMutateInputs": true,
+    "structureScanTest": "web/test/runtime/rules/ft-structure.test.ts：扫描 rules/ 全部 .ts 的 import 边、禁用全局调用、顶层可变 let 与六子目录白名单；已通过。"
+  },
+  "openItemsForReviewer": [
+    "E-04/E-08/E-16 审计事件名：规格 §7.3 标注 role_fallback/route_mismatch/session_lifecycle，当前 owner/路由规则对保持 owner 与重启恢复分支输出 tool_invocation(failed) / owner_switch(blocked)；请裁决是否需在契约层补事件触发口径或勘误（PR1 枚举未改）。",
+    "FT-E06 第二分支（封口非法）：规格错误码表将“封口状态非法”同时挂 CHECKPOINT_MISSING 与 EVIDENCE_BROKEN；本实现按 gateStatus 非 passed→GATE_DENIED、teachable=false→EVIDENCE_BROKEN 分码，测试以 teachable=false 作为 EVIDENCE_BROKEN 分支，请复核分码口径。",
+    "未发现必须改写 PR1 冻结 Schema/TS 契约或 ft-coverage-map.json 才能闭合规格的硬阻塞；规则入参/内部类型在兼容层解决。"
+  ],
+  "rollback": "纯新增目录；回退删除 web/src/runtime/rules/、web/test/runtime/rules/ 及本 PR2 契约/证据文件，回退 AGENTS.md §2 追加行；栈叠 PR1 不动，既有 web/src 业务代码无行为变化。",
+  "gitDiscipline": {
+    "pushed": false,
+    "prCreated": false,
+    "mergedOrRebased": false,
+    "addCommand": "显式路径 git add；未使用 git add . / -A",
+    "pr1ProtectedUntouched": "contracts/runtime/v1/**、fixtures/runtime/v1/**、web/src/runtime/contracts/**、web/src/runtime/fakes/**、PR1 已有测试、web/package.json、pnpm-lock.yaml、l1/report.json/report.md/review-r1.*/review-r2.* 均未改动。"
+  }
+}
