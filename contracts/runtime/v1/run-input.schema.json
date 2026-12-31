@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/run-input.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "profileHash", "promptRef"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "profileHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "checkpointId": { "type": ["string", "null"], "pattern": "^ckpt_[0-9A-Za-z]{8,}$" },
+    "promptRef": { "type": "string" },
+    "toolInput": { "type": ["object", "null"], "additionalProperties": true },
+    "taskRef": { "type": ["string", "null"], "pattern": "^task_[0-9A-Za-z]{8,}$" }
+  }
+}

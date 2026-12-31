@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/execution-node.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "alias", "deviceKind", "role", "capabilities", "status", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^node_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "alias": { "type": "string", "maxLength": 64 },
+    "hostRef": { "type": ["string", "null"] },
+    "deviceKind": { "type": "string", "enum": ["windows_primary", "remote_exec_node", "local_sidecar", "macos_air_m3"] },
+    "role": { "type": "string", "enum": ["controller", "node", "controller_and_node"] },
+    "capabilities": { "$ref": "common.schema.json#/$defs/NodeCapabilities" },
+    "resourceDecl": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "cpuArch": { "type": "string" },
+        "gpuModel": { "type": "string" },
+        "memBytes": { "type": "integer", "minimum": 0 },
+        "diskBytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "pairingRef": { "type": ["string", "null"], "pattern": "^pair_[0-9A-Za-z]{8,}$" },
+    "status": { "type": "string", "enum": ["registered", "online", "offline", "orphaned", "decommissioned"] },
+    "health": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "lastHeartbeatAt": { "type": ["integer", "null"], "minimum": 0 },
+        "activeLeaseCount": { "type": "integer", "minimum": 0 },
+        "probeReportRef": { "type": ["string", "null"] }
+      }
+    },
+    "osRef": { "type": ["string", "null"] },
+    "appVersion": { "type": ["string", "null"] },
+    "registeredAt": { "type": ["integer", "null"], "minimum": 0 },
+    "lastSeenAt": { "type": ["integer", "null"], "minimum": 0 },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

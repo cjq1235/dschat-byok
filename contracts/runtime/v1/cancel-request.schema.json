@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/cancel-request.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "requestId", "runId", "reasonCode", "explicit"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "requestId": { "type": "string", "pattern": "^cancel_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "runId": { "type": "string", "pattern": "^run_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "reasonCode": { "type": "string", "enum": ["RUN_CANCELLED", "USER_REQUEST", "REQUEST_TIMEOUT", "SESSION_CLOSED", "TOOL_RESULT_EVICTED", "RESOURCE_RECLAIMED"] },
+    "explicit": { "type": "boolean" }
+  }
+}

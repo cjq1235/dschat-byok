@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/card-draft.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "cardType", "front", "backText", "backBlocks", "images", "tags", "source", "lineage", "status", "inboxState", "admissionTrack", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^draft_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "cardType": { "type": "string", "enum": ["qa", "cloze", "recall"] },
+    "front": { "type": "string", "maxLength": 20000 },
+    "backText": { "type": "string", "maxLength": 20000 },
+    "backBlocks": { "type": "array", "maxItems": 100, "items": { "$ref": "common.schema.json#/$defs/BlockSnapshot" } },
+    "images": { "type": "array", "maxItems": 20, "items": { "$ref": "common.schema.json#/$defs/CardImageRef" } },
+    "tags": { "type": "array", "maxItems": 50, "items": { "type": "string", "maxLength": 32 } },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "sourceHash", "sourceRefs", "capturedAt"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["chat", "learning"] },
+        "sessionId": { "type": "string" },
+        "questionMessageId": { "type": "string" },
+        "replyMessageId": { "type": "string" },
+        "branchPath": { "type": "array", "items": { "type": "string" } },
+        "workspaceId": { "type": "string" },
+        "qaRecordId": { "type": "string" },
+        "sourceHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+        "sourceRefs": { "type": "array", "maxItems": 50, "items": { "$ref": "common.schema.json#/$defs/SourceQuote" } },
+        "webSources": { "type": "array", "maxItems": 50, "items": { "$ref": "common.schema.json#/$defs/CardWebSource" } },
+        "capturedAt": { "$ref": "common.schema.json#/$defs/EpochMs" }
+      }
+    },
+    "cloze": { "type": ["object", "null"], "$ref": "common.schema.json#/$defs/ClozeState" },
+    "lineage": { "type": "array", "maxItems": 50, "items": { "type": "string", "pattern": "^draft_[0-9A-Za-z]{8,}$" } },
+    "status": { "type": "string", "enum": ["draft", "sealed", "confirmed"] },
+    "sealedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "auditEventIds": { "type": "array", "maxItems": 50, "items": { "type": "string", "pattern": "^audit_[0-9A-Za-z]{8,}$" } },
+    "inboxState": { "type": "string", "enum": ["pending", "admitted", "rejected", "discarded"] },
+    "admissionTrack": { "type": "string", "enum": ["user_explicit", "ai_discovered"] },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  },
+  "if": { "properties": { "cardType": { "const": "cloze" } } },
+  "then": { "required": ["cloze"] },
+  "else": {
+    "if": { "properties": { "status": { "enum": ["sealed", "confirmed"] } } },
+    "then": { "required": ["sealedAt"], "properties": { "sealedAt": { "type": "integer", "minimum": 0 } } },
+    "else": { "properties": { "sealedAt": { "type": "null" } } }
+  }
+}

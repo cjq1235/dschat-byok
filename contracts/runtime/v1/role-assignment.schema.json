@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/role-assignment.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "adapterId", "preAuthorized", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^asgn_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "adapterId": { "type": "string", "enum": ["adapter_claude_code", "adapter_codex", "adapter_gemini", "adapter_agy", "adapter_dsh"] },
+    "accountRef": { "type": ["string", "null"], "pattern": "^acct_ref_[0-9A-Za-z]{8,}$" },
+    "modelRef": { "type": "string", "pattern": "^(adapter-defined|default|[a-z0-9][a-z0-9-]{1,63})$" },
+    "nodeId": { "type": ["string", "null"], "pattern": "^node_[0-9A-Za-z]{8,}$" },
+    "preAuthorized": { "type": "boolean" },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

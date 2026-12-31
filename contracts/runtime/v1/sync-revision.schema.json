@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/sync-revision.schema.json",
+  "type": "object",
+  "required": ["entityKind", "entityId", "versionVector", "lastModifiedBy", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "entityKind": { "type": "string", "enum": ["LearningWorkspace", "LearningQa", "LearningCheckpoint", "CardDraft", "FlashCard", "CardGroup"] },
+    "entityId": { "type": "string" },
+    "versionVector": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "lastModifiedBy": { "type": "string" },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}
