@@ -2,7 +2,7 @@
 
 - 分支：`feat/runtime-p0-pr3-fakes`
 - 栈叠 parent：`4b03f174f4ff2a10a36539d527ef49f7ed3b32fe`（PR2 最终已审 PASS head；上游 PR #12/#13 OPEN 未合并）
-- 代码 commit：A=`1b556faf3ecf20c3d019e00bb9e82517cf26d01b`，A2=`2c213a354bb3ac3c547edf5944a66677b353bda9`（testedCodeCommitSha 同 A2）
+- 代码 commit：A=`1b556faf3ecf20c3d019e00bb9e82517cf26d01b`，A2=`2c213a354bb3ac3c547edf5944a66677b353bda9`，A3=`399c27c9c2729445474fe607cdccbbc67274f2d6`（testedCodeCommitSha 同 A3）
 - 审核状态：**待 R1 独立审核**
 - 授权：Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。
 
@@ -13,13 +13,13 @@
 | `pnpm install --frozen-lockfile` | 0 | lockfile 无 diff | `pnpm-lock.yaml` 未改 |
 | `pnpm type` | 0 | 无类型错误 | tsc 退出 0 |
 | `pnpm lint` | 0 | 353 文件，0 warning / 0 error | oxlint |
-| `pnpm test` | 0 | 650 pass / 0 fail | 基线 612 + 新增 38 |
-| `pnpm test:runtime` | 0 | 207 pass / 0 fail / 37 文件 | 基线 169 / 26 文件，新增 38 |
+| `pnpm test` | 0 | 651 pass / 0 fail | 基线 612 + 新增 39 |
+| `pnpm test:runtime` | 0 | 208 pass / 0 fail / 37 文件 | 基线 169 / 26 文件，新增 39 |
 | legacy 根直跑 `test/*.test.ts` | 0 | 443 pass / 0 fail / 56 文件 | 零回归 |
 | `pnpm build` | 0 | rspack 编译成功 | `dist/` 不提交 |
 | `run-l2-probes.mts` | 0 | 三链路产物回读逐字节一致，重跑哈希不变 | 确定性自检通过；另有一致性测试深比较磁盘产物 |
 
-动态公式：`finalPass = baselinePass + addedPass`；`test` 612+38=650，`test:runtime` 169+38=207，`fail=0`，legacy 443 零回归。
+动态公式：`finalPass = baselinePass + addedPass`；`test` 612+39=651，`test:runtime` 169+39=208，`fail=0`，legacy 443 零回归。
 
 ## 17 个 PR3 主归属 FT（真实具名测试）
 
