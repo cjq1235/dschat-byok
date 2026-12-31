@@ -23,54 +23,83 @@ function listTestFiles(dir: string): string[] {
   return out
 }
 
-function extractFtIds(source: string): string[] {
+const FT_RE = /FT-[A-J]\d{2}/g
+
+function extractAllTokens(source: string): string[] {
   const ids: string[] = []
-  const re = /FT-[A-J]\d{2}/g
-  let m = re.exec(source)
+  let m = FT_RE.exec(source)
   while (m) {
     ids.push(m[0])
-    m = re.exec(source)
+    m = FT_RE.exec(source)
+  }
+  return ids
+}
+
+/** 只从真实 test(...) 标题首位提取 FT ID（标题以 'FT-' 或 "FT-" 开头）。 */
+function extractTitleFtIds(source: string): string[] {
+  const ids: string[] = []
+  const titleRe = /test\(\s*['"`](FT-[A-J]\d{2})/g
+  let m = titleRe.exec(source)
+  while (m) {
+    ids.push(m[1])
+    m = titleRe.exec(source)
   }
   return ids
 }
 
 const files = listTestFiles(testDir)
-const registered = new Map<string, string>()
+
+// 标题首位注册的 FT ID → 首个出现文件；以及具名测试调用点计数。
+const registeredByTitle = new Map<string, string>()
+let titleCallSites = 0
+// 源码中出现的全部 FT token（含跨层复核注释/消息引用），用于闭集检查。
+const tokensByFile = new Map<string, string[]>()
+
 for (const file of files) {
   const source = readFileSync(file, 'utf8')
-  for (const id of extractFtIds(source)) {
-    registered.set(id, relative(testDir, file))
+  for (const id of extractTitleFtIds(source)) {
+    titleCallSites += 1
+    if (!registeredByTitle.has(id)) {
+      registeredByTitle.set(id, relative(testDir, file))
+    }
   }
+  tokensByFile.set(file, extractAllTokens(source))
 }
 
 const byOwner = { 1: new Set<string>(), 2: new Set<string>(), 3: new Set<string>() }
 for (const e of map.entries) {byOwner[e.ownerPr].add(e.id)}
+const matrix = new Set(map.entries.map((e) => e.id))
+const registered = new Set(registeredByTitle.keys())
 
-test('FT 归属：PR1+PR2 累计 113 个唯一顶层 FT test，无重复', () => {
-  const allIds = [...registered.keys()]
-  assert.equal(new Set(allIds).size, allIds.length, '存在重复注册的 FT 顶层 test')
-  const expected = new Set([...byOwner[1], ...byOwner[2]])
-  assert.equal(allIds.length, expected.size)
-  for (const id of expected) {
-    assert.ok(registered.has(id), `缺少归属 PR1/PR2 的 FT: ${id}`)
+test('FT 归属：P0 全三片累计 130 个唯一 FT 均由真实具名 test 标题注册', () => {
+  assert.equal(registered.size, matrix.size, `唯一 FT 数不一致: 实际 ${registered.size} / 矩阵 ${matrix.size}`)
+  for (const id of matrix) {
+    assert.ok(registered.has(id), `缺少矩阵 FT 的具名测试: ${id}`)
+  }
+  for (const id of registered) {
+    assert.ok(matrix.has(id), `矩阵外游离 FT: ${id}`)
   }
 })
 
-test('FT 归属：PR2 切片 88 个 FT 全部由本规则层注册', () => {
-  for (const id of byOwner[2]) {
-    assert.ok(registered.has(id), `缺少 PR2 FT: ${id}`)
+test('FT 归属：按 ownerPr 分组全覆盖（PR1=25 / PR2=88 / PR3=17）', () => {
+  for (const [owner, expected] of Object.entries(byOwner)) {
+    for (const id of expected) {
+      assert.ok(registered.has(id), `缺少归属 PR${owner} 的 FT: ${id}`)
+    }
+  }
+  assert.equal(byOwner[1].size, 25)
+  assert.equal(byOwner[2].size, 88)
+  assert.equal(byOwner[3].size, 17)
+})
+
+test('FT 归属：源码中所有 FT token 均在 130 矩阵闭集内，无游离 ID', () => {
+  for (const [file, tokens] of tokensByFile) {
+    for (const id of tokens) {
+      assert.ok(matrix.has(id), `${relative(testDir, file)} 含矩阵外 FT: ${id}`)
+    }
   }
 })
 
-test('FT 归属：17 个 ownerPr===3 的 FT 不在 PR2 注册', () => {
-  for (const id of byOwner[3]) {
-    assert.ok(!registered.has(id), `PR3 FT 被提前注册: ${id}`)
-  }
-})
-
-test('FT 归属：注册 FT 均在 130 矩阵内，无游离 ID', () => {
-  const matrix = new Set(map.entries.map((e) => e.id))
-  for (const id of registered.keys()) {
-    assert.ok(matrix.has(id), `矩阵外 FT: ${id}`)
-  }
+test('FT 归属：具名测试调用点计数（同 FT 多实体样本可多点注册）', () => {
+  assert.ok(titleCallSites >= registered.size, `调用点 ${titleCallSites} 少于唯一 FT ${registered.size}`)
 })

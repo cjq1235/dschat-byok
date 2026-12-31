@@ -16,6 +16,7 @@
 | P0 运行时契约 | `contracts/runtime/v1/`、`fixtures/runtime/v1/` | 跨进程 DTO JSON Schema、枚举/错误码闭集与合法/非法/边界 fixture（PR1 契约层） |
 | P0 契约层代码 | `web/src/runtime/contracts/`、`web/test/runtime/` | 纯函数校验器、profileHash 归一化、秘密扫描与对应 FT 单测；零 DOM/网络/存储/Provider/React |
 | P0 规则层代码 | `web/src/runtime/rules/{dag,route,node,backup,admission,sync}/`、`web/test/runtime/rules/` | PR2 无副作用纯函数规则集（DAG 编排 / 角色路由与 Owner 仲裁 / 节点租约 / 备份策略 / 双轨准入 / 同步合并）；零 DOM/网络/存储/可变状态，仅单向依赖 PR1 contracts 与规则内相对模块 |
+| P0 Fake 集成层 / L2 探针 | `web/src/runtime/fakes/`、`web/test/runtime/fakes/`、`web/test/runtime/integration/`、`work/desktop-runtime/l2/`、`work/desktop-runtime/scripts/` | PR3 Fake Runtime/Adapter/Node/Backup/CLI 与 `AgentRuntimePort` 接缝；纯内存确定性虚拟时钟驱动器，三条 L2 链路证据与 trace/错误码覆盖索引；零真实 Provider/网络/存储/子进程，裁决复用 PR2 rules |
 ## 3. 参考工程（只读对照，不回写其源码树）
 | 参考 | 借鉴点 | 路径 |
 |---|---|---|
