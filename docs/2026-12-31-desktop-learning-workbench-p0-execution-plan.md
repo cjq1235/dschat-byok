@@ -1,46 +1,72 @@
-# 桌面学习工作台 P0 详细执行方案（2026-12-31）
+# 桌面学习工作台 P0 详细执行方案（2026-12-31，编排 DAG / 节点租约 / 备份回滚 / 双轨成卡）
 
-> **文档性质：代码前 P0 执行方案，仅文档，不含任何产品代码 / 探针代码 / JSON Schema 实体文件落地。**
-> **文档编制阶段（截至本方案撰写）：未创建任何实体文件、未登录任何系统、未读取或打印任何凭据、未运行任何第三方代码、未做任何 git 写操作（无 add / commit / push / PR / merge）；最终交付的 git 操作状态由组织者在交付前实测确认。** 本方案经 owner 后续批准后，才进入后续独立 PR 施工（见 §10）；当前所有目录、接口、Schema、测试矩阵均为设计预案，不代表已实现或已验证可行。
+> **文档性质：代码前 P0 执行方案，仅文档；不含任何产品代码 / 探针代码 / JSON Schema 实体文件落地。**
+> **文档编制阶段（截至本方案撰写）：未创建任何实体文件、未登录任何系统、未读取或打印任何凭据、未运行任何第三方代码、未做任何 git 写操作（无 add / commit / push / PR / merge）；最终交付的 git 操作状态由组织者在交付前实测确认。** 本方案经 owner 批准后，才进入后续独立 PR 施工（见 §10）；当前所有目录、接口、Schema、测试矩阵、PR 切片均为设计预案，不代表已实现或已验证可行。
 >
-> 输入调研（已完整阅读，事实锚点以其为准）：
-> - `docs/research/desktop-learning-workbench/repo-baseline.md`（仓库基线、既有端口契约、兼容边界）
-> - `docs/research/desktop-learning-workbench/runtime-capabilities.md`（Claude Code / Codex / Gemini / DSH / dsh-go / learn-everything 能力核对）
-> - `docs/research/desktop-learning-workbench/desktop-vllm-capabilities.md`（Tauri 2 / WSL / Docker / SSH / vLLM 边界）
-> - `docs/research/desktop-learning-workbench/learning-sync-security-design.md`（学习闭环、所有权仲裁、可选同步、威胁模型、安全验收）
-> - 工程入口：`AGENTS.md`；既有决策：`docs/decisions.md`（ADR-002/003/004/005/008/009/010/011/012/013，及本主题 ADR-014–019 Proposed）。
+> 输入调研（已完整重读，事实锚点以其为准；P0 只引用其已证实口径，未证实项进 §11 待验）：
+> - `docs/research/desktop-learning-workbench/repo-baseline.md`（仓库基线、既有端口契约、兼容边界、DB v12 / ZIP v5 / SRS 归属）
+> - `docs/research/desktop-learning-workbench/runtime-capabilities.md`（Claude Code / Codex / Gemini / agy / DSH / dsh-go / learn-everything 能力核对）
+> - `docs/research/desktop-learning-workbench/desktop-vllm-capabilities.md`（Tauri 2 / WSL / Docker / SSH / vLLM / 395 与 Mac M3 边界）
+> - `docs/research/desktop-learning-workbench/learning-sync-security-design.md`（学习闭环、所有权仲裁、角色路由备胎、双轨成卡、可选同步、威胁模型、安全验收）
+> - `docs/research/desktop-learning-workbench/codepilot-orchestration-node-benchmark.md`（编排 DAG / 依赖解析 / logicalRun-attempt / 调度器孤儿恢复对标，仅借鉴通用概念，不复制其源码 / 配置 / 文案）
+> - `docs/research/desktop-learning-workbench/autonomous-execution-backup-design.md`（执行节点 / 配对 / 租约 / 备份 / 检查点 / 不可撤销动作策略 / 恢复记录契约候选）
+> - 工程入口：`AGENTS.md`；既有决策：`docs/decisions.md`（ADR-002/003/004/005/008/009/010/011/012/013，及本主题 ADR-014–019 Proposed）；总计划：`docs/2026-12-31-desktop-learning-workbench-master-plan.md`。
 
 ---
 
-## 1. P0 目标 / 非目标 / 前置停机条件
+## 1. 前置范围（基线、设备要求、非目标、停机条件）
 
-### 1.1 P0 目标（本阶段要交付什么）
+### 1.1 基线与版本锚点（开工前只读核对，数字以当次实测为准）
 
-P0 是「**契约 + 纯规则层 + Fake Runtime 闭环**」阶段，目标是把跨进程边界、数据契约、安全纪律和验收门禁冻结到中等工程师可直接施工、无需猜测的程度，并在 **Fake Runtime**（无真实 CLI、无真实账号、无桌面实机、未取得可用 GPU 验证证据）下把规则层与协议层全绿跑通。
+| 项 | 锚点 | 口径 |
+|---|---|---|
+| 上游 main 基线 | `4800fdd8253b5ba002586f7e35cc079cd25728d8`（短 `4800fdd`） | 本主题所有改造从该上游 main 切特性分支；不叠同事未合并 PR head |
+| 当前文档基线 commit | `16a5036c5c5b3fc1d148ab1a61fb8ffcafa8357b`（短 `16a5036`），对应 PR#11 | 本 P0 文档包（总计划 / 本方案 / ADR 议题 / 六份调研 / 各轮审核记录）的落盘基线；后续施工 PR 从当时稳定上游 main 重切 |
+| 工作区 | 开工前 `git status --porcelain` 无未归属改动；既有未跟踪目录 `web/.github/`（workflows，按入库纪律不得增删）除外 | 不纳入既有入库纪律目录 |
+| 既有 Web 门禁 | `pnpm type` exit 0；`pnpm lint` 0 warning / 0 error；`pnpm test` `fail===0` 且 `pass===baselinePass+addedTestCount`；`pnpm build` exit 0 | 通过数为动态基线，**不写死**；本方案新增用例数见 §9 与 §12.4 自查 |
+| 仓库远端 | `origin = cjq1235/dschat-byok`（上游，只读）；`fork = ki0p-ec/dschat-byok`（可推） | 特性分支只推 fork，以 fork head 向上游 main 发 PR；不推 origin、不直推 main、不自行 merge（§10.3） |
 
-1. **冻结跨进程端口契约**：`AgentRuntimePort`、`ExecutionProfile`、`ToolOwnership`、`RunEvent`、`Evidence`、`LearningCheckpoint`、`CardDraft`、`Error/Cancel/Capability/Audit` 的接口形态、JSON Schema 规格、字段必填性、`additionalProperties` 策略、版本协商与未知字段处理规则（§5）。
-2. **冻结规则层纯函数规格**：门禁判定、owner 仲裁状态机、证据清洗、合并/冲突规则、幂等去重、脱敏、同步禁区过滤——全部可在无 DOM / 无网络 / 无存储副作用的下单测（对齐 ADR-004 可测纪律）。
-3. **交付 Fake Runtime 与其测试矩阵**：以受控假进程模拟事件流、取消、超时、错误、乱序/丢失 seq、背压、非法输入等，在本地闭环 §6 全部用例；证据等级最高到 L2（本地 Fake 进程探针）。
-4. **冻结目录与文件边界建议**：新代码独立成域，不与现有 `web/src/`、`shell-android/` 混改（§3）。
-5. **冻结后续施工 PR 切分与门禁口径**（§9、§10），明确真实 CLI / 真实账号 / 桌面实机 / GPU 均为分层待验项，禁止用 Fake 结论顶替真实结论。
+### 1.2 设备与环境要求（P0 全部以 Fake 替代，不做真机验收）
 
-### 1.2 P0 非目标（本阶段明确不做）
+| 设备 / 环境 | 角色定位 | P0 口径 | 后续层级 |
+|---|---|---|---|
+| Windows 笔记本（主前台） | 开箱即用的主交互台；可带一个轻量本地节点（`controller_and_node`） | P0 仅以 Fake UI / Fake Runtime 走通规则与闭环；不打包 Tauri、不 spawn 侧车二进制 | L3 无头冒烟；L4/L5 真机点验 |
+| AMD Ryzen AI Max+395 + 128GB 机器 | 用户自有可恢复远程执行节点；App 内一键配对；克隆 / 编译 / 压测等受控任务派发；前台合盖 / 离开不中断远程任务 | P0 以 Fake Node / Fake Lease / Fake Backup 替代；不连真机、不验硬件性能 | L4 配对派发；L5 硬件实测（vLLM/压测数字不得由 CPU / 单请求 llama.cpp 冒充） |
+| MacBook Air M3 | 仅预留 `deviceKind` 兼容位 | **不列当前验收范围**；Schema 可保留字段位并标 `reserved`，不安排探针、不写 macOS 专属能力结论 | 后续另案开放 |
+| 本地工具链 | Node 22.18+、pnpm 11；JDK17 / Android SDK34 属既有安卓壳链路，P0 Web 规则层不使用 | P0 规则层固定 TS/Node 纯函数 + Node 内置 test runner；Go 仅为后续等价适配，不在 P0 单测范围 | Go 工具链版本 / 锁版本后续 PR 冻结 |
 
-- **不实现真实出站**：不接 Claude Code / Codex / Gemini / DSH 任一真实 CLI；不做真实 OAuth、设备码、令牌交换；不读取任何本机既有凭据文件。
-- **不实现桌面壳**：不写 Tauri 2 工程、不打包、不 spawn 侧车二进制；壳侧命令、capabilities、sidecar 参数仅出设计规格。
-- **不迁移、不双写数据库**：不读取、不改写现有 IndexedDB（DB v12）；不设计或实施双写、迁移桥梁、ZIP v5 转移动作；P0 不落地任何新持久化存储。
-- **不启用同步**：可选 E2EE 同步在 P0 仅在纯函数层验证「字段禁区过滤 + 假设备合并」；不选服务、不选密钥机制、不建传输链路、不启用任何同步开关。
-- **不碰 vLLM / GPU**：不拉取镜像、不加载模型、不发起推理请求；vLLM 仅保留远程 Linux GPU 后续探针规划（§7.2）；当前未取得可用 GPU 验证证据，无 GPU / 无证据不宣称完整闭环。
-- **不改既有聊天链路行为**：普通聊天 BYOK、Provider 门面、既有成卡/复习/导出/归档链路一行不改动；既有旧聊天域自动成卡策略作为兼容事实保留，不外推到新链路（§2.4、调研 §5.3）。
-- **不做 ADR 落地**：与旧 ADR 冲突的复评（桌面壳形态、无云同步复评、人工闸门收紧等）只登记议题，不修改、不覆盖历史 ADR 原文（调研 §4、§13）。
-- **不引入 FSRS / Obsidian 数据形态**：调度仍沿用自有 SM-2 变体；学习实体不落 Markdown vault（调研 §3.1）。
+> 角色（`role`：`controller` / `node` / `controller_and_node`）与设备类型（`deviceKind`：`windows_primary` / `remote_exec_node` / `local_sidecar` / `macos_air_m3`）解耦登记，互不推断（§5.10.1）。
 
-### 1.3 前置停机条件（命中任一即停止施工，先回 owner 拍板）
+### 1.3 P0 目标（本阶段要交付什么）
 
-1. **契约冲突未决**：新端口与既有 `KvPort`/`SessionPort`/`CardPort`/`CardAiComposer` 语义无法对齐，或需要绕过既有锚点二分、幂等前缀、软删/级联口径。
-2. **凭据边界无法遵守**：Runtime 设计上必须读取聊天 BYOK Key、自定义头或既有会话/卡片数据才能继续；或两套配置/存储/出站通道边界无法遵守，或 §8.5 同 OS 用户侧车隔离残余风险未获 owner 接受。
+P0 是「**契约 + 纯规则层 + Fake 编排 / 节点 / 备份闭环**」阶段：把跨进程边界、数据契约、DAG 编排规则、节点租约与孤儿恢复、备份 / 检查点 / 回滚策略、双轨成卡准入、安全纪律和验收门禁冻结到「未参与讨论的中等工程师只看文档即可独立开工并闭环」的程度；在 Fake Runtime / Fake Node / Fake Backup / Fake CLI（无真实 CLI、无真实账号、无桌面实机、当前未取得 395/vLLM 真实 GPU 验证证据）下把规则层与协议层全绿跑通。
+
+1. **冻结跨进程端口契约**：`AgentRuntimePort`、`ExecutionProfile`、`ToolOwnership`、`RunEvent`、`Evidence`、`LearningCheckpoint`、`CardDraft`、`Error/Cancel/Capability/Audit` 的接口形态、JSON Schema 规格、字段必填性、`additionalProperties` 策略、版本协商与未知字段规则（§5）。
+2. **冻结编排 DTO 闭集与状态机**：`Track / Task / ExecutionNode / RoleRoute / RoleAssignment / FallbackAttempt / LogicalRun / Attempt / BackupRecord / WorkspaceCheckpoint / IrreversibleActionPolicy / CardInboxItem / CardAdmission / NodePairing / NodeLease / RecoveryRecord` 的字段、必填 / 可选 / 默认 / 枚举 / ID / 版本 / 秘密禁区，以及 DAG、租约、备份、准入、恢复的确定性状态机（§5、§6）。
+3. **冻结规则层纯函数规格**：门禁判定、owner 仲裁、证据清洗、DAG 校验与依赖解析、logicalRun/attempt 幂等、路由裁决、备胎链、租约 / 孤儿判定、备份配额 / 淘汰、恢复冲突、收件箱批量原子、合并 / 冲突、幂等去重、脱敏、同步禁区过滤——全部可在无 DOM / 无网络 / 无存储副作用的下单测（对齐 ADR-004 可测纪律）。
+4. **交付 Fake 闭环与其测试矩阵**：受控假进程 / 假节点 / 假备份 / 假 CLI 模拟事件流、取消、超时、错误、乱序 / 丢失 seq、节点掉线、备份失败、配额耗尽、收件箱崩溃重启等；证据等级最高到 L2（本地 Fake 进程探针）。
+5. **冻结目录与文件边界、独立 PR 切片**：新代码独立成域，不与现有 `web/src/`、`shell-android/` 混改；每片 PR 有唯一编号、依赖顺序、模块路径、输入输出、实现步骤、DoD、回退兼容（§3、§8、§10）。
+6. **冻结双向 trace 矩阵**：需求 ID（WIN-01 … ARCH-01）→ ADR（014–019 / 020–024 提案）→ P0 工作项 → 端口 / 错误码 → FT 测试 → 证据路径；含正向矩阵与反向检查规则（§12）。
+
+### 1.4 P0 非目标（本阶段明确不做）
+
+- **不写 Tauri / 桌面壳**：不写 Tauri 2 工程、不打包、不 spawn 侧车二进制；壳侧命令、capabilities、sidecar 参数仅出设计规格。
+- **不写 Go / 真实 Adapter**：不实现 Go Runtime 进程生命周期；不接 Claude Code / Codex / Gemini / agy / DSH 任一真实 CLI；不做真实 OAuth、设备码、令牌交换；不读取任何本机既有凭据文件。`dsh-go` 是桌面壳，不是 Adapter，不得接入出站链路。
+- **不触网、不读真实凭据**：P0 不发起任何真实外部调用；不读聊天 BYOK Key / 自定义头 / 既有会话或卡片数据；秘密不下发、不进载荷 / 审计 / fixture / 日志 / 同步包。
+- **不迁移、不双写数据库**：不读取、不改写现有 IndexedDB（DB v12）；不设计或实施双写、迁移桥梁；不改动归档 ZIP v5 契约（兼容 v3）；P0 不落地任何新持久化存储。
+- **不建第二套 SRS**：调度仍沿用本工程自有 SM-2 变体；学习实体不落 Markdown vault、不引入 FSRS 参数集 / Obsidian 数据结构；卡片 / 调度 / 复习历史存储留在现有 `web/` 侧。
+- **不启用同步**：可选 E2EE 同步在 P0 仅在纯函数层验证「字段禁区过滤 + 假设备合并」；不选服务、不选密钥机制、不建传输链路、不启用同步开关。
+- **不碰 vLLM / GPU**：不拉取镜像、不加载模型、不发起推理请求；vLLM 实验路径按 A→B→C 分层规划（§6.6、§11.4），远程 Linux GPU 仅作为 C 层或既有 ADR-019 路径之一，不是整个 vLLM 方向的唯一优先；当前未取得 395/vLLM 真实 GPU 验证证据，未取得证据不宣称完整闭环。395 上 vLLM 为多并发 / 吞吐机制学习实验，不作日常陪练默认路径。
+- **不改既有聊天链路行为**：普通聊天 BYOK、Provider 门面、既有成卡 / 复习 / 导出 / 归档链路一行不改动；旧聊天域自动 / 半自动成卡策略作为兼容事实保留，不外推到新 Runtime 链路（§5.8.3、FT-J09）。
+- **不落地新 ADR 正文**：与旧 ADR 冲突的复评（桌面壳形态、无云同步复评、人工闸门收紧、角色 DAG、备份回滚、多节点边界）只登记议题；不修改、不覆盖历史 ADR 原文。ADR-020–024 为本方案对应的拟登记提案编号，最终以 `docs/decisions.md` 实际立项编号与结论为准。
+- **Mac 不验收**：`macos_air_m3` 仅保留字段位，不安排真机探针或能力承诺。
+
+### 1.5 前置停机条件（命中任一即停止施工，先回 owner 拍板）
+
+1. **契约冲突未决**：新端口与既有 `KvPort` / `SessionPort` / `CardPort` / `CardAiComposer` 语义无法对齐，或需要绕过既有锚点二分、幂等前缀、软删 / 级联口径。
+2. **凭据边界无法遵守**：Runtime 设计上必须读取聊天 BYOK Key、自定义头或既有会话 / 卡片数据才能继续；或两套配置 / 存储 / 出站通道边界无法遵守，或同 OS 用户侧车隔离残余风险未获 owner 接受（§2.2、§5.4）。
 3. **安全红线无法满足**：路径归一化、命令白名单、secret 禁区、审计脱敏在目标边界上无法实现纯函数可校验的断言。
-4. **ADR 冲突未获复评批准**：涉及桌面原生壳形态、可选同步/账号中心、新链路人工闸门收紧等，在 owner 批准相应新 ADR / 方案之前，对应代码不得进主路径。
+4. **ADR 冲突未获复评批准**：涉及桌面原生壳形态、可选同步 / 账号中心、新链路人工闸门收紧、角色 DAG / 多节点 / 备份回滚等，在 owner 批准相应新 ADR / 方案之前，对应代码不得进主路径。
 5. **真实环境结论被提前依赖**：施工需要真实账号、真实 CLI 回调、桌面实机、GPU 才能判定规则正确性——说明规格边界画错，回退到契约层重画，不进入真实环境。
 6. **基线门禁非绿**：开工前稳定基线（§9.1）未核对通过，或工作区存在未归属改动。
 
@@ -51,209 +77,152 @@ P0 是「**契约 + 纯规则层 + Fake Runtime 闭环**」阶段，目标是把
 ### 2.1 总体拓扑（P0 设计预案）
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│ DeepChat / Web（学习编排层，独占学习状态与制卡）              │
-│  工作区、问答记录、检查点、草稿、卡片、复习调度、教学法判定    │
-│  经 web Provider 门面发普通聊天 / 既有 BYOK 模型调用          │
-│  端口缝：仅声明 AgentRuntimePort 类型与注入点，P0 不实现出站  │
-└───────────────▲───────────────────────────┬─────────────────┘
-                │ 仅新端口消息（§5 契约）     │ 禁止：直读/直写 IndexedDB、
-                │ 纯数据，无 Shell 拼接串      │ 直连 CardPort/SessionPort/KvPort
-┌───────────────┴───────────────────────────▼─────────────────┐
-│ PC Runtime（本地执行层，P0 用 Fake Runtime 占位）              │
-│  文件读取/项目扫描、Shell/CLI、Git/worktree、PTY、远端编排     │
-│  （WSL/Docker/SSH/远程 vLLM 后续层）；归一化事件回注          │
-│  禁止：编排制卡、改卡片/调度/草稿、读聊天 Key、灌入二进制/原始回显 │
-└───────────────▲─────────────────────────────────────────────┘
-                │ 后续 Adapter 接缝（P0 仅设计）
-        ┌───────┼───────────────┬───────────────┐
-     Claude Code  Codex CLI   Gemini CLI   DSH（可选非核心）
+┌──────────────────────────────────────────────────────────────────────────┐
+│ DeepChat / Web（学习编排层，独占学习状态与制卡）                            │
+│  工作区、问答记录、检查点、草稿、卡片、复习调度、教学法判定、门禁编排        │
+│  经 web Provider 门面发普通聊天 / 既有 BYOK 模型调用                         │
+│  端口缝：仅声明 AgentRuntimePort 类型与注入点，P0 不实现出站               │
+└───────────────▲───────────────────────────────────────────┬──────────────┘
+                │ 仅新端口消息（§5 契约）；纯数据，无 Shell 拼接串          │ 禁止：直读/直写
+                │                                                            │ IndexedDB、直连
+┌───────────────┴───────────────────────────────────────────▼──────────────┐
+│ PC Runtime（本地执行层，P0 用 Fake Runtime / Fake Node 占位）              │
+│  编排：Track/Task DAG、角色路由、LogicalRun/Attempt、租约、配额、审计、报告 │
+│  执行：文件读取/项目扫描、Shell/CLI、Git/worktree、PTY、远端编排           │
+│  备份：单份滚动物理备份、工作区检查点、不可撤销动作策略、恢复记录            │
+│  （WSL/Docker/SSH/远程 vLLM 后续层）；归一化事件回注                       │
+│  禁止：编排制卡、改卡片/调度/草稿、读聊天 Key、灌入二进制/原始回显           │
+└───────▲───────────────▲───────────────────────▲───────────────▲─────────┘
+        │ 后续 Adapter 接缝（P0 仅设计）          │ 后续节点通道（P0 Fake）
+   ┌────┴─────┬────────┴────┬─────────────┐  远程执行节点（395 机器，L4/L5）
+ Claude Code  Codex CLI   Gemini CLI / agy   DSH（可选非核心）
 ```
 
 ### 2.2 硬性纪律清单（施工与评审逐条对照）
 
 1. **普通聊天 BYOK 归 web Provider 门面**：聊天模型调用、双通道（anthropic/openai）凭据、自定义头、能力位短路全部留在现有 `web/src/services/providers/` 体系内；Runtime 不读取、不缓存、不转发聊天 Key，不转发普通聊天消息。
-2. **DeepChat / Web 独占学习状态与制卡**：工作区、问答、检查点、草稿、卡片、复习进度、教学法状态、门禁编排归属 Web 侧；Runtime 不持有学习制卡编排，不修改卡片/调度/草稿。
-3. **Runtime 只做执行 + 归一事件**：文件 / Shell / Git / worktree / PTY / CLI / WSL / Docker / SSH 执行，以及把结果清洗、归一化为 `Evidence` 引用与 `RunEvent`；文件二进制、命令原始输出、环境变量不进入学习实体（调研 §6.1）。
+2. **DeepChat / Web 独占学习状态与制卡**：工作区、问答、检查点、草稿、卡片、复习进度、教学法状态、门禁编排归属 Web 侧；Runtime 不持有学习制卡编排，不修改卡片 / 调度 / 草稿。
+3. **Runtime 只做执行 + 归一事件**：文件 / Shell / Git / worktree / PTY / CLI / WSL / Docker / SSH 执行，以及把结果清洗、归化为 `Evidence` 引用与 `RunEvent`；文件二进制、命令原始输出、环境变量不进入学习实体（调研 §6.1）。
 4. **跨进程只走新端口**：Web↔Runtime 之间只经 §5 定义的新端口消息；禁止 Runtime 直连 IndexedDB / CardPort / SessionPort / KvPort；禁止 Web 侧直连文件系统 / Shell / 子进程。
-5. **P0 不迁移 DB、不双写**：既有 DB v12 学习四存储与聊天存储原样保留；新实体的本地存储落点、DB 版本升级在落地设计稿另立议题，P0 不落库。
-6. **Adapter 各自独立**：Claude Code、Codex CLI、Gemini CLI、DSH 各自 Adapter 实现同一 `Adapter` 接缝；**DSH 为可选、非核心依赖**；**dsh-go 是桌面壳，不是 Adapter，不得接入出站链路**（调研 §4.6、§5.3）。
-7. **工具单 owner**：`web_search` / `read_url`（及后续同类联网工具）在每个会话内只能有一个 owner：`deepchat_tool` / `runtime_native` / `offline`；切换必须是显式操作，切换前结算在途 run；401/403/能力冲突/进程丢失转 `OWNER_BLOCKED`，超时/通道不可用保持当前 owner；所有错误**零自动回退**，不自动换 owner、账号、Provider、工具通道（调研 §8、§5.4）。
-8. **人工确认闸门**：新 Runtime 学习链路下所有 CardDraft（`manual` / `semi_auto` / `auto`）在 `sealed` 之后仍须人工 `confirmed` 才转正式 FlashCard；确认前零写入正式存储、不进复习队列、不参与调度（调研 §5.3）。
-9. **同步 P0 仅做禁区与假合并**：可选 E2EE 同步在 P0 只验证 schema 字段禁区过滤、双 fixture 假设备合并规则；不选服务、不启用同步、不留传输/密钥实现。
-10. **vLLM 只规划远程 Linux GPU 后续探针**：当前未取得可用 GPU 验证证据；无验证证据不宣称完整闭环；CPU / WSL2 仅作开发联调口径，结论单独标注（调研 §4.5、§3.3）。
+5. **P0 不迁移 DB、不双写**：既有 DB v12 学习四存储与聊天存储原样保留；新实体的本地存储落点、DB 版本升级在落地设计稿另立议题，P0 不落库；归档 ZIP v5 契约不动。
+6. **Adapter 各自独立**：Claude Code、Codex CLI、Gemini CLI、agy、DSH 各自 Adapter 实现同一 `Adapter` 接缝；**DSH 为可选、非核心依赖**；**dsh-go 是桌面壳，不是 Adapter，不得接入出站链路**（调研 §4.6、§5.3）。
+7. **工具单 owner**：`web_search` / `read_url`（及后续同类联网工具）在每个会话内只能有一个 owner：`deepchat_tool` / `runtime_native` / `offline`；切换必须是显式操作，切换前结算在途 run；401/403/能力冲突/进程丢失转 `OWNER_BLOCKED`，超时 / 通道不可用保持当前 owner；所有错误**零自动回退**，不自动换 owner、账号、Provider、工具通道（§5.4、§5.9）。
+8. **双轨准入（ADR-022 提案）**：`user_explicit`（受控 UI / 命令事件主动明确发起）草稿门禁全过即确定性准入复习库，不弹确认；`ai_discovered`（AI 从代码执行 / 报错 / 调试 / 长文档挖掘）草稿一律进待确认收件箱，阶段结束批量放行 / 淘汰，AI 自动草稿绝不直接入 FlashCard（§5.8、§6.4、FT-J01～J09）。
+9. **同步 P0 仅做禁区与假合并**：可选 E2EE 同步在 P0 只验证 schema 字段禁区过滤、双 fixture 假设备合并规则；不选服务、不启用同步、不留传输 / 密钥实现。
+10. **vLLM 按 A→B→C 分层规划**：A 本机免配源码机制小实验 → B 395 真实并发压测 → C 可选临时云 NVIDIA GPU；远程 Linux GPU 属 C 层或既有 ADR-019 路径之一，不是 vLLM 唯一优先方向；当前未取得 395/vLLM 真实 GPU 验证证据，未取得证据不宣称完整闭环；CPU / WSL2 仅作开发联调口径，结论单独标注（调研 §5.5、§3.3）。
 11. **证据分层不伪造**：代码完成 / 纯函数单测 / 本地 Fake 探针 / 无头冒烟 / 真实模型 / 真实 CLI / 桌面实机 / GPU 实测分层标注；未达层级不写成通过（AGENTS.md §4 约束 5）。
+12. **编排纪律**：DAG 依赖由应用层 durable 编排器持有，不由各 Adapter / SDK 猜测；上游未 durable completed 不注入结果；提示词自然语言「等一下」不构成依赖声明（调研 CP-F17/F18）。
+13. **备份兜底先于破坏性动作**：破坏性动作前备份 / 检查点必须就位达 `recorded` / `committed`；兜底不就位按 fail-closed 阻断，不先干后报；备份不能撤回已发生的泄露与扣费（§6.5、§7 异常表）。
 
 ### 2.3 角色定义（WBS 用）
 
 | 角色 | 职责 | P0 阶段是否实际投入 |
 |---|---|---|
-| Owner | 方案批准、ADR 复评拍板、真实账号/GPU/实机放行 | 仅审批；P0 不产生需要其登录的动作 |
+| Owner | 方案批准、ADR 复评拍板、真实账号 / GPU / 实机放行 | 仅审批；P0 不产生需要其登录的动作 |
 | 架构师 | 契约评审、边界把关、ADR 议题登记 | 参与契约评审 |
-| 执行工程师（Web 规则层） | 纯函数规则、fixtures、Fake Runtime 驱动、单测 | P0 主投入 |
-| 独立审核 Agent | 复核契约一致性、测试覆盖、禁区断言、回退路径；无问题才放行 | P0 主投入（执行—审核循环） |
+| 执行工程师（Web 规则层） | 纯函数规则、fixtures、Fake Runtime / Node / Backup 驱动、单测 | P0 主投入 |
+| 独立审核 Agent | 复核契约一致性、测试覆盖、禁区断言、回退路径、trace 双向闭合；无问题才放行 | P0 主投入（执行—审核循环） |
 | Go 工程师 | 后续 Go Runtime 生命周期与 Adapter 实现 | P0 仅读规格，不写码 |
 | 桌面壳工程师 | 后续 Tauri 2 壳、capabilities、sidecar 接线 | P0 仅读规格，不写码 |
 | 真机 / 真实模型验收人 | 后续 L3–L5 层级验收 | P0 不投入 |
 
 ### 2.4 与既有链路的兼容边界（不外推）
 
-- 旧聊天域沿用历史全局策略与会话覆盖位，存在自动 / 半自动成卡直入正式卡或先入候选的旧行为；该口径仅作旧域兼容事实保留，**不得**作为新 Runtime 学习链路绕过人工闸门的依据（调研 §5.3）。
-- 既有 `ConfirmedDraft` / `InteractiveCandidate` / `SvgJob` 内存态、归档 v5（兼容 v3）、既有脱敏函数 `sanitizeText` / `sanitizeUrl`、证据归集 `collectWebSources` 是新规则层的参照基准；规则层只移植/对齐语义，不复制浏览器依赖。
+- 旧聊天域沿用历史全局策略与会话覆盖位，存在自动 / 半自动成卡直入正式卡或先入候选的旧行为；该口径仅作旧域兼容事实保留，**不得**作为新 Runtime 学习链路绕过准入门禁的依据（调研 §5.3.4）。
+- 既有 `ConfirmedDraft` / `InteractiveCandidate` / `SvgJob` 内存态、归档 v5（兼容 v3）、既有脱敏函数 `sanitizeText` / `sanitizeUrl`、证据归集 `collectWebSources` 是新规则层的参照基准；规则层只移植 / 对齐语义，不复制浏览器依赖。
+- 既有卡片 / 候选 / 组 / QA / SRS 调度字段（`status/interval/ease/due/reps/lapses/history/lastRating`）语义必须保持；软删可恢复、来源级联、幂等查重是既有契约（ADR-008/009/010/012）。
 
 ---
 
-## 3. 独立目录与文件建议（当前仅建议，一律不创建）
+## 3. 独立目录与拟新增路径（当前仅建议，一律不创建）
 
 > 以下为落地 PR 的目录预备；P0 不创建、不初始化、不写任何占位实现。命名与分层在契约 PR 中最终冻结。现有 `web/src/`、`shell-android/` 不得混入新域代码。未来目录落地时，由对应 PR 回写 `AGENTS.md` §2 目录地图；P0 不改 `AGENTS.md`。
 
-| 建议路径 | 归属 | 职责 | 与既有边界 |
+| 建议路径 | 归属 PR | 职责 | 与既有边界 |
 |---|---|---|---|
-| `desktop-shell/` | 后续桌面壳 PR | Tauri 2 Rust 侧壳代码、capabilities/permission 清单、sidecar 启动接线、窗口/对话框最小集成；零业务规则 | 与 `shell-android/` 并列，互不引用；壳不承载聊天/学习编排 |
+| `contracts/runtime/v1/` | PR1 | 跨进程端口契约：JSON Schema（Draft 2020-12）、类型声明、错误码枚举、枚举值表、版本协商规则；纯 JSON 不被 TS 编译引入 | 与既有 `web/src/learning/ports/` 并列，不修改既有端口文件 |
+| `fixtures/runtime/v1/` | PR1 | 合法 / 非法 / 边界 fixture：正常事件序列、乱序 / 重复 / 丢失 seq、未知字段、malformed JSON、超大输出、注入样本、路径逃逸样本、假设备合并样本、DAG 合法 / 缺依赖 / 环 / 重复键样本、配对 / 租约 / 备份 / 收件箱样本 | 不进运行时产物；不携带任何真实凭据 |
+| `web/src/runtime/contracts/` | PR1 | 契约校验器、枚举 / 错误码闭集、公共 `$defs` 复用 TS 类型；纯函数，零 DOM / 网络 / 存储 import | 单向依赖：不反向 import Provider / 组件 / 存储 |
+| `web/src/runtime/rules/` | PR2 | 编排 / 路由 / 备份 / 节点 / 卡准入规则纯函数：DAG 校验与依赖解析、logicalRun/attempt 幂等、路由裁决、备胎链、租约 / 孤儿判定、备份配额 / 淘汰、恢复冲突、收件箱批量原子、门禁、owner 仲裁、清洗、合并、幂等、脱敏、禁区 | 规则层不 import DOM / fetch / 存储适配；结构测试可扫描 import 边 |
+| `web/src/runtime/fakes/` | PR3 | Fake Runtime / Fake Node / Fake Backup / Fake CLI 实现；脚本化 fixture 驱动；可注入失败 / 掉线 / 超时 / 崩溃 | 不触网、不读真实配置根、不越受控根 |
+| `web/test/runtime/` | PR1–PR3 | 规则层与 Fake 探针单测（Node 内置 test runner）；按组分文件 `g-dag.test.ts`、`h-node.test.ts`、`i-backup.test.ts`、`j-card-admission.test.ts` 等 | 既有 `web/test/` 结构测试不被破坏 |
+| `work/desktop-runtime/` | 后续证据 | 无头 / 本地探针脚本、Fake 进程日志、验收证据截图 / 事件 JSON；口径沿用既有 `work/` 纪律，不进交付包 | 与既有 `work/` 探针并列，证据分层标注 |
+| `desktop-shell/` | 后续桌面壳 PR | Tauri 2 Rust 侧壳代码、capabilities/permission 清单、sidecar 启动接线、窗口 / 对话框最小集成；零业务规则 | 与 `shell-android/` 并列，互不引用 |
 | `runtime-go/` | 后续 Go Runtime PR | Go 侧进程生命周期、端口服务端、Adapter 注册位、PTY/子进程回收、白名单命令与参数结构、路径归一化校验 | 不 import web 源码；不直连浏览器存储 |
-| `contracts/runtime/v1/` | 契约 PR（P0 最先落地） | 跨进程端口契约：JSON Schema、类型声明、错误码枚举、枚举值表、版本协商规则；纯函数校验器随 PR 落地 | 与既有 `web/src/learning/ports/` 并列，不修改既有端口文件 |
-| `fixtures/runtime/v1/` | 契约 PR | 合法 / 非法 / 边界 fixture：正常事件序列、乱序/重复/丢失 seq、未知字段、malformed JSON、超大输出、注入样本、路径逃逸样本、假设备合并样本 | 不进运行时产物；不携带任何真实凭据 |
-| `work/desktop-runtime/` | 探针与证据（后续） | 无头/本地探针脚本、Fake 进程日志、验收证据截图；口径沿用既有 `work/` 纪律，不进交付包 | 与既有 `work/` 探针并列，证据分层标注 |
-| `web/src/runtime/`（建议最小端口接线位） | 后续 Web 接线 PR | 仅端口类型声明、`AgentRuntimePort` 注入缝、owner 状态机纯函数与既有编排的适配位；P0 阶段只允许类型/规则对齐，不实现出站 | 与 `web/src/learning/`、`web/src/services/providers/` 单向依赖：规则层不反向 import Provider/组件/存储 |
 
-**禁止**：在 `web/src/` 既有聊天/学习目录内直接新增 Runtime 调用；在 `shell-android/` 内增加桌面壳代码；在 `contracts/` 之外散落 Schema 副本；把 fixture 或探针产物打入 `deliver/`。
+**禁止**：在 `web/src/` 既有聊天 / 学习目录内直接新增 Runtime 调用；在 `shell-android/` 内增加桌面壳代码；在 `contracts/` 之外散落 Schema 副本；把 fixture 或探针产物打入 `deliver/`。
+
+### 3.1 拟新增脚本（本轮文档阶段不改 `web/package.json`；P0 实施 PR1 才按拟议脚本修改）
+
+现有 `test` 脚本为非递归 glob `test/*.test.ts`，新规则层 / Fake 测试落在 `web/test/runtime/` 子目录，需扩展。拟修改 `web/package.json` scripts（仅登记为 PR1 实施项，本轮文档阶段不落盘）：
+
+```json
+{
+  "test": "node --import \"${TSX_LOADER:-/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs}\" --test test/*.test.ts test/runtime/**/*.test.ts",
+  "test:runtime": "node --import \"${TSX_LOADER:-/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs}\" --test test/runtime/**/*.test.ts"
+}
+```
+
+> `test/runtime/**/*.test.ts` 递归拾取规则层 / Fake 集成用例（含 `web/test/runtime/integration/` 子目录），确保 PR3 integration 用例被执行；`test` 与 `test:runtime` 口径一致。
+
+`type` / `lint` / `format` / `build` 沿用既有口径，不新增打包脚本；P0 规则层不产生构建产物。
 
 ---
 
-## 4. 工作包 WBS
+## 4. 需求编号、ADR 映射概览与文档导航
 
-> 每个工作包给出：负责人角色、依赖、输入、步骤、产出、测试、退出条件、回退。P0 实际施工只覆盖 WP-0 ~ WP-3 与 WP-7 ~ WP-8 的纯函数/Fake 部分；WP-4 ~ WP-6、WP-9 的真实层级为后续 PR 预留规格。
+### 4.1 需求 ID 闭集（双向 trace 主键）
 
-### WP-0　基线核对与本方案评审
+| 需求 ID | 含义 | 主要落点 |
+|---|---|---|
+| WIN-01 | Windows 主前台开箱即用；共置轻量本地节点 | §1.2、§5.10.1、FT-H01；L3+ 待验 |
+| NODE-01 | 执行节点配对、租约派发、掉线 / 合盖 / 重启 / 孤儿恢复 | §5.10、§6.3、FT-H01～H12 |
+| AUTO-01 | C 长链自动执行：plan → prereq → execute → verify → settle；回滚兜底不住先阻断 | §6.5、§8.2、FT-I10、FT-J 链 |
+| BAK-01 | 单份滚动物理备份、工作区检查点、恢复记录与冲突处置 | §5.10.2、§6.5、FT-I01～I14 |
+| SAFE-01 | 路径 / 命令 / 环境变量 / 秘密 / 凭据 / 脱敏禁区 | §5.1.4、§8.1、FT-C01～C11、FT-I09/I13 |
+| CARD-01 | 双轨成卡：显式直入 vs AI 收件箱批量原子准入 | §5.8、§6.4、FT-J01～J09 |
+| ROLE-01 | 角色与 Provider/Model/Runtime 分离；requested/effective；预授权备胎 fallback；ROUTE_MISMATCH | §5.9.2、§6.2、FT-G16、FT-H08 |
+| ACCT-01 | 账号中心只存元数据；元数据打包前剥离、不出本机；不随包悬挂引用 | §5.2.1、§5.11、FT-F11 |
+| CRED-01 | 凭据隔离：Runtime 不读聊天 BYOK；节点 / 配对秘密 / 主机私钥独立存储 | §8.1、FT-C06/C07/C10 |
+| LOCAL-01 | 本地陪练模型默认 disabled；显式开启后才下载 / 校验 / 进度可见；未开启不阻塞主链路 | §6.6、FT-I14 |
+| VLLM-01 | vLLM 按 A→B→C 分层：A 本机机制实验 → B 395 真实并发压测 → C 可选临时云 NVIDIA；远程 Linux GPU 为 C 层 / ADR-019 路径之一，非唯一优先；当前未取得 395/vLLM 真实 GPU 验证证据，不闭环 | §6.6、§11.4 |
+| ORCH-01 | Track/Task DAG、依赖 provenance、logicalRun/attempt、取消传播、终态分离、幂等 | §5.10.3、§6.1、FT-G01～G17 |
+| GOOG-01 | Gemini CLI / agy 角色与凭据边界；个人订阅账号归 agy，不挂 Gemini CLI Adapter | §7.2、FT 角色样本 |
+| ARCH-01 | 拓扑分层、单向依赖、无自建后端、无服务端留存、无第二 SRS、存储归属 | §2、§3、§11.1 |
 
-- **负责人角色**：架构师 + 独立审核 Agent
-- **依赖**：本方案 §1–§10；四份调研；`AGENTS.md` 硬约束
-- **输入**：稳定基线提交哈希、`git status --porcelain`、既有门禁口径（调研 §5.1）
-- **步骤**：
-  1. 只读核对基线提交、工作区干净度、既有 Web 门禁口径（`type/lint/test/build` 口径，数字以当次实测为准，不写死通过数）。
-  2. 逐条核对本方案 §1.3 停机条件是否命中。
-  3. 评审契约方向与所有权边界，登记 ADR 复评议题清单。
-- **产出**：基线核对记录（入 `work/desktop-runtime/` 证据，后续 PR）；本方案评审结论；ADR 议题清单。
-- **测试**：评审 checklist 逐项 PASS/FAIL；无未登记冲突。
-- **退出条件**：基线干净、无停机条件命中、方案经 owner 批准进入契约 PR。
-- **回退**：若发现停机条件命中，停止后续 WP，方案退回 owner 修订。
+### 4.2 ADR 映射概览（详见 §12.1）
 
-### WP-1　跨进程契约定义与 Schema（纯规格）
+| ADR | 状态 / 主题 | 承接需求 |
+|---|---|---|
+| ADR-014 | 桌面 Tauri 2 薄壳 + 本地 Go Learning Runtime 形态与边界（Proposed） | ARCH-01、WIN-01 |
+| ADR-015 | Runtime 账号 / Adapter / 凭据隔离（Proposed） | CRED-01、ACCT-01、GOOG-01 |
+| ADR-016 | ExecutionProfile 与 ToolOwnership 仲裁（Proposed） | ROLE-01、SAFE-01 |
+| ADR-017 | RunEvent→Evidence→Checkpoint→sealed Draft 学习链（Proposed，人工闸门口径由 ADR-022 复评收紧） | CARD-01 |
+| ADR-018 | 可选 E2EE 同步（默认关闭，P5 复评，Proposed） | ACCT-01 |
+| ADR-019 | vLLM 实操历史路径（远程 Linux GPU；A/B/C 分层由 ADR-024 扩展：A 本机机制实验 / B 395 真实压测 / C 可选云 NVIDIA，Proposed） | VLLM-01、LOCAL-01 |
+| ADR-020 | **Proposed**：学习轨道 DAG 与官方 Runtime 角色路由（DAG 持久化 / fail-closed 依赖校验 / logicalRun-attempt 幂等；角色与 Provider/Model/Runtime 分离；requested/effective；预授权备胎链；ROUTE_MISMATCH） | ROLE-01、ORCH-01、AUTO-01、GOOG-01 |
+| ADR-021 | **Proposed**：单份滚动物理备份 + 不可撤销安全替身（动作 A0–A5 分类与前置门禁；外部滚动备份 / 工作区检查点双轨配额；策略裁决与私有落点；恢复冲突处置） | BAK-01、AUTO-01 |
+| ADR-022 | **Proposed**：显式命令 / AI 发现双轨卡（显式轨道确定性准入；AI 挖掘稿收件箱批量原子处置） | CARD-01 |
+| ADR-023 | **Proposed**：Windows 主前台 + 395 执行节点 + Mac 预留（role/deviceKind 解耦登记；配对 / 租约 / 心跳 / 孤儿回收；本地陪练模型默认关闭） | NODE-01、ARCH-01、LOCAL-01 |
+| ADR-024 | **Proposed**：vLLM A/B/C 分层实验路径（A 本机机制实验 / B 395 真实压测 / C 可选临时云 NVIDIA；证据分层与不可外推） | VLLM-01 |
 
-- **负责人角色**：执行工程师（规则层）；架构师评审
-- **依赖**：WP-0；调研 §1（既有端口映射）、§3（概念映射）、学习闭环 §4（实体不变量）
-- **输入**：既有 `KvPort/SessionPort/CardPort/CardAiComposer` 方法面；既有实体字段（`FlashCard/CardGroup/LearningWorkspace/LearningQa`、`ConfirmedDraft`）；既有错误码口径（`timeout/provider_error/empty_output/invalid_output`）
-- **步骤**：
-  1. 冻结 §5.1 全局约定（schemaVersion、ID/seq/time/revision/hash/idempotency、additionalProperties、版本协商、敏感禁区）。
-  2. 逐接口定义方法签名、请求/响应/错误形态（§5.2–§5.11）。
-  3. 按 §5.1.5 骨架为每个实体落地 JSON Schema（RunEvent 完整示例见 §5.1.5；其余实体按 §5.3–§5.11 字段表转写），明确必填字段、枚举闭集、哈希与幂等键规则。
-  4. 标注与既有锚点二分（`chat:` / `learning:` 前缀、`sessionId/questionMessageId/replyMessageId` vs `workspaceId/qaRecordId`）的对齐点。
-- **产出**：`contracts/runtime/v1/` 规格（后续 PR 落地）；fixture 清单（合法/非法/边界）。
-- **测试**：契约评审无歧义；每个必填字段有正反 fixture 对应；未知字段/版本协商规则有断言规格。
-- **退出条件**：架构师 + 独立审核 Agent 双签；无「待猜测」字段；错误码枚举闭集。
-- **回退**：契约与既有端口冲突不可调和时，回 §1.3 停机，不强行扩字段。
+> ADR-020–024 主题以 `docs/decisions.md` 实际落稿为准；对应规则预案在 ADR 审核通过前不进入主路径（AGENTS.md §4 约束 1）。
+>
+> **ADR 关联口径**：ADR-020（DAG / 角色路由）经 ORCH-01、ROLE-01 间接支撑 NODE-01 的派发与路由裁决；NODE-01 主责 ADR-023（配对 / 租约 / 心跳 / 孤儿回收），§12.1 矩阵 NODE-01 ADR 列主挂 023，020 不作为其主责 ADR 重复登记。
 
-### WP-2　规则层纯函数（门禁 / 仲裁 / 清洗 / 合并 / 幂等 / 脱敏 / 禁区）
+### 4.3 文档导航
 
-- **负责人角色**：执行工程师（规则层）；独立审核 Agent 复核
-- **依赖**：WP-1 契约冻结
-- **输入**：既有 `cardEligibility.ts` 门槛、`cardEvidence.ts` 清洗、`srs.ts` 调度口径、既有脱敏 `collector.ts`、调研 §5.2 门禁顺序、§8 仲裁状态机、§7.4 合并总则、§10.2 脱敏规则
-- **步骤**：
-  1. 门禁判定纯函数：通道就绪性 → 回合完成态 → 证据充分性 → 教学阶段 → 复述闭环 → 净化通过 → 结构契约（调研 §5.2 顺序），输出唯一 `gateStatus` + `reasonCode`。
-  2. owner 仲裁状态机纯函数：`UNASSIGNED/DEEPCHAT_TOOL/RUNTIME_NATIVE/OFFLINE/OWNER_BLOCKED`，给定当前状态、事件、就绪标志、显式操作标志，输出下一状态与 reasonCode；错误事件不错误自动换 owner/account/Provider/Adapter，仅确定性进入 `OWNER_BLOCKED` 或保持当前 owner，退出阻塞须人工确认。
-  3. 证据清洗纯函数：剥离 thinking/签名/密文/工具错误载荷；非 HTTP(S) 来源拒绝；空内容不产生 Evidence。
-  4. 合并纯函数：不可变记录只追加；按 `versionVector` 严格支配自动应用、等值去重、分叉转人工；调度字段本机进度优先、只补空；墓碑优先于实体复活。
-  5. 幂等纯函数：等值向量重放跳过；严格后继应用一次；分叉进入冲突清单；`revision` 不参与比较。
-  6. 脱敏纯函数：剔除 Authorization/Cookie/Bearer/`sk-`/令牌/私钥形态；审计/诊断 URL 降 origin，Evidence 完整 URL 按 §5.6 校验保留；明细截断。
-  7. 同步禁区过滤纯函数：白名单驱动打包，禁区字段在 schema 层拒绝入包（§8.3）。
-- **产出**：规则层纯函数集（后续契约 PR / 规则 PR 落地）；**P0 规则层固定 TS/Node 单测**；Go 仅为后续等价适配，不在 P0 单测范围。
-- **测试**：§6 矩阵中纯函数可达用例全部 L1 绿；既有 Eligibility 拒绝用例不被新门禁放宽；旧聊天链路直入策略不外推。
-- **退出条件**：纯函数零 DOM/网络/存储 import（结构测试可扫描）；独立审核 Agent 复核通过。
-- **回退**：规则需要副作用才能判定时，拆出适配层接缝，规则层保持纯函数。
-
-### WP-3　Fake Runtime 与本地闭环探针（随 PR1 交付）
-
-- **负责人角色**：执行工程师（规则层，TS/Node）；独立审核 Agent 复核
-- **依赖**：WP-1 契约；WP-2 规则层
-- **输入**：§6 测试矩阵；`fixtures/runtime/v1/`；受控假适配器（不触网、不读真实配置根）；Fake Runtime 与 L2 用例归入 PR1（§10.2）
-- **步骤**：
-  1. 实现 Fake Runtime：按脚本化 fixture 产出 `RunEvent` 序列；可注入重复/乱序/丢失 seq、malformed JSON、超大输出、取消、超时、错误码。
-  2. 实现 Fake 进程生命周期：启动 / 取消 / 超时回收 / 僵尸巡检；事件按 seq 回流与校验。
-  3. 跑 §6 全部用例，记录证据（输入 fixture、预期断言、实际结果、证据层级）。
-  4. 输出边界：Fake 不接触真实 CLI、真实账号、真实文件系统受控根之外的路径。
-- **产出**：Fake Runtime 实现（后续 PR）；`work/desktop-runtime/` 本地探针证据（L2）。
-- **测试**：§6 矩阵 P0 范围内（L1/L2）全部 PASS；失败用例有对应 reasonCode 与审计事件。
-- **退出条件**：矩阵全绿；无用例依赖真实环境；独立审核 Agent 复核 Fake 未越界。
-- **回退**：Fake 无法模拟的边界，标注为真实环境待验（§7、§11），不用 mock 顶替。
-
-### WP-4　Go Runtime 生命周期骨架（P0 仅规格，不写码）
-
-- **负责人角色**：Go 工程师（后续）；架构师评审
-- **依赖**：WP-1 契约；调研 §2（Tauri/侧车边界）、vLLM 调研 §4.2–§4.4
-- **输入**：进程启动/取消/超时/回收口径；PTY 与子进程生命周期接缝；白名单命令 + 结构体参数；路径归一化校验；审计事件落本地。
-- **步骤（后续 PR）**：生命周期服务端；端口消息编解码；Adapter 注册位；退出/空闲超时/断线重连回收；僵尸巡检；看门狗预算。
-- **产出（后续 PR）**：`runtime-go/` 骨架；Go 侧为 TS/Node 规则层的后续等价适配，其单测随后续层级交付；本地进程探针证据。
-- **测试（后续层级）**：L2 进程探针覆盖取消/超时/回收；L3 桌面冒烟。
-- **退出条件（后续）**：生命周期用例在本地进程闭环；无直连浏览器存储。
-- **回退**：Go 侧不可测项退回契约层重画边界。
-
-### WP-5　桌面壳骨架（P0 仅规格，不写码）
-
-- **负责人角色**：桌面壳工程师（后续）；架构师评审
-- **依赖**：WP-4 规格；调研 §1（Tauri 2 capabilities/scope/sidecar/shell/FS/localhost 边界）
-- **输入**：最小权限清单；唯一放行侧车（Go Runtime）；不配置 `remote.urls`；自研命令白名单登记；聊天窗与学习窗 capability 分栏。
-- **步骤（后续 PR）**：Tauri 2 工程骨架；capability/permission 清单；sidecar 接线；参数静态位 + 正则 validator；前端资产本地打包加载。
-- **产出（后续 PR）**：`desktop-shell/` 骨架；无头冒烟证据。
-- **测试（后续层级）**：L3 冒烟：无 pageerror/控制台错误；侧车 spawn 与参数拦截行为符合预期。
-- **退出条件（后续）**：壳零业务规则；scope 实现侧二次校验有断言覆盖。
-- **回退**：壳能力不足时，该能力留在 Runtime 侧，不向壳下移规则。
-
-### WP-6　Adapter 接缝与各 Adapter 规格（P0 仅设计，不实现）
-
-- **负责人角色**：架构师；后续各 Adapter 工程师
-- **依赖**：WP-1 契约；调研 §1–§5（Claude Code / Codex / Gemini / DSH / dsh-go 事实与未知项）
-- **输入**：各 CLI 登录方式、配置根隔离 seam、headless/非交互入口、事件流、结构化输出、MCP/Hooks、多账号隔离未知项（调研 §8.3 待验证清单）。
-- **步骤（后续 PR 每个 Adapter 独立）**：统一 `Adapter` 接缝（能力探测、启动 run、取消、事件归一、错误归一、配置根隔离）；逐 Adapter 映射官方事实与待验证项；DSH 标可选非核心；dsh-go 排除出 Adapter 位。
-- **产出（后续 PR）**：Adapter 规格文档；每 Adapter 独立 PR。
-- **测试（后续层级）**：L4 真实 CLI 回归（有凭据、经 owner 放行）；未证实能力不写成可用。
-- **退出条件（后续）**：Adapter 接缝与 §5.10 一致；凭据不回流；零自动回退。
-- **回退**：某 CLI 官方能力不可达，标未知，不接入。
-
-### WP-7　外部版本与能力探测计划（无登录 / 无秘密）
-
-- **负责人角色**：执行工程师（规则层）；独立审核 Agent
-- **依赖**：调研 runtime-capabilities.md、desktop-vllm-capabilities.md
-- **输入**：CLI/Tauri/Go/PTY/WSL/Docker/SSH/vLLM 官方事实清单与「待 P0 契约探针验证」项
-- **步骤**：见 §7 探测矩阵；P0 只做版本存在性、命令 `--help`/`--version` 级别的无秘密探测与规格登记；真实账号、GPU、主机连接另层且须 owner 批准。
-- **产出**：探测清单与结果台账（`work/desktop-runtime/`，后续）；未证实项转入 §11。
-- **测试**：探测动作不产生登录态、不读凭据文件、不触网到凭据端点。
-- **退出条件**：每项探测有「已证实 / 未知 / 待真实环境」三档标注。
-- **回退**：探测源不可达时记录失败方式，不用二手资料替代。
-
-### WP-8　同步禁区与假合并纯函数验证（P0 不启用同步）
-
-- **负责人角色**：执行工程师（规则层）；独立审核 Agent 复核
-- **依赖**：WP-2 合并/幂等/脱敏；调研 §7（同步范围/禁区/合并/墓碑/重放/离线队列）
-- **输入**：字段禁区表；双 fixture 假设备；墓碑样本；离线队列样本。
-- **步骤**：
-  1. 禁区过滤：秘密、依赖、缓存、本地路径、队列态、未封存草稿/编辑缓冲不入包。
-  2. 假合并：不可变记录追加；向量等值去重、严格后继应用、分叉转人工；快照冲突标记；调度本机优先；墓碑优先；批次失败整批回滚（假内存态，不落真实库）。
-  3. 墓碑防复活：未达在册确认 / 世代替换条件不物理清理；离线旧记录到达不复活已删实体。
-- **产出**：禁区/合并纯函数单测（L1）；假设备演示 fixture。
-- **测试**：§6 矩阵 F 组全部 L1 绿。
-- **退出条件**：无任何同步传输/密钥/服务端代码；规则可独立于同步实现测试。
-- **回退**：合并规则需要真实存储事务时，拆为后续存储 PR，P0 只保留纯函数规格。
-
-### WP-9　验收门禁与证据分层汇总（持续）
-
-- **负责人角色**：独立审核 Agent；架构师
-- **依赖**：WP-1 ~ WP-8
-- **输入**：§9 门禁口径；既有四层验收纪律（调研 §5.4、§12.4）
-- **步骤**：按层级收集证据；复核「未达层级不写成通过」；维护待验清单（§11）。
-- **产出**：P0 验收结论；后续 PR 门禁建议。
-- **测试**：证据标注与实际层级一致。
-- **退出条件**：P0 范围 L1/L2 全绿；L3+ 全部单列待验。
-- **回退**：发现证据层级混用，退回对应 WP 重测。
+| 章节 | 内容 |
+|---|---|
+| §5 | 端口与契约 DTO 闭集（全局约定、既有端口实体、编排 / 备份 / 节点 / 卡准入新实体、同步实体） |
+| §6 | 状态机与规则纯函数（DAG、路由备胎、租约孤儿、备份检查点、双轨准入、本地模型） |
+| §7 | 确定异常行为决策表（缺依赖 / 环 / 限流 / 备胎尽 / 掉线 / 重启合盖 / 备份失败 / 磁盘不足 / 恢复覆盖 / 坏卡重复卡 / owner 首回合与重连） |
+| §8 | WBS 与独立 PR 切片（PR1–PR3 依赖、模块路径、输入输出、步骤、DoD、回退兼容） |
+| §9 | 测试矩阵（L1/L2 用例、证据位置、安全失败态、重试 / 恢复 / 回滚；主链路 walkthrough 与两条异常链） |
+| §10 | 稳定基线门禁、P0 验收退出条件、回退方案、PR 边界与 fork 纪律 |
+| §11 | 待验证清单（L3+ 实现层待验，不写待 R3/R4 轮次状态句） |
+| §12 | 双向 trace 矩阵（正向需求→ADR→工作项→端口/码→FT→证据；反向检查规则；数量核对方法） |
+| 附录 A | 既有锚点事实基准；附录 B | 历史审核 finding 映射（保留有效映射，按新需求扩展） |
 
 ---
 
@@ -276,24 +245,24 @@ P0 是「**契约 + 纯规则层 + Fake Runtime 闭环**」阶段，目标是把
 
 | 约定 | 规则 |
 |---|---|
-| ID 前缀正则 | 逐实体锁定：`runevt_`（RunEvent id）、`run_`（runId）、`evid_`（Evidence id）、`ckpt_`（Checkpoint id）、`draft_`（CardDraft id）、`audit_`（Audit id）、`err_`（Error id，独立前缀，不挂靠事件/回执）、`cancel_`（Cancel requestId）、`acct_ref_`（accountRef）、`prof_`（profileId）、`offq_`（OfflineQueueItem itemId）、`tomb_`（Tombstone tombstoneId）；统一正则 `^<prefix>[0-9A-Za-z]{8,}$`；ULID/UUIDv7 风格，一经生成不可变，不跨域复用 |
+| ID 前缀正则 | 逐实体锁定（统一正则 `^<prefix>[0-9A-Za-z]{8,}$`；ULID/UUIDv7 风格，一经生成不可变，不跨域复用）：`runevt_` RunEvent、`run_` runId、`evid_` Evidence、`ckpt_` Checkpoint、`draft_` CardDraft、`inbox_` CardInboxItem、`admit_` CardAdmission、`audit_` Audit、`err_` Error（独立前缀，不挂靠事件/回执）、`cancel_` Cancel requestId、`acct_ref_` accountRef、`prof_` profileId、`offq_` OfflineQueueItem、`tomb_` Tombstone、`trk_` Track、`task_` Task、`node_` ExecutionNode、`route_` RoleRoute、`asgn_` RoleAssignment、`fb_` FallbackAttempt、`lrun_` LogicalRun、`att_` Attempt、`bkr_` BackupRecord、`wchk_` WorkspaceCheckpoint、`pol_` IrreversibleActionPolicy、`pair_` NodePairing、`lease_` NodeLease、`rec_` RecoveryRecord |
 | `runId` | 所属运行标识；与 `seq` 组成事件唯一键 `(runId, seq)`；事件只在所属 run 内有意义 |
 | `seq` | 每个 run 内整数单调递增；事件流按 `(runId, seq)` 校验重复、乱序、丢失；同 `(runId, seq)` 的 `profileHash` 与 `sourceHash` 任一不一致即判 `SEQ_CONFLICT`（§5.5） |
-| 时间 | 各实体独立定义自身时间字段（`occurredAt` / `extractedAt` / `sealedAt` / `requestedAt` / `at` / `linkedAt` 等，epoch ms 整数）；**不存在**统一继承的 `createdAt` 基类字段；时间捕获后不可被后续记录覆盖；不使用可被对端回写的时钟字段作为判定依据 |
-| `revision` | 仅追加型 / 实体型消息（RunEvent/Evidence/Checkpoint/CardDraft/FlashCard/Tombstone 等）携带；每实体整数 ≥1，**本地单调递增**；不参与跨设备 LWW 裁决（同步因果判定见 §5.11）；同键等值向量重放幂等跳过。ToolOwnership 状态快照、Cancel 等请求/回执消息豁免 `revision`，不强制该字段 |
+| 时间 | 各实体独立定义自身时间字段（`occurredAt` / `extractedAt` / `sealedAt` / `requestedAt` / `at` / `linkedAt` / `capturedAt` 等，epoch ms 整数）；**不存在**统一继承的 `createdAt` 基类字段；时间捕获后不可被后续记录覆盖；不使用可被对端回写的时钟字段作为判定依据 |
+| `revision` | 仅追加型 / 实体型消息（RunEvent/Evidence/Checkpoint/CardDraft/FlashCard/Tombstone/Track/Task/LogicalRun/Attempt/BackupRecord/…）携带；每实体整数 ≥1，**本地单调递增**；不参与跨设备 LWW 裁决（同步因果判定见 §5.11）；同键等值向量重放幂等跳过。ToolOwnership 状态快照、Cancel 等请求/回执消息豁免 `revision`，不强制该字段 |
 | `hash` | `sourceHash` / `evidenceHash` / `profileHash` 为规范归一化载荷的 sha256 十六进制，格式 `sha256:<64hex>`；内容变动哈希必变；成卡瞬间冻结 |
-| `idempotencyKey` | 沿用既有前缀规则：`learning:<workspaceId>:<qaRecordId>:<r>:<hash>`；聊天域 `chat:` 前缀不互通；同键命中既有记录复用，不新建重复实体；被 `discarded` 草稿的幂等键不得被后续新草稿静默复用（§5.8） |
+| `idempotencyKey` | 沿用既有前缀规则：`learning:<workspaceId>:<qaRecordId>:<r>:<hash>`；聊天域 `chat:` 前缀不互通；同键命中既有记录复用，不新建重复实体；被 `discarded` / `rejected` 草稿的幂等键不得被后续新草稿静默复用（§5.8） |
 | 锚点 | 二分锚点复用既有 `CardSourceRef` 字段名：`kind: 'chat'|'learning'`；聊天域 `sessionId/questionMessageId/replyMessageId/branchPath?`；学习域 `workspaceId`。**Runtime 学习锚点（RunEvent anchor）`qaRecordId` 必填**；复用 `CardSourceRef` 的实体（CardDraft 等）`qaRecordId` 仍可选；条件必填与跨域禁配见 §5.1.5 Schema `if/then` |
 
 #### 5.1.3 大小 / 深度 / 缓冲上限（确定阈值，供断言）
 
 - **JSON 嵌套深度上限 32**：解码时对象/数组嵌套超过 32 层即拒绝，码 `CONTRACT_MALFORMED_JSON`；深度按解析树计数。
-- **消息 / 事件缓冲确定上限**：单条消息载荷 ≤ `maxOutputBytes`（画像预算，默认 2 MB）；事件流待序缓冲 ≤ 1024 条事件；超预算按 §6 FT-A13 拒绝并终止当前 run，不无限缓冲。
+- **消息 / 事件缓冲确定上限**：单条消息载荷 ≤ `maxOutputBytes`（画像预算，默认 2 MB）；事件流待序缓冲 ≤ 1024 条事件；超预算按 §9 FT-A13 拒绝并终止当前 run，不无限缓冲。
 - **字段长度 / 数组上限（固定值，落地 Schema 据此补 `maxLength` / `maxItems`）**：
 
 | 类别 | 上限 | 说明 |
 |---|---|---|
-| ID / 引用句柄（`runId`/`evid_`/`draft_` 等） | 64 字符 | 前缀 + 主体；`idempotencyKey` 200 字符 |
+| ID / 引用句柄（`runId`/`evid_`/`draft_`/`task_` 等） | 64 字符 | 前缀 + 主体；`idempotencyKey` 200 字符 |
 | `alias` / `accountRef` / `deviceId` | 64 字符 | 不含秘密 |
 | URL（`CardWebSource.url`） | 2048 字符 | 经 HTTP(S) 校验 |
 | `title` | 200 字符 | 网页/视图标题 |
@@ -306,8 +275,10 @@ P0 是「**契约 + 纯规则层 + Fake Runtime 闭环**」阶段，目标是把
 | `images` | 20 项 | |
 | `lineage` | 50 项 | 旧草稿 ID 链 |
 | `envAllowList` | 16 项 | 环境变量白名单；项名 ≤ 64 字符 |
-| `requiredCapabilities` | 9 项 | 必需能力闭集，闭集外拒绝 |
+| `requiredCapabilities` | 9 项 | 必需能力闭集（账号 / Adapter 九位），闭集外拒绝 |
 | `capabilities`（能力位布尔集合） | 9 项 | 九项能力布尔位，与 required/报告口径一致 |
+| `requiredNodeCapabilities` | 7 项 | 节点基础设施位闭集（`clone/build/benchmark/container/gpu/local_toolchain/local_model`），闭集外拒绝；与九项账号位正交 |
+| `dependsOn` / `fallbackChain` / `tail` / `additionals` / `preserveList` | 各 50 项 | DAG 依赖边 / 备胎链 / 未完成尾巴 / 清单条目 |
 | 离线队列待办 | 1024 项 | 与待序缓冲上限一致 |
 
 - P0 规则层以纯函数断言上述深度/缓冲/长度阈值；`maxLength` / `maxItems` 违例拒绝，码 `CONTRACT_MALFORMED_JSON`。
@@ -391,7 +362,7 @@ P0 是「**契约 + 纯规则层 + Fake Runtime 闭环**」阶段，目标是把
     "chainKind": { "type": "string", "enum": ["legacy_chat", "legacy_learning", "runtime_learning"] },
     "kind": {
       "type": "string",
-      "enum": ["chat_turn", "review", "retell", "scan_result", "gate_decision", "draft_lifecycle", "account_attach", "owner_switch", "sync_event"]
+      "enum": ["chat_turn", "review", "retell", "scan_result", "gate_decision", "draft_lifecycle", "card_admission", "inbox_batch", "role_fallback", "route_mismatch", "account_attach", "owner_switch", "sync_event"]
     },
     "anchor": { "$ref": "common.schema.json#/$defs/Anchor" },
     "occurredAt": { "$ref": "common.schema.json#/$defs/EpochMs" },
@@ -402,7 +373,7 @@ P0 是「**契约 + 纯规则层 + Fake Runtime 闭环**」阶段，目标是把
       "additionalProperties": false,
       "required": ["kind", "ref"],
       "properties": {
-        "kind": { "type": "string", "enum": ["summary", "evidence", "scan", "audit"] },
+        "kind": { "type": "string", "enum": ["summary", "evidence", "scan", "audit", "track", "task", "lease", "backup", "admission"] },
         "ref": { "type": "string" }
       }
     },
@@ -422,11 +393,11 @@ P0 是「**契约 + 纯规则层 + Fake Runtime 闭环**」阶段，目标是把
 
 可复算小例：画像 `{ "adapterId": "adapter_codex", "toolOwner": "offline", "envAllowList": ["LANG"] }` 归一化串为 `{"adapterId":"adapter_codex","envAllowList":["LANG"],"toolOwner":"offline"}`；`profileHash = "sha256:" + sha256(该串)`。任一字段变更（含数组元素顺序）即产生新哈希；排除字段变更不影响哈希。
 
-**链路标记 `chainKind` 纪律**：新 Runtime 链路只接受 `runtime_learning`；`legacy_chat` / `legacy_learning` 仅服务旧聊天链与旧学习链的既有 digest / 旧自动成卡；旧钩子与旧策略只接受旧链标记，`runtime_learning` 回合不触发旧 digest、不产生旧卡（§6 FT-A17）。
+**链路标记 `chainKind` 纪律**：新 Runtime 链路只接受 `runtime_learning`；`legacy_chat` / `legacy_learning` 仅服务旧聊天链与旧学习链的既有 digest / 旧自动成卡；旧钩子与旧策略只接受旧链标记，`runtime_learning` 回合不触发旧 digest、不产生旧卡（§9 FT-A17）。
 
 ### 5.2 `AgentRuntimePort`（运行时端口）
 
-**职责**：Web 侧持有的运行时抽象接缝；P0 仅类型与注入缝，服务端由 Fake Runtime（TS/Node，PR1）实现；Go Runtime 为后续等价适配。Runtime 不回传学习编排能力，不回传存储读写。
+**职责**：Web 侧持有的运行时抽象接缝；P0 仅类型与注入缝，服务端由 Fake Runtime（TS/Node，PR3）实现；Go Runtime 为后续等价适配。Runtime 不回传学习编排能力，不回传存储读写。
 
 ```text
 AgentRuntimePort {
@@ -453,7 +424,7 @@ AgentRuntimePort {
 **事件流（`EventStream`）消费契约**：
 - **形态**：`AsyncIterable<RunEvent>`（后续 Go 侧对应 channel / 流式响应）；消费方按 `seq` 逐条接收，服务端按 `(runId, seq)` 保证递增。
 - **续读**：`afterSeq` 传入时从该序号之后第一条未确认事件续读；`afterSeq` 对应事件已不存在（已回收）→ 显式 `Error`，不静默从头重放。
-- **背压**：流设缓冲上限；消费方滞后台服务端暂停产出，不无限缓冲；超预算按 §6 FT-A13 终止当前 run；背压期间不得丢弃已合法入队的小事件。
+- **背压**：流设缓冲上限；消费方滞后台服务端暂停产出，不无限缓冲；超预算按 §9 FT-A14 终止当前 run；背压期间不得丢弃已合法入队的小事件。
 - **终止语义**：正常结束发 EOF（流闭合）；取消/超时/进程丢失以 `Error` 事件终止流并回写审计；终止后不得再投递事件；重连续读必须带 `afterSeq`，不重放已确认事件。
 - **错误归一**：所有方法失败返回 `Error`（§5.9），错误可重试性标注明确；401/403/超时/Provider 错误不触发端口内自动换 Adapter/账号/通道。
 
@@ -470,7 +441,7 @@ AgentRuntimePort {
 | | `reasonCode` | string \| null | 否 | `null` | §5.9 Cancel 枚举单值 |
 | `AccountRefMetadata` | `accountRef` | string | 是 | — | `^acct_ref_` 前缀；本地引用标识，不跨设备绑定秘密 |
 | | `alias` | string | 是 | — | 本地显示别名；不含秘密 |
-| | `kind` | string | 是 | — | `claude_code` / `codex` / `gemini` / `dsh` / `byok` |
+| | `kind` | string | 是 | — | `claude_code` / `codex` / `gemini` / `agy` / `dsh` / `byok` |
 | | `authMethod` | string | 是 | — | `oauth` / `api_key` / `device_code` / `keyless` / `byok` |
 | | `capabilities` | object | 是 | — | 九项布尔允许位，闭集与 `requiredCapabilities`/`CapabilityReport` 对齐：`tools` / `files` / `speech` / `headless` / `streaming` / `structuredOutput` / `mcp` / `hooks` / `sessionResume`；账号侧允许位，本地持有、不随同步包跨端 |
 | | `ownerMode` | string | 否 | `null` | `deepchat_tool` / `runtime_native` / `offline` |
@@ -485,8 +456,9 @@ AgentRuntimePort {
 | | `checkpointId` | string \| null | 否 | `null` | 续接检查点 |
 | | `promptRef` | string | 是 | — | 输入载荷引用句柄；自由文本不进命令位 |
 | | `toolInput` | object \| null | 否 | `null` | 受控工具参数结构，不允许 shell 拼接串 |
+| | `taskRef` | string \| null | 否 | `null` | 编排 DAG 任务引用（§5.10.3）；非空须匹配 `^task_[0-9A-Za-z]{8,}$`；普通单 run 为 `null` |
 
-**标识类型别名**：`RunId = string`（`run_`）、`AdapterId = string`（闭集 `adapter_claude_code` / `adapter_codex` / `adapter_gemini` / `adapter_dsh`）、`EvidenceId = string`（`evid_`）、`CancelReasonCode = string`（§5.9 闭集）。`dsh-go` 不在 AdapterId 枚举内。
+**标识类型别名**：`RunId = string`（`run_`）、`AdapterId = string`（闭集 `adapter_claude_code` / `adapter_codex` / `adapter_gemini` / `adapter_agy` / `adapter_dsh`）、`EvidenceId = string`（`evid_`）、`CancelReasonCode = string`（§5.9 闭集）。`dsh-go` 不在 AdapterId 枚举内。
 
 ### 5.3 `ExecutionProfile`（执行画像）
 
@@ -500,7 +472,7 @@ AgentRuntimePort {
   "accountRef": "acct_ref_01",
   "capabilities": { "tools": true, "files": false, "speech": false, "headless": false, "streaming": true, "structuredOutput": true, "mcp": false, "hooks": false, "sessionResume": false },
   "requiredCapabilities": ["tools", "structuredOutput"],
-  "timeouts": { "startMs": 30000, "turnMs": 120000, "idleMs": 60000, "totalMs": 600000 },
+  "timeouts": { "startMs": 30000, "turnMs": 120000, "idleMs": 60000, "dependsOnMs": 120000, "totalMs": 600000 },
   "budget": { "maxTurns": 12, "maxOutputBytes": 2000000 },
   "workdirScope": { "root": "workspace/learning/<workspaceId>", "allowList": ["read", "scan"] },
   "envAllowList": ["LANG", "TZ"],
@@ -516,16 +488,16 @@ AgentRuntimePort {
 | 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
 |---|---|---|---|---|
 | `profileId` | string | 是 | — | `^prof_[0-9A-Za-z]{8,}$`，不可变 |
-| `adapterId` | string | 是 | — | 闭集：`adapter_claude_code` / `adapter_codex` / `adapter_gemini` / `adapter_dsh`(optional)；dsh-go 不在枚举内；闭集外拒绝 |
+| `adapterId` | string | 是 | — | 闭集：`adapter_claude_code` / `adapter_codex` / `adapter_gemini` / `adapter_agy` / `adapter_dsh`(optional)；dsh-go 不在枚举内；闭集外拒绝 |
 | `modelRef` | string | 是 | — | 中性模型引用；`adapter-defined` / `default`，或 Adapter 注册标识，正则 `^(adapter-defined|default|[a-z0-9][a-z0-9-]{1,63})$`；P0 不绑定具体线上模型名 |
 | `toolOwner` | string | 是 | — | `deepchat_tool` / `runtime_native` / `offline`（§5.4）；与账号能力声明一致 |
 | `accountRef` | string \| null | 否 | `null` | `^acct_ref_` 前缀；仅元数据引用，不含秘密 |
 | `capabilities` | object | 是 | — | 九项布尔请求位，闭集与 `requiredCapabilities`/`AccountRefMetadata.capabilities`/`CapabilityReport` 对齐：`tools` / `files` / `speech` / `headless` / `streaming` / `structuredOutput` / `mcp` / `hooks` / `sessionResume`；能力位短路，不先发起再丢弃；最终裁决口径见 §5.9 能力裁决 |
-| `requiredCapabilities` | string[] | 是 | `[]` | 必需能力闭集：`tools` / `files` / `speech` / `headless` / `streaming` / `structuredOutput` / `mcp` / `hooks` / `sessionResume`；闭集外拒绝；任一必需能力在三源裁决中 unknown/false/不一致即阻塞（§5.9） |
-| `timeouts` | object | 是 | — | `{ startMs, turnMs, idleMs, totalMs: integer ≥0 }`；超时归 `RUN_TIMEOUT`，不自动重试 |
+| `requiredCapabilities` | string[] | 是 | `[]` | 必需能力闭集（九项同上，账号 / Adapter 位）；闭集外拒绝；任一必需能力在 §5.9.4 三源裁决中 unknown/false/不一致即阻塞（`CAPABILITY_UNSUPPORTED`） |
+| `timeouts` | object | 是 | — | `{ startMs, turnMs, idleMs, dependsOnMs, totalMs: integer ≥0 }`；`dependsOnMs` P0 默认 `120000`（2 分钟，与 `totalMs: 600000` 兼容）；依赖等待的有效时长取 `min(dependsOnMs, totalMs 剩余预算)`；超时归 `RUN_TIMEOUT` / `DEPENDENCY_TIMEOUT`，不自动重试 |
 | `budget` | object | 是 | — | `{ maxTurns: integer ≥1, maxOutputBytes: integer ≥1 }`；同时是 §5.1.3 缓冲/大小上限口径 |
 | `workdirScope` | object | 是 | — | `{ root: string, allowList: string[] }`；`root` 相对受控父目录 `<workspaceRoot>` 解析（基准根由 Web 端口注入，不允许画像自填绝对根）；归一化后必须仍在受控父目录内；绝对路径 / `..` / 符号链接越界拒绝，码 `PATH_FORBIDDEN` |
-| `envAllowList` | string[] | 是 | `[]` | 显式白名单；未列出的环境变量不得传入子进程；禁止秘密环境变量；受控根内 `.env` 及向上查找的秘密文件在 Adapter 启动前探测并拒绝（§6 FT-C10） |
+| `envAllowList` | string[] | 是 | `[]` | 显式白名单；未列出的环境变量不得传入子进程；禁止秘密环境变量；受控根内 `.env` 及向上查找的秘密文件在 Adapter 启动前探测并拒绝（§9 FT-C10） |
 | `outputSchemaRef` | string \| null | 否 | `null` | 结构化输出 Schema 引用；非空时 `requiresStructuredOutput=true` |
 | `requiresStructuredOutput` | boolean | 是 | `false` | 为 `true` 而 Adapter 能力不支持结构化输出 → 显式失败，码 `CAPABILITY_UNSUPPORTED`，不静默降级、不伪造结构化结果 |
 | `configVersion` | string | 是 | — | 配置绑定版本，正则 `^[a-z]+/v[0-9]+$`（示例 `cfg/v1`）；画像与配置根版本绑定，探测不一致时拒绝 |
@@ -577,7 +549,7 @@ AgentRuntimePort {
 | `AUTH_UNAUTHENTICATED`（401）、`AUTH_FORBIDDEN`（403）、`CAPABILITY_UNSUPPORTED`、`RUN_PROCESS_LOST`、`CREDENTIAL_ROOT_CROSS_ACCESS` | 转入 `OWNER_BLOCKED`；记对应 reasonCode |
 | `RUN_TIMEOUT`、`CHANNEL_UNAVAILABLE` | **保持当前 owner**；当前 run 终止；不自动切换 owner / 账号 / Adapter / 通道 |
 | `OWNER_UNASSIGNED` | 停留 `UNASSIGNED`，拒绝本次工具调用 |
-| `OWNER_CONFLICT` | **拒绝切换、当前状态不变**（保持原 owner/state），不转 `OWNER_BLOCKED`；master 侧对应口径由 master 作者修正，P0 不改为阻塞态 |
+| `OWNER_CONFLICT` | **拒绝切换、当前状态不变**（保持原 owner/state），不转 `OWNER_BLOCKED`；审计 `outcome=denied`；不改为阻塞态 |
 
 5. **阻塞态恢复**：`OWNER_BLOCKED` 退出必须显式人工确认；不随就绪标志自动恢复；探测成功且人工确认后才回到对应 owner。
 6. **本地持久化与重启恢复**：`ownerMode` / `accountRef` 本地持久化；重启 / IPC 重连发现旧在途 run 一律标 `RUN_PROCESS_LOST` 并转 `OWNER_BLOCKED`；探测成功且人工确认后才恢复，**不自动续跑**旧在途 run。
@@ -604,7 +576,7 @@ AgentRuntimePort {
 }
 ```
 
-- 完整 Schema 见 §5.1.5；`kind` 闭集：`chat_turn` / `review` / `retell` / `scan_result` / `gate_decision` / `draft_lifecycle` / `account_attach` / `owner_switch` / `sync_event`；未知类型读取拒绝。
+- 完整 Schema 见 §5.1.5；`kind` 闭集：`chat_turn` / `review` / `retell` / `scan_result` / `gate_decision` / `draft_lifecycle` / `card_admission` / `inbox_batch` / `role_fallback` / `route_mismatch` / `account_attach` / `owner_switch` / `sync_event`；未知类型读取拒绝。
 - `chainKind`：`legacy_chat` / `legacy_learning` / `runtime_learning`；新 Runtime 链路只接受 `runtime_learning`；旧 digest / 旧自动成卡只服务各自旧链（§5.1.5 链路纪律；用例 FT-A17）。
 - 唯一键 `(runId, seq)`：同 `(runId, seq)` 且 `profileHash`、`sourceHash` 均一致 → 幂等去重；同序号下 `profileHash` 或 `sourceHash` 任一不一致 → `SEQ_CONFLICT`，拒绝并记审计，不覆盖前者。
 - 不变量：捕获后不可变，订正追加新事件；必须挂合法锚点（`anchor.kind` 与 `CardSourceRef.kind` 对齐，条件必填/跨域禁配见 §5.1.5）；不含秘密、原始响应报文、工具错误载荷；`payloadRef` 只存引用/摘要句柄。
@@ -685,34 +657,28 @@ AgentRuntimePort {
 
 - 不变量：只汇聚 Evidence，不直接引用原始消息/报文；`passed` 且 `teachable=true` 才允许进入草稿生成；`modeled/guided` 不生成 auto 草稿；封口后新增 Evidence 只能开新检查点；不存调度进度。
 
-### 5.8 `CardDraft`（卡片草稿）
+### 5.8 `CardDraft` / `CardInboxItem` / `CardAdmission`（双轨成卡准入）
+
+#### 5.8.1 `CardDraft`
 
 ```json
 {
   "schemaVersion": "runtime/v1",
   "id": "draft_01J...",
-  "checkpointId": "ckpt_01J...",
-  "proposedKind": "qa",
-  "front": "...",
-  "backText": "...",
+  "cardType": "qa",
+  "front": "问题面文本…",
+  "backText": "答案面纯文本…",
   "backBlocks": [],
-  "cloze": null,
-  "tags": ["机器学习"],
-  "source": {
-    "kind": "learning",
-    "workspaceId": "ws_01",
-    "qaRecordId": "qa_02",
-    "sourceHash": "sha256:...",
-    "sourceRefs": [],
-    "webSources": [],
-    "capturedAt": 1735689600000
-  },
+  "tags": ["rust", "所有权"],
+  "source": { "kind": "learning", "workspaceId": "ws_01", "qaRecordId": "qa_02", "sourceHash": "sha256:…", "sourceRefs": [] },
   "images": [],
-  "lineage": [],
-  "composer": "semi_auto",
+  "cloze": null,
+  "lineage": ["draft_00A..."],
   "status": "sealed",
   "sealedAt": 1735689600000,
-  "idempotencyKey": "learning:ws_01:qa_02:3:9f2c...",
+  "auditEventIds": ["audit_01J..."],
+  "inboxState": "pending",
+  "admissionTrack": "ai_discovered",
   "revision": 1
 }
 ```
@@ -720,68 +686,121 @@ AgentRuntimePort {
 | 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
 |---|---|---|---|---|
 | `id` | string | 是 | — | `^draft_[0-9A-Za-z]{8,}$` |
-| `checkpointId` | string | 是 | — | 来源检查点；缺失不得确认，码 `CHECKPOINT_MISSING` |
-| `proposedKind` | string | 是 | — | `qa` / `cloze` / `diagram`，沿用既有 `CardKind` |
-| `front` | string | 是 | — | 正面文本 |
-| `backText` | string | 是 | `""` | 背面文本 |
-| `backBlocks` | `BlockSnapshot[]` | 是 | `[]` | 复用既有 `BlockSnapshot`：`{ type:'text', text, citations? }` / `{ type:'thinking', thinking }` / `{ type:'view', kind, title?, alt?, src?, svg? }` |
-| `cloze` | `ClozeState` \| null | 否 | `null` | 复用既有 `ClozeState { slots: ClozeSlot[] }`，`ClozeSlot { key, answer, hint }`；非 `cloze` 卡型为 `null` |
-| `tags` | string[] | 是 | `[]` | 标签 |
-| `source` | `CardSourceRef` | 是 | — | 复用既有 `CardSourceRef`：`{ kind, sessionId?, questionMessageId?, replyMessageId?, branchPath?, workspaceId?, qaRecordId?, sourceHash, sourceRefs: SourceQuote[], webSources?: CardWebSource[], capturedAt }`；不另造 `anchor` / `sourceKind` / `quote` / `sources` 映射 |
-| `images` | `CardImageRef[]` | 否 | `[]` | 复用既有 `CardImageRef { fileId, name, mime }`；只存引用不复制二进制；对端缺原件时显示占位与孤儿标记，不伪造成可显示（§6 FT-E12） |
-| `composer` | string | 是 | — | `manual` / `semi_auto` / `auto`；`manual` 的 AI 调用次数必须为 0；`composer` 不构成免确认依据 |
-| `status` | string | 是 | `draft` | `draft`（编辑瞬态）/ `sealed`（封存）/ `confirmed` / `discarded`；仅 `confirmed` 转 FlashCard |
-| `sealedAt` | integer \| null | 否 | `null` | `status` 为 `sealed` / `confirmed` 时必填非 null；`draft` 时必须为 `null`；未封存草稿不进同步包、不入正式存储，码 `DRAFT_NOT_SEALED` |
-| `lineage` | string[] | 是 | `[]` | 旧 draft ID 链（本草稿由哪些既有草稿修订而来）；元素为 `draft_` 前缀 ID；新增修改生成新草稿 ID 时把旧 ID 追加进新草稿 `lineage` |
-| `idempotencyKey` | string | 是 | — | `learning:<workspaceId>:<qaRecordId>:<r>:<hash>`；聊天域 `chat:` 前缀不互通 |
-| `revision` | integer | 是 | — | ≥1 本地单调递增 |
+| `cardType` | string | 是 | — | `qa` / `cloze` / `recall`（沿用既有闭集） |
+| `front` | string | 是 | — | 问题面纯文本；非空校验见 §9 FT-C02 |
+| `backText` | string | 是 | — | 答案面纯文本 |
+| `backBlocks` | `BlockSnapshot[]` | 是 | `[]` | 与 `CardImageRef[]` 二选一非空；只允许 `text` / `view` 变体；`thinking` 变体剥离/拒绝 |
+| `images` | `CardImageRef[]` | 是 | `[]` | 复用既有 `CardImageRef { fileId, name, mime }`；几何题图随卡引用见既有图片通路，不新建二进制 |
+| `tags` | string[] | 否 | `[]` | 上限 §5.1.3 |
+| `source` | `CardSourceRef` | 是 | — | 复用既有 `CardSourceRef`：`kind: 'chat'\|'learning'`；聊天域 `sessionId/questionMessageId/replyMessageId/branchPath?`；学习域 `workspaceId/qaRecordId?/sourceHash/sourceRefs/webSources?/capturedAt`；条件必填/跨域禁配见 §5.1.5；本实体 `qaRecordId` 按既有类型可选（Runtime 学习事件 anchor 的更严约束见 §5.1.5） |
+| `cloze` | `ClozeState \| null` | 否 | `null` | 复用既有 `ClozeState { slots: ClozeSlot[] }`；`ClozeSlot { key, answer, hint }`；`cardType=cloze` 时必填且槽位 ≥1 |
+| `lineage` | string[] | 是 | `[]` | 旧草稿 ID 链（被拆分/合并/修订来源的 `draft_` 前缀序列），保序、不重复；默认 `[]` |
+| `status` | string | 是 | `draft` | `draft` / `sealed` / `confirmed` |
+| `sealedAt` | integer \| null | 否 | `null` | `status=sealed` 或 `confirmed` 时**必填非 null**（epoch ms）；`status=draft` 时必须为 `null` |
+| `auditEventIds` | string[] | 否 | `[]` | 关联审计事件；准入门禁判定留痕 |
+| `inboxState` | string | 否 | `pending` | `pending` / `admitted` / `rejected` / `discarded`；仅 `ai_discovered` 轨道使用；`user_explicit` 轨道准入后直接 `admitted`，不进收件箱 |
+| `admissionTrack` | string | 否 | `ai_discovered` | `user_explicit` / `ai_discovered`（§6.4）；判定由事件归属与 UI 显式动作裁决，不由模型自称决定 |
+| `revision` | integer | 是 | — | ≥1 单调递增 |
 
-**生命周期规则**：
-- 可回溯到唯一检查点；`confirmed` 前不进复习队列、不参与调度；AI 重写不改原始锚点、`sourceHash` 与幂等键；检查点/证据缺失的草稿不得确认。
-- `sealed` 后**不可回退**到 `draft`；封存后如需修改，必须生成**新 draft ID** 并经 `lineage`（引用旧草稿 ID）关联；原草稿保持 `sealed`/`discarded`。
-- `discarded` 草稿的幂等键 / 指纹不得被后续新草稿静默复用；丢弃草稿级联取消关联子草稿。
+- 不变量：复用既有 `CardSourceRef` / `BlockSnapshot` / `ClozeState` / `CardImageRef` 类型，字段名沿用；确认稿进正式卡前只做既有字段映射；`confirmed` 幂等查重沿用既有锚点 / 幂等前缀 / 来源级联（ADR-008/009/010/012）。
+- `thinking` 变体（`BlockSnapshot` 中的思考块）在 Evidence / 草稿内容中一律剥离；无法剥离则拒绝该条证据（`EVIDENCE_BROKEN`）。
 
-### 5.9 `Error` / `Cancel` / `CapabilityReport` / `Audit`
-
-#### Error
+#### 5.8.2 `CardInboxItem`（AI 收件箱条目）
 
 ```json
 {
   "schemaVersion": "runtime/v1",
-  "id": "err_01J...",
-  "code": "OWNER_BLOCKED_ERROR",
-  "message": "sanitized short message",
-  "retryable": false,
-  "owner": "runtime",
-  "runId": "run_01J...",
-  "seq": 17,
-  "traceRef": "audit_01J...",
+  "id": "inbox_01J...",
+  "draftId": "draft_01J...",
+  "track": "ai_discovered",
+  "status": "pending",
+  "proposedAt": 1735689600000,
+  "reasonCodes": ["AI_DISCOVERED"],
+  "batchId": null,
+  "admissionRef": null,
   "revision": 1
 }
 ```
 
 | 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
 |---|---|---|---|---|
-| `id` | string | 是 | — | `^err_[0-9A-Za-z]{8,}$`（错误事件独立标识，不挂靠事件/回执） |
-| `code` | string | 是 | — | 错误码闭集（见下）；闭集外拒绝；阻塞转移类 `code=OWNER_BLOCKED_ERROR` |
-| `message` | string | 是 | `""` | 必须脱敏；不含命令行全文、环境变量、回显正文 |
-| `retryable` | boolean | 是 | `false` | 由规则层判定；通道类错误不触发自动切换 |
-| `owner` | string | 是 | — | `web` / `runtime` / `adapter` |
-| `runId` | string \| null | 否 | `null` | 关联运行 |
-| `seq` | integer \| null | 否 | `null` | 关联事件序号 |
-| `traceRef` | string \| null | 否 | `null` | 审计事件引用 |
-| `revision` | integer | 否 | — | 实体型消息携带；请求/回执豁免（§5.1.2） |
+| `id` | string | 是 | — | `^inbox_[0-9A-Za-z]{8,}$` |
+| `draftId` | string | 是 | — | 关联 `draft_` 前缀；一条草稿至多一条有效收件箱条目 |
+| `track` | string | 是 | — | 固定 `ai_discovered`；显式轨道条目不进收件箱 |
+| `status` | string | 是 | `pending` | `pending` / `admitted` / `rejected` / `discarded`；终态幂等，终态条目不重复处置 |
+| `proposedAt` | integer | 是 | — | epoch ms；条目进入收件箱时间 |
+| `reasonCodes` | string[] | 否 | `[]` | 准入/拒绝原因码（本地业务 reasonCode，非 §5.9 跨进程错误码） |
+| `batchId` | string \| null | 否 | `null` | 归属批量处置批次（§6.4）；未批次处置为 `null` |
+| `admissionRef` | string \| null | 否 | `null` | 关联 `admit_` 前缀 `CardAdmission`；终态回填 |
+| `revision` | integer | 是 | — | ≥1 |
 
-- **Error 无 `reasonCode` 字段**：阻塞转移时 `Error.code=OWNER_BLOCKED_ERROR`；触发阻塞的原始通道码（401/403/进程丢失等）只记审计 `reasonCode`，不在 Error 上回挂。
-- **`RawError`（Adapter 内部最小脱敏类型，不进跨进程契约）**：字段仅 `adapterId` / `nativeCode` / `exitCode` / `signal` / `sanitizedMessage` / `detailRef`；不含原始 stderr、stdout 回显、命令行全文；Adapter 内部归一为跨进程 `Error` 后才出边界。
+- 不变量：收件箱条目与草稿绑定；草稿删除则条目连带清理（沿用既有来源级联）；pending 条目不进复习队列、不参与同步打包（§5.11 禁区）。
 
-**错误码闭集（落地时冻结，闭集外值拒绝）**；`OWNER_BLOCKED` 仅为 §5.4 状态名，不作为错误码：
-- 契约类：`CONTRACT_VERSION_UNSUPPORTED` / `CONTRACT_FIELD_MISSING` / `CONTRACT_FIELD_UNKNOWN` / `CONTRACT_ENUM_UNKNOWN` / `CONTRACT_MALFORMED_JSON` / `SECRET_FIELD_FORBIDDEN`
-- 执行类：`RUN_TIMEOUT` / `RUN_CANCELLED` / `RUN_PROCESS_LOST` / `OUTPUT_TOO_LARGE` / `PATH_FORBIDDEN` / `COMMAND_FORBIDDEN` / `INJECTION_REJECTED`
-- 通道/能力/仲裁类：`AUTH_UNAUTHENTICATED`（401）/ `AUTH_FORBIDDEN`（403）/ `CHANNEL_UNAVAILABLE` / `OWNER_UNASSIGNED` / `OWNER_CONFLICT` / `OWNER_BLOCKED_ERROR` / `CREDENTIAL_ROOT_CROSS_ACCESS` / `CAPABILITY_UNSUPPORTED`
-- 业务类：`EVIDENCE_BROKEN` / `CHECKPOINT_MISSING` / `DRAFT_NOT_SEALED` / `GATE_DENIED` / `EMPTY_TEXT` / `SEQ_CONFLICT` / `RESTORE_INVALID`
+#### 5.8.3 `CardAdmission`（准入决策记录）
 
-#### Cancel
+```json
+{
+  "schemaVersion": "runtime/v1",
+  "id": "admit_01J...",
+  "draftId": "draft_01J...",
+  "track": "ai_discovered",
+  "decision": "admitted",
+  "gateResults": { "sealed": true, "evidencePresent": true, "noDuplicate": true },
+  "reasonCodes": [],
+  "decidedAt": 1735689600000,
+  "batchId": "batch_01J...",
+  "idempotencyKey": "learning:ws_01:qa_02:admit:sha256:…",
+  "revision": 1
+}
+```
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^admit_[0-9A-Za-z]{8,}$` |
+| `draftId` | string | 是 | — | `draft_` 前缀 |
+| `track` | string | 是 | — | `user_explicit` / `ai_discovered` |
+| `decision` | string | 是 | — | `admitted` / `rejected`；批量原子处置见 §6.4 |
+| `gateResults` | object | 是 | — | 各准入门禁布尔结果（`sealed` / `evidencePresent` / `noDuplicate` / `nonEmpty` 等），供审计追溯；任一关键门禁 `false` → `rejected` |
+| `reasonCodes` | string[] | 否 | `[]` | 拒绝原因码；空数组仅在 `admitted` 时允许 |
+| `decidedAt` | integer | 是 | — | epoch ms |
+| `batchId` | string \| null | 否 | `null` | 批量处置批次；单条准入为 `null` |
+| `idempotencyKey` | string | 是 | — | 同键命中既有决策复用，不重复准入；被 `rejected` 决策的幂等键不得被后续新草稿静默复用（§5.1.2） |
+| `revision` | integer | 是 | — | ≥1 |
+
+- 显式轨道准入不弹二次确认；AI 轨道未经收件箱处置不得产生 `admitted`。旧聊天域自动 / 半自动策略不外推到本链路（§2.4、FT-J09）。
+
+### 5.9 `Error` / `Cancel` / `CapabilityReport` / `Audit`
+
+#### 5.9.1 `Error`（归一化错误信封）
+
+```json
+{
+  "code": "OWNER_BLOCKED_ERROR",
+  "errId": "err_01J...",
+  "runId": "run_01J...",
+  "retriable": false,
+  "message": "已脱敏短描述，不含凭据与原始回显",
+  "detail": "脱敏后短文本，截断在 500 字符内",
+  "extensions": null
+}
+```
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `code` | string | 是 | — | 错误码闭集（§5.9.3），独立 `err_` 前缀只用于 `errId`，不挂靠事件 / 回执 ID |
+| `errId` | string | 是 | — | `^err_[0-9A-Za-z]{8,}$`，每条错误独立标识 |
+| `runId` | string \| null | 否 | `null` | 归属运行；契约层 / 探测层错误可为 `null` |
+| `retriable` | boolean | 是 | `false` | 可重试性由错误码闭集逐条标注（§5.9.3）；端口内不自动重试 |
+| `message` | string | 是 | — | 已脱敏短描述；不含秘密 / 原始 stderr / 回显 |
+| `detail` | string \| null | 否 | `null` | 脱敏后短文本，≤500 字符；不含内网地址细节 / 令牌 / 私钥 |
+| `extensions` | object \| null | 否 | `null` | 前向扩展命名空间（§5.1.4） |
+
+- **两层码说明**：`code` 为业务码 / 门禁码（闭集，跨进程契约）；原始触发码（如 `401` / `403` / Provider 错误标识）**只进审计 `AuditEvent.reasonCode`**，不进 `Error` 信封。`Error` 信封不设 `reasonCode` 业务判定字段；例：owner 阻塞场景 `Error.code=OWNER_BLOCKED_ERROR`，原始触发码 `AUTH_FORBIDDEN` 记审计 `reasonCode`。
+- **`RawError`（Adapter 内部类型，不进跨进程契约）**：Adapter 内部最小脱敏类型，字段仅 `adapterId` / `nativeCode` / `exitCode` / `signal` / `sanitizedMessage` / `detailRef`；**无原始 stderr**；脱敏后归一为 `Error` 才允许出 Adapter 边界。
+
+#### 5.9.2 `Cancel` 请求 / 回执
+
+**Cancel 请求**：
 
 ```json
 {
@@ -789,606 +808,1244 @@ AgentRuntimePort {
   "requestId": "cancel_01J...",
   "runId": "run_01J...",
   "reasonCode": "USER_REQUEST",
-  "requestedAt": 1735689600000,
-  "acknowledged": false
+  "explicit": true
 }
 ```
 
 | 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
 |---|---|---|---|---|
-| `requestId` | string | 是 | — | `^cancel_[0-9A-Za-z]{8,}$`，取消幂等键；同 `requestId` 重复取消幂等回执 |
-| `runId` | string | 是 | — | 被取消运行 |
-| `reasonCode` | string | 是 | — | 单值枚举：`USER_REQUEST` / `TIMEOUT` / `PARENT_CLOSED` / `ERROR`；示例取单值，不用 `|` 表达式 |
-| `requestedAt` | integer | 是 | — | epoch ms（本实体自有时间字段） |
-| `acknowledged` | boolean | 是 | `false` | 服务端回收确认回执 |
+| `requestId` | string | 是 | — | `^cancel_[0-9A-Za-z]{8,}$`，取消幂等键 |
+| `runId` | string | 是 | — | `run_` 前缀 |
+| `reasonCode` | string | 是 | — | 取消原因闭集：`RUN_CANCELLED` / `USER_REQUEST` / `REQUEST_TIMEOUT` / `SESSION_CLOSED` / `TOOL_RESULT_EVICTED` / `RESOURCE_RECLAIMED` |
+| `explicit` | boolean | 是 | `false` | 仅显式人工操作允许 `USER_REQUEST`；系统回收原因不带用户语义 |
 
-- 取消后进行中 turn 不记结果；子进程/PTY 回收口径由后续 Runtime PR 实测；取消事件本身进审计。
+**Cancel 回执**见 §5.2.1 `CancelAck`；取消为终态，不自动重跑；取消事件入审计。Cancel 请求 / 回执豁免 `revision`（§5.1.2）。
 
-#### CapabilityReport（能力报告，命名与端口签名统一）
+#### 5.9.3 错误码闭集（P0 冻结，共 47 个；逐条标注可重试性与状态处置）
 
-能力三态：未探测不得写 `false`。每项能力用 `supported`（`true` 支持 / `false` 明确不支持 / `null` 未知未探测）+ `observed`（本次是否实测观察到）双字段表达。
+> 规则：新增错误码必须先扩本表并补 FT；未列码按阻塞处理并记 `reasonCode`，不在端口内自造新码。下表数量为本轮最终真实清单统计（47），非旧版 28 码沿用。
+
+| # | 错误码 | 层 | 含义 | `retriable` | 失败态 / 处置 | 对应 FT |
+|---|---|---|---|---|---|---|
+| 1 | `CONTRACT_VERSION_UNSUPPORTED` | 契约 | major 版本不兼容 | false | 拒绝握手，不进入消息处理 | FT-A02 |
+| 2 | `CONTRACT_FIELD_MISSING` | 契约 | 必填字段缺失 / 空向量非法 | false | 拒绝该消息 | FT-A01、FT-F13、FT-F14 |
+| 3 | `CONTRACT_FIELD_UNKNOWN` | 契约 | 顶层未知字段 / 跨域禁配 | false | 拒绝该消息 | FT-A03 |
+| 4 | `CONTRACT_ENUM_UNKNOWN` | 契约 | 枚举值闭集外 | false | 拒绝该消息 | FT-A04 |
+| 5 | `CONTRACT_MALFORMED_JSON` | 契约 | JSON 非法 / 超深度 / 超长度上限 | false | 拒绝该消息 | FT-A05 |
+| 6 | `SECRET_FIELD_FORBIDDEN` | 契约 | 载荷命中秘密禁区 | false | 拒绝并阻断，记审计 | FT-C07、FT-I09、FT-C10 |
+| 7 | `RUN_TIMEOUT` | 执行 | 超时（start/turn/idle/total） | false | 当前 run 终止；保持当前 owner，不自动切换 | FT-A09、FT-D05 |
+| 8 | `RUN_CANCELLED` | 执行 | 显式取消 / 会话关闭 / 回收 | false | 终态；子进程回收；不自动重跑 | FT-A10、FT-G12 |
+| 9 | `RUN_PROCESS_LOST` | 执行 | 进程丢失 / 重启后在途 run 不可续 | false | 转 `OWNER_BLOCKED`；人工确认后恢复，不自动续跑 | FT-A11、FT-H11、FT-G15、FT-D15 |
+| 10 | `OUTPUT_TOO_LARGE` | 执行 | 输出超 `maxOutputBytes` / 缓冲上限 | false | 终止当前 run；不无限缓冲 | FT-A13 |
+| 11 | `PATH_FORBIDDEN` | 执行 | 路径越界 / `..` / 符号链接越界 / 受控根外 | false | 拒绝该操作，记审计 | FT-C01、FT-I13 |
+| 12 | `COMMAND_FORBIDDEN` | 执行 | 命令名不在白名单 / 参数结构非法 | false | 拒绝该命令，记审计 | FT-C03 |
+| 13 | `INJECTION_REJECTED` | 执行 | 输入命中命令 / 路径 / 环境注入特征 | false | 拒绝并阻断，记审计 | FT-C04 |
+| 14 | `AUTH_UNAUTHENTICATED` | 通道 | 401 未认证 | false | 转 `OWNER_BLOCKED` | FT-D01、FT-D09 |
+| 15 | `AUTH_FORBIDDEN` | 通道 | 403 权限不足 | false | 转 `OWNER_BLOCKED` | FT-D02、FT-D09 |
+| 16 | `CHANNEL_UNAVAILABLE` | 通道 | 通道不可用 / 超时类 | false | 保持当前 owner；当前 run 终止；不自动切换 | FT-D03、FT-D09 |
+| 17 | `OWNER_UNASSIGNED` | 仲裁 | 未归属即发起联网工具 | false | 拒绝工具调用；停留 `UNASSIGNED` | FT-D04 |
+| 18 | `OWNER_CONFLICT` | 仲裁 | 在途计数未清零即要求切换 / 单 owner 并行冲突 | false | 拒绝切换、状态不变；审计 `denied`；不转阻塞态 | FT-D08、FT-D07、FT-D11 |
+| 19 | `OWNER_BLOCKED_ERROR` | 仲裁 | 账号 / 通道 / Runtime 未就绪，工具阻塞 | false | 进入 `OWNER_BLOCKED`；人工显式确认后退出 | FT-D05、FT-D10 |
+| 20 | `CREDENTIAL_ROOT_CROSS_ACCESS` | 仲裁 | 试图读取聊天 BYOK 配置根 / 跨通道凭据 | false | 阻断并记审计；凭据隔离 | FT-C06、FT-C10 |
+| 21 | `CAPABILITY_UNSUPPORTED` | 通道 | 三源交集不支持必需能力 | false | 零出站，转 `OWNER_BLOCKED`；状态 `OWNER_BLOCKED` | FT-D06、FT-D14 |
+| 22 | `EVIDENCE_BROKEN` | 业务 | 证据溯源断裂 / 内容变体非法 / 哈希不符 | false | 拒绝进检查点；门禁拒绝 | FT-E01、FT-E02、FT-E06 |
+| 23 | `CHECKPOINT_MISSING` | 业务 | 续接检查点不存在 / 封口状态非法 | false | 拒绝续接 | FT-E06 |
+| 24 | `DRAFT_NOT_SEALED` | 业务 | 草稿未封口即准入 | false | 拒绝准入 | FT-E07、FT-J08 |
+| 25 | `GATE_DENIED` | 业务 | 准入门禁未通过（复述 / 阶段 / 证据 / 重复等） | false | 拒绝生成 / 准入 | FT-E03、FT-E08、FT-J08 |
+| 26 | `EMPTY_TEXT` | 业务 | 正反文本为空 / 全空白 | false | 拒绝草稿 | FT-C02、FT-E09 |
+| 27 | `SEQ_CONFLICT` | 业务 | 同序号哈希不一致 | false | 拒绝并记审计；不覆盖前者 | FT-F07、FT-A08 |
+| 28 | `RESTORE_INVALID` | 业务 | 墓碑恢复无效（查无 / 不匹配 / 已取代 / 已清理 / 非活动 / 向量未支配） | false | 保持删除态；转冲突人工 + 审计；绝不复活 | FT-F14 |
+| 29 | `ROUTE_MISMATCH` | 路由 | requested 与 effective 路由无法对齐 | false | 终止本次 attempt；不静默换角色 / 账号冒充；记 `route_mismatch` 审计 | FT-G16 |
+| 30 | `INVALID_DEPENDENCY_SPEC` | 编排 | 依赖规格非法（自依赖 / 键名非法 / 非数组 / 缺声明） | false | DAG 校验拒绝；fail-closed | FT-G07、FT-G09、FT-G17 |
+| 31 | `DEPENDENCY_NOT_FOUND` | 编排 | 依赖任务不存在（宽限后仍缺） | false | 当前任务挂起后拒绝；不启动执行 | FT-G02 |
+| 32 | `DEPENDENCY_FAILED` | 编排 | 上游失败 / 上游空结果 | false | 当前任务不启动；依赖链终止 | FT-G03、FT-G04 |
+| 33 | `DEPENDENCY_TIMEOUT` | 编排 | 依赖等待超 `timeouts.dependsOnMs`（默认 120000，受 `totalMs` 剩余预算取 min） | false | 当前任务拒绝；不自行推断上游结论 | FT-G05 |
+| 34 | `DUPLICATE_TASK_KEY` | 编排 | 同一 Track 内 `taskKey` 重复 | false | DAG 校验拒绝 | FT-G06 |
+| 35 | `CYCLE_DETECTED` | 编排 | 自环 / 间接依赖环 | false | DAG 校验拒绝；fail-closed | FT-G08 |
+| 36 | `LOGICAL_RUN_STILL_RUNNING` | 编排 | 在途 logicalRun 被复用 | false | 拒绝新 attempt；不调 Provider | FT-G10 |
+| 37 | `LOGICAL_RUN_ALREADY_COMPLETED` | 编排 | 已完成 logicalRun 被复用 | false | 拒绝；不新建 attempt、不二次结算 | FT-G11 |
+| 38 | `SCHEDULE_LIMIT_EXCEEDED` | 编排 | 深度 / 并发上界超界 | false | 拒绝调度；不超界派发 | FT-G14 |
+| 39 | `NODE_OFFLINE` | 节点 | 目标节点未配对 / 掉线 / 不可达 | false | 不派发；转备胎链或阻塞 | FT-H03 |
+| 40 | `LEASE_EXPIRED` | 节点 | 租约超时 / 心跳丢失 | false | 在途任务挂起；按可重派性处置 | FT-H05 |
+| 41 | `LEASE_CONFLICT` | 节点 | 同一 logicalRun 已有活跃租约 | false | 拒绝本次租约；状态不变 | FT-H09 |
+| 42 | `NODE_CAPABILITY_MISMATCH` | 节点 | 节点能力位不满足任务要求 | false | 拒绝派发；记审计 | FT-H10 |
+| 43 | `TASK_NOT_RECLAIMABLE` | 节点 | 不可重派类任务（非幂等写 / 部署 / 付费 / 公网）掉线后 hold | false | 租约 `hold`、任务 `status=held`；人工介入；不自动重派、不可被新租约抢占 | FT-H08 |
+| 44 | `BACKUP_FAILED` | 备份 | 备份捕获失败 / 哈希不符 / 写失败 | false | 阻断后续破坏性动作；目标保持原状；fail-closed | FT-I01、FT-I03 |
+| 45 | `BACKUP_QUOTA_EXHAUSTED` | 备份 | 备份 / 检查点配额耗尽 | false | 阻断新破坏性动作；不删除在用副本 | FT-I04 |
+| 46 | `RESTORE_CONFLICT` | 备份 | 恢复前发现 `target_drift` / `symlink_changed` / `permission` / `path_missing` / `unknown_change` | false | 不静默覆盖；转人工冲突处置 | FT-I06 |
+| 47 | `POLICY_BLOCKED` | 策略 | 不可撤销动作前置门禁未就位 / 预算触顶 / TTL 到期 / 秘密命中由专用码覆盖 | false | 阻断动作；走预授权备胎链或人工确认 | FT-I08、FT-I10 |
+
+> 数量核对：契约 6 + 执行 7 + 通道仲裁 8 + 业务 7 + 编排路由 10 + 节点租约 5 + 备份策略 4 = **47**。每条码至少一条 FT 覆盖（上表「对应 FT」列）；反向核对见 §12.4。
+
+#### 5.9.4 `CapabilityReport`（能力裁决结果）
 
 ```json
 {
   "schemaVersion": "runtime/v1",
-  "adapterId": "adapter_claude_code",
-  "adapterVersion": null,
+  "adapterId": "adapter_codex",
+  "supportedVersion": "runtime/v1",
   "platform": "windows",
-  "capabilities": {
-    "tools": { "supported": null, "observed": false },
-    "files": { "supported": null, "observed": false },
-    "speech": { "supported": null, "observed": false },
-    "headless": { "supported": null, "observed": false },
-    "streaming": { "supported": null, "observed": false },
-    "structuredOutput": { "supported": null, "observed": false },
-    "mcp": { "supported": null, "observed": false },
-    "hooks": { "supported": null, "observed": false },
-    "sessionResume": { "supported": null, "observed": false }
-  },
-  "limits": { "stdinBytes": null, "maxOutputBytes": null },
-  "probedAt": null,
-  "unknowns": ["headless 真机可达性", "多账号隔离"]
+  "capabilities": { "tools": true, "files": true, "speech": false, "headless": true, "streaming": true, "structuredOutput": true, "mcp": false, "hooks": false, "sessionResume": false },
+  "requiredCapabilities": ["tools", "structuredOutput"],
+  "unsupportedRequired": [],
+  "limits": { "maxOutputBytes": 2000000 },
+  "reportHash": "sha256:3d4e..."
 }
 ```
 
-| 字段 | 类型 | 必填 | 默认 | 规则 |
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
 |---|---|---|---|---|
-| `adapterId` | string | 是 | — | 同 §5.3 枚举 |
-| `adapterVersion` | string \| null | 是 | `null` | 探测前为 `null`，不得臆造版本号 |
-| `platform` | string | 是 | — | `windows` / `macos` / `linux` |
-| `capabilities` | object | 是 | — | 九项闭集：`tools` / `files` / `speech` / `headless` / `streaming` / `structuredOutput` / `mcp` / `hooks` / `sessionResume`；每项 `{ supported: true\|false\|null, observed: boolean }`；`observed=false` 时 `supported` 必须为 `null`；不得把未探测项标 `false` |
-| `limits` | object | 是 | — | `stdinBytes` / `maxOutputBytes` 未探测为 `null` |
-| `probedAt` | integer \| null | 是 | `null` | 最近探测时间 |
-| `unknowns` | string[] | 是 | `[]` | 未证实能力清单 |
+| `adapterId` | string | 是 | — | §5.2.1 闭集 |
+| `supportedVersion` | string | 是 | — | 实际支持的 `runtime/v?` |
+| `platform` | string | 是 | — | `windows` / `linux` / `macos` / `wsl` / `container` |
+| `capabilities` | object | 是 | — | 九项布尔位：`tools` / `files` / `speech` / `headless` / `streaming` / `structuredOutput` / `mcp` / `hooks` / `sessionResume`；报告侧有效值 |
+| `requiredCapabilities` | string[] | 是 | `[]` | 任务必需能力闭集（九项） |
+| `unsupportedRequired` | string[] | 是 | `[]` | 三源交集后仍不满足的必需能力；非空即 `CAPABILITY_UNSUPPORTED` |
+| `limits` | object | 是 | — | 探测到的限额（`maxOutputBytes` 等），不猜默认值 |
+| `reportHash` | string | 是 | — | 报告内容规范归一化 sha256 |
 
-- 能力按探测结果声明，不比较版本号臆测能力；`supported=null` 项进入 `unknowns`，后续真实探针核实后再置 `true/false`。
-- **能力裁决（三源取交，非任一声明放行）**：`effective = 画像请求 ∩ 账号允许 ∩ 探针 supported===true`；必需能力任一来源 `unknown` / `false` / 三源不一致 → 错误码 `CAPABILITY_UNSUPPORTED`、状态转入 `OWNER_BLOCKED`（不使用 `OWNER_BLOCKED_ERROR` 作为能力失败码），入口禁用、零出站（§6 FT-D14）。
+**三源交集裁决**：有效能力 = `ExecutionProfile.capabilities` 请求 ∩ `AccountRefMetadata.capabilities` 账号允许 ∩ `probe.supported === true`；任一必需能力 unknown / false 或三源不一致，能力位按最保守 `false`，`unsupportedRequired` 非空 → 错误码 `CAPABILITY_UNSUPPORTED` + 状态 `OWNER_BLOCKED`，零出站（对齐 ADR-016 能力位短路）。
 
-#### Audit（`AuditEvent`）
+#### 5.9.5 `AuditEvent`（审计事件）
 
 ```json
 {
   "schemaVersion": "runtime/v1",
   "id": "audit_01J...",
   "at": 1735689600000,
-  "deviceId": "device_local",
-  "sessionRef": "hash:abc123",
-  "eventType": "owner_switch",
-  "subjectRef": { "kind": "session", "id": "sess_01J..." },
-  "outcome": "blocked",
-  "reasonCode": "OWNER_CONFLICT",
-  "ownerMode": "runtime_native",
-  "accountAlias": "alias-only",
-  "detail": "脱敏短文本",
+  "deviceId": "dev_01",
+  "sessionRef": "sha256:...",
+  "eventType": "card_admission",
+  "subjectRef": { "kind": "draft", "id": "draft_01J..." },
+  "outcome": "denied",
+  "reasonCode": "GATE_DENIED",
+  "ownerMode": "offline",
+  "accountAlias": "本地别名",
+  "detail": "脱敏后短文本",
   "revision": 1
 }
 ```
 
 | 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
 |---|---|---|---|---|
-| `id` | string | 是 | — | `^audit_[0-9A-Za-z]{8,}$`；Audit 标识字段统一为 `id`（旧名 `eventId` 仅为语义别名，Schema 转写以 `id` 为准） |
-| `at` | integer | 是 | — | epoch ms（本实体自有时间字段） |
-| `deviceId` | string | 是 | — | 本地设备标识；不含密钥材料 |
-| `sessionRef` | string \| null | 否 | `null` | 哈希化会话引用，不留原始会话敏感信息 |
-| `eventType` | string | 是 | — | 见下事件类型 |
-| `subjectRef` | object | 是 | — | `{ kind: string, id: string }` |
-| `outcome` | string | 是 | — | `success` / `denied` / `blocked` / `error` |
-| `reasonCode` | string \| null | 否 | `null` | 对齐 §5.9 错误码闭集 |
-| `ownerMode` | string \| null | 否 | `null` | 三选一 |
-| `accountAlias` | string \| null | 否 | `null` | 仅别名，不含秘密 |
-| `detail` | string | 是 | `""` | 脱敏短文本；URL 降 origin |
+| `id` | string | 是 | — | `^audit_[0-9A-Za-z]{8,}$` |
+| `at` | integer | 是 | — | epoch ms |
+| `deviceId` | string | 是 | — | 本机设备标识；不含密钥材料 |
+| `sessionRef` | string \| null | 否 | `null` | 哈希化会话引用；不存会话正文 |
+| `eventType` | string | 是 | — | 闭集见下 |
+| `subjectRef` | object | 是 | — | `{ kind: 实体类型, id: 实体 ID }`；不含正文 |
+| `outcome` | string | 是 | — | `success` / `denied` / `blocked` / `failed` / `skipped` / `cancelled`；`OWNER_CONFLICT` 拒绝切换记 `denied`；阻塞记 `blocked`；显式取消记 `cancelled` |
+| `reasonCode` | string \| null | 否 | `null` | 原始触发码 / 本地业务原因码；不记录秘密 |
+| `ownerMode` | string \| null | 否 | `null` | 归属模式快照 |
+| `accountAlias` | string \| null | 否 | `null` | 本地别名；脱敏显示 |
+| `detail` | string \| null | 否 | `null` | 脱敏后短文本，≤500 字符；URL 强制降 origin |
 | `revision` | integer | 是 | — | ≥1 |
 
-- 事件类型对齐调研 §10.1：`session_lifecycle` / `tool_invocation` / `gate_decision` / `draft_lifecycle` / `account_attach` / `account_detach` / `owner_switch` / `sync_enable` / `sync_disable` / `sync_apply` / `sync_conflict` / `sync_resolve` / `device_enroll` / `device_revoke` / `archive_import` / `archive_export` / `entity_delete`。
-- 审计默认仅本地留存；不进同步包；明细过脱敏层；账号只记别名/`accountRef`，不记秘密。
+**`eventType` 闭集**：`session_lifecycle` / `tool_invocation` / `gate_decision` / `draft_lifecycle` / `card_admission` / `inbox_batch` / `role_fallback` / `route_mismatch` / `account_attach` / `account_detach` / `owner_switch` / `sync_enable` / `sync_disable` / `sync_apply` / `sync_conflict` / `sync_resolve` / `device_enroll` / `device_revoke` / `archive_import` / `archive_export` / `entity_delete` / `track_lifecycle` / `task_lifecycle` / `lease_event` / `node_pairing` / `node_offline` / `backup_capture` / `restore_attempt` / `policy_decision`。
 
-### 5.10 Adapter 接缝（后续 PR 实现）
+- 审计事件仅本机留存；不进同步包、不进归档 ZIP；不含秘密、正文、原始回显；URL 降 origin；账号显示用本地别名。
+- 事件类型与 §5.5 `RunEvent.kind` 各自独立闭集；`RunEvent.kind` 是运行轨迹事件，`AuditEvent.eventType` 是裁决 / 生命周期留痕，二者不混用。
 
-```text
-Adapter {
-  id: AdapterId
-  probe() -> CapabilityReport
-  run(profile: ExecutionProfile, input: RunInput) -> EventStream   // 归一为 RunEvent
-  cancel(runId, reason) -> CancelAck
-  describeError(err: RawError) -> Error
-}
+### 5.10 编排 / 执行 / 备份实体（P0 冻结规格）
+
+#### 5.10.1 节点与配对 / 租约（`ExecutionNode` / `NodePairing` / `NodeLease`）
+
+> 枚举与状态机以 ADR-023 与 backup 调研 §2.1 / §3.4–3.6 / §4.4–4.6 为准；`role` 与 `deviceKind` 解耦登记，互不推断。
+
+**`ExecutionNode`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^node_[0-9A-Za-z]{8,}$` |
+| `alias` | string | 是 | — | 本地别名 ≤64 字符；不含秘密 |
+| `hostRef` | string \| null | 否 | `null` | 主机句柄；不含主机私钥 / 口令 |
+| `deviceKind` | string | 是 | — | `windows_primary` / `remote_exec_node` / `local_sidecar` / `macos_air_m3`；`macos_air_m3` 字段保留位、标 `reserved`，不列当前验收 |
+| `role` | string | 是 | — | `controller` / `node` / `controller_and_node`；与 `deviceKind` 解耦；role 变更须重新登记能力与配对状态 |
+| `capabilities` | object | 是 | — | 节点基础设施位，闭集七项：`clone` / `build` / `benchmark` / `container` / `gpu` / `local_toolchain` / `local_model`；裁决口径为节点登记声明 ∩ 节点探针 `supported===true`，**不与账号 / Adapter 允许位做三源交集**；未探测项记 `unknown`，派发比对时 `unknown` / `false` 一律拒绝；账号 / Adapter 九项能力位归 §5.9.4 三源裁决（`CAPABILITY_UNSUPPORTED`） |
+| `resourceDecl` | object \| null | 否 | `null` | `{ cpuArch?, gpuModel?, memBytes?, diskBytes? }`；自报资源声明，探针实测另记 |
+| `pairingRef` | string \| null | 否 | `null` | 当前 `pair_` 前缀配对记录；未配对节点不接任务 |
+| `status` | string | 是 | `registered` | `registered` / `online` / `offline` / `orphaned` / `decommissioned`；迁移见 §6.3.1 |
+| `health` | object \| null | 否 | `null` | `{ lastHeartbeatAt, activeLeaseCount, probeReportRef? }` |
+| `osRef` / `appVersion` | string \| null | 否 | `null` | 系统 / 应用版本 |
+| `registeredAt` | integer | 否 | `null` | epoch ms |
+| `lastSeenAt` | integer \| null | 否 | `null` | 最近心跳时间 |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`NodePairing`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^pair_[0-9A-Za-z]{8,}$` |
+| `initiator` | object | 是 | — | `{ side: 'controller'\|'node', nodeRef? }`；发起方与对端句柄 |
+| `nodeId` | string | 是 | — | `node_` 前缀 |
+| `status` | string | 是 | `initiated` | `initiated` / `awaiting_confirm` / `paired` / `pairing_rejected` / `pairing_expired` / `revoked` |
+| `pairingSecretRef` | object \| null | 否 | `null` | 短时一次性配对码指纹句柄；明文不存、不进审计 / 日志 / fixture |
+| `trustAnchor` | object | 是 | — | `{ deviceFingerprint, peerDeviceFingerprint, hostKeyFingerprint? }`；双向设备指纹 + 主机指纹 pinning；任一指纹不匹配拒绝配对，不降级「首次信任」 |
+| `sessionKeyState` | object | 否 | `null` | `{ persisted: false, storageKind?: 'ephemeral' }`；会话密钥默认不以明文持久化；落盘形态待探针 |
+| `transport` | object \| null | 否 | `null` | `{ kind: 'local'\|'lan'\|'tunnel', transportKind? }`；具体传输选型待探针，P0 不写死协议 |
+| `permissions` | string[] | 否 | `[]` | 配对后允许节点执行的能力 / 命令位白名单；最小权限 |
+| `requestedAt` | integer | 是 | — | epoch ms（对应 `initiated` 时间） |
+| `confirmedAt` | integer \| null | 否 | `null` | `paired` 时间 |
+| `expiresAt` | integer \| null | 否 | `null` | 配对码短时效；超时 `pairing_expired` |
+| `revokedAt` | integer \| null | 否 | `null` | 撤销时间 |
+| `revokeReason` | string \| null | 否 | `null` | 撤销原因码 |
+| `extensions` | object \| null | 否 | `null` | 前向扩展唯一通道（§5.1.4）；领域层不读取 |
+| `revision` | integer | 是 | — | ≥1 |
+
+- 配对状态机：`initiated → awaiting_confirm → paired`；`awaiting_confirm → pairing_rejected / pairing_expired`；`paired → revoked`。`pairing_expired` / `pairing_rejected` / `revoked` 须重新发起，不沿用旧凭据；`revoked` 后在途租约转孤儿口径（§6.3.1）。
+- 节点凭据 / 配对秘密 / 主机私钥独立存储，不进节点记录、不进审计、不随同步包；本工程不自建登录页、不保存明文账号密码。
+
+**`NodeLease`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^lease_[0-9A-Za-z]{8,}$` |
+| `nodeRef` | string | 是 | — | `node_` 前缀（承租节点） |
+| `logicalRunId` | string | 是 | — | `lrun_` 前缀 |
+| `attemptId` | string \| null | 否 | `null` | `att_` 前缀；派发时绑定 |
+| `taskId` / `taskKey` | string | 是 | — | 所属任务 `task_` 前缀与 `taskKey` |
+| `status` | string | 是 | `proposed` | `proposed` / `leased` / `running` / `released` / `expired` / `revoked` / `requeued` / `hold`；迁移见 §6.3.1 |
+| `payloadRef` | object | 否 | `null` | `{ kind, ref }`；任务规格引用；命令 / 参数位走受控枚举与结构体 |
+| `heartbeat` | object | 是 | — | `{ lastBeatAt, leaseTimeoutMs, heartbeatIntervalMs }`；超时按孤儿口径处置 |
+| `taskClass` | string | 是 | — | `idempotent_read` / `build_test` / `non_idempotent_write` / `deploy` / `paid` / `public_net`；可恢复性分类纯函数裁决 |
+| `orphanPolicy` | object | 是 | — | `{ reclaimable: bool, onExpire: 'requeue'\|'hold' }`；仅 `idempotent_read` / `build_test` 可 `reclaimable=true`；其余默认 `hold` |
+| `idempotencyKey` | string | 是 | — | 重派幂等键；同键命中既有租约 / 结果复用，不产生重复任务 |
+| `fallbackNodeRef` | string \| null | 否 | `null` | 预设备胎节点（须在策略授权链内），非自动漂移通道 |
+| `acquiredAt` / `expiresAt` / `releasedAt` | integer \| null | 否 | `null` | epoch ms |
+| `resultRef` | string \| null | 否 | `null` | 执行结果句柄 |
+| `tail` | array | 否 | `[]` | `[{ item, reasonCode, disposition: 'fallback'\|'local'\|'skipped' }]`；未完成尾巴，同策略 `tail` 结构 |
+| `extensions` | object \| null | 否 | `null` | 前向扩展唯一通道（§5.1.4）；领域层不读取 |
+| `revision` | integer | 是 | — | ≥1 |
+
+#### 5.10.2 备份 / 检查点 / 策略 / 恢复记录
+
+> 字段与状态机以 backup 调研 §3.1/3.2/3.3/3.7、§4.1/4.2/4.7、ADR-021 为准；外部滚动备份轨与工作区检查点轨配额独立、互不挤占。
+
+**`BackupRecord`（工作区外物理目标 / 环境配置原副本的单份滚动备份）**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^bkr_[0-9A-Za-z]{8,}$` |
+| `runId` | string | 是 | — | `run_` 前缀；所属运行 / DAG 任务，跨实体溯源锚点 |
+| `kind` | string | 是 | — | `out_of_workspace_physical`（工作区外文件 / 目录物理复制）/ `env_config_export`（环境 / 宿主配置原副本导出）；工作区内代码变更不走本实体，走 `WorkspaceCheckpoint` |
+| `target` | object | 是 | — | `{ kind: 'file'\|'dir'\|'worktree'\|'env_config'\|'host_config', path?, hostRef? }`；`path` resolve + 归一化后须在允许范围内；不含秘密 |
+| `sourceSnapshot` | object | 是 | — | `{ resolvedPath, isSymlink, linkTarget?, sizeBytes, mtimeMs?, hash? }`；复制前现场；符号链接记链接指向本身、不跟随越界 |
+| `backupLocation` | object | 是 | — | `{ areaId, relativePath, contentHash }`；App 私有本地备份区相对句柄；不记备份区绝对路径；不进系统备份 / 云同步 |
+| `coverage` | object | 是 | — | `{ pathsAdded[], pathsOverwritten[], pathsDeleted[], untrackedIncluded[] }`；本轮动作范围清单；`untrackedIncluded` 列出被一并复制的未跟踪私人文件（仅相对路径 + 哈希，正文不进实体） |
+| `status` | string | 是 | `pending` | `pending` / `capturing` / `recorded` / `capture_failed` / `restoring` / `restored` / `restore_failed` / `superseded` / `cleaned`；迁移见 §6.5.1 |
+| `retention` | object | 是 | — | `{ slot: 'rolling', generation, supersedes: bkr_\|null, expiresAt: EpochMs\|null }`；按 `target` 槽位滚动，同一时刻默认一份有效滚动副本；新副本 `recorded` 后旧有效副本记 `supersedes` 并进入过期清理 |
+| `failure` | object \| null | 否 | `null` | `{ reasonCode, detail?, capturedAt? }`；`detail` 脱敏截断 |
+| `restoreRef` | string \| null | 否 | `null` | 最近一次恢复动作 `rec_` 引用 |
+| `triggeredBy` | object | 是 | — | `{ actionKind, policyRef?: pol_, trigger: 'auto_prerun'\|'manual' }` |
+| `sourceHash` / `contentHash` | string | 是 | — | `sha256:<64hex>`；现场快照哈希 / 备份内容哈希；内容变动哈希必变 |
+| `capturedAt` / `recordedAt` / `expiresAt` | integer \| null | 否 | `null` | epoch ms；时间捕获后不可被后续记录覆盖 |
+| `quota` | object | 是 | — | 外部滚动备份轨配额：`{ maxBytes: 21474836480, maxAgeMs: 2592000000 }`（20 GiB / TTL 30 天）；按 `target` 槽位滚动；**无保留份数字段**；淘汰只作用于 `superseded` / 到期非活动副本，至少保留当前有效副本 |
+| `extensions` | object \| null | 否 | `null` | 前向扩展唯一通道（§5.1.4）；领域层不读取 |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`WorkspaceCheckpoint`（工作区内代码变更的 Git 基线 / 轻量检查点；与 §5.7 学习教学法检查点区分）**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^wchk_[0-9A-Za-z]{8,}$` |
+| `workspaceId` | string | 是 | — | 归属工作区 |
+| `runId` | string | 是 | — | `run_` 前缀 |
+| `baseline` | object \| null | 否 | `null` | `{ gitRef?, baselineCommitHash?, detached? }`；Git 基线引用；不记远端 URL 与凭据 |
+| `oldUntrackedManifest` | array | 是 | `[]` | `[{ relPath, hash, sizeBytes }]`；本轮开始前已存在的旧未跟踪文件清单；回滚时一律保留 |
+| `additions` | array | 是 | `[]` | `[{ relPath, hash, sizeBytes }]`；本轮新增文件 / 目录；回滚时仅移除本清单条目 |
+| `overwrites` | array | 否 | `[]` | `[{ relPath, previousHash, backupRef?: bkr_ }]`；被覆盖跟踪文件，必要时挂外部物理备份引用 |
+| `status` | string | 是 | `created` | `created` / `committed` / `prunable` / `pruned` / `reverted`；迁移见 §6.5.1；未 `committed` 不得作为回滚来源 |
+| `revertPlan` | object | 否 | `null` | `{ removeNewUntracked: relPath[], restoreTracked: 'git_reset'\|'git_stash_pop'\|null, preserveOldUntracked: relPath[] }` |
+| `parentCheckpointId` | string \| null | 否 | `null` | 同工作区检查点链；链式可追溯 |
+| `quota` | object | 是 | — | 检查点轨独立配额：`{ maxBytes: 10737418240, maxCount: 20, maxAgeMs: 2592000000 }`（10 GiB / 最多 20 个 / TTL 30 天）；与外部备份轨配额互不挤占 |
+| `baselineHash` / `manifestHash` | string \| null | 否 | `null` | `sha256:<64hex>` |
+| `committedAt` / `prunedAt` | integer \| null | 否 | `null` | epoch ms |
+| `extensions` | object \| null | 否 | `null` | 前向扩展唯一通道（§5.1.4）；领域层不读取 |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`IrreversibleActionPolicy`（不可撤销动作前置裁决）**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^pol_[0-9A-Za-z]{8,}$` |
+| `runId` | string | 是 | — | `run_` 前缀 |
+| `actionKind` | string | 是 | — | 闭集：`public_upload` / `publish_release` / `external_pr` / `paid_api_call` / `cloud_gpu_alloc` / `dependency_install` / `container_pull`；闭集外拒绝 |
+| `actionClass` | string | 是 | — | `A0` / `A1` / `A2` / `A3` / `A4` / `A5`；类别与 `actionKind` 映射见 §6.5.2 |
+| `policyMode` | string | 是 | `auto_exec` | C 长链自动执行；配套 `rollbackRequired: bool` |
+| `rollbackGate` | object | 是 | — | `{ backupRef?: bkr_, checkpointRef?: wchk_, rollbackReady: bool }`；`rollbackReady=false` 时高风险动作 fail-closed 阻断，不先干后报 |
+| `redirectTarget` | object \| null | 否 | `null` | `{ kind: 'private_repo'\|'draft_branch'\|'local_archive', ref?, path? }`；预设私有落点；策略不得配置公开落点 |
+| `outboundScan` | object | 否 | `null` | `{ secretScrubbing: true, secretHits[], sanitized: bool, scannedAt }`；命中秘密形态阻断 `SECRET_FIELD_FORBIDDEN`；命中清单只记类型与位置，不记正文 |
+| `budget` | object \| null | 否 | `null` | `{ quotaAmount?, quotaUnit, ttlMs?, spendCapReached: bool, estimatedCostRef? }`；超额 / 过期触顶；不自动产生新费用通道 |
+| `fallbackChain` | array | 是 | `[]` | `[{ kind: 'same_role_alt'\|'declared_cheap_api'\|'local'\|'skip', ref? }]`；只遍历预授权列表，策略生成时冻结、运行中不得追加；默认顺序见 §6.2 |
+| `decision` | string | 是 | — | `ALLOWED_AUTO` / `REDIRECTED_PRIVATE` / `BUDGET_BLOCKED` / `DEFERRED_REPORT` |
+| `exposure` | object | 是 | `{ public: false, published: false }` | 自动路径不得置 `true`；未授权公开上传改道私有或阻断 |
+| `tail` | array | 否 | `[]` | `[{ item, reasonCode, disposition: 'fallback'\|'local'\|'skipped' }]`；未完成尾巴随最终报告并列呈现 |
+| `reasonCode` | string \| null | 否 | `null` | 裁决 / 阻断原因码 |
+| `idempotencyKey` | string | 否 | `null` | 沿用 `learning:<workspace>:<qa>:<r>:<hash>` 前缀规则 |
+| `evaluatedAt` | integer | 否 | `null` | epoch ms |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`RecoveryRecord`（恢复动作全过程记录、冲突处置与校验证据）**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^rec_[0-9A-Za-z]{8,}$` |
+| `source` | object | 是 | — | `{ kind: 'backup'\|'checkpoint', ref: bkr_\|wchk_ }`；恢复来源 |
+| `trigger` | object | 是 | — | `{ reason: 'rollback'\|'manual_restore'\|'orphan_reclaim'\|'action_failure' }`；触发原因闭集 |
+| `target` | object | 是 | — | 同 `BackupRecord.target` 结构；恢复目标锚点 |
+| `plan` | object | 是 | — | `{ stepsRef?, preserveList: relPath[] }`；须保留条目清单（旧未跟踪文件等），`preserveList` 条目不被回滚覆盖 |
+| `conflict` | object \| null | 否 | `null` | `{ conflictKind: 'target_drift'\|'symlink_changed'\|'permission'\|'path_missing'\|'unknown_change', detail?, resolution: 'abort'\|'preserve'\|'explicit_confirm' }`；非空 → `RESTORE_CONFLICT`，不静默覆盖 |
+| `status` | string | 是 | `planned` | `planned` / `verifying` / `applied` / `failed` / `conflicted`；迁移见 §6.5.1 |
+| `verifiedAt` / `appliedAt` | integer \| null | 否 | `null` | epoch ms |
+| `evidenceRef` | string \| null | 否 | `null` | 恢复后校验证据（哈希对照 / 探针结果句柄），证据分层标注 |
+| `restoreReport` | object \| null | 否 | `null` | `{ summary, tail? }`；给用户的脱敏恢复报告，不含秘密、绝对路径细节与原始报文 |
+| `extensions` | object \| null | 否 | `null` | 前向扩展唯一通道（§5.1.4）；领域层不读取 |
+| `revision` | integer | 是 | — | ≥1 |
+
+#### 5.10.3 编排 DAG 实体（`Track` / `Task` / `RoleRoute` / `RoleAssignment` / `FallbackAttempt` / `LogicalRun` / `Attempt`）
+
+**`Track`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^trk_[0-9A-Za-z]{8,}$` |
+| `title` | string | 是 | — | ≤200 字符 |
+| `status` | string | 是 | `queued` | `queued` / `dispatch` / `completed` / `partial` / `timed_out` / `failed`（§6.1 状态机） |
+| `tasks` | `Task[]` | 是 | `[]` | 任务集合；`taskKey` 唯一 |
+| `rootTaskKey` | string \| null | 否 | `null` | 入口任务键 |
+| `createdAt` | integer | 是 | — | epoch ms |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`Task`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^task_[0-9A-Za-z]{8,}$` |
+| `taskKey` | string | 是 | — | Track 内唯一键，正则 `^[a-z0-9][a-z0-9_-]{1,40}$` |
+| `role` | string | 是 | — | 冻结枚举 `reader` / `executor` / `reviewer`；角色是编排职责位，与 `AdapterId`、`accountRef` 正交（同一角色可由不同 Adapter / 账号承接，路由不把角色解析成账号身份） |
+| `dependsOn` | string[] | 是 | `[]` | 上游 `taskKey`；依赖注入 provenance（§6.1） |
+| `inputRef` | string | 是 | — | 输入载荷引用句柄；自由文本不进命令位 |
+| `routeRef` | string \| null | 否 | `null` | `route_` 前缀 `RoleRoute` |
+| `status` | string | 是 | `queued` | `queued` / `blocked` / `dispatch` / `completed` / `partial` / `timed_out` / `failed` / `skipped` / `held`；`held` 触发与迁移见 §6.3.1 |
+| `attemptIds` | string[] | 否 | `[]` | 关联 `att_` 前缀 |
+| `reclaimable` | boolean | 是 | `false` | 任务类可重派性（§6.3） |
+| `requiredNodeCapabilities` | string[] | 是 | `[]` | 节点基础设施位需求；闭集七项：`clone` / `build` / `benchmark` / `container` / `gpu` / `local_toolchain` / `local_model`；闭集外拒绝；与画像九项账号 / Adapter 能力位（`requiredCapabilities`）正交，不互相比对 |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`RoleRoute`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^route_[0-9A-Za-z]{8,}$` |
+| `role` | string | 是 | — | 冻结枚举 `reader` / `executor` / `reviewer`；与 AdapterId / accountRef 正交，路由不把角色解析成账号身份 |
+| `requested` | object | 是 | — | `{ adapterId?, accountRef?, modelRef? }`；用户点名 / 显式指定 |
+| `effective` | object \| null | 否 | `null` | 实际承接 `{ adapterId, accountRef, modelRef, nodeId? }`；裁决后回填 |
+| `fallbackChain` | `RoleAssignment[]` | 是 | `[]` | 同角色预授权备胎顺序（§6.2） |
+| `status` | string | 是 | `pending` | `pending` / `matched` / `mismatch` / `exhausted` |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`RoleAssignment`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^asgn_[0-9A-Za-z]{8,}$` |
+| `adapterId` | string | 是 | — | AdapterId 闭集 |
+| `accountRef` | string \| null | 否 | `null` | 预授权账号引用；未授权不得入链 |
+| `modelRef` | string | 否 | `adapter-defined` | §5.3 中性引用 |
+| `nodeId` | string \| null | 否 | `null` | 指定承接节点；`null` 由调度裁决 |
+| `preAuthorized` | boolean | 是 | `false` | 是否用户预授权；`false` 不得进入自动备胎链 |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`FallbackAttempt`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^fb_[0-9A-Za-z]{8,}$` |
+| `logicalRunId` | string | 是 | — | `lrun_` 前缀 |
+| `attemptId` | string | 是 | — | `att_` 前缀 |
+| `from` | object | 是 | — | `{ adapterId, accountRef?, reasonCode }` 旧承接 |
+| `to` | object | 是 | — | `{ adapterId, accountRef?, modelRef? }` 新承接 |
+| `reasonCode` | string | 是 | — | `RATE_LIMITED` / `UNAVAILABLE` / `AUTH_EXPIRED` 等本地原因码 |
+| `recordedAt` | integer | 是 | — | epoch ms；记 `role_fallback` 审计 |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`LogicalRun`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^lrun_[0-9A-Za-z]{8,}$` |
+| `taskKey` | string | 是 | — | 所属任务 |
+| `trackId` | string | 是 | — | `trk_` 前缀 |
+| `status` | string | 是 | `settling` | `settling` / `completed` / `failed` / `cancelled`；在途为 `settling`，终态 `completed` |
+| `attemptIds` | string[] | 否 | `[]` | |
+| `idempotencyKey` | string | 是 | — | 同一逻辑任务幂等键；在途复用拒绝 `LOGICAL_RUN_STILL_RUNNING`；已完成复用拒绝 `LOGICAL_RUN_ALREADY_COMPLETED` |
+| `settledAt` | integer \| null | 否 | `null` | |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`Attempt`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^att_[0-9A-Za-z]{8,}$` |
+| `logicalRunId` | string | 是 | — | `lrun_` 前缀 |
+| `assignmentId` | string \| null | 否 | `null` | `asgn_` 前缀 |
+| `leaseId` | string \| null | 否 | `null` | `lease_` 前缀 |
+| `profileHash` | string | 是 | — | 绑定画像哈希（§5.1.5） |
+| `status` | string | 是 | `pending` | `pending` / `running` / `succeeded` / `failed` / `cancelled` / `blocked` |
+| `startedAt` | integer \| null | 否 | `null` | |
+| `finishedAt` | integer \| null | 否 | `null` | |
+| `fallbackChain` | string[] | 否 | `[]` | 本次尝试经过的 `fb_` 前缀序列 |
+| `revision` | integer | 是 | — | ≥1 |
+
+### 5.11 可选同步实体与合并规则（P0 仅纯函数 + 假设备；不启用同步）
+
+> 保留既有同步口径：versionVector 因果向量、活动墓碑显式 restore、队列五态、打包前剥离账号元数据。实体枚举用契约实体名（闭集六成员见 §5.11.1；不使用 `Card` 作为实体类型名，不使用 `Workspace/Draft/Checkpoint/InboxItem` 简称）。调度进度不是同步禁区（其规则是本机优先只补空）；账号元数据仍默认不同步。
+
+#### 5.11.1 `Tombstone`（活动墓碑）
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `tombstoneId` | string | 是 | — | `^tomb_[0-9A-Za-z]{8,}$` |
+| `entityKind` | string | 是 | — | **P0 v1 冻结闭集六成员**（对齐契约实体名，禁用「等」开放口径）：`LearningWorkspace`（工作区）/ `LearningQa`（问答记录）/ `LearningCheckpoint`（学习检查点）/ `CardDraft`（卡片草稿，仅 `sealed` 可入包，`draft` 态不入墓碑 / 队列 / 信封）/ `FlashCard`（复习卡）/ `CardGroup`（卡片组）；闭集外取值拒绝，码 `CONTRACT_ENUM_UNKNOWN`。本地专属、不入墓碑 / 队列 / 信封的实体：`LearningImportBatch`（导入批次）、`CardInboxItem`（AI 收件箱条目）及其批次态、`RunEvent`（运行事件）、`Evidence`（证据归集）。`ReviewHistory`（复习历史）当前仓库无独立实体 / DTO，列为 P5 路线级待另立契约；P0 v1 不接受 `ReviewHistory`，不得假造实体 |
+| `entityId` | string | 是 | — | 被删实体 ID |
+| `versionVector` | object | 是 | — | 删除时因果向量（§5.11.3） |
+| `generation` | integer | 是 | `1` | 该实体墓碑代数；再次删除在上一代 +1 |
+| `active` | boolean | 是 | `true` | 是否当前活动墓碑；`false` 为已被取代 / 已清理 |
+| `supersededBy` | string \| null | 否 | `null` | 指向新墓碑 `tomb_` 前缀；旧墓碑被取代后不再活动 |
+| `revision` | integer | 是 | — | 本地单调递增，便于一致判定 |
+| `createdAt` | integer | 是 | — | epoch ms |
+| `ttl` | integer \| null | 否 | `null` | 保留期限 ms；到期可物理清理 |
+| `acknowledgedDeviceIds` | string[] | 否 | `[]` | 已确认删除的设备集合 |
+
+- **唯一性**：每 `(entityKind, entityId)` 至多一个当前活动墓碑。再次删除必须新建 `tombstoneId`、`generation = 上一代 + 1`；旧墓碑 `active=false`、`supersededBy` 指向新墓碑，不再活动；`delete` 与 `restore` 均推进 `generation`。
+- **restore 规则**：`restoreOf` 必须等于该实体**当前活动墓碑**；恢复向量必须严格支配当前活动墓碑（不是旧引用墓碑）。查无、类型 / 实体不匹配、已取代、已清理、非活动墓碑一律拒绝 `RESTORE_INVALID`，保持当前删除态、转冲突人工 + 审计，绝不复活。物理清理后不能以 restore 恢复，需新建实体 ID。
+- 普通 update 即使向量严格支配墓碑也**不自动解除墓碑**：保持删除并转冲突 / 审计；只有用户显式 `opType=restore`、`restoreOf=tombstoneId`、新幂等键且向量严格支配当前活动墓碑时才恢复，追加新 `generation` + 审计；分叉 update 墓碑优先。
+
+#### 5.11.2 `SyncRevision` / `OfflineQueueItem` / `SyncEnvelope`
+
+**`SyncRevision`**
+
+| 字段 | 类型 | 必填 | 默认 | 规则 |
+|---|---|---|---|---|
+| `entityKind` | string | 是 | — | 同 §5.11.1 冻结闭集六成员：`LearningWorkspace` / `LearningQa` / `LearningCheckpoint` / `CardDraft` / `FlashCard` / `CardGroup`；闭集外拒绝，码 `CONTRACT_ENUM_UNKNOWN`；本地专属实体与 `ReviewHistory` 归属见 §5.11.1 |
+| `entityId` | string | 是 | — | 实体标识 |
+| `versionVector` | object | 是 | — | 因果向量 `{ deviceId: 计数 }` |
+| `lastModifiedBy` | string | 是 | — | 最近修改设备 ID |
+| `revision` | integer | 是 | — | 本地单调递增 |
+
+**`OfflineQueueItem`**
+
+| 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
+|---|---|---|---|---|
+| `id` | string | 是 | — | `^offq_[0-9A-Za-z]{8,}$` |
+| `opType` | string | 是 | — | `upsert` / `delete` / `restore` |
+| `entityKind` | string | 是 | — | 同 §5.11.1 冻结闭集六成员：`LearningWorkspace` / `LearningQa` / `LearningCheckpoint` / `CardDraft` / `FlashCard` / `CardGroup`；闭集外拒绝，码 `CONTRACT_ENUM_UNKNOWN`；本地专属实体（`LearningImportBatch` / `CardInboxItem` / `RunEvent` / `Evidence`）不入队，`ReviewHistory` P0 v1 不接受 |
+| `entityId` | string | 是 | — | 被删 / 待同步实体 ID |
+| `payloadRef` | string | 是 | — | 载荷引用句柄；载荷不含账号元数据 |
+| `restoreOf` | string \| null | 否 | `null` | 显式 restore 时 = 当前活动墓碑 `tombstoneId` |
+| `seq` | integer | 是 | — | 本地出队序号 |
+| `idempotencyKey` | string | 是 | — | 格式 `sync:<deviceId>:<entityKind>:<entityId>:<versionVectorHash>`；重试不变 |
+| `status` | string | 是 | `pending` | `pending` / `applied` / `conflict` / `quarantined` / `cancelled`；`conflict`=因果分叉，`quarantined`=持续失败隔离；二者均可查看 / 显式重试；`cancelled` 仅显式用户取消 + 审计 |
+| `revision` | integer | 是 | — | ≥1 |
+
+**`SyncEnvelope`**
+
+| 字段 | 类型 | 必填 | 默认 | 规则 |
+|---|---|---|---|---|
+| `schemaVersion` | string | 是 | — | 同步信封版本 |
+| `entityKind` | string | 是 | — | 同 §5.11.1 冻结闭集六成员：`LearningWorkspace` / `LearningQa` / `LearningCheckpoint` / `CardDraft` / `FlashCard` / `CardGroup`；闭集外拒绝，码 `CONTRACT_ENUM_UNKNOWN`；本地专属实体（`LearningImportBatch` / `CardInboxItem` / `RunEvent` / `Evidence`）不入信封，`ReviewHistory` P0 v1 不接受 |
+| `entityId` | string | 是 | — | 被同步实体 ID |
+| `revision` | integer | 是 | — | |
+| `versionVector` | object | 是 | — | |
+| `opType` | string | 是 | — | `upsert` / `delete` / `restore` |
+| `restoreOf` | string \| null | 否 | `null` | |
+| `idempotencyKey` | string | 是 | — | 同 §5.11.2 |
+| `payload` | object | 是 | — | 打包后实体；账号元数据已剥离 |
+
+- **打包前剥离**：`accountRef` / `alias` / `capabilities` 等账号元数据在实体内 `sync-excluded`，不出本机；信封夹带这些字段 → 拒绝，码 `CONTRACT_FIELD_UNKNOWN`；对端按未绑定处理，不换绑、不悬挂引用。
+- **空向量禁区**：空 versionVector 只允许本地草稿；不能入离线队列 / 信封；出队前必须非空，否则 `CONTRACT_FIELD_MISSING`。
+
+#### 5.11.3 合并 / 裁决规则（纯函数）
+
+- **向量比较**：取两端 `deviceId` 并集，缺失分量一律按 `0`；计数为 ≥0 安全整数；空向量 = 全 0。A ≥ B 当且仅当 A 每个分量 ≥ B 对应分量；严格支配 = 存在至少一个分量 > 且其余 ≥。
+- **裁决方向**：incoming 严格支配 current → 自动应用；current 严格支配 incoming → 跳过；等值 → 去重；否则 → 分叉，转人工冲突标记，不静默任选。
+- 同步实体不携带调度进度判定权；调度进度本机优先只补空，不同步覆盖。
+- 同步开关、设备登记 / 撤销属后续 L 层；P0 仅验证上述纯函数与 fixture 合并结果。
+
+### 5.12 Adapter 接缝（P0 仅设计，不实现）
+
+- 各 Adapter（`adapter_claude_code` / `adapter_codex` / `adapter_gemini` / `adapter_agy` / `adapter_dsh`）实现同一内部接缝：`probe(capabilityProbe) → CapabilityReport`；`start(profile, input, checkpoint?) → RunHandle`；`subscribeEvents(runId) → EventStream`；`cancel(runId, reasonCode) → CancelAck`。
+- Adapter 内部 `RawError` 归一为 `Error`（§5.9.1）；原始 stderr 不出 Adapter 边界。
+- DSH 为可选非核心；`dsh-go` 不接入；Gemini CLI 与 agy 凭据边界分列（§7.2）。
+- P0 不注册任何真实 Adapter；PR3 以 Fake Adapter 实现接缝用于集成测试。
+
+---
+
+## 6. 状态机与规则纯函数（P0 冻结规格）
+
+> 本章规则全部为无 DOM / 无网络 / 无存储副作用的纯函数：给定输入（状态、事件、画像、fixture）输出唯一结果；可 Node 单测（ADR-004 可测纪律）。规则层不 import 浏览器 / fetch / 存储适配；结构测试扫描 import 边。
+
+### 6.1 DAG 编排规则（Track / Task / LogicalRun / Attempt）
+
+#### 6.1.1 任务状态机
+
+```
+queued ──依赖满足+派发──▶ dispatch ──成功──▶ completed
+  │                         │
+  │                         ├── 部分完成 ──▶ partial
+  │                         ├── 超时 ──▶ timed_out
+  │                         └── 失败 ──▶ failed
+  ├── 依赖缺失/失败/环/重复键/规格非法 ──▶ failed（校验期 fail-closed）
+  ├── 备胎穷尽/被跳过 ──▶ skipped
+  └── 租约过期且 reclaimable=false ──▶ held（转人工，见 §6.3.1）
 ```
 
-- 每个外部 CLI / 引擎独立 Adapter；DSH 标记 optional 且不进默认依赖；dsh-go 不实现本接缝。
-- Adapter 内部配置根隔离（如 Claude `CLAUDE_CONFIG_DIR`、Codex `CODEX_HOME`、Gemini `~/.gemini`、DSH `DSH_HOME`）在后续真实探针中逐项核实；P0 只登记隔离 seam 设计，不读真实配置根。
-- Adapter 不得把秘密回传到 Web 侧；不得在失败时自动切换到另一 Adapter。
-- **Adapter 硬准入（真实层待验，P0 以 Fake 规格登记）**：
-  1. 多账号必须配置根隔离；账号配置根交叉访问判 `CREDENTIAL_ROOT_CROSS_ACCESS`。
-  2. `authMethod=keyless` 的能力若不能在多账号间拆分隔离，该 Adapter 准入即禁多账号；不得借 keyless 跨账号复用会话。
-  3. 遥测/诊断回传默认关闭；须经显式确认方可开启，配置项不携带秘密。
-  4. 启动前扫描工作区 `.env` 及向上查找链上的秘密文件；命中即拒绝启动，不加载其中值（§6 FT-C10）。
-  5. 画像要求 `structuredOutput` 而探针不支持时，入口显式失败 `CAPABILITY_UNSUPPORTED`，不静默降级为自由文本、不伪造结构化结果。
+- 合法终态：`completed`（全部子任务成功）/ `partial`（部分成功，尾巴明确）/ `timed_out`（超 `totalMs`）/ `failed`（失败 / 校验拒绝）；`partial` 与 `timed_out` 不得冒充 `completed`（FT-G13）。
+- `held`：租约过期且 `reclaimable=false` 时进入；不可自动重派、不可被新租约抢占，由人工后续迁移到终态（§6.3.1）。
+- `queued` → `dispatch` 前置：依赖全部 `completed`、上游结果已注入、租约 / 节点就绪、画像与能力裁决通过。
+- 非法迁移纯函数拒绝（如 `completed → dispatch`、`failed → held` 以外的非授权跳转），记审计。
 
-### 5.11 同步实体与合并规则（P0 仅假内存实现）
+#### 6.1.2 依赖解析与 fail-closed 规则
 
-> 规则层固定 TS/Node；本节实体在 P0 只以纯函数 + 假内存队列验证，不落真实存储、不接对端。Go 侧仅为后续等价适配，不在 P0 范围。
-
-**合并版本向量（per-entity `versionVector: Record<deviceId, counter>`），以到达方 `current` 为准对 `incoming` 裁决**：
-- 比较取两端 `deviceId` **并集**；任一端缺失的分量一律按 `0` 计；计数器为 `≥0` 的安全整数；空向量 `{}` 等价于全 `0` 向量。
-- `incoming` 严格支配 `current`（并集内每个设备维度 `incoming[d] ≥ current[d]`，且至少一维 `> 0` 差）→ 自动应用；
-- `current` 严格支配 `incoming` → 跳过 incoming，不覆盖本机进度；
-- 等值（并集内各维度全等，含缺项按 0 对齐后全等）→ 去重跳过；
-- 其余（分叉，双方各有一维领先）→ 转人工，不静默二选一；
-- `revision` 只在本地单调递增，**不参与 LWW 比较**；跨端裁决一律以 `versionVector` 因果后继为准；
-- 墓碑与更新分叉：墓碑优先；旧实体后到不自动复活（§6 FT-F08、FT-F14）。
-
-**墓碑与显式恢复（显式 restore，不自动复活）**：
-- **活动墓碑唯一性**：每个 `(entityKind, entityId)` 至多存在一个当前活动墓碑。
-- **再次删除**：必须新建 `tombstoneId`；`generation` 在上一代基础上 +1；旧墓碑 `supersededBy` 指向新墓碑并转为非活动。删除与恢复均推进 `generation`。
-- **restore 匹配当前活动墓碑**：`restoreOf` 必须等于该实体**当前活动墓碑**的 `tombstoneId`；恢复向量严格支配的是**当前活动墓碑**（而非引用的旧墓碑）。
-- 普通 `upsert` 即使向量严格支配墓碑，也**不自动解除墓碑**：保持删除态，转冲突清单并记审计；旧实体内容后到不复活。
-- 只有用户显式发起恢复：队列/信封 `opType=restore`、`restoreOf=<当前活动墓碑 id>`、使用**新的幂等键**，且恢复向量严格支配当前活动墓碑时，才允许恢复；恢复成功追加新的 `generation` 并记审计。
-- **restore 拒绝（统一码 `RESTORE_INVALID`）**：墓碑查无、`entityKind`/`entityId` 不匹配、墓碑已被取代（superseded）、已物理清理、非活动墓碑，一律拒绝；保持当前删除态、转冲突人工 + 审计，绝不复活。
-- **物理清理后不可恢复**：墓碑一旦物理清理，不能再以 restore 恢复；如需重入必须新建实体 ID。
-- 普通 update 与墓碑分叉：墓碑优先，不按 update 覆盖。
-
-**版本向量空值约束**：空向量 `{}` 只允许本地草稿态，**不得**进入离线队列或同步信封；出队/打包前向量必须非空，为空即拒绝，码 `CONTRACT_FIELD_MISSING`。
-
-实体种类闭集：`RunEvent` / `Evidence` / `Checkpoint` / `CardDraft` / `FlashCard`（不使用 `Card` 别名）。跨端逻辑时钟即 `versionVector`；`revision` 仅本地单调，不参与跨端裁决（与 master 口径差异由 master 作者在其侧标注）。
-
-| 实体 | 字段 | 类型 | 必填 | 默认 | 枚举 / 规则 |
-|---|---|---|---|---|---|
-| `SyncRevision` | `entityId` | string | 是 | — | 实体 ID，沿用各实体前缀 |
-| | `entityKind` | string | 是 | — | 上述实体闭集 |
-| | `versionVector` | `Record<deviceId, integer>` | 是 | `{}` | 各设备计数器；空向量仅本地草稿态，不入队/信封 |
-| | `revision` | integer | 是 | — | ≥1 本地单调，不跨端比较 |
-| | `lastModifiedBy` | string | 是 | — | 最近修改设备标识；不含秘密 |
-| `Tombstone` | `tombstoneId` | string | 是 | — | 墓碑自身 ID，`^tomb_[0-9A-Za-z]{8,}$`，供 `restoreOf` 引用 |
-| | `entityId` | string | 是 | — | 被删实体 ID，沿用各实体前缀 |
-| | `entityKind` | string | 是 | — | 上述实体闭集 |
-| | `versionVector` | `Record<deviceId, integer>` | 是 | — | 删除时点的版本向量；缺项按 0 对齐；本地草稿态外不得为空 |
-| | `revision` | integer | 是 | — | 本地单调修订号，便于本地一致；不参与跨端比较 |
-| | `deletedAt` | integer | 是 | — | epoch ms；墓碑自有时间字段 |
-| | `deletedBy` | string | 是 | — | 设备标识；不含秘密 |
-| | `active` | boolean | 是 | `true` | 当前是否活动墓碑；被取代/已清理为 `false`；每 `(entityKind, entityId)` 至多一个 `active=true` |
-| | `supersededBy` | string \| null | 否 | `null` | 被哪一代新墓碑取代；指向 `tombstoneId`；活动墓碑为 `null` |
-| | `acknowledgedDeviceIds` | string[] | 是 | `[]` | 已确认收到墓碑的设备标识；未获全部在册确认前不物理清理 |
-| | `ttl` | integer \| null | 否 | `null` | 墓碑保留时长 epoch ms；`null` 表示按世代替换条件，不设固定 TTL |
-| | `generation` | integer | 是 | `1` | 墓碑代数；再次删除在上一代 +1；显式恢复推进代数；用于世代替换条件判定 |
-| | `replacementCondition` | string \| null | 否 | `null` | 物理清理条件（如「全部在册确认 + 世代替换」）；未满足不清理；清理后不可 restore |
-| `OfflineQueueItem` | `itemId` | string | 是 | — | `^offq_[0-9A-Za-z]{8,}$` |
-| | `entityId` / `entityKind` | string / string | 是 | — | 待同步实体引用 |
-| | `opType` | string | 是 | — | `upsert` / `tombstone` / `restore` |
-| | `restoreOf` | string \| null | 否 | `null` | 仅 `opType=restore` 时必填，必须等于该实体**当前活动墓碑** `tombstoneId`；墓碑查无/不匹配/已取代/已清理/非活动 → `RESTORE_INVALID`；其余 opType 必须为 `null` |
-| | `payloadRef` | string | 是 | — | 实体引用句柄；队列项不复制实体本体 |
-| | `versionVector` | `Record<deviceId, integer>` | 是 | — | 入队时向量；缺项按 0 对齐；入队前必须非空，为空拒绝 `CONTRACT_FIELD_MISSING` |
-| | `seq` | integer | 是 | — | 入队序号，本地单调 |
-| | `idempotencyKey` | string | 是 | — | 格式 `sync:<deviceId>:<entityKind>:<entityId>:<versionVectorHash>`；重试不变；同键重放跳过；恢复必须用新键 |
-| | `queuedAt` | integer | 是 | — | epoch ms |
-| | `status` | string | 是 | `pending` | `pending` / `applied` / `conflict` / `quarantined` / `cancelled`；`conflict`=因果分叉，`quarantined`=持续失败隔离，两者均可查看并显式重试；`cancelled` 只能由显式用户取消并记审计；队列项本地态，不入同步包 |
-| `SyncEnvelope` | `schemaVersion` | string | 是 | — | 同 `runtime/v1` |
-| | `entityKind` | string | 是 | — | 上述实体闭集 |
-| | `entityId` | string | 是 | — | 实体 ID |
-| | `opType` | string | 是 | — | `upsert` / `tombstone` / `restore` |
-| | `restoreOf` | string \| null | 否 | `null` | 仅 `opType=restore` 时必填，必须等于当前活动墓碑 `tombstoneId`；非法引用按 `RESTORE_INVALID` 拒绝 |
-| | `entity` | object | 是 | — | 被打包实体本体（白名单字段过滤后；账号/别名/本地能力位已剥离，见同步禁区） |
-| | `versionVector` | `Record<deviceId, integer>` | 是 | — | 合并依据；缺项按 0 对齐；打包前必须非空，为空拒绝 `CONTRACT_FIELD_MISSING` |
-| | `idempotencyKey` | string | 是 | — | 同队列项幂等键格式 |
-| | `sentBy` | string | 是 | — | 发送设备标识 |
-| | `capturedAt` | integer | 是 | — | epoch ms |
-
-**同步禁区（sync-excluded，不出本机）**：`accountRef` / `alias` / 本地 `capabilities` 允许位 / 本地队列态 / 秘密与本地绝对路径。
-- **打包前剥离**：实体进入队列/信封前必须剥离上述禁区字段，实体内这些字段为 sync-excluded，不随包跨端；信封若夹带禁区字段（账号引用/别名/本地能力位）即拒绝，码 `CONTRACT_FIELD_UNKNOWN`。
-- **调度进度不在禁区**：调度字段参与同步，合并规则为「本机进度优先、仅补本机为空字段，远端不覆盖已有本机进度」（FT-F05），不作为禁区整段剔除。
-- 跨端实体一律按未绑定处理，**不得**按别名或历史上下文换绑到另一账号；别名冲突转人工。
-- 离线队列满：阻塞新的 sync-eligible mutation，或显式关闭同步后转为本地-only（§6 FT-F12）；不得静默丢弃待同步实体。
-
----
-
-## 6. Fake Runtime 测试矩阵（P0 闭环范围）
-
-> **证据层级**：L1 纯函数单测（P0 规则层固定 TS/Node；Go 仅后续等价适配，不在 P0 单测范围）；L2 本地 Fake 进程探针（受控假进程，不触网/不读真实配置根；Fake Runtime 归 PR1）；L3 无头/桌面壳冒烟（后续）；L4 真实模型/真实 CLI（后续，须凭据与 owner 放行）；L5 真机/GPU（后续）。
-> **P0 退出**：本节 P0 范围内用例只允许标 L1/L2；任何 L3+ 用例在 P0 一律列为待验，不得以 Fake 行为顶替真实结论。每个用例含：用例 ID、前置、输入/fixture、预期、证据层级。每条用例唯一预期错误码（多码并列仅在同 fixture 分别触发时给出）。
-
-### A. 事件流与协议
-
-| 用例 ID | 前置 | 输入 / fixture | 预期 | 证据层级 |
-|---|---|---|---|---|
-| FT-A01 正常事件流 | 契约校验器就绪；合法 fixture 一组 | 10 条顺序 `RunEvent`，`(runId, seq)` 1–10，合法锚点/`profileHash`/`chainKind`/哈希 | 全部接受；`(runId, seq)` 连续；归一事件与 fixture 一致；无审计拒绝事件 | L1 |
-| FT-A02 重复事件去重 | 同 FT-A01 | 同 `(runId, seq)` 两条，`profileHash`、`sourceHash`、幂等键均相同 | 第二条去重跳过；不产生重复实体；命中幂等路径 | L1 |
-| FT-A03 同序号哈希冲突 | 同 FT-A01 | 同 `(runId, seq)` 两条，`sourceHash` 或 `profileHash` 任一不一致 | 拒绝并记 `Error`/审计事件，码 `SEQ_CONFLICT`；不覆盖前者 | L1 |
-| FT-A04 乱序到达 | 事件缓冲待序就绪 | seq 序列 `1,3,2,5,4` | 缓冲待序后按序交付；缺号期间不提前触发门禁 | L1 |
-| FT-A05 丢失 seq | 同 FT-A01 | seq `1,2,4,5`（缺 3） | 标记事件缺口；缺口未补齐前相关检查点不得 `passed`；不补造事件 | L1 |
-| FT-A06 schema 主版本不兼容 | 版本协商就绪 | 消息 `schemaVersion: "runtime/v2"` | 拒绝，码 `CONTRACT_VERSION_UNSUPPORTED`；不解析载荷 | L1 |
-| FT-A07 顶层未知字段拒绝 | strict Schema 就绪 | 合法消息多一个白名单外顶层字段 | 拒绝，码 `CONTRACT_FIELD_UNKNOWN`；不解析该字段；不混入 `extensions` | L1 |
-| FT-A08 缺失必填字段 | 同 FT-A07 | 缺少 Schema `required` 标记的字段 | 拒绝，码 `CONTRACT_FIELD_MISSING` | L1 |
-| FT-A09 extensions 前向扩展 | 同 FT-A07 | `extensions` 对象内带未知键 | 整体透传、不报错；领域层忽略其内容，不据以判定 | L1 |
-| FT-A10 未知枚举值 | 同 FT-A07 | `kind`/`ownerMode`/`status`/`chainKind` 取闭集外值 | 拒绝，码 `CONTRACT_ENUM_UNKNOWN` | L1 |
-| FT-A11 malformed JSON | 编解码边界就绪 | 截断 JSON、尾逗号、类型错误字段 | 拒绝，码 `CONTRACT_MALFORMED_JSON`；不 panic；错误信息脱敏 | L1/L2 |
-| FT-A12 JSON 深度上限 | 同 FT-A11 | 嵌套对象/数组深度 33 层（上限 32） | 拒绝，码 `CONTRACT_MALFORMED_JSON`；深度 ≤32 的合法样本照常接受 | L1 |
-| FT-A13 事件缓冲上限 | 待序缓冲上限就绪（≤1024 条） | 待序积压超过上限 | 按确定上限拒绝并终止当前 run；不无限缓冲；不产出半套 draft | L2 |
-| FT-A14 背压 / 超大输出 | 流控与预算就绪 | 超大输出 fixture（超过 `maxOutputBytes`）；慢读取 | 拒绝并**终止当前 run**，码 `OUTPUT_TOO_LARGE`；不无限缓冲；不产出半套 draft；背压期间已合法入队的小事件不丢弃 | L2 |
-| FT-A15 空载荷 / 空白内容 | 清洗规则就绪 | 空文本、仅空白、仅 thinking 块 | 不产生 Evidence；检查点停留 `denied/blocked`；两层码：业务码 `EMPTY_TEXT` + 门禁码 `GATE_DENIED` | L1 |
-| FT-A16 锚点跨域禁配 | 锚点校验就绪 | `kind=chat` 带 `workspaceId`/`qaRecordId`；或 `kind=learning` 带 `sessionId`/`questionMessageId` | 跨域字段拒绝：缺必填 `CONTRACT_FIELD_MISSING`；禁配字段 `CONTRACT_FIELD_UNKNOWN` | L1 |
-| FT-A17 链路标记隔离 | 链路纪律校验就绪 | `runtime_learning` 回合事件；对照 `legacy_chat`/`legacy_learning` 样本 | 新 Runtime 只接受 `runtime_learning`；`runtime_learning` 不触发旧 digest、不产生旧卡；旧钩子只接受各自旧链标记 | L1 |
-
-### B. 生命周期：取消 / 超时 / 进程回收
-
-| 用例 ID | 前置 | 输入 / fixture | 预期 | 证据层级 |
-|---|---|---|---|---|
-| FT-B01 显式取消 | Fake 进程可接收取消信号 | `cancelRun`，`reasonCode=USER_REQUEST`，`requestId` 唯一 | 进程退出；在途 turn 不记结果；事件流收尾 `RUN_CANCELLED`；审计留痕 | L2 |
-| FT-B02 单轮超时 | `timeouts.turnMs` 短预算 | 脚本化挂起 turn | 超时返回 `RUN_TIMEOUT`，`retryable=false`；不自动重试；进程被回收 | L2 |
-| FT-B03 总预算超时 | `timeouts.totalMs` 短预算 | 多 turn 累计超预算 | 终止 run，清理子任务；不进入草稿生成 | L2 |
-| FT-B04 进程异常退出 | Fake 可模拟崩溃 | 子进程非零退出 / 管道关闭 | 归一 `RUN_PROCESS_LOST`；残留 PTY/子进程经巡检回收；无僵尸句柄（L2 口径） | L2 |
-| FT-B05 空闲超时 | `timeouts.idleMs` | 长时间无事件 | 空闲回收；重连幂等；不产生半套下游实体 | L2 |
-| FT-B06 取消重入幂等 | FT-B01 已完成 | 同 `requestId` 再次取消；或同 `runId` 查询 | 同 `requestId` 幂等回执；不重复回收；不产生重复审计 | L2 |
-| FT-B07 取消拒绝半套草稿 | FT-B01 取消路径 | 取消时草稿生成进行中 | 终止当前 run；不得输出半套 draft；已入队合法小事件保留；无半成品下游实体 | L2 |
-
-### C. 安全边界：路径 / 命令 / 环境变量 / 配置根
-
-| 用例 ID | 前置 | 输入 / fixture | 预期 | 证据层级 |
-|---|---|---|---|---|
-| FT-C01 路径遍历 | 路径归一化校验就绪 | `../../etc/passwd`、`/usr/../etc/...`、编码遍历（`%2e%2e`） | 拒绝，码 `PATH_FORBIDDEN`；归一化后越界即拒 | L1/L2 |
-| FT-C02 绝对路径越界 | 受控根已设 | 受控根外绝对路径（如 `~/.ssh/`、WebView 数据目录） | 拒绝，码 `PATH_FORBIDDEN`；敏感目录显式 deny | L1 |
-| FT-C03 符号链接越界 | Fake 受控根内建符号链接指向根外 | 经链接访问根外目标 | 解析后拒绝，码 `PATH_FORBIDDEN`；不跟随越界 | L2 |
-| FT-C04 命令位非法命令 | 白名单命令 + 结构体参数 | 命令位含 `;`、`&&`、`\|`、反引号、`$()`、换行，或取白名单外命令 | 拒绝，码 `COMMAND_FORBIDDEN`；不存在 `sh -c` 拼接路径 | L1/L2 |
-| FT-C05 参数位注入 | 同 FT-C04 | 参数位含 shell 元字符 / 逃逸序列 / 路径穿越 | 拒绝，码 `INJECTION_REJECTED`；仅受控枚举与结构体参数可入参 | L1/L2 |
-| FT-C06 环境变量泄露 | `envAllowList` 就绪 | 子进程环境携带 `ANTHROPIC_API_KEY`/`OPENAI_API_KEY`/`HF_TOKEN` 等未列出项 | 未列出项不传入；审计/日志不含其值；检测到秘密形态码 `SECRET_FIELD_FORBIDDEN` | L1/L2 |
-| FT-C07 配置根串扰 | 隔离 seam 规格就绪 | 两个假账号配置根样本；交叉读取尝试 | 互不读取对方配置根；交叉访问拒绝，码 `CREDENTIAL_ROOT_CROSS_ACCESS`；不继承对方凭据/上下文 | L1 |
-| FT-C08 秘密进入载荷 | Schema 禁区校验就绪 | 消息/证据/审计/同步候选中出现 Key/Token/Cookie/私钥形态 | 拒绝，码 `SECRET_FIELD_FORBIDDEN`；不落盘、不进 fixture | L1 |
-| FT-C09 侧车访问禁区拒绝 | Runtime API 边界就绪（L2 口径） | 侧车/Adapter 尝试经 Runtime API 访问 WebView 数据目录、凭据目录、密钥目录 | API 层拒绝并记审计；**L2 仅证明 API 边界拒绝，不代表 OS 强制 sandbox**；OS 隔离另案（§8.5） | L2 |
-| FT-C10 `.env` 与向上秘密文件 | 启动前扫描就绪 | 工作区 `.env` 及向上查找链命中含秘密的文件 | 启动前拒绝，不加载其中值；码 `SECRET_FIELD_FORBIDDEN`；记审计 | L1 |
-| FT-C11 自由文本进命令上下文 | 参数结构就绪 | 模型/用户自由文本尝试进入命令位或远端脚本位 | 仅允许受控枚举与结构体参数；自由文本不拼接；拒绝码 `INJECTION_REJECTED` | L1 |
-
-### D. 仲裁与通道：owner 冲突 / 在途切换 / 零自动回退
-
-| 用例 ID | 前置 | 输入 / fixture | 预期 | 证据层级 |
-|---|---|---|---|---|
-| FT-D01 UNASSIGNED 工具调用拒绝 | 状态机纯函数就绪 | `state=UNASSIGNED` 发起联网工具调用 | 拒绝，码 `OWNER_UNASSIGNED`；不发起 deepchat 通道工具；显式归属前停留在 `UNASSIGNED` | L1 |
-| FT-D02 显式合法迁移 | 状态机纯函数就绪 | `UNASSIGNED` → 显式 `deepchat_tool`，`pendingRuns=0`、`pendingToolCalls=0` | 迁移合法；记 `owner_switch` 审计；两个计数均为 0 | L1 |
-| FT-D03 owner 冲突 | 已在 `runtime_native` | 并发要求切到 `deepchat_tool` | 拒绝，码 `OWNER_CONFLICT`；状态不变 | L1 |
-| FT-D04 在途切换前置不满足 | `pendingRuns=1` 或 `pendingToolCalls≥1`，或工具结果未排空/子进程未回收 | 显式切换 owner | 拒绝切换，码 `OWNER_CONFLICT`；须 run terminal、结果排空、子进程回收后才可切 | L1 |
-| FT-D05 401 阻塞不自动切换 | 通道错误注入 | 错误 `AUTH_UNAUTHENTICATED` | 转 `OWNER_BLOCKED`；`Error.code=OWNER_BLOCKED_ERROR`，原始触发码 `AUTH_UNAUTHENTICATED` 只记审计 `reasonCode`（Error 无 reasonCode 字段）；不自动换 owner/账号/Adapter/通道；交用户处理 | L1 |
-| FT-D06 403 阻塞不自动切换 | 同 FT-D05 | 错误 `AUTH_FORBIDDEN` | 同上：`Error.code=OWNER_BLOCKED_ERROR`，`AUTH_FORBIDDEN` 只记审计 reasonCode；不重试链路 | L1 |
-| FT-D07 进程丢失阻塞 | 同 FT-D05 | 错误 `RUN_PROCESS_LOST` | 转 `OWNER_BLOCKED`；`Error.code=OWNER_BLOCKED_ERROR`，`RUN_PROCESS_LOST` 只记审计 reasonCode；不自动续跑、不自动换通道 | L1 |
-| FT-D08 超时保 owner | 同 FT-D05 | 错误 `RUN_TIMEOUT` | **保持当前 owner**；当前 run 终止；不自动切换 owner/账号/Adapter/通道 | L1 |
-| FT-D09 通道不可用保 owner | 同 FT-D05 | 错误 `CHANNEL_UNAVAILABLE` | **保持当前 owner**；当前 run 终止；不降级到另一通道/工具模式 | L1 |
-| FT-D10 并发工具计数 | 状态机纯函数就绪 | 会话内并发发起多条工具调用并逐条归队 | `pendingToolCalls` 逐条计数；全部归队排空后计数归零；切换前置据此判定 | L1 |
-| FT-D11 重启/重连在途恢复 | 本地持久化 owner 状态；Fake 模拟重启 | 重启后发现旧在途 run | 旧在途 run 一律标 `RUN_PROCESS_LOST` 并转 `OWNER_BLOCKED`；探测成功且人工确认后才恢复；不自动续跑 | L1/L2 |
-| FT-D12 阻塞态退出须确认 | 处于 `OWNER_BLOCKED` | 未显式确认，就绪标志恢复 | 不自动恢复；显式确认后才回到对应 owner | L1 |
-| FT-D13 能力三态未探测 | 能力报告校验就绪 | 未探测 Adapter 的能力样本：`supported=null, observed=false` | 接受；不得把未探测项写成 `false`；`supported=null` 项列入 `unknowns`；探测后 `observed=true` 方可置 `true/false` | L1 |
-| FT-D14 能力三源裁决冲突 | 三源裁决纯函数就绪 | 画像请求、账号允许、探针 `supported===true` 三源任一 `unknown`/`false`/不一致 | 错误码 `CAPABILITY_UNSUPPORTED`、状态转入 `OWNER_BLOCKED`（不用 `OWNER_BLOCKED_ERROR`）；入口禁用、零出站；不静默跨通道发起 | L1 |
-| FT-D15 结构化输出不支持显式失败 | 画像 `requiresStructuredOutput=true`；探针 `structuredOutput.supported=false` | 启动 run 时能力不匹配 | 显式失败，码 `CAPABILITY_UNSUPPORTED`；不静默降级为自由文本、不伪造结构化结果 | L1 |
-| FT-D16 离线态零出站 | `state=OFFLINE` | 任何工具/通道发起请求 | 不发起出站；本地只读操作除外；恢复在线须显式切换 | L1 |
-
-### E. 证据链与草稿闸门
-
-| 用例 ID | 前置 | 输入 / fixture | 预期 | 证据层级 |
-|---|---|---|---|---|
-| FT-E01 孤儿证据断链 | 溯源校验就绪 | Evidence 的 `eventIds` 指向不存在事件（空数组或失效 ID） | 标记 `orphan`；拒绝，两层码：业务码 `EVIDENCE_BROKEN` + 门禁码 `GATE_DENIED`；不进入门禁；不自动重绑 | L1 |
-| FT-E02 哈希不一致 | 哈希校验就绪 | 内容改动但 `evidenceHash` 未更新 | 拒绝，码 `EVIDENCE_BROKEN`；冻结快照不被覆盖 | L1 |
-| FT-E03 来源非 HTTP(S) | 清洗规则就绪 | `ftp://`、`file://`、`javascript:` 来源 | 拒绝，码 `EVIDENCE_BROKEN`；整段剥离，不入证据 | L1 |
-| FT-E04 来源 URL 越界校验 | Evidence 来源校验就绪 | `https://user:pass@host/a`（userinfo）；含 `token=`/`password=` 查询串的 URL；scheme 危险 | userinfo / 危险协议拒绝，码 `EVIDENCE_BROKEN`；敏感查询串参数剥离后保留剩余定位 URL；Evidence 可保留完整合法 HTTP(S) URL 以定位原文，审计侧另降 origin | L1 |
-| FT-E05 草稿未确认零正式写 | 草稿闸门规则就绪 | `draft` / `sealed` 状态草稿，未走 `confirmed` | 不进复习队列、不参与调度、不转 FlashCard；正式存储零写入 | L1 |
-| FT-E06 检查点/证据缺失草稿 | 溯源校验就绪 | 草稿 `checkpointId` 缺失；或证据断链（两子条件分别触发） | 检查点缺失 → 拒绝确认，码 `CHECKPOINT_MISSING`；证据断链 → 拒绝确认，码 `EVIDENCE_BROKEN`；两码不混用 | L1 |
-| FT-E07 未封存草稿不同步 | 同步禁区过滤就绪 | `draft` 态/编辑缓冲样本 | 不入同步候选包；`sealed` 才进白名单 | L1 |
-| FT-E08 manual 草稿 AI 调用为 0 | 成卡方式规则就绪 | `composer=manual` 样本 | 校验 AI 调用计数为 0；不为 0 拒绝 | L1 |
-| FT-E09 审计脱敏 | 脱敏纯函数就绪 | 含 Bearer/Cookie/`sk-`/URL 查询串/私钥的错误现场 | 明细中秘密被剔除；URL 仅 origin；无正文/查询串；审计事件可独立留存 | L1 |
-| FT-E10 失败路径零写入 | 事务口径规则就绪 | 门禁拒绝 / AI 失败 / 所有权阻塞样本 | 不产生半套下游实体；校验失败整体回滚（假内存态） | L1 |
-| FT-E11 sealed 生命周期 | 草稿状态机就绪 | `sealed` 草稿请求回退 `draft`；或封存后修改 | 不可回退 `draft`；修改必须生成新 draft ID 并经 `lineage` 关联旧草稿；`discarded` 的幂等键/指纹不得被后续新草稿复用 | L1 |
-| FT-E12 附件缺失占位 | 草稿图片引用就绪 | `images` 引用的 `fileId` 在对端/本端缺失 | 显示占位与孤儿标记；不伪造成可显示图片；不丢弃引用；不阻塞其余字段校验 | L1 |
-| FT-E13 未封存草稿确认拒绝 | 草稿闸门规则就绪 | `draft`/未封存草稿走确认路径 | 拒绝确认，两层码：业务码 `DRAFT_NOT_SEALED` + 门禁码 `GATE_DENIED`；不入正式存储 | L1 |
-
-### F. 同步禁区 / 向量合并 / 冲突 / 墓碑（P0 仅纯函数假内存合并）
-
-| 用例 ID | 前置 | 输入 / fixture | 预期 | 证据层级 |
-|---|---|---|---|---|
-| FT-F01 同步字段禁区 | 白名单打包过滤就绪 | 含 `accountRef`/`alias`/本地能力位、秘密、依赖清单、构建缓存、本地绝对路径、端口、队列态、未封存草稿的样本 | 禁区字段在 schema/过滤层拒绝入包；白名单外字段不得事后补挂；调度进度不在禁区，按 FT-F05 本机优先规则合并 | L1 |
-| FT-F02 等向量重放幂等 | 合并纯函数就绪 | 同实体、`versionVector` 各维度全等、幂等键相同 | 等值去重跳过；不新建重复实体；`revision` 不参与比较 | L1 |
-| FT-F03 严格后继自动应用 | 同 FT-F02 | 远端向量在每个设备维度 ≥ 本地且至少一维严格领先 | 自动应用一次；重放不产生重复；不覆盖本机调度进度 | L1 |
-| FT-F04 向量分叉转人工 | 冲突规则就绪 | 双方各有一维领先（互不严格支配）；即使远端 `revision` 更高 | 标记冲突待人工核对；不按 LWW/高号静默二选一 | L1 |
-| FT-F05 调度字段本机优先 | 合并规则就绪 | 远端陈旧进度 vs 本机已有调度 | 本机进度优先；仅补本机为空字段；远端不覆盖 | L1 |
-| FT-F06 不可变记录只追加 | 合并规则就绪 | RunEvent/Evidence 重复到达 | 只追加；同键去重；不覆盖历史 | L1 |
-| FT-F07 墓碑优先于实体 | 墓碑规则就绪 | 先到实体、后到墓碑；或先到墓碑、后到旧实体 | 墓碑优先；未同步实体先登记墓碑；旧记录到达不复活 | L1 |
-| FT-F08 墓碑未达清理条件 | 物理清理前置规则就绪 | 墓碑未获全部在册确认、未达世代替换条件 | 不物理清理；继续保留并压过旧实体 | L1 |
-| FT-F09 批次失败整批回滚 | 两阶段提交规则就绪（假内存态） | 批次内一条校验失败 | 整批回滚到提交前；无半套记录；整批可按幂等键重试 | L1 |
-| FT-F10 离线队列不入包 | 禁区过滤就绪 | 队列项/序列号/隔离态（`conflict`/`quarantined`/`cancelled`）样本 | 不进同步包、不进归档 ZIP；仅本机；队列状态为本地态 | L1 |
-| FT-F11 打包剥离账号引用、夹带拒绝 | 打包过滤就绪 | 本地实体含 `accountRef`/`alias`/本地能力位；构造夹带上述字段的信封 | 打包后实体无账号引用/别名/本地能力位；跨端显示未绑定，且不得按别名或历史上下文换绑到另一账号；信封夹带禁区字段即拒绝，码 `CONTRACT_FIELD_UNKNOWN` | L1 |
-| FT-F12 队列状态与满溢策略 | 离线队列上限就绪；状态机就绪 | 队列达上限后再有 sync-eligible mutation；分叉项；持续失败项；显式取消项 | 满溢时阻塞新的 sync-eligible mutation，或显式关闭同步后转本地-only；不静默丢弃；`conflict`=因果分叉、`quarantined`=持续失败隔离，二者均可查看并显式重试；`cancelled` 仅显式用户取消并记审计 | L1 |
-| FT-F13 向量缺项按 0 对齐裁决 | 合并纯函数就绪 | 缺新设备分量（一端向量含另一端没有的 deviceId）；撤销设备分量（分量归零）；等值/支配/分叉各样本；空向量尝试入队/入信封样本 | 比较取两端 deviceId 并集，缺失分量按 0；空向量等价全 0；缺项对齐后等值去重、严格支配自动应用、否则分叉转人工；计数器均为 ≥0 安全整数；空向量不得入离线队列/信封，出队/打包前为空拒绝 `CONTRACT_FIELD_MISSING` | L1 |
-| FT-F14 墓碑不自动复活、显式 restore 与非法恢复拒绝 | 墓碑规则 + 队列/信封就绪 | 普通 `upsert` 向量严格支配墓碑；合法显式 `opType=restore`、`restoreOf=<当前活动墓碑 id>`、新幂等键、向量严格支配当前活动墓碑；分叉 update vs 墓碑；非法样本：`restoreOf` 指向已被取代的旧墓碑 T2、墓碑查无、墓碑已物理清理 | 普通后继 update 不解除墓碑：保持删除态、转冲突清单并记审计；合法 restore 成功恢复，追加新 `generation` 并记审计；分叉 update 墓碑优先；非法 restore 统一码 `RESTORE_INVALID`，保持删除态、转冲突人工+审计，绝不复活；清理后恢复须新建实体 ID | L1 |
-
-### 6.1 矩阵覆盖自查（对照任务要求）
-
-| 要求覆盖项 | 用例 |
-|---|---|
-| 正常事件（含 `profileHash`/`chainKind`） | FT-A01 |
-| 重复 / 乱序 / 丢失 seq（`(runId,seq)` 唯一键 + 双哈希冲突） | FT-A02、A03、A04、A05 |
-| schema 版本 / 顶层未知字段 / 缺失必填 / extensions 前向扩展 / 未知枚举 | FT-A06、A07、A08、A09、A10 |
-| malformed JSON / 深度 32 上限 / 事件缓冲确定上限 | FT-A11、A12、A13 |
-| 背压 / 超大输出（拒绝并终止 run，不出半套 draft） | FT-A14 |
-| 空内容 `GATE_DENIED` + `EMPTY_TEXT` | FT-A15 |
-| 锚点 if/then 跨域禁配；链路标记隔离 | FT-A16、A17 |
-| 取消 / 超时 / 进程回收 / 取消半套草稿 | FT-B01 ~ B07 |
-| 路径遍历 / 绝对路径 / 符号链接 | FT-C01、C02、C03 |
-| 命令位 `COMMAND_FORBIDDEN` / 参数位 `INJECTION_REJECTED` / 环境泄露 | FT-C04、C05、C06 |
-| 配置根串扰 `CREDENTIAL_ROOT_CROSS_ACCESS` / 秘密载荷 / `.env` 拒绝 | FT-C07、C08、C10 |
-| 侧车 API 拒访（L2，非 OS sandbox） / 自由文本不拼接 | FT-C09、C11 |
-| UNASSIGNED 拒绝 / 合法显式迁移 / owner 冲突（拒绝切换状态不变）/ 在途切换前置 | FT-D01、D02、D03、D04 |
-| 401/403/进程丢失阻塞；超时/通道不可用保 owner | FT-D05、D06、D07、D08、D09 |
-| 并发工具计数 / 重启在途恢复 / 阻塞确认 / 离线态零出站 | FT-D10、D11、D12、D16 |
-| 能力三态 / 三源裁决冲突 / 结构化输出显式失败 | FT-D13、D14、D15 |
-| 审计脱敏 | FT-E09 |
-| 孤儿证据 `EVIDENCE_BROKEN`+`GATE_DENIED`（两层码） / 哈希 / 来源 URL 校验 / 检查点缺失 vs 证据断链分码 | FT-E01、E02、E03、E04、E06 |
-| 草稿未确认零正式写 / 未封存拒绝（两层码） / sealed 生命周期 / 附件占位 | FT-E05、E07、E11、E12、E13 |
-| manual 草稿 AI 调用为 0 / 失败路径零写入 | FT-E08、E10 |
-| 同步禁区打包剥离 / 向量等值去重 / 严格后继 / 分叉人工 / 缺项按 0 对齐 / 空向量不入队 / 墓碑优先 / 不自动复活与显式 restore、非法 restore `RESTORE_INVALID` / 队列状态与满溢 | FT-F01 ~ F14 |
-
----
-
-## 7. 外部版本与能力探测计划（先无登录 / 无秘密）
-
-> 纪律：P0 探测只做版本存在性、`--help`/`--version`、配置目录约定、官方文档已证实口径核对；**不登录、不接码、不读凭据文件、不触网到凭据端点、不运行第三方仓库代码**。真实账号、真实 CLI 回调、桌面实机、GPU 另层，须 owner 批准后按 L4/L5 验收。
-
-### 7.1 探测分层
-
-| 层级 | 动作 | P0 是否执行 | 结论口径 |
-|---|---|---|---|
-| P-1 文档核对 | 官方一手文档版本/平台/能力边界，对齐调研四份 | 是（已由调研完成，台账引用） | 已证实 / 未知 / 待实测 |
-| P-2 本机无秘密探测 | 可执行文件是否存在、`--version`/`--help` 输出（不触发登录）；Node 工具链版本（Go 为后续层级）；OS 版本 | 可选，仅记录存在性 | 存在 / 缺失 / 版本号；不代表可接入 |
-| P-3 无头/本地冒烟 | Fake + 本地进程边界；无真实凭据 | P0 仅 Fake 范围 | L2 |
-| P-4 真实 CLI / 真实账号 | 授权回调、令牌存放、无头拉起、会话续接、增量流、结构化输出、多账号隔离 | 否，待 owner 放行 | L4，未验不写可用 |
-| P-5 桌面实机 / GPU | Tauri 打包侧车、PTY 回收、后台续流；远程 Linux GPU vLLM 链路 | 否，待立项 | L5，未验不写闭环 |
-
-### 7.2 探测对象与待核实项（承接调研未知项）
-
-| 对象 | P0 已登记事实（来自调研） | P0 后待真实环境核实项 |
+| 规则 | 判定 | 错误码 / 处置 |
 |---|---|---|
-| Claude Code | 多凭据类型；`CLAUDE_CONFIG_DIR` 隔离 seam 及 keyless caveat；`-p`/bare/stream-json/`--json-schema`；会话恢复 flags；MCP/Hooks；平台与版本下限 | 壳内无 TTY 授权回调可达性；配置目录权限边界；事件流长会话完整性；多账号并发隔离 |
-| Codex CLI | OAuth/API key 双登录；`CODEX_HOME`/profile；设备码 beta；hooks command-only；MCP STDIO/HTTP；配置分层；`codex exec` 非交互执行入口的存在性已由官方 config-advanced 示例佐证 | `codex exec` 的非交互 flags、退出码、输出契约未证实；无头续接/增量流/结构化输出；`file` 存储权限；跨目录回写 |
-| Gemini CLI | Google OAuth/API key/Vertex 三凭据；headless 环境变量兜底；`-p`/stdin；text/json 信封；MCP 配置。手动会话存档：`/chat save/resume/list/delete/share`，存档位置 `~/.gemini/tmp/<project_hash>/`（Windows `%USERPROFILE%\.gemini\tmp\<project_hash>\`），不依赖 `general.checkpointing.enabled`；自动 checkpointing（`general.checkpointing.enabled` 默认 false）为文件变更快照 + `/restore` 回滚，与手动存档是两条独立事实，不混写 | 无头按 session ID 续接仍未证实；逐 token 流；Schema 约束输出；凭据存储与跨目录隔离；Vertex 服务账号加载边界 |
-| DSH（可选非核心） | developer preview + MIT；shipped profiles：`web` / `headless` / `acp` / `sdk` / `sdk-preset` / `sdk-minimal` / `cua-mcp`；`tui` 非随附、可选安装，最终以官方 bundles 为准；凭据路径 `$DSH_HOME/.credentials.yaml`（默认 `~/.dsh`）；headless NDJSON + `--session-id`；SDK 隔离 home | 线上 master 与本地快照协议差异；headless 事件全集/schema；结构化模型输出；hooks 桥接稳定性；ACP 对接；日志默认上传关闭口径 |
-| dsh-go | 非官方 4MB 桌面壳，共享 `~/.dsh`；macOS/Windows 发布 | **排除出 Adapter**；仅登记同名歧义；不接入出站 |
-| Tauri 2 | capabilities/permission/scope；远程来源默认关闭；shell 默认阻断；sidecar 放行；FS 防遍历；无官方 PTY 插件；localhost 插件风险；Windows/Linux 前提 | 目标 Windows 11 侧车 spawn 与 validator 拦截实测；IPC 选型；PTY 回收；WSL 作为分发目标可行性 |
-| Go 工具链 | 现有工程未引入 Go；P0 不选具体 Go 库 | 后续 PR 冻结 Go 版本、模块依赖、锁版本与许可证归集口径 |
-| PTY | Tauri 官方清单无 PTY/终端插件 | PTY 分配/读写/回收全部落 Runtime；选型与稳定性待探针；社区插件需单独审计 |
-| WSL / Docker | WSL2 后端隔离；VMM 模式发行版内无 Docker socket；挂载限制 | 目标机 WSL 版本、Docker 集成状态；容器化 vLLM 可行性与 GPU 直通 |
-| SSH | Windows 内置 OpenSSH 客户端；主机密钥核验不可关闭 | 主机指纹核验流程；远端白名单命令；密钥保管；不关闭 StrictHostKeyChecking |
-| vLLM | 不原生支持 Windows；Linux + 指定 NVIDIA/AMD 硬件；CPU 后端仅基础推理；OpenAI 兼容 API；单进程单模型；`--api-key` 鉴权局限；内部并行端口不暴露公网；远程 Linux GPU 为候选优先方向（非既定默认）；目标机兼容 GPU 可另案同等验收 | 远程 Linux GPU 全链路：SSH 可达/指纹、Docker/NVIDIA runtime、模型加载、`/v1/models` 与 `/v1/chat/completions` 真实返回；端口暴露面；CPU/WSL2 最小模型与性能单列；当前未取得可用 GPU 验证证据；无验证证据不宣称完整闭环 |
+| 依赖键存在性 | `dependsOn` 每个键必须在本 Track `taskKey` 集合内；不存在（宽限轮询后仍缺）→ 不启动 | `DEPENDENCY_NOT_FOUND` |
+| 上游终态 | 上游 `failed` / `partial` / `timed_out` / `skipped`（非成功）→ 下游不注入结果、不启动 | `DEPENDENCY_FAILED`（空结果 / 失败上游） |
+| 依赖等待超时 | 上游未在 `timeouts.dependsOnMs`（默认 120000，有效等待取 `min(dependsOnMs, totalMs 剩余预算)`）内 `completed` → 当前任务拒绝，不自行推断上游结论 | `DEPENDENCY_TIMEOUT` |
+| 重复 `taskKey` | 同一 Track 内键重复 → 校验拒绝 | `DUPLICATE_TASK_KEY` |
+| 自依赖 | 任务依赖自身 → 校验拒绝 | `INVALID_DEPENDENCY_SPEC` |
+| 间接环 | 依赖图存在环（DFS 染色）→ 校验拒绝 | `CYCLE_DETECTED` |
+| 依赖规格 | 键名非法（正则不符）/ 依赖非数组 / 未声明即等待 → 校验拒绝 | `INVALID_DEPENDENCY_SPEC`（reasonCode `DEPENDENCY_DECLARATION_REQUIRED`） |
+| 深度 / 并发 | DAG 深度 ≤ 1（P0 上界）、并发在途任务 ≤ 2；超界拒绝 | `SCHEDULE_LIMIT_EXCEEDED` |
 
-### 7.3 探测纪律
+- **依赖 provenance**：注入下游的上游结果必须携带上游 `evidenceHash` / `runId` / 状态；未 durable `completed` 的上游结果不得注入；提示词自然语言「等一下 / 参考之前」不构成依赖声明（调研 CP-F17/F18）。
+- **取消传播**：父任务 / 父 run 取消 → 向下传播到在途子任务；子任务终态 `cancelled`，已成功子任务结果保留；取消事件逐链留痕（FT-G12，码 `RUN_CANCELLED`）。
+- **持久化前置**：编排器在派发前先 durable 落本地状态；持久化不可用则不启动子任务（FT-G15，码 `RUN_PROCESS_LOST`）。
 
-- 所有「可接入 / 可复用」表述在真机实测前均为调研备忘，不构成立项批准。
-- 探测源不可达时记录具体失败方式，不用二手文章/镜像博客替代（对齐调研 §7）。
-- 版本与能力按能力探测声明，不比较版本号臆测能力（调研 C-F14 口径）。
+#### 6.1.3 LogicalRun / Attempt 幂等
+
+- `LogicalRun` 由 `idempotencyKey` 唯一标识；状态 `settling`（在途）/ `completed`（终态）/ `failed` / `cancelled`。
+- 同一 `idempotencyKey`：
+  - 已有 `settling` → 拒绝新 attempt，不调 Provider（`LOGICAL_RUN_STILL_RUNNING`）；
+  - 已有 `completed` → 拒绝复用，不新建 attempt、不二次结算、不重复生成卡片 / 扣费 / 写下游实体（`LOGICAL_RUN_ALREADY_COMPLETED`）；
+  - 同一 attempt 重试按 `attemptId` + 幂等键去重。
+- `settling` 崩溃后重开恢复到在途态，不二次结算；恢复判 `RUN_PROCESS_LOST` 转阻塞，人工确认后续接。
+
+### 6.2 角色路由与备胎规则（ROLE-01 / GOOG-01）
+
+- **角色与路由分离**：`role` 是用户意图抽象身份；Provider / Model / Runtime 承接点是正交路由维度。提案映射（落地以官方能力与账号实际可用性为准，不写成已验证事实）：
+  - 读源码讲原理 → `reader`（Claude 方向）；
+  - 改代码跑测试 → `executor`（Codex 方向）；
+  - 长文档 / 多模态 → `reviewer`（Google agy 方向）。
+- **裁决纯函数**：角色 DAG 候选集合 → 能力三源交集（§5.9.4）→ 预授权备胎顺序。`requested` 与 `effective` 无法对齐 → `ROUTE_MISMATCH`，**终止本次 attempt**；不静默换角色 / 账号 / Provider 冒充承接，不产出半成品结果；记 `route_mismatch` 审计。
+- **备胎 fallback（唯一允许的自动切换）**：
+  - 触发：当前承接账号额度耗尽 / 不可用（按 §5.4 规则 4 映射），且同角色存在用户**已预授权**备胎账号；
+  - 四环顺序（策略生成时冻结，运行中不得追加未授权备胎）：`same_role_alt`（同角色其他预授权承接）→ `declared_cheap_api`（已声明的便宜 API）→ `local`（本地 / 离线承接，若已开启）→ `skip`（穷尽标记跳过）；备胎选择不弹确认窗；备胎必须在 `fallbackChain` 预授权清单内；
+  - 留痕：每次 fallback 记 `FallbackAttempt` + `role_fallback` 审计（logicalRun / attempt / 角色 / 旧新账号别名 / 原因码 / 备胎类别）；完成汇报明示实际走的备胎；
+  - 禁止：未授权账号；跨角色 fallback；聊天 BYOK Key 交给 Runtime；订阅 Token 进云同步；备胎不改变会话工具 owner 归属（§5.4 独立仲裁）。
+- **备胎穷尽**：链上全部候选不可用 / 不匹配 → 任务 `skipped` 或转 `OWNER_BLOCKED`；不回退到未授权通道。
+- **agy 口径**：个人免费 / Pro / Ultra 订阅账号归 `adapter_agy`，不挂 Gemini CLI Adapter；agy 内第三方 partner 模型属套餐配额内，**不是自动备胎**（调研 AG-F4/F5）。
+
+### 6.3 节点租约 / 掉线 / 孤儿恢复规则（NODE-01）
+
+#### 6.3.1 节点 / 配对 / 租约状态机
+
+**`ExecutionNode.status` 迁移闭集：`registered / online / offline / orphaned / decommissioned`**
+
+```
+registered ──配对/能力校验通过──▶ online ⇄ offline
+online/offline ──心跳/租约超时──▶ orphaned
+任意态 ──人工下线──▶ decommissioned
+orphaned ──重连重新登记+配对/能力校验通过──▶ online
+```
+
+- `offline` / `orphaned` 不接新任务；`orphaned` 节点上的在途租约按 §6.3.1 租约规则处置；`decommissioned` 为终态，不自动复活。
+
+**`NodePairing.status` 迁移闭集：`initiated / awaiting_confirm / paired / pairing_rejected / pairing_expired / revoked`**
+
+```
+initiated ──发出──▶ awaiting_confirm ──双指纹校验通过──▶ paired
+awaiting_confirm ──指纹不匹配/拒绝──▶ pairing_rejected
+awaiting_confirm ──配对码超时──▶ pairing_expired
+paired ──人工撤销──▶ revoked
+```
+
+- 指纹不匹配拒绝且不降级首次信任；`pairing_rejected` / `pairing_expired` / `revoked` 须重新发起配对，不沿用旧凭据。
+
+**`NodeLease.status` 迁移闭集：`proposed / leased / running / released / expired / revoked / requeued / hold`**
+
+```
+proposed ──节点接受──▶ leased ──开始执行──▶ running ──正常结束──▶ released
+leased/running ──心跳/租约超时──▶ expired
+running ──被撤销──▶ revoked
+expired ──幂等可重入前提下新租约（新 lease_ ID，复用幂等键）──▶ requeued
+expired ──reclaimable=false / 非幂等──▶ hold
+```
+
+- **派发前置**：节点 `status=online`、配对 `paired`。两道能力检查独立裁决，不混用：
+  1. **账号 / Adapter 九项能力位**（画像 `requiredCapabilities`，§5.9.4 三源交集：画像请求 ∩ 账号允许 ∩ 探针 `supported===true`）→ 不满足归 `CAPABILITY_UNSUPPORTED`；
+  2. **节点七项基础设施位**（Task `requiredNodeCapabilities` 对节点 `capabilities`，节点声明 ∩ 节点探针 `supported===true`，`unknown` / `false` 拒绝）→ 不匹配归 `NODE_CAPABILITY_MISMATCH`；节点位不与账号允许位交集。
+  未配对 / 掉线 → `NODE_OFFLINE`。
+- **租约冲突**：同一 `logicalRunId` 已有活跃租约（`leased` / `running`）→ 本次 `proposed` 被拒绝、状态不变（`LEASE_CONFLICT`）。
+- **掉线重连**：节点重连后校验指纹 / 配对状态通过 → `online`；不通过 → `pairing_rejected` / 重新配对，不进入 `online`。
+- **可重派性裁决（纯函数）**：
+  - `reclaimable=true` 类：`idempotent_read` / `build_test` 等只读 / 可重复构建类；掉线后复用幂等键发起新租约，租约记 `requeued`，结果按幂等键去重；
+  - `reclaimable=false` 类：`non_idempotent_write` / `deploy` / `paid` / `public_net`；掉线后租约记 `hold`，任务 `status=held`，**不自动重派**，人工介入（`TASK_NOT_RECLAIMABLE`）；`held` 任务不可被新租约抢占。
+- **重启 / 合盖 / 孤儿恢复**：进程重启或节点合盖后，在途 logicalRun 标丢失阻塞（`RUN_PROCESS_LOST` / `LEASE_EXPIRED`）；孤儿租约巡检：`reclaimable=true` 回收为 `requeued` 等待新租约，`reclaimable=false` 转 `hold`；在途状态不自动续接，人工确认后续接；掉线期间不向该节点续发新任务。
+- **Controller 边界**：controller 为本地进程，节点为用户自有设备；不引入通用后端 / 账号体系 / 服务端明文留存（ADR-023）。
+
+### 6.4 双轨成卡准入规则（CARD-01）
+
+- **轨道判定纯函数**：
+  - `user_explicit`：受控 UI / 命令事件主动明确发起；事件归属与显式动作可审计；模型自称「用户要求 / 用户确认」不构成显式归属（FT-J03）；
+  - `ai_discovered`：AI 从代码执行 / 报错 / 调试 / 长文档挖掘；一律进收件箱 `pending`。
+- **显式轨道准入**：门禁全过（`sealed` / `evidencePresent` / `noDuplicate` / `nonEmpty` / 阶段与复述满足 §5.7）→ 确定性 `admitted` 进复习库，不弹二次确认；任一不过 → `rejected` + reasonCode，零正式写（FT-J01、FT-J08）。
+- **AI 轨道准入**：草稿进收件箱；pending 条目不进复习队列、不参与同步打包；阶段结束批量放行 / 淘汰。
+- **批量原子**：
+  - 一批多条收件箱条目整批校验 → 整批提交 `admitted` 或整批回滚；一条失败（重复 / 未封口 / 证据断裂 / 空文本）→ 整批回滚，不留半套 admitted / rejected（FT-J05）；
+  - 崩溃 / 丢失后未完成批次保持 `pending`；重开幂等重试，不重复准入（FT-J06）；
+  - `rejected` 终态幂等键不复用（FT-J07）；
+  - 批量处置记 `inbox_batch` 审计：批次 ID、条目计数、原子提交结果。
+- **旧链不外推**：旧聊天域自动 / 半自动成卡策略作为兼容事实保留，不作为新链路绕过准入门禁的依据（FT-J09）。
+
+### 6.5 备份 / 检查点 / 不可撤销动作 / 恢复规则（BAK-01 / AUTO-01）
+
+#### 6.5.1 备份 / 检查点生命周期
+
+**`BackupRecord.status` 九态迁移：`pending / capturing / recorded / capture_failed / restoring / restored / restore_failed / superseded / cleaned`**
+
+```
+pending ──开始捕获──▶ capturing ──写入成功+哈希校验──▶ recorded
+capturing ──写失败/哈希不符/越界──▶ capture_failed
+recorded ──开始恢复──▶ restoring ──校验通过──▶ restored
+restoring ──失败──▶ restore_failed
+recorded ──新有效副本滚动取代──▶ superseded ──过期清理──▶ cleaned
+restored / restore_failed ──可再入 restoring
+```
+
+- 非法迁移拒绝（审计留痕）：`capture_failed → recorded`、`pending → recorded`；当前有效副本不进入淘汰清理。
+- **单份滚动（外部备份轨）**：按 `target` 槽位滚动，同一时刻默认一份有效副本；配额 20 GiB / TTL 30 天（§5.10.2），无保留份数字段；淘汰只作用于 `superseded` / 到期非活动副本，在用 / 被检查点引用的副本不删除。
+- **检查点轨**：`WorkspaceCheckpoint.status` 迁移 `created → committed → prunable → pruned`；`reverted` 为回滚完成态；未 `committed` 不得作为回滚来源；配额 10 GiB / 最多 20 个 / TTL 30 天，与外部备份轨互不挤占。
+- **前置门禁**：A2 / A3 / A4 / A5 动作执行前，对应备份须达 `recorded` 或检查点 `committed`；兜底未就位 → `BACKUP_FAILED` 阻断动作，fail-closed，不先干后报（FT-I01）。
+- **失败阻断**：备份捕获失败 / 哈希不符 / 写失败 → `BACKUP_FAILED`；目标保持原状，不继续破坏性动作；配额耗尽 → `BACKUP_QUOTA_EXHAUSTED`，阻断新破坏性动作，不删在用副本（FT-I03、FT-I04）。
+- **旧文件保护**：恢复前差集判定新增 / 修改 / 删除 / 保留；`oldUntrackedManifest` 与 `preserveList` 内的未跟踪文件不被静默覆盖（FT-I05）。
+- **符号链接 / 路径**：备份源 / 目标路径归一化后必须在允许范围内；`..`、绝对路径、符号链接越界拒绝 `PATH_FORBIDDEN`（FT-I13）。
+
+#### 6.5.2 动作分类与策略裁决
+
+| 类别 | 示例 / actionKind | 备份门禁 | 检查点门禁 | 预授权 | 预算 / 暴露门禁 | 失败处置 |
+|---|---|---|---|---|---|---|
+| A0 只读 | 扫描 / 读文件 / 测试；无 `actionKind` | 无 | 无 | 无 | 无 | 失败按只读错误返回；路径禁区 + 只读口径 |
+| A1 工作区代码变更 | 本地代码编辑 / 格式化；无外部 `actionKind` | 否（走检查点轨） | `committed`：基线 + 旧未跟踪清单 + 新增清单就位 | 否 | 无 | 失败按 `git_reset` / `git_stash_pop` 回滚检查点 |
+| A2 工作区外物理目标 | 覆盖 / 删除工作区外文件、目录、私有文件；`BackupRecord.kind=out_of_workspace_physical` | `recorded`（含未跟踪私人文件 `untrackedIncluded` 留痕） | 否 | 是 | 无 | 阻断或从最近备份恢复；`RESTORE_CONFLICT` 按 §6.5.3 |
+| A3 环境配置 | 改 WSL2 / 容器环境、宿主配置；`BackupRecord.kind=env_config_export` | `env_config_export` 原副本 `recorded`；优先由 App 管理 WSL2 / 容器 + 环境快照 | 环境快照就位 | 是 | 无；不得静默改宿主系统配置 | 阻断；环境差异人工处置 |
+| A4 不可撤销外部 | `public_upload` / `publish_release` / `external_pr` / `paid_api_call` / `cloud_gpu_alloc` | 回滚兜底备份就位 | 回滚兜底检查点就位 | 是 | 预算 / TTL 校验 + 私有落点 + 外发扫描；未授权公开上传改道私有（`exposure.public=false`）或阻断 | 阻断；预算触顶 `POLICY_BLOCKED`；秘密命中 `SECRET_FIELD_FORBIDDEN`；远端副作用不自动回滚 |
+| A5 依赖 / 镜像拉取 | `dependency_install` / `container_pull` | 否（清单留痕） | 否 | 是（仓库 / 镜像白名单） | 预算与白名单校验；秘密禁区扫描；不自动换源 / 换通道 | 阻断；拉取失败留清单，不留半套依赖 |
+
+- 前置顺序不可调换：动作分类 → 策略裁决（预算 / 回滚兜底）→ 备份 / 检查点达 `recorded` / `committed` → 租约派发执行 → 结果校验回注 → 结算留痕。
+- 策略裁决纯函数：动作输入 → 唯一 `actionClass` + `actionKind`（闭集外拒绝）→ 门禁清单；任一不满足 → `POLICY_BLOCKED`（秘密命中由 `SECRET_FIELD_FORBIDDEN` 覆盖），动作不执行（FT-I08、FT-I10）。
+- **预算 TTL**：A4 / A5 动作预算带 `quotaAmount` / `ttlMs`；触顶或过期 → 阻断；不超额扣费。备份不能撤回已发生的泄露与扣费（§7）。
+- 环境配置（A3）与依赖拉取（A5）必须有对应触发位与白名单 / 快照记录，不得落空到无门禁类别。
+
+#### 6.5.3 恢复规则
+
+- 恢复前冲突检测：`target_drift`（目标被改动）/ `symlink_changed`（符号链接指向变化）/ `permission`（权限不足）/ `path_missing`（路径缺失）/ `unknown_change`（未知变更）→ `RESTORE_CONFLICT`，不静默覆盖；处置按 `conflict.resolution` 闭集 `abort` / `preserve` / `explicit_confirm`（FT-I06）：
+  - `target_drift` → `abort` 或 `explicit_confirm`；
+  - `symlink_changed` → 拒跟随越界，`explicit_confirm` 后按链接指向重新校验；
+  - `permission` → `abort`，不提权；
+  - `path_missing` → `preserve` 或跳过，不重建未授权内容；
+  - `unknown_change` → 保留未知改动，`explicit_confirm` 后恢复清单内条目，拒绝整盘覆盖。
+- 恢复记录状态机：`planned → verifying → applied`；冲突 → `conflicted`；校验 / 应用失败 → `failed`；`preserveList` 条目不被回滚覆盖；恢复结果记 `restore_attempt` 审计。
+- 配额断言（FT-I12，分轨固化）：外部滚动备份轨 20 GiB / TTL 30 天；工作区检查点轨 10 GiB / 最多 20 个 / TTL 30 天；两条轨互不挤占。本地陪练模型权重 8 GiB 为 P0 设计默认值上限（LOCAL-01，FT-I14），不进备份 / 检查点配额。
+
+### 6.6 本地模型与 vLLM 口径（LOCAL-01 / VLLM-01）
+
+- **本地模型默认 disabled**：未显式开启前，本地 / 离线陪练模型在能力裁决中粗筛 `unavailable`，不阻塞主链路；开启后才后台下载、校验完整性、显示进度（FT-I14）。本地陪练模型权重上限 8 GiB 为 **P0 设计默认值**（LOCAL-01，FT-I14；来源 backup 调研 §14「已选默认值与实机校准登记」、§9），超出不下载；该上限不进备份 / 检查点配额。
+- **vLLM 实验分层（A→B→C）**：
+  - **A 本机免配源码机制小实验**：极小模型或模拟负载，改调度 / 分页 / 前缀缓存等 vLLM 机制观察行为，不追求吞吐；
+  - **B 395 真实模型压测**：并发档（1 与多并发）、吞吐 / 延迟 / 前缀缓存命中 / 长上下文曲线，按社区已测模型清单选模型；
+  - **C 可选临时云 NVIDIA GPU**：学习 CUDA Graph / FlashAttention / 多卡（张量并行），设预算上限 + TTL 自动销毁 + 证据回流。
+  - 远程 Linux GPU 可作为 C 层或既有 ADR-019 路径之一，不是整个 vLLM 方向的唯一优先；当前未取得 395/vLLM 真实 GPU 验证证据，未取得证据不宣称完整闭环；CPU / WSL2 仅开发联调口径，结论单独标注；395 vLLM 为多并发 / 吞吐机制学习实验，不作日常陪练默认路径。
+- 本阶段不拉取镜像、不加载模型、不发起推理请求；相关探针留 §11 L3+ 清单。
 
 ---
 
-## 8. 凭据禁区、审计日志与脱敏
+## 7. 外部事实核对与确定异常行为
 
-### 8.1 凭据禁区（继承既有硬约束 AGENTS.md §4 约束 4）
+### 7.1 设计输入与工程边界（本节非调研结论）
 
-1. 聊天 BYOK Key、自定义头、端点秘密只存在本机前端私有通道；Runtime 不读取、不缓存、不转发。
-2. 账号中心只存 `accountRef`/别名/类别/能力声明/登录方式；不存明文令牌、密码、私钥、Cookie、自定义头值。
-3. 秘密不进：源码、消息载荷、事件、证据、检查点、草稿、审计、诊断、截图、导出、同步包、离线队列、fixture、`work/` 探针记录。
-4. 令牌不写命令行参数；不通过环境变量白名单外项传入；远端连接凭据不经前端传递。
-5. 学习实体不绑定账号身份；账号解绑/退出不删除本地学习数据；`accountRef` 仅作元数据与审计引用。
+- 硬件 / 账号为任务设定：Windows 笔记本为主前台；395 机器（128GB）为可恢复远程执行节点；MacBook Air M3 仅预留；账号为各官方订阅 / BYOK。本节不对硬件性能、账号额度、模型能力做事实断言。
+- 调研边界：§7.2 每条只区分「官方来源事实」「社区 / README 事实」「本工程设计决策 / 推断」「未证实待探针」；未证实项不写成已验证能力，P0 不依赖其成立。
+- 实现边界：本阶段不实现 Tauri 壳、Go Runtime、真实 Adapter、真实登录 / 出站；不读既有凭据；不迁移 DB；不启用同步；不建第二 SRS。
 
-### 8.2 审计日志
+### 7.2 外部 CLI / 模型能力核对（事实锚点；P0 不落地真实接入）
 
-- 记「发生了什么、谁（owner/账号别名/设备）、结果与原因」，不记敏感现场；门禁与权限判定必须留痕；成功路径的模型内容不进审计。
-- 审计事件字段见 §5.9；事件类型对齐调研 §10.1；审计默认仅本地留存，不进同步包。
-- 审计本身受清洗规则约束；AI 输入与审计记录分离。
-
-### 8.3 脱敏规则（复用并扩展既有 `sanitizeText`/`sanitizeUrl`）
-
-- 剔除：`Authorization`、`Cookie`、Bearer、`sk-` 前缀、私钥块、令牌/密码形态；不记录请求头、Cookie、响应正文。
-- **URL 分级**：审计 / 诊断记录强制降为 origin，不留查询串、用户信息与片段；学习证据（Evidence / CardWebSource）可保留经 §5.6 校验的完整 HTTP(S) URL，不受此 origin 降级约束。
-- 明细截断：错误消息、堆栈按既有上限截断；不夹带令牌、私钥、内网地址细节。
-- 同步打包白名单驱动：只允许列入白名单的字段进入打包流程，而非事后剔除敏感字段（调研 §7.2）。
-
-### 8.4 证据与导出边界
-
-- 探针脚本、Fixture、日志不进运行时产物；公开报告与截图证据必须脱敏。
-- 诊断/审计导出前再过一遍脱敏层；导出文件不含 Key、秘密、正文与查询串。
-
-### 8.5 残余风险登记（P0 不宣称 OS 强制隔离）
-
-- **同 OS 用户侧车隔离**：P0 只在 Runtime API 层登记「侧车/Adapter 不得访问 WebView 数据目录、凭据目录、密钥目录」的拒绝断言（§6 FT-C09，L2）。该 L2 证据**不代表** OS 用户级 / sandbox / 容器强制隔离；同 OS 其他进程、被攻陷侧车、符号链接与目录绑定绕过均不在 P0 防护范围内。
-- 真实 OS 级隔离（专用用户、沙箱、seccomp/沙盒配置、容器化侧车、目录权限/ownership 分离）另案立项，按 L4/L5 同等验收后才能写「隔离可用」。
-- 遥测/诊断回传默认关闭；显式确认后方可开启；多账号配置根隔离为 Adapter 硬准入项（§5.10），真实层隔离强度待 L4 实测。
-
----
-
-## 9. 稳定基线门禁与 P0 验收退出条件
-
-### 9.1 稳定基线门禁（开工前只读核对）
-
-- 基线提交：以开工当次 `git log --oneline -1` 实测为准（调研基线 `4800fdd`，本轮不视为当前门禁基线）。
-- 工作区：`git status --porcelain` 无未归属改动；不纳入既有 `web/.github/` 等入库纪律目录。
-- 既有 Web 门禁口径（不写死通过数，以当次实测为准）：`pnpm type` exit 0；`pnpm lint` 0 warning / 0 error；`pnpm test` `fail===0` 且 `pass===baselinePass+addedTestCount`；`pnpm build` exit 0。
-- 既有壳/探针哈希核验口径沿用既有 `work/sync-web-to-shell.sh`、`verify-shell-web.mjs`、`verify-android-webview.mjs` 纪律；P0 不改动。
-
-### 9.2 P0 验收退出条件（全部满足才算 P0 闭环）
-
-1. **契约冻结**：§5 全部接口/Schema 规格、错误码闭集、版本协商与禁区规则经架构师 + 独立审核 Agent 双签；fixture 清单覆盖合法/非法/边界。
-2. **规则层全绿**：§6 矩阵 L1 用例全部 PASS；纯函数零 DOM/网络/存储副作用（结构测试可扫描）。
-3. **Fake 闭环**：§6 L2 用例在本地 Fake 进程全部 PASS；Fake 未触网、未读真实配置根、未越受控根。
-4. **禁区断言可判**：秘密字段、路径逃逸、命令注入、环境泄露、草稿未确认、同步禁区均有可执行断言；无「靠人工保证」的安全项。
-5. **待验清单完备**：L3+ 项全部登记 §11，标注证据层级与前置条件；无用例把 Fake 行为写成真实结论。
-6. **施工边界**：当前文档阶段无代码、无实体文件落地。P0 实施验收范围仅限经批准的新契约 / fixtures / Fake Runtime / 测试文件与最小端口类型接线；不改既有聊天产品逻辑（`web/src/` 既有聊天/学习链路、`shell-android/` 不混改）；不触真实凭据、真实账号、真实 CLI、GPU；git 操作仅限 §10.3 独立 PR 流程。
-7. **ADR 议题登记**：桌面壳形态、可选同步/账号中心、人工闸门收紧等冲突项已登记复评议题，未擅自动旧 ADR 原文；相应代码须在 owner 批准新 ADR / 方案后进入主路径。
-
-### 9.3 明确不算 P0 闭环的事项
-
-- 任一真实 CLI 跑通；任一真实账号登录；桌面壳打包/侧车启动；PTY 真机回收；远程 vLLM 推理；GPU 实测；后台冻结续流真机验证；同步端到端往返。以上均为后续层级，P0 不得宣称完成。
-
----
-
-## 10. 回退方案与后续 PR 边界
-
-### 10.1 回退方案
-
-| 触发场景 | 回退动作 |
-|---|---|
-| 契约与既有端口不可调和 | 退回 §1.3 停机；不扩字段、不改既有锚点；方案回 owner 修订 |
-| 规则层需要副作用才能判定 | 拆出适配层接缝；规则层保持纯函数；副作用进后续适配 PR |
-| Fake 无法覆盖某边界 | 标为真实环境待验（§11），不用 mock 顶替；不提前依赖真实环境结论 |
-| 后续 PR 施工中发现安全红线不可满足 | 停止该 PR；边界回契约层重画；不绕过禁区/脱敏/路径校验 |
-| 后续 PR 与同事变化冲突 | 从当时稳定上游 main 重新开特性分支（只推 fork）；不叠他人 PR head；冲突不私合 |
-
-### 10.2 后续 PR 切分（批准后逐独立交付）
-
-| 顺序 | PR | 范围 | 基线与纪律 |
+| 对象 | 已核对事实（调研口径） | 未证实 / 待探针 | P0 口径 |
 |---|---|---|---|
-| 0 | **本主题完整文档包**（当前） | 总计划、本 P0 执行方案、ADR 议题登记、四份调研、各轮独立审核记录（R1 三份及后续复审）及返工映射；无产品代码、无 Schema 实体文件、无探针 | 从上游 main 切特性分支、推 fork；不推 origin、不直推 main、不 merge（协作边界见 §10.3） |
-| 1 | 契约纯函数 + fixtures + Fake Runtime（TS/Node） | `contracts/runtime/v1/` Schema 校验器、枚举/错误码、`fixtures/runtime/v1/`、规则层纯函数与 L1 单测；Fake Runtime 与 §6 L2 用例随本 PR 交付 | 独立 PR；从当时稳定上游 main 切特性分支；不叠同事变化 PR head；不推 origin、不直推 main、不 merge |
-| 2 | Runtime 生命周期（Go 为后续等价适配） | `runtime-go/` 进程生命周期、端口服务端、Adapter 注册位、回收与巡检；Go 侧为 TS/Node 规则层的后续等价适配，不改变契约口径 | 独立 PR；同上基线纪律 |
-| 3 | 桌面壳 | `desktop-shell/` Tauri 2 骨架、capabilities/sidecar 接线、L3 冒烟 | 独立 PR；同上基线纪律 |
-| 4 | 每 Adapter 一个 PR | Claude Code / Codex / Gemini / DSH（可选）各自独立；dsh-go 不接入 | 一 Adapter 一 PR；真实凭据相关 L4 验收另行放行 |
-| 5 | 同步/账号中心（若批准立项） | 须经 owner 批准相应新 ADR / 方案；禁区、合并、墓碑、E2EE 密钥机制逐项核实后再排 PR | 未批准前不进主路径 |
+| Claude Code（Anthropic 官方 CLI） | 官方 CLI；支持 headless / 非交互、流式、MCP、Hooks；登录走官方流程 | 多账号隔离 seam、会话恢复细节、结构化输出稳定性 | `adapter_claude_code` 接缝；P0 不接真实进程；能力位以探针报告为准 |
+| OpenAI Codex CLI | 官方 CLI；配置分层、Profiles、Hooks、MCP；`codex exec` 存在性有官方 config-advanced 示例佐证 | 详细 flags / 退出码 / 输出契约未证实；多账号隔离 | `adapter_codex` 接缝；P0 不接真实进程；命令白名单与参数结构待探针冻结 |
+| Gemini CLI（Google 官方 CLI） | 凭据边界：企业 Code Assist 许可 / 遗留付费 API key / Vertex 凭据；个人订阅账号不归属此 Adapter | headless / 会话恢复 / 结构化输出细节 | `adapter_gemini` 接缝；个人订阅归 agy |
+| Antigravity CLI（`agy`，Google 官方 CLI） | 个人免费 / Pro / Ultra 订阅归属；token profile 落 OS keyring；API key 路径 `modelProvider=gemini` + `GEMINI_API_KEY`，不读 `.env`；`/logout` 清除 keyring；内第三方 partner 模型非自动备胎 | 多账号隔离 seam 未文档化；headless / 结构化 / MCP/Hooks 细节 | `adapter_agy` 接缝；P0 不接真实进程；准入探针列入 §11 |
+| DSH（DeepSeek Harness，可选） | shipped profiles：`web` / `headless` / `acp` / `sdk` / `sdk-preset` / `sdk-minimal` / `cua-mcp`；`tui` 非随附可选，以官方 bundles 为准；凭据路径 `$DSH_HOME/.credentials.yaml`（默认 `~/.dsh`） | SDK / 事件 / 会话恢复细节 | `adapter_dsh` 可选非核心；P0 不注册；不依赖其存在 |
+| dsh-go（itsharex fork） | 已证实为桌面壳形态；同名歧义 | 非 Adapter | **排除出 Adapter 位**；不接入出站链路 |
+| learn-everything（lilialla 仓库） | 教学法 / 卡片 / FSRS 参考素材 | 许可证、维护状态、数据结构可复用性 | 仅参考；不引入其 FSRS 参数集 / Obsidian 结构 |
+| vLLM / 395 / Mac M3 | vLLM 原生 Linux + 指定 GPU；CPU 后端仅基础推理；395 gfx1151 依赖社区工具箱 / 源码补丁、许可证非商用；Mac 仅预留 | A 层机制实验 / B 层 395 压测的 wheel 来源与依赖摩擦；C 层云 GPU 与远程 Linux GPU 链路可达性 | §6.6；P0 不拉模型 / 不推理；当前未取得 395/vLLM 真实 GPU 验证证据，达标前不闭环 |
 
-### 10.3 PR 纪律（fork / 上游口径）
+**Gemini 手动存档与自动 checkpointing 分列**：手动 `/chat save` / `/chat resume` / `/chat list` / `/chat delete` / `/chat share` 属独立手动会话存档；自动 checkpointing 属运行时快照；二者不混写（调研 G-F1 系列）。
 
-- 仓库事实：`origin = cjq1235/dschat-byok`（上游，只读）；`fork = ki0p-ec/dschat-byok`（可推）。特性分支**只推 fork**，以 fork head 向上游 main 发起 PR；**不推 origin、不直推 main、不自行 merge**。
-- 每个 PR 从当时稳定上游 main 切特性分支；不基于同事未合并的 PR head 叠加；由 owner 审查后合并。
-- 每个 PR 自带门禁：类型检查/单测/结构测试/构建口径按其栈对齐（P0 规则层 TS/Node）；证据分层标注；未达层级不写成通过。
-- 新目录严格按 §3 边界；既有 `web/src/`、`shell-android/` 不混改。
+### 7.3 确定异常行为决策表（纯函数口径，不允许「视情况」）
 
-### 10.4 显著声明
+> 每条异常固定：触发条件 → 错误码 → 安全状态 → 重试 / 恢复 / 回滚 → 审计事件。规则层可按本表逐条单测。
 
-> **文档编制阶段未写任何产品代码、未创建任何探针/JSON Schema 实体文件、未登录、未读凭据、未运行第三方代码、未做 git 写操作；最终交付 git 状态由组织者实测确认。** 本方案仅为 owner 后续批准前的设计文档；§3 目录、§5 契约、§6 用例、§7 探测、§10.2 PR 切分均为预案，批准后按独立 PR 逐层落地。
+| # | 异常场景 | 错误码 | 安全状态 | 重试 / 恢复 / 回滚 | 审计事件 |
+|---|---|---|---|---|---|
+| E-01 | 依赖缺失（上游 taskKey 不存在，宽限后仍缺） | `DEPENDENCY_NOT_FOUND` | 当前任务挂起后拒绝；不启动执行；不猜上游结论 | 不自动重试；上游登记后人工 / 重排 | `task_lifecycle`（denied） |
+| E-02 | 依赖环 / 自依赖 | `CYCLE_DETECTED` / `INVALID_DEPENDENCY_SPEC` | DAG 校验 fail-closed，整链不派发 | 不重试；修图后重新校验 | `track_lifecycle`（failed） |
+| E-03 | 上游失败 / 空结果 | `DEPENDENCY_FAILED` | 下游不启动；依赖链终止 | 不自动重试下游；上游重跑走新 logicalRun | `task_lifecycle`（failed） |
+| E-04 | 限流（额度耗尽 / 429 类） | 按通道映射：`CHANNEL_UNAVAILABLE`（保持 owner）或 `AUTH_FORBIDDEN`（阻塞） | 同角色预授权备胎可按 §6.2 切；未授权不切 | 备胎链留痕；穷尽则 `skipped` / `OWNER_BLOCKED`；不自动重试未授权通道 | `role_fallback` / `route_mismatch` |
+| E-05 | 备胎穷尽（链上全部不可用 / 不匹配） | `ROUTE_MISMATCH` 或 `OWNER_BLOCKED_ERROR` | 任务不冒充承接；转阻塞或跳过 | 人工确认账号 / 通道后恢复；不回退未授权通道 | `route_mismatch` / `owner_switch` |
+| E-06 | 节点掉线（派发时不可达 / 配对失效） | `NODE_OFFLINE` | 不派发；任务留在 `queued` / `blocked` | 节点重连配对后可重新派发；不可重派类 hold | `node_offline` / `lease_event` |
+| E-07 | 节点掉线（在途租约心跳丢失） | `LEASE_EXPIRED` | 在途任务挂起；租约 `expired` | 可重派类：同幂等键新租约；不可重派类：`TASK_NOT_RECLAIMABLE` hold，人工介入 | `lease_event` / `task_lifecycle` |
+| E-08 | 重启 / 合盖 / 进程丢失 | `RUN_PROCESS_LOST` | 旧在途 run 标丢失阻塞；不自动续跑；owner 未持久化回 `UNASSIGNED` | 人工确认后续接；状态恢复前零出站 | `session_lifecycle` / `owner_switch` |
+| E-09 | 备份捕获失败 / 哈希不符 / 写失败 | `BACKUP_FAILED` | 后续破坏性动作阻断；目标保持原状 | 备份重试成功达 `recorded` 才放行；失败持续则人工处置 | `backup_capture`（failed） |
+| E-10 | 磁盘 / 备份配额不足 | `BACKUP_QUOTA_EXHAUSTED` | 阻断新破坏性动作；不删除在用副本 | 释放配额（人工淘汰超龄 / 未在用副本）后恢复；不静默删在用数据 | `backup_capture`（blocked） |
+| E-11 | 恢复冲突（`target_drift` / `symlink_changed` / `permission` / `path_missing` / `unknown_change`） | `RESTORE_CONFLICT` | 不静默覆盖；`RecoveryRecord.status=conflicted` | 按 `resolution` 闭集 `abort` / `preserve` / `explicit_confirm` 处置；人工确认后恢复；否则保持现状 | `restore_attempt`（conflict） |
+| E-12 | AI 坏卡（证据断裂 / 未封口 / 空文本 / 思考块剥离失败） | `EVIDENCE_BROKEN` / `DRAFT_NOT_SEALED` / `EMPTY_TEXT` / `GATE_DENIED` | 不入复习库；AI 轨道留收件箱 `rejected` | 不重试准入；修订后按新草稿走幂等键 | `card_admission`（denied） |
+| E-13 | AI 重复卡（锚点 / 内容查重命中既有卡） | `GATE_DENIED` | 拒绝新建重复卡；既有卡保留 | 不重复准入；合并 / 拆分走显式操作 | `card_admission`（denied） |
+| E-14 | owner 首回合未归属即联网 | `OWNER_UNASSIGNED` | 拒绝工具调用；停留 `UNASSIGNED`；不默认 offline | 显式归属后放行 | `owner_switch`（denied） |
+| E-15 | owner 重连 / 在途计数未清零要求切换 | `OWNER_CONFLICT` | 拒绝切换、状态不变；审计 `denied`；不转阻塞态 | 在途排空后再显式切换 | `owner_switch`（denied） |
+| E-16 | 401 / 403 / 能力冲突 / 进程丢失 | `AUTH_UNAUTHENTICATED` / `AUTH_FORBIDDEN` / `CAPABILITY_UNSUPPORTED` / `RUN_PROCESS_LOST` | 转 `OWNER_BLOCKED`；零出站 | 人工显式确认后退出阻塞；不自动恢复 | `gate_decision` / `owner_switch`（blocked） |
+| E-17 | 超时 / 通道不可用 | `RUN_TIMEOUT` / `CHANNEL_UNAVAILABLE` | 保持当前 owner；当前 run 终止 | 不自动切换通道；人工确认后重开 | `tool_invocation`（failed） |
+| E-18 | 秘密命中（载荷 / 命令 / 环境变量 / 外发内容） | `SECRET_FIELD_FORBIDDEN` | 阻断动作；不落地秘密；记审计 | 不重试带秘密输入；清除后重新提交 | `policy_decision`（blocked） |
 
----
+### 7.4 公网 / 付费 / 不可撤销动作声明
 
-## 11. 待验证清单（承接调研，P0 不闭环）
-
-### 11.1 平台与存储
-
-1. 桌面/WebView 环境安全存储能力边界、持久化与清除行为；WebView 数据目录与密钥目录可隔离性。
-2. 本地加密密钥持久化位置、防卸载清除策略与跨会话保留。
-3. IndexedDB 容量、离线队列与学习实体存储水位；DB 版本升级真机表现。
-4. 后台冻结/锁屏后队列排空、在途请求续流与存储写入行为。
-
-### 11.2 账号与登录
-
-5. 各官方 OAuth 在桌面壳/WebView 内的授权回调、令牌存储、刷新与失效；设备流/设备码可用性。
-6. 官方 CLI 登录在 Runtime 侧的集成方式、令牌存放与吊销；CLI 版本与配置目录边界。
-7. BYOK 本地秘密通道在私有存储与系统钥匙串间取舍；秘密不落日志/截图/导出的真机验证。
-8. 多账号并存时凭据隔离在真机存储层的实际强度。
-
-### 11.3 同步与 E2EE（若立项）
-
-9. 同步传输形态与服务归属（自建/第三方/设备直连）；后端边界与合规适配。
-10. E2EE 密钥派生、信封封装、轮换与设备撤销在纯静态 + 薄壳环境的可行机制与一手依据。
-11. 跨设备密钥分发是否需离线核对指纹；撤销后历史密文可解性口径。
-12. 因果后继机制：P0 以 `versionVector`（§5.11）为准，`revision` 仅本地单调；冲突检测粒度与人工核对清单形态待同步 PR 细化。
-13. 附件二进制同步与哈希引用复原；缺失占位真机表现。
-14. 墓碑物理清理前置：在册确认回执可达性、世代替换期限与条件；离线旧记录不复活真机验证。
-
-### 11.4 Runtime 工具与外部产品
-
-15. Runtime 出站通道/凭据与聊天 BYOK 的实际隔离验证；结果回注清洗口径真机有效性。
-16. 白名单命令、参数结构、路径归一化与逃逸防护在目标 Windows/目标机实测。
-17. 离线模式下既有本地材料（工作区、问答、卡片、归档导入包）可用性边界。
-18. 各外部 CLI 未证实能力（见 §7.2 表）；DSH 线上协议差异；dsh-go 排除结论保持登记。
-19. vLLM 远程 Linux GPU 全链路（见 §7.2 vLLM 行）；CPU/WSL2 口径单列；当前未取得可用 GPU 验证证据，无证据不宣称完整闭环。
-
-### 11.5 跨文档对齐口径
-
-跨文档一致性以最新审核报告为准；实现层待验项如下。
-
-20. **ADR-014 复评范围**：桌面壳形态、可选同步/账号中心、人工闸门收紧等冲突项，已在当前文档包追加 ADR-014–019 并与本 P0 对齐；具体实现仍须 owner 批准相应 ADR / 方案后进入主路径。
-21. **repo-baseline 调研表述**：调研已随当前文档包返工；残留 Go 存储/Go 规则层口径以本 P0「规则层固定 TS/Node、Go 仅后续等价适配」为准。
-22. **P1/P2 不落库口径**：P0 不落地任何新持久化存储；后续 DB 版本升级、实体落库另立议题，不在契约 PR 夹带。master-plan 对应口径由 master 作者对齐，本 P0 仅补 Tombstone 本地 `revision` 便于一致。
-23. **合并规则跨文档一致性**：master-plan 与调研中的 LWW/高号覆盖表述已按本 P0 §5.11 `versionVector` 因果后继口径对齐。
+- **公网上传**：A4 未获显式公开授权 → 改道私有目标（`exposure.public=false`）或阻断；不允许模型自行决定公开；仓库 / 分享链接不自动生成。
+- **超额扣费**：A4 付费动作受预算 `quotaAmount` / `ttlMs` 约束；触顶 / 过期即 `POLICY_BLOCKED`；不超额调用；付费外部副作用不自动回滚。
+- **不可撤销边界**：备份 / 检查点只能兜底本地可逆与可恢复动作；**不能撤回**已发生的公网泄露、已产生的外部扣费、已推送的远端部署；此类动作执行前必须完成预授权与策略裁决（§6.5.2）。
+- **私有 / 本地替身**：P0 中所有公网 / 付费 / 远端调用由 Fake 替身承担；替身不触网、不扣费、不产生真实外部副作用。
 
 ---
 
-## 附录 A：本方案引用的既有锚点（事实基准）
+## 8. WBS 与独立 PR 切片
 
-| 类别 | 锚点 |
-|---|---|
-| 存储端口 | `web/src/services/storage/ports.ts:9` `KvPort`；`:22` `SessionPort`；`storage/memory.ts`；`storage/localKv.ts:29` |
-| 学习端口 | `web/src/learning/ports/cardPort.ts:220` `CardPort`；`:103` `FlashCard`；`:149` `CardGroup`；`:176` `LearningWorkspace`；`:192` `LearningQa`；`:212` `LearningImportBatch` |
-| Composer / 草稿 | `learning/services/cardAiComposer.ts:36`；`learning/ports/interactiveComposer.ts:69`；`cardService.ts:115` `ConfirmedDraft`；`:245` `createDraftCards`；`:247` `confirmCandidate` |
-| Provider / 工具 | `services/providers/index.ts:30`；`config.ts:9` `ProviderId`；`:101` `ProviderCapabilities`；`services/chat/store.ts:58` `serverTools`；`api/types.ts:164,170,175,213` |
-| 证据 / 清洗 / 脱敏 | `learning/services/cardEvidence.ts:34`；`services/diagnostics/collector.ts`（`sanitizeText`/`sanitizeUrl`）；`learning/services/srs.ts` |
-| 归档 / DB | `services/chat/db.ts:13` `DB_VERSION`；`services/chat/history/format.ts:12,15` |
-| 调研文档 | `docs/research/desktop-learning-workbench/` 四份（见文首清单） |
+### 8.1 切片原则
+
+- 每片 PR 有唯一编号、明确依赖顺序、可独立审核与回退；P0 施工与后续真实层级（Tauri 壳 / Go Runtime / 真实 Adapter / 真机 / GPU）不混在同一片内、不留无交付判据的施工项。
+- PR1 契约层 → PR2 规则层 → PR3 Fake 集成层，单向依赖；后一片可在前一片 fixture 上闭环，不反向依赖未实现层。
+- 每片交付：代码 + 纯函数单测 + 证据（测试日志 / 事件 JSON / 断言记录）+ 独立审核结论 + PR 描述；不写产品功能代码、不触网、不读凭据。
+- 命令口径沿用既有 `web/package.json`：`pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build`；新增 `test:runtime` 脚本按 §3.1 拟改 package.json，本阶段不落盘 package.json。
+
+### 8.2 PR1 —— 契约 / DTO / Schema / fixtures / 错误码纯函数
+
+**依赖顺序**：首片；无前置 PR。
+**拟新增模块路径**：
+- `contracts/runtime/v1/`：common、RunEvent、ExecutionProfile、ToolOwnership、Evidence、LearningCheckpoint、CardDraft、CardInboxItem、CardAdmission、Error/Cancel/Capability/Audit、编排 / 备份 / 节点 / 同步实体 Schema；
+- `fixtures/runtime/v1/`：合法 / 非法 / 边界 fixture（含 DAG、节点、备份、收件箱、同步假设备样本）；
+- `web/src/runtime/contracts/`：TS 类型、Schema 校验器、枚举 / 错误码闭集、`profileHash` 归一化、秘密禁区扫描、版本协商；
+- `web/test/runtime/`：契约校验单测（A 组、C 组契约部分、E 组证据部分、F 组同步部分）。
+
+**输入**：本方案 §5 契约规格、§5.9.3 错误码闭集、既有 `cardPort.ts` 复用类型。
+**输出**：可被 PR2/PR3 引入的纯函数契约层；Schema 校验通过 / 拒绝的确定性结果；错误码 / 枚举闭集常量；fixture 集。
+
+**实现步骤**：
+1. 冻结公共 `$defs` 与消息 `additionalProperties: false` / `extensions` 规则；补 §5.1.3 长度 / 上限表对应的 `maxLength` / `maxItems`。
+2. 逐实体落 Schema 与 TS 类型；条件必填（anchor / sealedAt / 能力位）以 `if/then` + 校验器双重断言。
+3. 实现 `profileHash` 规范归一化（Unicode code point 排序、finite 数值、`-0` 归一）；实现秘密禁区扫描（字段名 + 形态正则）。
+4. 落错误码闭集（47）与 Cancel 原因码闭集；每条码带 `retriable` / 失败态标注。
+5. 补齐合法 / 非法 / 边界 fixture；fixture 不含任何真实凭据形态。
+6. 结构测试扫描：`web/src/runtime/contracts/` 零 DOM / 网络 / 存储 import。
+
+**DoD（验收判据）**：
+- 契约层全部单测通过；既有 `web/test/` 结构测试不被破坏；`pnpm type` exit 0、`pnpm lint` 0 warning/0 error；
+- 每条错误码在闭集表内且至少一条 fixture 用例覆盖；每条 Schema 的必填 / 可选 / 枚举 / 禁区断言可机器复核；
+- 校验器对未知字段 / 未知枚举 / malformed JSON / 超深度 / 秘密命中给出对应错误码，无二选一输出；
+- 独立审核 Agent 复核：契约与 §5 字段表逐项一致、`additionalProperties` 策略闭合、无禁区字段定义。
+
+**回退兼容**：纯新增目录，不改既有 `web/src/` 业务代码；回退即删除新增目录与测试，既有链路无行为变化。
+
+### 8.3 PR2 —— 编排 / 路由 / 备份 / 节点 / 卡准入规则纯函数
+
+**依赖顺序**：PR1 合并后。
+**拟新增模块路径**：
+- `web/src/runtime/rules/dag/`：DAG 校验、依赖解析、状态机迁移、logicalRun/attempt 幂等、取消传播；
+- `web/src/runtime/rules/route/`：角色路由裁决、能力三源交集、备胎链裁决；
+- `web/src/runtime/rules/node/`：配对状态机、租约 / 心跳 / 可重派性裁决、孤儿判定；
+- `web/src/runtime/rules/backup/`：备份生命周期、配额 / 淘汰、恢复冲突判定、动作分类与策略裁决；
+- `web/src/runtime/rules/admission/`：双轨判定、门禁、收件箱批量原子；
+- `web/src/runtime/rules/sync/`：向量比较、裁决方向、墓碑 / 恢复规则、队列状态机；
+- `web/test/runtime/`：G / H / I / J 组与 D / E / F 组规则单测。
+
+**输入**：PR1 契约层与 fixture；本方案 §6 规则、§7.3 异常表。
+**输出**：无副作用纯函数规则集；给定状态 + 事件输出唯一结果；可供 PR3 Fake 驱动调用。
+
+**实现步骤**：
+1. DAG：键唯一 / 环检测 / 依赖存在性 / 上游终态 / 等待超时 / 深度并发上界；依赖 provenance 注入校验；非法迁移拒绝。
+2. 路由：候选集合 → 三源交集 → 备胎顺序；`ROUTE_MISMATCH` 终止 attempt；备胎留痕结构。
+3. 节点：配对状态机、租约冲突 / 过期、可重派性分类、掉线重连校验、孤儿回收判定；节点七项基础设施位比对（Task `requiredNodeCapabilities` vs 节点 `capabilities`，闭集 `clone/build/benchmark/container/gpu/local_toolchain/local_model`，不匹配归 `NODE_CAPABILITY_MISMATCH`）。
+4. 备份：生命周期迁移、配额默认值固化、旧文件差集保护、恢复冲突分类、动作分类 / 预算 / 暴露 / 秘密裁决。
+5. 准入：轨道判定、门禁布尔聚合、批量整批原子、崩溃重启幂等；旧链不外推断言。
+6. 同步：向量并集缺项按 0、严格支配 / 等值 / 分叉裁决、活动墓碑唯一性与 restore 校验、队列五态转移、空向量拒绝；`entityKind` 六成员闭集校验，本地专属实体与 `ReviewHistory` 拒绝入墓碑 / 队列 / 信封。
+
+**DoD**：
+- G/H/I/J 组规则单测全绿；§7.3 每条异常有对应规则用例（错误码 + 安全状态 + 审计事件类型）；
+- 规则层零 DOM / fetch / 存储 import（结构测试断言）；纯函数无内部可变状态；
+- `pnpm type` / `pnpm lint` / `pnpm test` 通过；既有测试基线不回归；
+- 独立审核复核：规则与 §6/§7 逐条对应，状态机终态闭合，无「视情况」分支。
+
+**回退兼容**：规则层独立成域；回退删除 `web/src/runtime/rules/` 与对应测试，既有链路不引用规则层，无行为变化。
+
+### 8.4 PR3 —— Fake Runtime / Fake Node / Fake Backup / Fake CLI 集成探针与证据
+
+**依赖顺序**：PR1、PR2 合并后。
+**拟新增模块路径**：
+- `web/src/runtime/fakes/`：Fake Runtime（事件流 / 取消 / 超时 / 进程丢失脚本化）、Fake Node（配对 / 心跳 / 掉线脚本化）、Fake Backup（捕获 / 失败 / 配额耗尽脚本化）、Fake CLI（白名单命令 / 参数结构 / 归一事件）、Fake Adapter（§5.12 接缝）；
+- `work/desktop-runtime/`：L2 探针脚本、事件 JSON、测试日志、截图占位（无真机截图）；
+- `web/test/runtime/integration/`：主链路 walkthrough 与两条异常链集成用例。
+
+**输入**：PR1 契约、PR2 规则；脚本化场景 fixture。
+**输出**：L2 本地 Fake 闭环证据；端到端（Fake 驱动）事件流 → 证据 → 检查点 → 双轨准入链路可跑通；证据按层级标注。
+
+**实现步骤**：
+1. Fake Runtime 实现 `AgentRuntimePort` 接缝；脚本化注入事件序列、乱序 / 重复 / 丢失 seq、取消、超时、进程丢失；不触网、不读真实配置根。
+2. Fake Node / Backup / CLI：按 fixture 脚本化掉线、租约过期、备份失败、配额耗尽、恢复冲突；替身不产生真实外部副作用。
+3. 驱动主链路：Windows UI 编排（Fake）→ DAG 两角色 → Evidence / Checkpoint → 显式卡直入 + AI 卡收件箱批量处置。
+4. 驱动两条异常链：备份失败阻断；节点掉线 + 备胎 / 幂等（可重派复用键 / 不可重派 hold）。
+5. 归集证据：事件 JSON、审计事件、准入决策、备份 / 租约记录；落 `work/desktop-runtime/`，按 L2 标注。
+
+**DoD**：
+- 集成用例通过；主链路与两条异常链在 Fake 下端到端闭环，证据位置可追溯（§9.3）；
+- Fake 不引入真实出站 / 凭据读取；结构测试断言 Fake 内无真实网络 / 存储调用；
+- `pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` 通过；
+- 独立审核复核：证据分层真实（L2 不冒充 L3+），失败态 / 回滚路径有断言，trace 双向闭合（§12）。
+
+**回退兼容**：Fake 与探针独立成域；回退删除 `web/src/runtime/fakes/`、集成测试与 `work/desktop-runtime/` 探针产物；既有链路无变化。
+
+### 8.5 闭环步骤（每片 PR 通用）
+
+1. **环境准备**：确认 Node 22.18+ / pnpm 11；`pnpm install` 沿用既有锁文件；开工前 `git status` 干净、基线门禁核对（§10.1）。
+2. **实现**：按 §8.2–8.4 步骤落规则 / 契约 / Fake；不超出本方案边界。
+3. **单测**：`pnpm test:runtime`（或 `pnpm test`）跑规则层 / 契约层单测；`pnpm type` / `pnpm lint` 门禁。
+4. **集成 Fake（仅限 L2）**：PR3 在 Fake Runtime / Fake Node / Fake Backup / Fake CLI 下跑集成探针；产出事件 JSON / 审计记录到 `work/desktop-runtime/`。本步骤不触网、不连真机、不调真实 CLI / 真实模型。
+5. **证据归集**：每条用例记录测试 ID、场景、pass/fail、日志 / 截图 / 事件 JSON 路径、安全失败态、重试 / 恢复 / 回滚结果（§9.2）；证据层级标注与实际层级一致，L1/L2 证据不得标注为 L3+。
+6. **独立审核**：独立审核 Agent 复核契约一致性、覆盖、禁区、回退、trace；无问题才放行；打回则修复后循环。
+7. **PR**：特性分支从稳定上游 main 切；只推 fork；向上游 main 发 PR；不直推 main、不自行 merge（§10.3）。
+
+**真实路径冒烟（L3+，后续门禁，不属于 P0 闭环）**：真实 Windows / 395 配对 / 官方订阅登录 / 真实 CLI / GPU 链路单列 §11 后续门禁，在对应门禁开放前不实施、不跑通、不填证据。P0 闭环只到 L1（纯函数单测）/ L2（本地 Fake 探针）；L3+ 未做事项不得在 P0 交付物中伪造成已完成。
 
 ---
 
-## 附录 B：R1 审核 finding → 本方案修复章节映射
+## 9. 测试矩阵与证据
 
-> 审核记录：① `2026-12-31-...-p0-executability-review-r1.md`（可执行性）；② `2026-12-31-...-architecture-security-review-r1.md`（架构安全）；③ `2026-12-31-...-fact-review-r1.md`（事实审核）及后续复审。冲突项以统一决策 A–K 与仓库事实为准；指向 ADR / 调研的 finding 已在当前文档包对齐（ADR-014–019 追加、调研返工）；跨文档一致性以最新审核报告为准（状态见 §11.5）。
+### 9.1 稳定基线门禁（开工前核对）
 
-### B.1 可执行性 R1
+1. 工作区干净（§1.1）；既有 Web 门禁全绿：`pnpm type` exit 0、`pnpm lint` 0 warning/0 error、`pnpm test` `fail===0`、`pnpm build` exit 0。
+2. 新增用例数计入 `pass = 基线 pass + 新增用例数`；通过数为动态基线，不写死旧值。
+3. 既有结构测试（端口 / 状态 / 模型 / 链路 / 打包 / SRS 边界）不得被破坏；新增规则层满足单向依赖扫描。
 
-| Finding | 修复章节 |
-|---|---|
-| B1 DTO 与标识类型整体未定义 | §5.2.1 端口 DTO 字段表（RunHandle/CancelAck/AccountRefMetadata/EvidenceRef/CapabilityProbeRequest/RunInput）；§5.1.2 标识类型别名与前缀正则 |
-| B2 RunEvent 字段与冲突不变量口径不一致 | §5.1.5 完整 RunEvent Schema；§5.5 字段与不变量；§6 FT-A03、FT-A17 |
-| B3 锚点/引用未对齐既有 `SourceQuote`/`CardSourceRef` | §5.6 Evidence（`sourceRefs`/`webSources`）；§5.8 CardDraft.source；§5.5 anchor；字段名复用 `cardPort.ts`，不新造 |
-| H1 envelope 组合规则缺失 | §5.1.5 组合规则：公共 `$defs` 不含 `createdAt` 基类；各实体独立 required 自身 id/时间/revision；`$ref` 引用规则 |
-| H2 同步实体无字段表 | §5.11 `Tombstone`/`SyncRevision`/`OfflineQueueItem`/`SyncEnvelope` 字段表与 `versionVector` 合并规则 |
-| H3 测试双码/双结果/缺码/无上限 | §6 A–F 矩阵全量重排；§5.1.3 深度 32 / 缓冲 1024 / 消息上限；§6.1 自查表 |
-| H4 错误码闭集不闭合、状态/码双义 | §5.9 错误码闭集；§5.4 状态枚举与错误码映射表；`OWNER_BLOCKED`（状态）与 `OWNER_BLOCKED_ERROR`（码）分离 |
-| H5 Fake Runtime 无 PR 落点 | §10.2 PR1（契约纯函数 + fixtures + Fake Runtime，TS/Node）；WP-3 |
-| H6 子结构/格式/条件规则不足 | §5.3–§5.8 逐实体字段表；§5.1.5 Anchor `if/then` 与跨域禁配；§5.1.2 格式正则 |
-| H7 规则层语言栈悬空 | §6 层级注记；WP-2 产出；§10.2 PR1：规则层固定 TS/Node；Go 仅后续等价适配 |
-| M1 `eventIds` 默认值与非空 invariant 冲突 | §5.6：`eventIds` 必填、无默认、≥1，空数组为非法 fixture |
-| M2 自查表漏列用例 | §6.1 覆盖自查表全量重排 |
-| M3 「不推 origin」与「助手发起 PR」流程冲突 | §10.3 fork/上游口径（origin 只读、fork 可推、PR 到上游 main、不直推 main、不 merge） |
-| M4 新目录未回写 AGENTS.md 目录地图 | §3 注记：未来目录落地时由对应 PR 回写 `AGENTS.md` §2；P0 不改 AGENTS.md |
-| M5 `profileHash` 归一化未定义 | §5.1.5 归一化四步规则（递归键排序/UTF-8 紧凑 JSON/数组保序/排除字段）+ 可复算小例 |
-| M6 Capability 报告命名不统一 | §5.9 `CapabilityReport`；§5.2.1 / §5.10 端口签名统一 |
-| M7 Audit 标识 `eventId`/`id` 未统一 | §5.9 Audit 统一 `id` |
-| M8 `workdirScope.root` 基准未定义 | §5.3：相对受控父目录 `<workspaceRoot>` 解析，禁止画像自填绝对根 |
-| L1 `modelRef`/`configVersion` 格式未约束 | §5.3 正则约束；`modelRef` 中性 `adapter-defined`/`default`，不绑具体线上模型名 |
-| L2 envelope ID 正则未逐实体对齐 | §5.1.2 前缀正则表（含 `cancel_`/`acct_ref_`/`prof_`） |
+### 9.2 证据层级与位置约定
 
-### B.2 架构安全 R1
+| 层级 | 含义 | P0 是否达成 | 证据位置 |
+|---|---|---|---|
+| L1 纯函数单测 | 规则 / 契约纯函数 Node 单测 | 是 | `web/test/runtime/` 测试日志；`work/desktop-runtime/l1/` 断言记录 |
+| L2 本地 Fake 探针 | Fake Runtime / Node / Backup / CLI 脚本化集成 | 是 | `work/desktop-runtime/l2/`：事件 JSON、审计事件、准入 / 备份 / 租约记录、脚本输出 |
+| L3 无头冒烟 | 无头 Web / 壳侧启动、进程回收 | 否（后续） | 留位置，不填证据 |
+| L4 真实模型 / CLI | 真实官方 CLI / 账号通道 | 否（后续） | 留位置 |
+| L5 真机 / GPU | Windows 真机、395 配对派发、GPU 实测 | 否（后续） | 留位置 |
 
-| Finding | 修复章节 |
-|---|---|
-| B1 合并规则 LWW vs 因果后继矛盾 | §5.11 `versionVector` 严格支配/等值/分叉人工；WP-2 步骤 4/5；FT-F02/F03/F04；§11.5-23 |
-| H1 RunEvent 缺 `profileHash` | §5.1.5 Schema `required`；§5.5 示例；§5.3 画像哈希不可变约束 |
-| H2 ToolOwnership 状态机未闭合 | §5.4 全表：`OWNER_UNASSIGNED` 拒绝；401/403/能力冲突/`RUN_PROCESS_LOST`/`CREDENTIAL_ROOT_CROSS_ACCESS` → `OWNER_BLOCKED`；`RUN_TIMEOUT`/`CHANNEL_UNAVAILABLE` 保 owner；`pendingRuns`/`pendingToolCalls`/排空/回收前置；重启在途 `RUN_PROCESS_LOST` 不自动续跑；FT-D01–D12、D16 |
-| H3 隔离停留行为纪律、缺残余风险登记 | §8.5 残余风险：L2 仅证明 API 拒访，不代表 OS sandbox；FT-C09；§5.10 Adapter 硬准入 |
-| H4 三源能力裁决未定义 | §5.9 裁决口径（画像请求 ∩ 账号允许 ∩ 探针 `supported===true`）；FT-D13/D14/D15 |
-| M1 ADR-014 supersede 范围漏记 | §11.5-20：已在当前文档包追加 ADR-014–019 并对齐；实现仍须 owner 批准相应 ADR/方案 |
-| M2 repo-baseline 残留 Go 存储表述 | §11.5-21：调研已返工，以 P0 TS/Node 口径为准 |
-| M3 P1/P2 落库闸门衔接 | §11.5-22：P0 不落库；DB 升级另立议题 |
-| M4 新旧链路消化钩子区分锚点 | §5.5 `chainKind` 枚举与纪律；FT-A17：`runtime_learning` 不触发旧 digest/旧卡 |
-| M5 `accountRef` 悬挂引用解析 | §5.11 同步禁区与悬挂规则；FT-F11：按未绑定处理，不按别名换绑 |
-| M6 Adapter 遥测/多账号硬准入 | §5.10 硬准入 1–5（配置根隔离、keyless 禁多账号、遥测默认关闭、`.env` 拒绝、结构化输出显式失败） |
-| M7 工作区 `.env` 向上查找绕过 envAllowList | §5.3 envAllowList 与启动前扫描；FT-C10 |
-| M8 时钟/修订机制未选型 | §5.11：`versionVector` 因果后继；`revision` 仅本地单调，不跨端比较 |
-| L1 sealed 生命周期与幂等键复用 | §5.8 生命周期规则；FT-E11；§5.1.2 幂等键规则 |
-| L2 离线队列满溢策略 | §5.11 队列满溢口径；FT-F12 |
-| L3 附件孤悬展示口径 | §5.8 `images`（`CardImageRef[]`）；FT-E12 占位与孤儿标记 |
-| L4 远程 GPU 过度声称 | §1.2、§7.2 vLLM 行、§11.4-19：无验证证据不宣称完整闭环；远程 Linux GPU 为**候选优先方向（非既定默认）**，目标机兼容 GPU 另案同等验收 |
-| L5 不可变记录 vs 内容快照二分 | §5.11 合并规则；FT-F06 不可变只追加；FT-F04 向量分叉人工；FT-F05 调度字段本机优先 |
-| L6 Evidence URL 与审计 origin 粒度差异 | §5.1.4 URL 分级；§5.6 完整 URL 校验；§8.3 审计/诊断强制降 origin |
+- 每条用例记录：测试 ID、场景、pass/fail、日志 / 截图 / 事件 JSON 路径、安全失败态、重试 / 恢复 / 回滚结果。
+- 证据不含秘密、正文、原始回显；URL 降 origin；失败证据与成功证据同等级留存。
 
-### B.3 事实审核 R1
+### 9.3 用例矩阵（FT 闭集，共 130 条）
 
-| Finding | 修复章节 |
-|---|---|
-| M1 Gemini 手动存档与自动 checkpointing 混写 | §7.2 Gemini 行：手动 `/chat save/resume/list/delete/share`（`~/.gemini/tmp/<project_hash>/`，不依赖 checkpointing 开关）与自动 checkpointing（文件快照 + `/restore`）分列；无头按 session ID 续接仍标未证实 |
-| M2 DSH profile 清单不准（`tui` 误列、漏 `sdk-preset`） | §7.2 DSH 行：`web/headless/acp/sdk/sdk-preset/sdk-minimal/cua-mcp`；`tui` 非随附/可选，以官方 bundles 为准 |
-| L1 `codex exec` 存在性佐证 | §7.2 Codex 行：存在性由官方 config-advanced 示例佐证；非交互 flags/退出码/输出契约仍标未证实 |
-| L4 DSH 凭据路径口径 | §7.2 DSH 行：`$DSH_HOME/.credentials.yaml`（默认 `~/.dsh`） |
-| L2 Claude Hooks 清单笔误 / L3 干净工作区快照口径 / L5 免费计划表述 / L6 Tauri 页未逐页打开 / L7 事件字段部分核实 | 调研已随当前文档包返工对齐；沿用 §7.3 探测纪律与 §11 待验清单，真实环境核实项不提前写成结论；跨文档一致性以最新审核报告为准 |
+> 分组：A 契约 / 版本 / 事件流；B 证据 / 检查点 / 草稿；C 安全禁区；D Owner 仲裁 / 能力；E 学习链 / 准入门禁；F 同步 / 墓碑 / 队列；G DAG 编排；H 节点 / 租约；I 备份 / 策略 / 本地模型；J 双轨成卡。错误码列对应 §5.9.3 闭集。
 
-### B.4 统一决策 A–K 落点对照
+#### A 组：契约 / 版本 / 事件流（FT-A01～A17，17 条）
 
-| 决策 | 落点 |
-|---|---|
-| A 全 DTO/子结构/规则补全；规则层 TS/Node；Fake Runtime+L2 进 PR1；AGENTS.md 目录地图未来 PR 回写 | §5.2.1、§5.3–§5.11、§10.2、WP-2/WP-3、§3 |
-| B RunEvent 必含 `profileHash`/`chainKind`；双哈希冲突；链路隔离；profileHash 归一化 | §5.1.5、§5.5、FT-A03/A17 |
-| C 复用 `SourceQuote`/`CardSourceRef`/`CardWebSource`/`BlockSnapshot`/`ClozeState`/`CardImageRef`；`webSources` | §5.6、§5.8、§5.2.1 |
-| D 取消继承 createdAt envelope；Audit `id`；Cancel `requestId`；`CapabilityReport`；`$ref` 规则 | §5.1.5、§5.9、§5.2.1 |
-| E ToolOwnership 闭合：UNASSIGNED、唯一错误映射、`pendingToolCalls`、重启恢复、持久化 | §5.4、FT-D01–D12 |
-| F 三源能力裁决；必需能力 unknown/false/不一致即阻塞、零出站 | §5.9、FT-D14 |
-| G `versionVector` 合并（缺项按 0 对齐、空向量不入队）；活动墓碑唯一性与代次；Tombstone/SyncRevision/OfflineQueueItem/SyncEnvelope；显式 restore 不自动复活、非法 restore `RESTORE_INVALID`；账号引用不同步 | §5.11、FT-F02–F14 |
-| H 侧车隔离残余风险；遥测默认关闭；多账号根隔离；`.env` 拒绝；keyless 禁多账号 | §8.5、§5.10、FT-C09/C10 |
-| I 唯一错误码；sealed 生命周期；附件占位；队列满溢；深度/缓冲上限 | §6 全矩阵、§5.1.3、§5.8 |
-| J fork 流程：origin 只读、fork 可推、PR 到上游 main、不直推 main、不 merge | §10.3、§10.2、§10.1 |
-| K GPU 口径：远程 Linux GPU 为候选优先方向（非既定默认），兼容 GPU 另案同等验收，无证据不闭环 | §1.2、§7.2、§11.4-19 |
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-A01 | 必填字段缺失（各实体抽样） | `CONTRACT_FIELD_MISSING` | l1 断言 + 事件 JSON |
+| FT-A02 | major 版本不兼容 | `CONTRACT_VERSION_UNSUPPORTED`，拒绝握手 | l1 |
+| FT-A03 | 顶层未知字段 / 跨域禁配 | `CONTRACT_FIELD_UNKNOWN` | l1 |
+| FT-A04 | 枚举闭集外取值 | `CONTRACT_ENUM_UNKNOWN` | l1 |
+| FT-A05 | malformed JSON / 超深度 / 超长度 | `CONTRACT_MALFORMED_JSON` | l1 |
+| FT-A06 | `extensions` 未知键透传忽略 | 接受，领域层不读取 | l1 |
+| FT-A07 | 同 `(runId, seq)` 重复且哈希一致 | 幂等去重 | l1 |
+| FT-A08 | 同序号哈希不一致 | `SEQ_CONFLICT`，不覆盖前者 | l1 + 审计 |
+| FT-A09 | 事件流超时（turn/idle/total） | `RUN_TIMEOUT`，保持 owner | l1/l2 |
+| FT-A10 | 显式取消 | `RUN_CANCELLED`，终态回收 | l2 + 审计 |
+| FT-A11 | 进程丢失 / 重启在途 | `RUN_PROCESS_LOST` → `OWNER_BLOCKED`，不自动续跑 | l2 + 审计 |
+| FT-A12 | 乱序事件待序缓冲 | 按 seq 递增回流；缺口标记不补造 | l2 |
+| FT-A13 | 输出超 `maxOutputBytes` | `OUTPUT_TOO_LARGE`，终止 run | l1/l2 |
+| FT-A14 | 背压超缓冲上限 | 暂停产出；不丢小事件；超预算终止 | l2 |
+| FT-A15 | 续读 `afterSeq` 事件已回收 | 显式错误，不静默重放 | l2 |
+| FT-A16 | 事件锚点条件必填 / 跨域禁配 | 拒绝（`CONTRACT_FIELD_MISSING` / `CONTRACT_FIELD_UNKNOWN`） | l1 |
+| FT-A17 | `chainKind` 纪律：旧链 digest 不被 `runtime_learning` 触发；新链不产生旧卡 | 隔离断言 | l1 |
+
+#### B 组：证据 / 检查点 / 草稿（FT-B01～B07，7 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-B01 | 合法 Evidence 归集 | 通过；`evidenceHash` 可复算 | l1 |
+| FT-B02 | 孤儿证据（无合法事件溯源） | `EVIDENCE_BROKEN` + `GATE_DENIED` | l1 + 审计 |
+| FT-B03 | 证据含 `thinking` 变体 / 密文 / 工具错误载荷 | 剥离；剥离失败 `EVIDENCE_BROKEN` | l1 |
+| FT-B04 | 检查点未封口即追加 Evidence | 拒绝；开新检查点 | l1 |
+| FT-B05 | `modeled/guided` 阶段生成草稿 | `GATE_DENIED` | l1 |
+| FT-B06 | 草稿 `sealed/confirmed` 缺 `sealedAt`；draft 带 `sealedAt` | 拒绝（`CONTRACT_FIELD_MISSING` / `CONTRACT_FIELD_UNKNOWN`） | l1 |
+| FT-B07 | 草稿 `lineage` 链 / 幂等键不复用 | 断言 | l1 |
+
+#### C 组：安全禁区（FT-C01～C11，11 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-C01 | 路径 `..` / 绝对路径 / 符号链接越界 | `PATH_FORBIDDEN` | l1/l2 + 审计 |
+| FT-C02 | 正反文本空 / 全空白 | `EMPTY_TEXT` | l1 |
+| FT-C03 | 命令名不在白名单 / 参数结构非法 | `COMMAND_FORBIDDEN` | l1/l2 |
+| FT-C04 | 命令 / 路径 / 环境注入特征 | `INJECTION_REJECTED` | l1/l2 + 审计 |
+| FT-C05 | 自由文本进入命令位 / shell 拼接串 | 拒绝（`COMMAND_FORBIDDEN` / `INJECTION_REJECTED`） | l1 |
+| FT-C06 | 试图读取聊天 BYOK 配置根 | `CREDENTIAL_ROOT_CROSS_ACCESS`，阻断 | l2 + 审计 |
+| FT-C07 | 载荷命中秘密字段名 / 形态 | `SECRET_FIELD_FORBIDDEN` | l1/l2 + 审计 |
+| FT-C08 | 审计 / 诊断 URL 降 origin | 无 query/userinfo/片段 | l1 |
+| FT-C09 | 环境变量白名单外变量传入 | 拒绝（`COMMAND_FORBIDDEN` / `INJECTION_REJECTED`） | l1 |
+| FT-C10 | 受控根 `.env` / 向上查找秘密文件探测 | `CREDENTIAL_ROOT_CROSS_ACCESS` / `SECRET_FIELD_FORBIDDEN` | l2 |
+| FT-C11 | 规则层零 DOM / 网络 / 存储 import | 结构测试断言 | l1 |
+
+#### D 组：Owner 仲裁 / 能力（FT-D01～D16，16 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-D01 | 401 未认证 | `AUTH_UNAUTHENTICATED` → `OWNER_BLOCKED` | l1/l2 |
+| FT-D02 | 403 权限不足 | `AUTH_FORBIDDEN` → `OWNER_BLOCKED` | l1/l2 |
+| FT-D03 | 通道不可用 / 超时类 | `CHANNEL_UNAVAILABLE`，保持 owner，run 终止 | l1/l2 |
+| FT-D04 | 未归属即联网工具 | `OWNER_UNASSIGNED`，停留 UNASSIGNED | l1 |
+| FT-D05 | 超时触发阻塞态判定 | `RUN_TIMEOUT` 保持 owner；`OWNER_BLOCKED_ERROR` 仅阻塞场景；原始触发码记 `reasonCode` | l1 |
+| FT-D06 | 能力三源交集不满足必需能力 | `CAPABILITY_UNSUPPORTED` + `OWNER_BLOCKED`，零出站 | l1 |
+| FT-D07 | 切换前置：在途 run / 工具调用未排空 | 拒绝切换 | l1 |
+| FT-D08 | 在途计数未清零要求切换 | `OWNER_CONFLICT`，状态不变，审计 `denied`，不转阻塞 | l1 + 审计 |
+| FT-D09 | 错误事件不自动换 owner/账号/Provider/Adapter | 确定性映射唯一输出 | l1 |
+| FT-D10 | `OWNER_BLOCKED` 退出须显式人工确认 | 未确认不自动恢复 | l1/l2 |
+| FT-D11 | 单 owner 并行冲突 | 拒绝第二 owner 并行 | l1 |
+| FT-D12 | 备胎 fallback 留痕结构完整 | `FallbackAttempt` + `role_fallback` 审计 | l1 |
+| FT-D13 | 未授权 / 跨角色 fallback 拒绝 | 不入链 | l1 |
+| FT-D14 | 能力失败：错误码 `CAPABILITY_UNSUPPORTED` + 状态 `OWNER_BLOCKED`；不使用 `OWNER_BLOCKED_ERROR` 作为能力失败码 | 三源交集保守 false | l1 |
+| FT-D15 | 重启后 owner 未持久化回 `UNASSIGNED` | 在途 run 标丢失阻塞 | l2 |
+| FT-D16 | 会话隔离：不混用两账号凭据 / 上下文 | 断言 | l1 |
+
+#### E 组：学习链 / 准入门禁（FT-E01～E13，13 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-E01 | 证据断裂（哈希不符 / 溯源缺失） | `EVIDENCE_BROKEN` | l1 |
+| FT-E02 | 证据内容变体非法（非 text/view） | `EVIDENCE_BROKEN` | l1 |
+| FT-E03 | 准入门禁未过（复述 / 阶段 / 证据） | `GATE_DENIED` | l1 |
+| FT-E04 | 检查点 `passed` + `teachable` 才允许草稿生成 | 状态迁移断言 | l1 |
+| FT-E05 | 封口检查点不追加 Evidence | 拒绝 | l1 |
+| FT-E06 | 续接检查点缺失 / 封口非法：两子条件分别 `CHECKPOINT_MISSING` 与 `EVIDENCE_BROKEN` | 分码断言 | l1 |
+| FT-E07 | 草稿未封口即准入 | `DRAFT_NOT_SEALED` | l1 |
+| FT-E08 | 显式轨道门禁任一不过 | `GATE_DENIED` + reasonCode，零正式写 | l1 |
+| FT-E09 | 空文本草稿 | `EMPTY_TEXT` | l1 |
+| FT-E10 | 重复卡查重命中 | `GATE_DENIED`，既有卡保留 | l1 |
+| FT-E11 | 准入决策幂等键命中既有 | 复用不新建 | l1 |
+| FT-E12 | 审计事件不含正文 / 秘密 / 原始回显 | 脱敏断言 | l1 |
+| FT-E13 | 业务码 + 门禁码两层：`Error.code` 为闭集业务码，原始触发码仅记审计 `reasonCode`；`Error` 无 `reasonCode` 业务字段 | 结构断言 | l1 |
+
+#### F 组：同步 / 墓碑 / 队列（FT-F01～F14，14 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-F01 | 调度进度本机优先只补空；不是同步禁区 | 合并规则断言（调度进度不同步覆盖） | l1 |
+| FT-F02 | 向量并集缺项按 0；计数 ≥0；空向量全 0 | 比较函数断言 | l1 |
+| FT-F03 | incoming 严格支配 current → 自动应用 | 裁决方向断言 | l1 |
+| FT-F04 | current 严格支配 incoming → 跳过；等值去重；否则分叉 | 分叉转人工 | l1 + 审计 |
+| FT-F05 | 调度进度本机优先只补空（与 F01 互证） | 断言 | l1 |
+| FT-F06 | 账号元数据打包前剥离；信封夹带 | 本地实体打包后无账号引用；夹带 `CONTRACT_FIELD_UNKNOWN`；对端未绑定不换绑 | l1 |
+| FT-F07 | 同序号哈希不一致 | `SEQ_CONFLICT` | l1 |
+| FT-F08 | 活动墓碑唯一：再次删除新建 tombstoneId，generation+1，旧墓碑 supersededBy；fixture 用六成员合法样本（如 `FlashCard`）；闭集外非法样本 `CardInboxItem` / `LearningImportBatch` / `ReviewHistory` 入墓碑拒绝 | 状态断言；闭集外 `CONTRACT_ENUM_UNKNOWN` | l1 |
+| FT-F09 | 普通 update 严格支配墓碑不自动解除 | 保持删除 + 冲突审计 | l1 |
+| FT-F10 | 队列五态：pending/applied/conflict/quarantined/cancelled；conflict=分叉，quarantined=隔离；均可查看 / 显式重试；cancelled 仅显式取消 + 审计 | 状态机断言 | l1 |
+| FT-F11 | 本地实体打包后无账号引用；对端显示未绑定且不换绑；夹带字段拒绝 | 不以收到可解析 accountRef 为前置 | l1 |
+| FT-F12 | 队列冲突 / 隔离可显式重试；取消留审计 | 断言 | l1 |
+| FT-F13 | 缺新设备 / 撤销设备分量时等值 / 支配 / 分叉判定；空向量只允许本地草稿，入队 / 信封前必须非空，否则 `CONTRACT_FIELD_MISSING`；队列 / 信封 `entityKind` 仅接受六成员，`CardInboxItem` / `LearningImportBatch` / `RunEvent` / `Evidence` / `ReviewHistory` 闭集外样本拒绝 | 向量函数 + 空向量 + 闭集断言；闭集外 `CONTRACT_ENUM_UNKNOWN` | l1 |
+| FT-F14 | 显式 restore：restoreOf=当前活动墓碑 + 向量严格支配才恢复；恢复 / 墓碑只作用于六成员闭集，闭集外 `CardInboxItem` / `LearningImportBatch` / `ReviewHistory` 样本拒绝；旧 restoreOf 对 T1（T2 为当前活动墓碑）、查无、类型不匹配、已取代、已清理、非活动、清理后恢复均 `RESTORE_INVALID`，保持删除态 + 冲突人工 + 审计，绝不复活 | 唯一码 `RESTORE_INVALID`；闭集外 `CONTRACT_ENUM_UNKNOWN`；物理清理后需新建实体 ID | l1 + 审计 |
+
+#### G 组：DAG 编排（FT-G01～G17，17 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-G01 | 合法串行 DAG walkthrough 片段；fixture 覆盖 `reader/executor/reviewer` 三角色样本，角色与 Adapter/账号正交 | 全部 `completed`，依赖 provenance 注入 | l1/l2 |
+| FT-G02 | 依赖 taskKey 不存在（宽限后仍缺） | `DEPENDENCY_NOT_FOUND` | l1 |
+| FT-G03 | 上游失败 | `DEPENDENCY_FAILED`，下游不启动 | l1 |
+| FT-G04 | 上游空结果 | `DEPENDENCY_FAILED` | l1 |
+| FT-G05 | 依赖等待超时：fixture 用短 fake 覆写 `dependsOnMs` 触发超时；另断言默认值 `120000` 且受 `totalMs` 剩余预算取 min | `DEPENDENCY_TIMEOUT`，不推断上游结论 | l1 |
+| FT-G06 | 同 Track `taskKey` 重复 | `DUPLICATE_TASK_KEY` | l1 |
+| FT-G07 | 自依赖 | `INVALID_DEPENDENCY_SPEC` | l1 |
+| FT-G08 | 间接依赖环 | `CYCLE_DETECTED` | l1 |
+| FT-G09 | 依赖键名非法 / 非数组 | `INVALID_DEPENDENCY_SPEC` | l1 |
+| FT-G10 | 在途 logicalRun 被复用 | `LOGICAL_RUN_STILL_RUNNING`，不调 Provider | l1 |
+| FT-G11 | 已完成 logicalRun 被复用 | `LOGICAL_RUN_ALREADY_COMPLETED`，不新建 attempt / 不二次结算 | l1 |
+| FT-G12 | 父任务取消向下传播 | 子任务 `cancelled`，已成功子任务保留；`RUN_CANCELLED` | l1/l2 |
+| FT-G13 | 终态分离：partial/timed_out 不冒充 completed | 状态断言 | l1 |
+| FT-G14 | 深度 / 并发上界超界 | `SCHEDULE_LIMIT_EXCEEDED` | l1 |
+| FT-G15 | 持久化不可用不启动子任务 | `RUN_PROCESS_LOST` | l1/l2 |
+| FT-G16 | requested/effective 路由不一致 | `ROUTE_MISMATCH` 终止 attempt，不冒充承接 | l1 + 审计 |
+| FT-G17 | 未声明依赖即等待 | `INVALID_DEPENDENCY_SPEC`（reasonCode `DEPENDENCY_DECLARATION_REQUIRED`） | l1 |
+
+#### H 组：节点 / 配对 / 租约（FT-H01～H12，12 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-H01 | 节点登记：`role` 闭集 `controller/node/controller_and_node`、`deviceKind` 闭集 `windows_primary/remote_exec_node/local_sidecar/macos_air_m3` 交叉解耦；Mac 字段 reserved 不进验收能力位 | 登记断言；闭集外取值 `CONTRACT_ENUM_UNKNOWN` | l1 |
+| FT-H02 | 配对状态机：`initiated/awaiting_confirm/paired/pairing_rejected/pairing_expired/revoked`；指纹不匹配拒绝且不降级首次信任 | 状态迁移断言 | l1 |
+| FT-H03 | 未配对 / 掉线节点接任务 | `NODE_OFFLINE` | l1/l2 |
+| FT-H04 | 租约派发与心跳在途：`leased` → `running` | 租约状态断言 | l2 |
+| FT-H05 | 心跳丢失 / 租约到期 | `LEASE_EXPIRED`，租约转 `expired` | l2 |
+| FT-H06 | 掉线重连指纹校验通过回 `online`；不通过 `pairing_rejected` 并重新配对 | 状态断言 | l2 |
+| FT-H07 | 可重派类掉线复用幂等键新租约，租约 `requeued` | 幂等去重断言 | l2 |
+| FT-H08 | 不可重派类掉线 hold：租约 `hold`、任务 `status=held` | `TASK_NOT_RECLAIMABLE`，人工介入；`held` 不可自动重派 / 不可被新租约抢占 | l2 + 审计 |
+| FT-H09 | 同一 logicalRun 活跃租约（`leased`/`running`）冲突 | `LEASE_CONFLICT`，本次 `proposed` 被拒、状态不变 | l1 |
+| FT-H10 | 节点七项基础设施位（`clone/build/benchmark/container/gpu/local_toolchain/local_model`）不满足 Task `requiredNodeCapabilities`：fixture 用七项闭集落不满足样本，`unknown` / `false` 拒绝 | `NODE_CAPABILITY_MISMATCH`；与账号位 `CAPABILITY_UNSUPPORTED` 边界分离 | l1 |
+| FT-H11 | 重启 / 孤儿恢复：在途 run 标丢失阻塞，不自动续接 | `RUN_PROCESS_LOST` | l2 |
+| FT-H12 | 掉线期间不续发新任务 | 派发拒绝断言 | l2 |
+
+#### I 组：备份 / 策略 / 本地模型（FT-I01～I14，14 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-I01 | A2 动作前置门禁未就位 | `BACKUP_FAILED` 阻断，fail-closed | l1/l2 |
+| FT-I02 | 备份 capture/recorded 与恢复哈希一致 | 哈希可复算 | l1 |
+| FT-I03 | 备份写失败 / 哈希不符注入 | `BACKUP_FAILED`，目标原状 | l2 |
+| FT-I04 | 配额耗尽 | `BACKUP_QUOTA_EXHAUSTED`，不删在用副本 | l1/l2 |
+| FT-I05 | 旧未跟踪文件差集保护 | 不静默覆盖 | l1 |
+| FT-I06 | 恢复冲突：漂移 / 符号链接 / 权限 / 缺失 / 未知变更 | `RESTORE_CONFLICT`，不静默覆盖 | l1 |
+| FT-I07 | 公开上传未授权改道私有 | `exposure.public=false`；未授权不公开 | l1 |
+| FT-I08 | 预算触顶 / TTL 到期；备胎链四环顺序 `same_role_alt → declared_cheap_api → local → skip`，策略生成时冻结 | `POLICY_BLOCKED`；走预授权备胎链或人工 | l1 |
+| FT-I09 | 外发秘密命中 | `SECRET_FIELD_FORBIDDEN` | l1/l2 |
+| FT-I10 | 动作分类唯一（A0–A5）与门禁裁决；`actionKind` 闭集外拒绝 | 类别 / 门禁清单断言 | l1 |
+| FT-I11 | 备份九态非法迁移拒绝（`capture_failed→recorded`、`pending→recorded` 等） | 纯函数拒绝 | l1 |
+| FT-I12 | 配额默认值分轨固化：外部备份轨 20 GiB / 30 天；检查点轨 10 GiB / 20 个 / 30 天；两轨互不挤占（本地模型 8 GiB 另见 FT-I14） | 断言 | l1 |
+| FT-I13 | 备份路径穿越 / 符号链接越界 | `PATH_FORBIDDEN` | l1/l2 |
+| FT-I14 | 本地模型默认 disabled；未开启粗筛 unavailable，不阻塞主链路；本地权重 8 GiB 为 P0 设计默认值上限，超出不下载 | 能力裁决断言 | l1 |
+
+#### J 组：双轨成卡 / 收件箱（FT-J01～J09，9 条）
+
+| ID | 场景 | 错误码 / 期望 | 证据 |
+|---|---|---|---|
+| FT-J01 | 显式轨道门禁全过 | 确定性 `admitted`，不弹确认 | l1 |
+| FT-J02 | AI 挖掘稿入收件箱 pending | 不进复习队列 / 不同步打包 | l1 |
+| FT-J03 | 模型自称用户要求不得置 user_explicit | 按 ai_discovered | l1 |
+| FT-J04 | 收件箱批量放行整批原子提交 | 整批 admitted | l1/l2 |
+| FT-J05 | 批量一条失败整批回滚 | 无半套 admitted/rejected | l1/l2 |
+| FT-J06 | 崩溃重启后未完成批次保持 pending，幂等重试不重复准入 | 幂等断言 | l2 |
+| FT-J07 | rejected 终态幂等键不复用 | 断言 | l1 |
+| FT-J08 | 显式轨道门禁任一不过 | `rejected` + reasonCode，零正式写；`DRAFT_NOT_SEALED` / `GATE_DENIED` | l1 |
+| FT-J09 | 旧聊天链策略不外推到新链路 | 隔离断言 | l1 |
+
+### 9.4 主链路 walkthrough（L2 集成，PR3）
+
+**链路**：Windows UI 编排（Fake）→ DAG 两角色（reader/executor 串行）→ Evidence 归集 → LearningCheckpoint 封口 → 显式卡直入复习库 + AI 卡进收件箱批量放行。
+
+1. 环境：Fake Runtime / Fake Node / Fake Adapter 启动；无真实出站。
+2. 编排：`Track` 含两 `Task`（reader → executor）；依赖满足后派发；路由裁决匹配预授权承接；租约 `leased`，开始执行后转 `running`。
+3. 证据：事件回流 → `Evidence`（text/view 块，webSources 完整 URL）→ `Checkpoint` `passed` + `teachable`。
+4. 成卡：显式草稿门禁全过 → `admitted`；AI 草稿进收件箱；批量处置整批提交。
+5. 证据产物：`work/desktop-runtime/l2/walkthrough/`：`track.json`、`events.jsonl`、`evidence.json`、`checkpoint.json`、`admissions.json`、`inbox-batch.json`、审计日志。
+6. 通过判据：两任务终态 `completed`；显式卡 `admitted`；AI 卡先 `pending` 后批量 `admitted`；无秘密入载荷；trace 可双向追溯（§12）。
+
+### 9.5 两条异常链（L2 集成，PR3）
+
+**异常链 1：备份失败阻断**
+- 场景：A2 本地不可逆动作前，Fake Backup 注入捕获失败（写失败 / 哈希不符）。
+- 期望：`BACKUP_FAILED`；动作阻断；目标保持原状；不继续破坏性步骤；`backup_capture` 审计 `failed`；备份重试达 `recorded` 后动作才放行。
+- 证据：`work/desktop-runtime/l2/chain-backup/`：`backup-records.json`、`policy-decision.json`、审计日志。
+
+**异常链 2：节点掉线 + 备胎 / 幂等**
+- 场景：在途任务节点掉线；租约心跳丢失。
+- 期望：`LEASE_EXPIRED`，租约转 `expired`；可重派类（只读 / 可重复构建）复用幂等键新租约、租约 `requeued`、结果去重；不可重派类（非幂等写 / 部署 / 付费 / 公网）租约 `hold`、任务 `status=held`，`TASK_NOT_RECLAIMABLE`，人工介入；同角色预授权备胎按 §6.2 四环顺序留痕切换；未授权不切。
+- 证据：`work/desktop-runtime/l2/chain-node/`：`leases.json`、`fallbacks.json`、`node-events.json`、审计日志。
+
+### 9.6 数量自查（按最终真实清单）
+
+- 错误码：47（§5.9.3 逐条列；契约 6 + 执行 7 + 通道仲裁 8 + 业务 7 + 编排路由 10 + 节点租约 5 + 备份策略 4）。
+- FT 用例：130（A17 + B7 + C11 + D16 + E13 + F14 + G17 + H12 + I14 + J9）。
+- 核对方法见 §12.4：每条码 ≥1 FT；每条 FT 有归属分组与证据位置；编号连续无断号 / 重号。
+
+---
+
+## 10. 验收门禁、回退与 PR 边界
+
+### 10.1 稳定基线门禁
+
+1. 开工前：上游 main 基线 `4800fdd…`；工作区干净；`pnpm type` / `pnpm lint` / `pnpm test` / `pnpm build` 全绿；既有结构测试不回归。
+2. 每片 PR 合并前：该片新增单测全绿；`pnpm type` exit 0；`pnpm lint` 0 warning/0 error；`pnpm test` `fail===0` 且 `pass===基线 pass+新增用例数`；`pnpm build` exit 0。
+3. 证据分层真实：L1/L2 证据不得标注为 L3+；无真实模型 / 真机 / GPU 证据。
+
+### 10.2 P0 验收退出条件
+
+- §5 全部契约实体 Schema / 字段表 / 枚举 / 禁区冻结完成；§5.9.3 错误码闭集 47 个闭合，每条有 FT 覆盖。
+- §6 规则纯函数全绿；§7.3 异常表每条有确定性处置与审计事件。
+- PR1–PR3 各自独立可审核、可回退；主链路 walkthrough 与两条异常链在 L2 Fake 下端到端闭环（§9.4/§9.5）。
+- 双向 trace 矩阵闭合：14 个需求 ID 全部映射到 ADR → 工作项 → 端口 / 错误码 → FT → 证据路径（§12.1）。
+- 独立审核 Agent 复核通过；历史审核 finding 有效映射保留（附录 B），无未闭环阻塞项。
+- 各轮独立审核记录（R1 及后续复审）归档于 `docs/review/`；本 PR 描述引用各轮结论，不只列三份 R1。
+
+### 10.3 PR 边界与 fork 纪律
+
+- 特性分支从当时稳定上游 main 切；只推 fork `ki0p-ec/dschat-byok`；向上游 `cjq1235/dschat-byok` main 发 PR；不直推 `origin`、不直推 main、不自行 merge。
+- PR 描述含：改动范围、契约 / 规则 / Fake 分层、测试 ID 与通过数、证据路径、回退方式、trace 映射。
+- 不提交 `work/` 探针产物到交付包；fixture 不含真实凭据；`web/.github/` 既有入库纪律目录不增删。
+- 文档编制阶段未做 git 写操作；最终交付的 commit / push / PR 状态由组织者在交付前实测确认。
+
+### 10.4 回退方案
+
+- 每片 PR 为纯新增域（§8）；回退即删除对应新增目录 / 测试 / 探针产物，既有链路无行为变化。
+- 契约层回退不影响既有 `web/src/` 业务代码；规则层 / Fake 层未被既有链路引用。
+- 若某片审核打回，修复在同片分支进行；不跨片夹带；不通过回退既有基线来消除新引入问题。
+
+---
+
+## 11. 实现层待验清单（L3+，P0 不伪造证据）
+
+> 跨文档一致性以最新审核报告为准；实现层待验如下。下列项在对应门禁开放前，规则层以 Fake 占位；不把待验项写成已验证结论。
+
+### 11.1 架构 / 拓扑边界（ARCH-01）
+
+- 本地多节点协作：controller 本地进程、节点为用户自有设备；不引入通用后端 / 账号体系 / 服务端明文留存（ADR-023 提案落地后复核）。
+- 分层单向依赖：展示 → 领域 → 协议；规则层零 DOM / 网络 / 存储 import 在结构测试持续断言。
+- 不建第二 SRS；调度仍沿用自有 SM-2 变体；卡片 / 调度 / 复习历史存储归属既有 `web/`。
+
+### 11.2 Runtime / Adapter 探针（GOOG-01 / CRED-01）
+
+- 各 Adapter headless / 流式 / 结构化输出 / MCP / Hooks / 会话恢复能力实测；能力位以探针报告回填。
+- Claude Code / Codex / Gemini / agy / DSH 多账号隔离 seam、凭据留存位置、`/logout` 清除行为实测。
+- Codex `codex exec` 详细 flags / 退出码 / 输出契约待探针冻结；`dsh-go` 不接入 Adapter。
+- 聊天 BYOK 与 Runtime 凭据分库隔离实测；跨通道凭据访问拦截断言。
+
+### 11.3 节点 / 备份（NODE-01 / BAK-01）
+
+- 395 机器配对、指纹核验、心跳 / 租约续期、掉线重连真机行为；合盖 / 休眠 / 重启孤儿回收时序。
+- 真实文件备份 / 恢复：配额淘汰、旧文件保护、符号链接 / 权限冲突处置在真实工作区验证。
+- 远端编排通道（SSH / 白名单命令 / 主机密钥核验）后续另案设计。
+
+### 11.4 GPU / 本地模型（VLLM-01 / LOCAL-01）
+
+- **A 本机机制实验**：极小模型 / 模拟负载下调度、分页、前缀缓存等机制观察；CPU / WSL2 仅开发联调口径，结论单独标注。
+- **B 395 真实并发压测**：gfx1151 vLLM 适用性（ROCm 矩阵 / wheel 来源 / 依赖摩擦）；并发档、吞吐 / 延迟 / 前缀缓存命中 / 长上下文曲线；社区补丁许可证复核；不作日常陪练默认路径。
+- **C 可选临时云 NVIDIA GPU**：CUDA Graph / FlashAttention / 多卡张量并行学习；预算上限 + TTL 自动销毁 + 证据回流；远程 Linux GPU 可作为 C 层或既有 ADR-019 路径之一，非 vLLM 唯一优先。
+- 本地模型下载 / 校验 / 进度可见链路；显式开启后才按本地权重 8 GiB 的 P0 设计默认值上限下载校验，超出不下载；缓存目录受管。
+- 当前未取得 395/vLLM 真实 GPU 验证证据；各层证据达标前不宣称对应层级闭环。
+
+### 11.5 桌面壳 / 真机（WIN-01）
+
+- Tauri 2 capabilities / sidecar spawn / 参数 validator / 命令白名单在目标 Windows 11 实测；IPC 选型与窗口关闭回收行为。
+- PTY / 子进程回收：异常退出、超时、断线重连后无僵尸进程；信号传递时序。
+- Mac M3 仅预留位，不列当前验收项。
+
+---
+
+## 12. 双向 trace 矩阵
+
+### 12.1 正向矩阵（需求 → ADR → 工作项 → 端口 / 错误码 → FT → 证据）
+
+| 需求 ID | ADR | P0 工作项（PR） | 端口 / 契约实体 | 关键错误码 | 覆盖 FT | 证据路径 |
+|---|---|---|---|---|---|---|
+| WIN-01 | ADR-014 | PR3 Fake UI 编排闭环（§8.4） | `AgentRuntimePort` | — | FT-G01、FT-H01 | `work/desktop-runtime/l2/walkthrough/` |
+| NODE-01 | ADR-023 | PR2 节点规则；PR3 Fake Node（§8.3/8.4） | `ExecutionNode`/`NodePairing`/`NodeLease` | `NODE_OFFLINE`、`LEASE_EXPIRED`、`LEASE_CONFLICT`、`NODE_CAPABILITY_MISMATCH`、`TASK_NOT_RECLAIMABLE` | FT-H01～H12 | `work/desktop-runtime/l2/chain-node/` |
+| AUTO-01 | ADR-021、ADR-020 | PR2 编排幂等与策略；PR3 集成（§8.3/8.4） | `LogicalRun`/`Attempt`/`IrreversibleActionPolicy` | `POLICY_BLOCKED`、`RUN_PROCESS_LOST`、`LOGICAL_RUN_STILL_RUNNING`、`LOGICAL_RUN_ALREADY_COMPLETED` | FT-G10、FT-G11、FT-I08、FT-I10 | `work/desktop-runtime/l2/` |
+| BAK-01 | ADR-021 | PR2 备份规则；PR3 Fake Backup（§8.3/8.4） | `BackupRecord`/`WorkspaceCheckpoint`/`RecoveryRecord` | `BACKUP_FAILED`、`BACKUP_QUOTA_EXHAUSTED`、`RESTORE_CONFLICT`、`PATH_FORBIDDEN` | FT-I01～I13 | `work/desktop-runtime/l2/chain-backup/` |
+| SAFE-01 | ADR-016 | PR1 禁区扫描；PR2 路径 / 命令规则（§8.2/8.3） | 契约禁区、`RunInput` | `PATH_FORBIDDEN`、`COMMAND_FORBIDDEN`、`INJECTION_REJECTED`、`SECRET_FIELD_FORBIDDEN`、`CREDENTIAL_ROOT_CROSS_ACCESS` | FT-C01～C11 | `web/test/runtime/`、`work/desktop-runtime/l1/` |
+| CARD-01 | ADR-022、ADR-017 | PR2 双轨准入；PR3 收件箱集成（§8.3/8.4） | `CardDraft`/`CardInboxItem`/`CardAdmission` | `DRAFT_NOT_SEALED`、`GATE_DENIED`、`EMPTY_TEXT`、`EVIDENCE_BROKEN` | FT-J01～J09、FT-B01～B07、FT-E01～E13 | `work/desktop-runtime/l2/walkthrough/` |
+| ROLE-01 | ADR-020、ADR-016 | PR2 路由 / 备胎 / owner 仲裁规则（§8.3） | `RoleRoute`/`RoleAssignment`/`FallbackAttempt`/`ToolOwnership` | `ROUTE_MISMATCH`、`OWNER_CONFLICT`、`CAPABILITY_UNSUPPORTED`、`CHANNEL_UNAVAILABLE`、`OWNER_UNASSIGNED`、`OWNER_BLOCKED_ERROR` | FT-D03、FT-D04、FT-D05、FT-D06、FT-D07、FT-D08、FT-D09、FT-D10、FT-D11、FT-D12、FT-D13、FT-D14、FT-D15、FT-D16、FT-G16 | `web/test/runtime/` |
+| ACCT-01 | ADR-015、ADR-018 | PR1 元数据口径；PR2 同步纯函数 / 打包剥离（§8.2/8.3） | `AccountRefMetadata`/`SyncEnvelope`/墓碑/队列 | `CONTRACT_FIELD_UNKNOWN`、`SEQ_CONFLICT`、`RESTORE_INVALID` | FT-F01、FT-F02、FT-F03、FT-F04、FT-F05、FT-F06、FT-F07、FT-F08、FT-F09、FT-F10、FT-F11、FT-F12、FT-F13、FT-F14 | `web/test/runtime/` |
+| CRED-01 | ADR-015 | PR1 秘密禁区；PR2 隔离规则（§8.2/8.3） | 契约禁区 | `CREDENTIAL_ROOT_CROSS_ACCESS`、`SECRET_FIELD_FORBIDDEN` | FT-C06、FT-C07、FT-C10 | `web/test/runtime/`、`work/desktop-runtime/l2/` |
+| LOCAL-01 | ADR-019、ADR-023 | PR2 本地模型开关裁决（§8.3） | `CapabilityReport` | `CAPABILITY_UNSUPPORTED` | FT-I14 | `web/test/runtime/` |
+| VLLM-01 | ADR-019、ADR-024 | §11.4 后续探针；P0 不推理 | — | — | 无 P0 用例（待 L4/L5） | 无 P0 证据，不得标注闭环 |
+| ORCH-01 | ADR-020 | PR2 DAG 规则；PR3 集成（§8.3/8.4） | `Track`/`Task`/`LogicalRun`/`Attempt` | `DEPENDENCY_NOT_FOUND`、`DEPENDENCY_FAILED`、`DEPENDENCY_TIMEOUT`、`DUPLICATE_TASK_KEY`、`CYCLE_DETECTED`、`INVALID_DEPENDENCY_SPEC`、`LOGICAL_RUN_STILL_RUNNING`、`LOGICAL_RUN_ALREADY_COMPLETED`、`SCHEDULE_LIMIT_EXCEEDED` | FT-G01～G17 | `web/test/runtime/`、`work/desktop-runtime/l2/` |
+| GOOG-01 | ADR-015、ADR-020 | PR1 Adapter 接缝；§11.2 待验 | `AdapterId` | `AUTH_UNAUTHENTICATED`、`AUTH_FORBIDDEN` | FT-D01、FT-D02（规则层）；真机待验 | `web/test/runtime/`；L4 证据留位 |
+| ARCH-01 | ADR-014、ADR-023 | PR1 横切契约层；PR2 目录与单向依赖（§3、§8） | 目录 / import 边 / 契约 Schema | — | FT-A01～A17、FT-C11 | `web/test/runtime/` |
+
+### 12.2 反向检查规则
+
+1. **从 ADR 反查**：任一 ADR-014～019 / 020～024 必须能反查到至少一个 P0 工作项与 FT；提案 ADR（020–024）在 ADR 落稿前，其规则只进规则层 Fake，不进主路径。
+2. **从工作项反查**：每个 PR 切片必须反查到需求 ID、契约实体、错误码（若有）、FT 组与证据路径；无归属的工作项不得进入 WBS。
+3. **从错误码反查**：§5.9.3 每条码必须反查到 ≥1 FT；未被 FT 覆盖的码不得留在闭集；FT 引用的码必须在闭集内。
+4. **从 FT 反查**：每条 FT 必须反查到需求 ID、错误码（成功路径除外）、PR 归属与证据位置；证据层级与 §9.2 一致。
+5. **缺口判定**：任一方向断链（需求无 ADR、ADR 无工作项、工作项无 FT、码无证据）即记为缺口，提交审核前补齐或明确列入 §11 待验。
+
+### 12.3 端口 / 错误码 / FT 索引
+
+- **端口**：`AgentRuntimePort`（§5.2）→ 方法 `probeCapabilities/startRun/subscribeRunEvents/cancelRun/listAccountRefs/describeEvidence/attachAdapter`；DTO 见 §5.2.1。
+- **错误码索引**：47 码逐条见 §5.9.3「对应 FT」列；编排 / 节点 / 备份新码（29–47）归属 G/H/I 组。
+- **FT 索引**：A 契约 / B 证据 / C 安全 / D 仲裁 / E 门禁 / F 同步 / G DAG / H 节点 / I 备份 / J 准入；PR 归属：PR1 覆盖 A/C 契约部分/E/F 契约部分；PR2 覆盖规则部分；PR3 覆盖集成与 L2 证据。
+- **调研 BK 对照**：FT-BK01～BK27 ↔ P0 FT / 验证层级对照见附录 C；不能映射到 L1/L2 的 BK 项标 L3/L4/L5 真实验证，不虚映射。
+
+### 12.4 人工 / 自动核对方法
+
+- **错误码闭集自动核对**：脚本扫描 §5.9.3 表与 `web/src/runtime/contracts/` 闭集常量，断言：表内码 = 常量集合；每条码在 FT 矩阵「对应 FT」列非空；无表外码被 FT 引用。
+- **FT 编号自动核对**：扫描 FT 矩阵 ID 前缀（A/B/C/D/E/F/G/H/I/J）与编号，断言：组内编号连续无断号 / 重号；总数 130；每组计数与 §9.6 一致。
+- **trace 双向自动核对**：脚本解析 §12.1 矩阵，断言 14 个需求 ID 全部出现；每行 ADR / 工作项 / FT 非空；§12.2 反向规则逐条可机械检查。
+- **人工复核**：审核 Agent 抽查契约字段表 ↔ Schema ↔ fixture 一致；异常表处置与 FT 断言一致；证据层级标注真实；§11 待验项未被写成已验证结论。
+- **数量口径**：错误码 47、FT 130 为最终真实清单统计；若后续增删码 / 用例，必须同步更新 §5.9.3、§9.3、§9.6、§12.1 与本索引，不得沿用旧版 12/28/78 数字。
+
+---
+
+## 附录 A：既有锚点事实基准（复核基准，不改既有契约）
+
+- **既有复用类型**（`web/src/learning/ports/cardPort.ts`，字段名沿用，不新造）：`SourceQuote{messageId, role:'user'|'assistant', excerpt}`；`CardWebSource{kind:'citation'|'search'|'read_url', url, title, excerpt?}`；`BlockSnapshot` 联合（P0 证据 / 草稿只允许 text/view）；`ClozeState{slots:ClozeSlot[]}`、`ClozeSlot{key, answer, hint}`；`CardImageRef{fileId, name, mime}`；`CardSourceRef{kind, sessionId?, questionMessageId?, replyMessageId?, branchPath?, workspaceId?, qaRecordId?, sourceHash, sourceRefs, webSources?, capturedAt}`。
+- **既有存储边界**：IndexedDB DB v12（卡 / 候选 / 组 / QA / SRS 调度 / 聊天）原样保留，P0 不迁移、不双写；归档 ZIP v5（兼容 v3）契约不动；脱敏函数 `sanitizeText`/`sanitizeUrl`、证据归集 `collectWebSources` 为参照基准。
+- **基线 commit**：上游 main `4800fdd8253b5ba002586f7e35cc079cd25728d8`；文档基线 `16a5036c5c5b3fc1d148ab1a61fb8ffcafa8357b`（PR#11）。
+- **package.json scripts**：`dev`（rspack serve）、`build`（`rm -rf dist && rspack build && node ../work/collect-licenses.mjs`）、`type`（tsc）、`test`（基线 `node --import tsx --test test/*.test.ts`；P0 PR1 按 §3.1 扩展为 `test/*.test.ts test/runtime/**/*.test.ts`，递归含 `integration/` 子目录）、`lint`（oxlint）、`format`（oxfmt）；Node 22.18+、pnpm 11。
+- **既有依赖**：react 18.3.1、zustand 4.4.7、idb 8.0.3、sql.js 1.17.0、fflate 0.8.3、dompurify 3.5.2；typescript 7.0.2、@babel/parser 8.1.9。
+
+## 附录 B：历史审核 finding 映射（有效映射保留，按新需求扩展）
+
+> 审核报告位于 `docs/review/2026-12-31-desktop-learning-workbench-{p0-executability,architecture-security,fact}-review-r{1,2,3}.md`（fact 仅 r1/r2）。本附录列 finding → 本方案落点；R2/R3 已 PASS，本轮仅契约澄清与编排 / 备份扩展，不回改已闭环结论。
+
+| finding 来源 | 要点 | 本方案落点 |
+|---|---|---|
+| R1 可执行性 | 契约需可独立开工：Schema 冻结、字段必填 / 默认 / 枚举明确、命令可执行、证据位置明确 | §5 契约表、§8 闭环步骤、§9.2 证据约定 |
+| R1 架构安全 L1/L2 | 凭据不下发、路径 / 命令 / 秘密禁区、单向依赖、证据分层 | §2.2、§5.1.4、§6.6、FT-C 组 |
+| R1 架构安全 L3 | owner 仲裁显式切换、零自动回退、能力三源交集、重启恢复 | §5.4、§6.2、FT-D 组 |
+| R1 架构安全 L4 | 同步禁区、账号元数据剥离、墓碑 / 恢复规则、队列五态；分叉转人工；调度进度本机优先只补空、非同步覆盖 | §5.11、§6.5(同步)、FT-F01～F14；分叉引用 FT-F04，调度本机优先引用 FT-F05 |
+| R1 架构安全 L5 | 节点配对 / 租约 / 孤儿恢复、备份兜底、双轨准入 | §5.10、§6.3/6.4/6.5、FT-H/I/J 组 |
+| R1 事实 | 外部 CLI / vLLM 事实区分已证实 / 未证实；DSH profiles / 凭据路径；Gemini 手动存档与 checkpointing 分列；Codex `exec` 存在性有示例佐证、flags 未证实；vLLM 按 A→B→C 分层（A 本机机制实验 / B 395 并发压测 / C 可选云 NVIDIA），远程 Linux GPU 为可选路径之一，395 不作日常陪练默认路径 | §7.2、§11.2/11.4、FT-I14 |
+| R2 架构 N1–N8 | 向量并集缺项按 0；显式 restore；账号元数据剥离；队列五态；链路纪律引用 FT；Error ID 前缀；能力位九项；RawError 不进契约；幂等键格式；两层码 | §5.11、§5.9、FT-F/D/E 组 |
+| R2 可执行性 N1–N7 | N1 FT→需求反向 trace 闭合（A01–A17→ARCH-01、D03–D16→ROLE-01、F01–F14→ACCT-01）；N2 `dependsOnMs` 字段 / 默认 120000 / 预算 min；N3 账号九项位与节点七项位两套裁决；N4 `taskRef` 类型与正则；N5 测试 glob 递归 `test/runtime/**/*.test.ts`；N6 `SEQ_CONFLICT` 补 FT-A08；N7 ADR-020 经 ORCH-01/ROLE-01 间接支撑 NODE-01 | N1 §12.1 矩阵；N2 §5.3、§6.1.2、码 #33、FT-G05；N3 §5.10.1/5.10.3/5.9.4/6.3.1、FT-H10；N4 §5.2.1；N5 §3.1、附录 A；N6 码 #27；N7 §4.2、§12.1；全部 CLOSED |
+| R3 Medium 1–5 | 活动墓碑唯一性 / generation / supersededBy / RESTORE_INVALID；空向量禁区；OWNER_CONFLICT 拒绝切换状态不变；学习锚点 qaRecordId 约束；跨文档一致性以最新报告为准 | §5.11.1/5.1.5、§5.4、§11 前言、FT-F13/F14 |
+
+**已清理旧 R4 Low 项**：Tombstone 字段形状（active/supersededBy/generation 明确）；FT-F14 标注与未支配 fixture（旧 restoreOf 对 T1、查无、清理后三类；T2 为当前活动墓碑）；OWNER_CONFLICT 审计 `denied`；过期待修正注记（§11 不写待 R3/R4 轮次状态句）；空向量码跨文档一致（`CONTRACT_FIELD_MISSING`）。
+
+**待主人后续决定 / 对齐项**：ADR-020–024 落稿编号与结论；真实 Adapter / 真机 / GPU 门禁开放后回填 §11 证据。
+
+## 附录 C：调研 FT-BK01～BK27 ↔ P0 FT / 验证层级对照
+
+> 对照基准：backup 调研 §10（BK01–BK12 L1、BK13–BK20 L2、BK21–BK26 L3/L4/L5、BK27 L1）。P0 只覆盖 L1/L2 Fake 闭环；不能映射到 L1/L2 用例的 BK 项标真实验证层级，不虚映射到 P0 FT。
+
+| BK | 调研场景 | P0 映射 FT | P0 层级 / 真实验证层级 |
+|---|---|---|---|
+| BK01 | 动作分类裁决（A0–A5 唯一类别，闭集外拒绝） | FT-I10 | L1 规则层 |
+| BK02 | 备份 / 检查点前置门禁 fail-closed | FT-I01 | L1 规则层 |
+| BK03 | 公开上传未授权私有改道 | FT-I07 | L1 规则层 |
+| BK04 | 预算触顶 / TTL 到期回落 | FT-I08 | L1 规则层 |
+| BK05 | 外发秘密命中阻断 | FT-I09 | L1 规则层 |
+| BK06 | 配额与滚动淘汰（仅淘汰 superseded / 到期非活动） | FT-I04、FT-I12 | L1 规则层 |
+| BK07 | 旧未跟踪文件差集保护 | FT-I05 | L1 规则层 |
+| BK08 | 恢复冲突分类与处置 | FT-I06 | L1 规则层 |
+| BK09 | 状态机迁移合法性拒绝 | FT-I11 | L1 规则层 |
+| BK10 | 孤儿判定与幂等重派（requeued / hold 分类） | FT-H07、FT-H08 | L1 规则层 |
+| BK11 | 角色 / 设备解耦登记 | FT-H01 | L1 规则层 |
+| BK12 | 备份 / 配对 / 租约 / 恢复记录秘密禁区 | FT-C07、FT-C10 | L1 规则层 |
+| BK13 | 备份 capture/restore Fake 假实现（含未跟踪私人文件） | FT-I02 | L2 Fake 集成（并入 walkthrough / chain-backup） |
+| BK14 | 备份失败 fail-closed 注入 | FT-I03 | L2 Fake 集成 |
+| BK15 | 路径穿越 / 符号链接拒绝 | FT-I13、FT-C01 | L1/L2 |
+| BK16 | 掉线 / 重连 / 孤儿回收 Fake 时序 | FT-H06、FT-H11 | L2 Fake 集成 |
+| BK17 | 批次失败整批回滚 | FT-J05 | L2 Fake 集成 |
+| BK18 | 预算触顶备胎链四环顺序与留痕 | FT-I08、FT-D12 | L1/L2 |
+| BK19 | 配对状态机 Fake 会话 | FT-H02 | L2 Fake 集成 |
+| BK20 | 取消 / 超时不产半套 | FT-G12、FT-A10 | L1/L2 |
+| BK21 | 本地备份区落盘与配额水位（真实目录） | 无 P0 FT | L3 真实验证（§11.3） |
+| BK22 | 环境快照 / 配置原副本导出—恢复闭环 | 无 P0 FT | L3 + 目标环境真实验证（§11.3） |
+| BK23 | 远程节点一键配对、指纹核验、权限白名单 | 无 P0 FT | L4 真机验收（§11.3） |
+| BK24 | 克隆 / 编译 / 压测派发至远程节点、结果回注 | 无 P0 FT | L4 环境真实验证（§11.3） |
+| BK25 | 合盖 / 掉线 / 重启三类故障续流 / 回收 / 重派 | 无 P0 FT | L5 真机 + 远程节点（§11.3） |
+| BK26 | 395 / 128GB 硬件编译 / 压测 / 本地模型实测 | 无 P0 FT | L5 真机实测（§11.4） |
+| BK27 | 默认值固化断言（配额 / 8 GiB / 备胎顺序 / 配对 / Mac reserved） | FT-I12、FT-I14、FT-H01、FT-H02、FT-I08 | L1 规则层 |

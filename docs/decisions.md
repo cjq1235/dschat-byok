@@ -307,6 +307,8 @@
 
 > **状态：Proposed / 待 owner 审阅 P0 后生效。** 本批 ADR（014–019）均为设计预案；独立评审通过不等于 owner 批准，亦不构成已实施。所有实际 Tauri / Go / Runtime / 探针代码，须待 owner 审阅并批准 P0 执行方案、且同事给出稳定修复基线后才允许落地；后续真实探针结论用于阶段放行/复评。调研依据：`research/desktop-learning-workbench/repo-baseline.md`、`research/desktop-learning-workbench/desktop-vllm-capabilities.md`。
 
+> **R2 修订说明（不改动历史结论）**：本 ADR 的单本地 Runtime 形态由 **ADR-023** 扩展为 Windows 主前台 + 执行节点拓扑；014 的壳零业务规则、Runtime 为本地进程不构成后端、学习域独占、Runtime 不直读写 IndexedDB 等结论不变。
+
 ### 背景
 - 现状基线为「纯静态前端 `web/` + 安卓 WebView 薄壳 `shell-android/`」，无自建后端、无账号、无云同步、无服务端留存；学习编排、卡片、复习调度均在前端 web/ 内完成。
 - 桌面学习工作台需要浏览器/WebView 无法提供的本地与原生能力：项目目录读取与扫描、Git/worktree、PTY、CLI 拉起、WSL/Docker/SSH 远端编排；现有 web/ 产物的浏览器 API 假设（`document`、IndexedDB、localStorage、rAF、AudioContext、Blob/File）在新壳下需逐项验证。
@@ -354,6 +356,8 @@
 
 > **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；下列账号与 Adapter 方案均未实施。调研依据：`research/desktop-learning-workbench/runtime-capabilities.md`、`research/desktop-learning-workbench/learning-sync-security-design.md` §9。
 
+> **R2 修订说明（不改动历史结论）**：本 ADR 的账号元数据、凭据隔离、Adapter 分立纪律由 **ADR-020** 扩展角色路由与预授权备胎链；015 结论不变。有限 supersede 范围：仅「同逻辑 Run 同角色预授权 fallback」属于用户预圈策略内的执行回落，不构成 015 禁止的自动换账号/Provider/通道；未授权账号、聊天 BYOK Key/Token 仍禁止进入 Runtime，凭据不跨通道复用。
+
 ### 背景
 Runtime 出站涉及 Git/SSH/Docker/远端 vLLM 及外部 CLI/引擎（Claude Code、OpenAI Codex CLI、Gemini CLI、DSH）。既有工程纪律为 Provider 显式切换、凭据按通道隔离、不隐式继承混用、能力位短路、零自动重试（ADR-005 决策 4；ADR-012 决策 2）。调研已核对各 CLI 官方登录方式、凭据落盘位置、隔离 seam 与未证实项；多账号同进程并发切换、部分 CLI 凭据存储加密细节仍属待 P0 探针验证。
 
@@ -400,6 +404,8 @@ Runtime 出站涉及 Git/SSH/Docker/远端 vLLM 及外部 CLI/引擎（Claude Co
 ## ADR-016 ExecutionProfile 与 ToolOwnership 仲裁（2026-12-31）
 
 > **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；执行画像与工具归属仲裁尚未实施。调研依据：`research/desktop-learning-workbench/repo-baseline.md` §3；`research/desktop-learning-workbench/learning-sync-security-design.md` §8；`research/desktop-learning-workbench/runtime-capabilities.md` §9。
+
+> **R2 修订说明（不改动历史结论）**：本 ADR 仲裁规则由 **ADR-020** 补充同逻辑 Run 的角色路由与预授权备胎；016 保留普通工具 owner 不自动切换、错误事件不自动迁移 owner/account/Provider/Adapter 的纪律。**唯一例外**：ADR-020 中同逻辑 Run 同角色的预授权 fallback（仅限用户预圈策略内，见 020 结论）；其余自动换账号/通道仍禁止。
 
 ### 背景
 现有执行画像分散在 `ActiveProvider`、`ProviderCapabilities`、`CreateMessageRequest`、`SvgLoopConfig` 等处，超时口径不一（Composer 30s、SVG 双预算池、聊天流无固定墙钟）；服务端工具（`deepseek_web_search`/`deepseek_read_url`）与运行时自持产物（SVG 审查、apkg 打包、导出）之间缺显式工具归属表。仓库中不存在 `AgentRuntimePort`/`ExecutionProfile`/`ToolOwnership`/`RunEvent` 等既有符号，本批为新增概念提案。
@@ -452,6 +458,8 @@ Runtime 出站涉及 Git/SSH/Docker/远端 vLLM 及外部 CLI/引擎（Claude Co
 ## ADR-017 RunEvent → Evidence → Checkpoint → sealed Draft → 人工确认学习链（2026-12-31）
 
 > **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；新链路实体与人工闸门尚未实施。调研依据：`research/desktop-learning-workbench/learning-sync-security-design.md` §1–§6；`research/desktop-learning-workbench/repo-baseline.md` §1.5、§3。
+
+> **R2 修订说明（不改动历史结论）**：本 ADR「新链全部草稿（含 auto）人工确认才转正」的闸门范围，由 **ADR-022** 有限复评/拆分：显式命令轨（`user_explicit`）在 sealed + 证据 + 净化 + 去重 + 幂等门禁全过后可确定性准入 FlashCard；AI 发现轨（`ai_discovered`）仍一律进 CardInbox，不直接转正。017 其余实体顺序、证据链、失败零写入、旧聊天链路兼容事实不外推等结论不变。
 
 ### 背景
 现有成卡链路：对话候选为面板内存态、确认前零写库；定稿经 `createDraftCards`/`confirmCandidate` 入库；SVG 草稿只在任务内存。新 Runtime 链路需要事件溯源、证据容器、检查点生命周期与封存草稿，以承载 teach-first、track、I/We/You-do、费曼复述、项目扫描与卡片门禁。
@@ -543,6 +551,8 @@ Runtime 出站涉及 Git/SSH/Docker/远端 vLLM 及外部 CLI/引擎（Claude Co
 
 > **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；vLLM 链路尚未实测、未实施。调研依据：`research/desktop-learning-workbench/desktop-vllm-capabilities.md` §3、§4.5。
 
+> **R2 修订说明（不改动历史结论）**：本 ADR 记录的远程 Linux GPU 路径在 **ADR-024** 分层中归 C 层可选实现之一；019 历史正文保留不改，远程路径不删除；整体现行路径以 024 的 A→B→C 为准，「SSH/Docker/模型加载/端点真实返回等证据达标前不宣称完整闭环」的口径不变。
+
 ### 背景
 vLLM 官方口径：Quickstart 前置 OS 为 Linux；不原生支持 Windows（WSL/社区 fork 不在官方保证范围）；GPU 后端需 Linux + 指定 compute capability；CPU 后端仅基础推理、定位轻量兜底。当前未取得可用 GPU 的验证证据；无 GPU 或无验证证据时不宣称完整闭环，本地 CPU/WSL 仅按开发联调口径看待。
 
@@ -583,7 +593,207 @@ vLLM 官方口径：Quickstart 前置 OS 为 Linux；不原生支持 Windows（W
 
 ---
 
+## ADR-020 学习轨道 DAG 与官方 Runtime 角色路由（2026-12-31）
+
+> **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；本 ADR 的 DAG 编排、角色路由与备胎链方案均未实施，真实 Adapter 能力未证前仍待探针。调研依据：`research/desktop-learning-workbench/codepilot-orchestration-node-benchmark.md` §2–§8、§11；`research/desktop-learning-workbench/runtime-capabilities.md` §3A。
+
+### 背景
+学习工作台需要把多条 CLI 角色（Claude Code / Codex / agy）纳入同一套本地编排：任务间有依赖先后，需要持久化任务、状态机、幂等与恢复。CodePilot 公开仓库提供了可对标的 DAG 编排、logical run/attempt、路由校验与持久调度口径；本工程仅对标其公开架构思想，干净自研 Go Track Orchestrator。
+
+### 结论（提案，待批准）
+1. **对标边界与许可证口径**：CodePilot 仅作公开架构思想对标；Go 侧 Orchestrator 干净自研，不复制其源码、不照搬其源码常量。CodePilot 采用 BSL 1.1：个人/教育/非营利/评估用途不在 Commercial Purpose，对外收费或超过 100 员工的组织内部使用需商业授权；Change Date 2029-03-16 后转为 Apache 2.0。本 ADR 转述不构成法律意见，引入任何其代码/派生件前须另案复核许可证。
+2. **DAG 持久化与启动前 fail-closed**：Go Track Orchestrator 持久化 `workflow_id` / `task_key` / `depends_on`；任务进入 `queued` 且 durable 后才允许 dispatch；上游 durable `completed` 后才带 provenance 注入下游。缺依赖、失败依赖、重复 `task_key`、自依赖、间接依赖环，在启动 child 之前 fail-closed（对应口径：`INVALID_DEPENDENCY_SPEC` / `DEPENDENCY_NOT_FOUND` / `DEPENDENCY_TIMEOUT` / `DEPENDENCY_FAILED` / `DUPLICATE_TASK_KEY`）；校验层与持久层双重拒绝，不创建 durable attempt。同一 turn 内并行不等于结果传递；串行 tool call 也不等于结果自动传递，下游结果只能来自已 durable 的上游输出。
+3. **权限、并发与终态分离**：子任务权限 ≤ 父任务（不可升级）；深度默认 1、并发设上限（深度/并发数值为对标上界，源码强制实现点待探针，不照搬 CodePilot 常量）；取消沿父子链传播。终态 `running / completed / partial / failed / cancelled / timed_out` 分离；`partial` / `timed_out` 不得冒充 `completed`。`logicalRunId` / `attemptId` / `settling` / `completed` 幂等：复用仍在 active/settling 的 logical run 不调用 Provider、不记新 attempt；复用已 completed 的 logical run 直接返回既有结果。
+4. **角色预设与路由一致性**：角色预设为——读源码讲原理 → Claude Code；改代码跑测试 → Codex；长文档 / 多模态 → Google agy（Antigravity CLI）。请求路由（requested route）与实际生效路由（effective route）不一致时，以 `ROUTE_MISMATCH` 终止当前 attempt；不接受 fallback 模型「完成」原任务，不静默改道。
+5. **备胎链与凭据边界**：额度触顶后，仅在用户预圈策略内按序回落：同角色预授权备胎（`same_role_alt`）→ 已声明便宜 API（`declared_cheap_api`）→ 本地（若显式开启）→ `skip`，未完成项并入尾巴并列报告，不弹窗；agy 内提供的 Claude 模型不自动成为 Claude 备胎。未授权账号、聊天 BYOK Key/Token 不得进入 Runtime 路由与同步链路（对齐 ADR-015）。
+6. **跨 Runtime 边界**：跨 Runtime Broker 不是 CodePilot 现成能力（其仅为 Phase 3 规划目标，源码未定位到 broker 实现）；Claude Code / Codex / agy 各自是独立 Runtime，保留各自子进程、thread、上下文与审批。Go 侧只持有路由引用与交接快照，不复制其历史、线程状态或缓存；Go 内不建统一模型循环，不假设外部 broker 提供稳定交付。
+7. **Scheduler 借鉴项**：持久任务落库、启动时孤儿恢复（回收上个崩溃/重启进程遗留的 running 行）、失败退避、连续失败禁用、并发上限、SQLite WHERE 条件原子锁；跨进程/分布式锁与独立熔断器在对标材料中未证实，本工程不假设其存在，相关能力另案探针。
+
+### 理由
+- 对标事实：CP-F21（completed durable 带 provenance 注入）、CP-F22（schema 字段与状态机）、CP-F24/F25（依赖规格校验）、CP-F27/F28（缺依赖/失败依赖）、CP-F30（重复 task_key）、CP-F31/F32（自依赖/间接环）、CP-F35（权限不可升级）、CP-F36（深度/并发上界，源码常量未定位见 CP-F37）、CP-F39（终态分离）、CP-F43/F44（logical run/attempt 幂等）、CP-F46（settling 屏障与 `ROUTE_MISMATCH`）、CP-F53/F55（Broker 未落地）、CP-F57–F65（持久调度、孤儿恢复、退避、并发、原子锁、漏跑恢复；跨进程锁/熔断器未证实见 CP-F62/F63）。
+- 角色通道事实：runtime-capabilities §3A，agy 为 Google 系主通道候选；agy 内 Claude 模型不自动充当 Claude 备胎。
+
+### 备选
+- 引入外部编排框架承担 DAG/调度（本轮未选型；如需引入另立 ADR 复核许可证、依赖与可测性）。
+- 同 Runtime 内多模型切换（受 ADR-016 能力位与显式切换约束，不跨 Provider 漂移）。
+- 跨 Runtime Delegation Broker（另案 Phase 3，待三条同角色路线稳定且确有需要后再评估，本轮不做）。
+
+### 影响 / 兼容约束
+- 节点间结果经 Checkpoint / Evidence 实体交接，上游摘录、模型输出一律按不可信数据标注，不注入可覆盖父权限策略的指令。
+- 备胎切换是预授权范围内的回落，不构成对工具 owner / Provider / 通道的自动漂移；普通工具 owner 不自动切换（ADR-016 纪律保留，唯一例外为本 ADR 同逻辑 Run 同角色的预授权 fallback）。
+- 角色 CLI 均以未修改官方二进制非交互方式接入；登录态归各 Runtime 官方配置，Go 不持有/转发其凭据。
+
+### 复评条件
+- L1 纯函数：DAG 规格校验、环检测、重复 task_key、终态分离、幂等键裁决。
+- L2 Fake 进程：active/settling 复用不触网、孤儿恢复、退避与并发上限、`ROUTE_MISMATCH` 终止。
+- L4 真实 CLI / 节点：各角色 Adapter 分层探针未过不得启用对应路由；真实账号 entitlement、能力位与路由一致性待真机验收。
+
+### 回退
+- 不引入多角色编排，回到单 Runtime 顺序执行；已落库的 DAG / run 记录可按幂等键清理，不影响既有聊天数据。
+
+### 与旧 ADR 的关系
+- 扩展 ADR-014（本地 Go Learning Runtime 承担学习域编排执行）、ADR-015（账号/Adapter/凭据隔离）、ADR-016（执行画像与工具归属仲裁）；不改变 ADR-003：普通聊天仍浏览器/WebView 直连，Runtime 编排不构成聊天通道转发后端。
+- 不建立通用应用后端、不引入服务端明文业务；Go 侧不建统一模型循环。
+
+---
+
+## ADR-021 单份滚动物理备份 + 不可撤销安全替身（2026-12-31）
+
+> **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；备份、检查点与不可撤销动作策略均未实施，真实磁盘水位与加密能力待探针。调研依据：`research/desktop-learning-workbench/autonomous-execution-backup-design.md` §3、§4、§5、§6。
+
+### 背景
+自治执行口径为 **C 长链自动执行**（计划 → 备份前置 → 派发执行 → 结算回注全自动，用户最后看结果报告）+ **3E 先干后报告**（回滚兜得住的高风险动作不逐项弹窗）；但四条硬规则不可打断。工作区内外目标、环境配置、公网上传/付费/云 GPU 等不可撤销动作，需要分级备份、前置门禁与配额兜底；兜底不就位时按 fail-closed 阻断，而不是先干后报。
+
+### 结论（提案，待批准）
+1. **动作分类与前置顺序**：动作分 A0 只读 / A1 工作区代码 / A2 工作区外物理目标 / A3 环境配置 / A4 不可撤销外部动作 / A5 依赖镜像拉取；前置顺序为：动作分类 → 策略裁决 → 备份/检查点达 `recorded`/`committed` → 派发 → 校验回注 → 结算。硬门不可绕：备份/兜底未就位前不得执行对应破坏性动作。
+2. **工作区外物理备份**：覆盖/删除工作区外目标前，物理复制目标（含未跟踪私人文件）到 App 私有备份区，默认同一时刻保留一份有效滚动副本，支持一键原样恢复；滚动淘汰只作用于 `superseded`/到期的非活动副本，至少保留当前有效副本。
+3. **工作区内检查点**：工作区代码变更用 Git 基线/轻量检查点 + 未跟踪文件清单，回滚时精准移除本轮新增、不误删旧未跟踪文件；大产物/构建缓存不进清单哈希。受管 WSL2/容器环境做环境快照；确需改动宿主环境时，先导出原副本。
+4. **备份 fail-closed 与路径防护**：备份未达 `recorded`（或 `capture_failed`）即阻断对应动作，目标不被改动。备份区为 App 私有本地目录，默认不纳入系统备份、不进云同步/可选同步包；备份正文不进审计、诊断、导出与日志。所有备份/恢复路径 resolve + 归一化后校验，拒绝 `..` 穿越、绝对路径越界、符号链接指向根外；符号链接在快照中记链接指向而非跟随。
+5. **不可撤销外发收敛**：公网上传/发布/付费/云 GPU 不弹窗自动执行；默认改道预设私有备份仓库 / 草稿分支 / 本地归档；外发内容先扫密剔除密钥，不自动公开发布。预算 + TTL 触顶后按预授权备胎链处置（`same_role_alt` → `declared_cheap_api` → `local`（若已开启）→ `skip`），未完成项并入尾巴并列报告；策略生成时冻结备胎链，运行中不得追加未授权备胎。**备份不能撤回泄露/扣费**：已发生的不可撤销外发与扣费不在回滚承诺内。
+6. **配额与恢复演练**：初始配额——外部滚动备份 20 GiB / TTL 30 天，按 `target` 槽位滚动；工作区检查点 10 GiB / 最多 20 个 / TTL 30 天。清理后容量仍不足则 fail-closed 阻断对应动作/任务，不为腾配额删除在用有效副本。配额、TTL 路径与符号链接秘密访问边界按新调研核对；恢复须可演练；静态加密（系统钥匙串/目录加密/密钥持久化）能力未证实前按残余风险登记，不写成已强制闭环。
+
+### 理由
+- 调研事实：backup-design §3.1（BackupRecord 滚动槽位与现场快照）、§3.2（WorkspaceCheckpoint 未跟踪清单）、§3.3（IrreversibleActionPolicy 裁决、私有落点、预算 TTL、备胎链与尾巴）、§6.1（原子性：备份未就位不产生执行记录）、§6.2（双轨配额与耗尽处置）、§6.3（路径/符号链接防护）、§6.4（秘密备份访问/清理/加密边界）、§6.5（恢复冲突分类）。
+- 继承纪律：ADR-012 失败零写入/软删可恢复/来源级联；ADR-016 预设授权备胎不构成 owner/Provider/通道漂移。
+
+### 备选
+- 全盘镜像式备份（本轮不采：容量与恢复成本高，按滚动副本 + 检查点分层替代）。
+- 外部云备份（另案评估：须私有落点、扫密、TTL 与访问边界，且不进聊天同步链路）。
+- 无备份自治执行（禁止：兜底不就位只能 fail-closed）。
+
+### 影响 / 兼容约束
+- 备份/恢复通路列入 deny 清单：WebView 数据目录、凭据目录、密钥目录不得被其访问。
+- 备份实体、配对记录、租约记录、恢复报告同口径脱敏；秘密字段命中即拒 `SECRET_FIELD_FORBIDDEN`，不落盘、不进 fixture。
+- 配额阈值为可调默认值；真机实测水位可校准，但 fail-closed、秘密禁区、私有落点、不自动公开发布、不自动漂移通道的安全语义不变。
+
+### 复评条件
+- 真机磁盘水位、淘汰行为与备份区实际可达性；静态加密/钥匙串能力探针；恢复冲突（target_drift / symlink_changed / permission / path_missing / unknown_change）在 Fake 与真实环境的处置；受管 WSL2/容器快照通路。
+
+### 回退
+- 自治执行范围收窄到只读 / 本地安全动作；A2/A3/A4 类动作改为人工确认后执行；备份/检查点记录保留可追溯。
+
+### 与旧 ADR 的关系
+- 继承 ADR-012（失败零写入、软删、级联）、ADR-015（凭据隔离：节点凭据/配对秘密/远程主机私钥独立存储）、ADR-016（备胎不漂移）；备份区不进 ADR-018 可选同步包，不放宽同步禁区。
+
+---
+
+## ADR-022 显式命令 / AI 发现双轨卡（2026-12-31）
+
+> **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；双轨准入实体与门禁尚未实施，证据充分性等门禁判定待探针。调研依据：`research/desktop-learning-workbench/learning-sync-security-design.md` §1–§6、§11；`research/desktop-learning-workbench/repo-baseline.md` §1.5、§3。
+
+### 背景
+学习链的草稿来源分两类：用户经受控 UI/命令事件主动明确要求记下来；AI 从代码执行/报错/调试/长文档挖掘得到。两类来源的可信度与人工闸门要求不同，需要双轨准入，避免 AI 自动草稿直入正式复习库。
+
+### 结论（提案，待批准）
+1. **双轨准入**：
+   - `user_explicit`（受控 UI/命令事件主动明确发起）：在 sealed CardDraft + 证据充分 + 净化 + 去重 + 幂等门禁全部通过后，确定性准入 FlashCard，不弹确认；任一门禁不过即拒绝并留 reasonCode，不写正式存储。
+   - `ai_discovered`（AI 从代码执行/报错/调试/长文档挖掘的全部草稿）：一律进入 CardInbox，不直接 FlashCard；不中断当前学习过程，阶段结束后批量原子放行/淘汰。
+2. **来源真伪约束**：`sourceKind` 只能由受控事件来源赋值；模型自称「用户要求记下来」、网页文字、扫描代码、AI 输出均不得置为 `user_explicit`；外部不可信内容不因其出现在显式回合中就自动写成事实卡。
+3. **既有纪律保留**：删除级联、证据链、不建第二套 SRS 不变；准入记录落 CardAdmission（`admitted`/`pending`/`rejected`）；收件箱批次处置按批次原子提交，`pending` 不进复习队列、不同步。
+4. **有限 supersede ADR-017 闸门范围**：仅拆分 017「新链全部草稿人工确认才转正」的范围——显式命令轨在门禁全过后确定性准入；AI 发现轨仍须人工批量处置。017 其余实体顺序、证据链、失败零写入、旧聊天链路兼容事实不外推等结论不变。
+
+### 理由
+- 调研事实：learning-sync §5.3（双轨准入边界）、§4.4.1（CardInboxItem / CardAdmission 实体与状态）、§11（来源真伪与 T12 约束）；§4.4.1 明确 `user_explicit` 草稿不进收件箱，`ai_discovered` 仅入收件箱。
+- 与 ADR-018 对齐：仅封存/已确认实体可进可选同步；收件箱 `pending` 项不出本机。
+
+### 备选
+- 全部草稿人工确认（ADR-017 原口径，保留为回退路径）。
+- AI 发现稿自动直入 FlashCard（禁止：绕过人工闸门与证据门禁）。
+
+### 影响 / 兼容约束
+- 显式轨确定性准入仍受结构契约、SVG 净化、去重与幂等约束；准入裁决可复算、可审计。
+- 旧聊天链路既有「自动成卡直入正式卡」策略仅作兼容事实单列，不得绕过新闸门。
+
+### 复评条件
+- L1/L2 双轨门禁纯函数与 Fake 探针：来源赋值、门禁拒绝留痕、批次原子提交、去重/幂等冲突。
+- 真实环境下证据充分性、净化与跨轮去重口径待 L3+ 探针校准。
+
+### 回退
+- 显式轨也回退到人工确认（回到 ADR-017 口径）；已入 FlashCard 的显式轨卡片按既有软删/级联纪律处置。
+
+### 与旧 ADR 的关系
+- 有限复评 ADR-017 新链人工闸门范围（见结论 4）；不改变 ADR-008 存储归属、ADR-009 净化选型、ADR-012 零写入与级联；与 ADR-018 同步白名单口径一致。
+
+---
+
+## ADR-023 Windows 主前台 + 395 执行节点 + Mac 预留（2026-12-31）
+
+> **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；节点配对、租约与多机拓扑尚未实施，配对/传输选型与真机续流待探针。调研依据：`research/desktop-learning-workbench/autonomous-execution-backup-design.md` §2.1、§3.4–§3.6、§7；`research/desktop-learning-workbench/desktop-vllm-capabilities.md` §3.5。
+
+### 背景
+学习工作台执行负载需要在主前台与可恢复执行节点之间分配：Windows 双击安装免手工环境；395 机器作为远程执行节点承接克隆/编译/压测；其余硬件仅预留兼容位。节点角色与设备类型需要独立登记，避免互相推断。
+
+### 结论（提案，待批准）
+1. **拓扑分工**：Windows 为主前台（`windows_primary`），双击安装、免用户手工配置运行环境；Windows UI 角色可带轻量本地节点（`controller_and_node` / `local_sidecar`）。395（AMD Ryzen AI Max+395 / Radeon 8060S 40CU gfx1151，128GB 统一内存，任务给定未在本机核验）为远程执行节点（`remote_exec_node`）：App 内一键配对，克隆/编译/压测等受控任务自动派发，前台合盖/离开不中断远程任务。
+2. **role 与 deviceKind 解耦**：`role` 闭集 `controller` / `node` / `controller_and_node`；`deviceKind` 闭集 `windows_primary` / `remote_exec_node` / `local_sidecar` / `macos_air_m3`。两者独立登记，deviceKind 不决定 role；role 变更须重新登记能力与配对状态。
+3. **配对、租约与幂等恢复**：NodeLease 携带心跳时限；controller 持久化 DAG、租约与备份/检查点记录，重启后从持久化记录回放。节点掉线/心跳缺失转 `offline`，租约超时转孤儿判定；重连后重新登记身份、配对指纹与能力位，校验通过才回 `online`。重派复用幂等键、新租约新 ID；非幂等危险任务（`non_idempotent_write` / `deploy` / `paid` / `public_net`）默认 `hold`，不自动重派；可重派仅限 `idempotent_read` / `build_test` 且幂等可重入、能力位匹配、预算/TTL 未触顶、备份/检查点仍可回滚。
+4. **Mac 仅预留**：MacBook Air M3 条目只保留 `deviceKind` / `role` / 能力位与状态字段位，标 `reserved`；不列当前验收范围，不写 macOS 专属能力结论，不安排真机验收。
+5. **凭据与本地陪练模型**：每设备官方 CLI 登录 Token 仅存本机，不跨设备同步，不进同步包/备份正文；本地陪练模型默认关闭（`disabled`），显式开启后才后台下载、校验（哈希/清单）并展示进度，未开启不阻塞主链路。
+
+### 理由
+- 调研事实：backup-design §2.1（role/deviceKind 闭集与解耦）、§3.4（ExecutionNode 登记）、§3.5（NodePairing 一次性配对码 + 双向设备指纹/主机指纹 pinning）、§3.6（NodeLease/心跳/孤儿策略）、§7.1–§7.5（掉线、合盖、重启、重连与孤儿回收；「不敲 SSH」的交互封装与底层主机核验边界）。
+- 395 硬件边界：desktop-vllm §3.5（A-F1/A-F2/A-F3/A-F4），规格以官方/ROCm 矩阵为准，真机能力待探针。
+
+### 备选
+- 纯单机执行（ADR-014 原本地侧车口径，保留为回退）。
+- 多机节点云编排集群（另案评估：跨节点交付、隔离与配额边界不在本轮）。
+
+### 影响 / 兼容约束
+- 配对/派发/回收全部经 App 内界面与受控端口；底层传输选型待探针，主机密钥指纹核验不可关闭原则保留；远端命令/参数由 Runtime 生成、走受控枚举。
+- 编排状态（DAG、租约、备份台账）归 controller 侧 Runtime；学习实体编排（Evidence/Checkpoint/Draft/Card）仍独占 DeepChat/Web 侧，节点不回注文件二进制与 Shell 原始输出。
+- 旧在途 run 重启后标记进程丢失 + 阻塞，不自动续接，经显式确认后按孤儿回收口径处置。
+
+### 复评条件
+- 配对/传输选型、一次性配对凭据交换协议、重连鉴权机制；合盖/离开后续流与前台重启回放；真机节点能力位、心跳与孤儿回收行为；395 硬件官方/社区兼容边界按调研逐项核对。
+
+### 回退
+- 全部节点下线，回到本地单机执行；配对与租约记录按软删/可恢复纪律清理。
+
+### 与旧 ADR 的关系
+- 扩展 ADR-014（单本地 Runtime 形态 → Windows 主前台 + 执行节点拓扑）；对齐 ADR-015（节点凭据、配对秘密、远程主机私钥纳入同一隔离边界）、ADR-016（孤儿回收与备胎切换不构成 owner/Provider/通道自动漂移）、ADR-019（SSH 主机核验原则）；不改变壳零业务规则与 Runtime 不构成后端的结论。
+
+---
+
+## ADR-024 vLLM A/B/C 分层实验路径（2026-12-31）
+
+> **状态：Proposed / 待 owner 审阅 P0 后生效。** 独立评审不等于 owner 批准；A/B/C 三层均未在真机/真实模型上实测，证据达标前不宣称完整闭环。调研依据：`research/desktop-learning-workbench/desktop-vllm-capabilities.md` §3.5、§4、§5.7；ADR-019。
+
+### 背景
+vLLM 自托管实验现行主路径按三层推进：A 本机机制小实验 → B 395 主执行节点真实模型压测 → C 可选临时云 GPU；各层目标、证据口径与硬件边界不同，CPU/llama.cpp 结果不得冒充 GPU 多并发证据。ADR-019 记录的远程 Linux GPU 历史路径保留存档，在本分层中归 C 层可选实现之一，不再作为整体候选优先方向。
+
+### 结论（提案，待批准）
+1. **A 层 · 本机免配源码机制小实验**：用极小模型或模拟负载观察 vLLM 调度、分页、前缀缓存等机制行为；不追求吞吐与并发指标；A 层结果只作机制观察，不充当在线服务并发/吞吐证据。
+2. **B 层 · 395 主执行节点真实模型压测**：在 395 上按并发档（batch-1 与多并发）测量吞吐、延迟、前缀缓存命中、长上下文曲线；每条证据标注后端（vLLM/llama.cpp/CPU）、并发档、模型名、量化方式、上下文长度与时间戳。B 层为主执行节点压测路径，不是补充路径。
+3. **C 层 · 可选临时云 GPU**：可选临时云 NVIDIA GPU（远程 Linux GPU 主机亦属本层可选实现形态之一），学习 CUDA Graph、FlashAttention、多卡（张量并行）等能力；设预算上限 + TTL 自动销毁 + 证据回流；云 GPU/远端主机动作纳入 ADR-021 不可撤销动作预算/TTL 兜底。
+4. **硬件与证据边界**：395 硬件官方/社区边界引用调研——APU 行官方框架仅列 PyTorch，gfx1151 上 vLLM 依赖社区工具箱/源码补丁且许可证多为非商用；社区案例 batch-1 单用户延迟偏向 llama.cpp，vLLM 收益在多客户端吞吐。CPU 后端结果、单请求 llama.cpp 陪练数字不得冒充 GPU 多并发/vLLM 服务证据；真实 395/vLLM 链路待实机探针。
+5. **路径分层与 ADR-019 关系**：现行主路径为 A 本机机制 → B 395 主执行节点真实压测 → C 可选临时云 GPU；B 层为主执行节点压测路径，不是补充路径。ADR-019 记录的远程 Linux GPU 路径保留为历史存档，在本分层中归 C 层可选实现之一，不再作为整体候选优先方向；SSH/Docker/模型加载/端点真实返回等证据达标前，任一远程路径均不宣称完整闭环。
+
+### 理由
+- 调研事实：desktop-vllm §4（A/B/C 分层编排与下载验收策略）、§5.7（本机实验编排、证据分层与不可外推口径）、§3.5（395/ROCm 官方口径与社区记录）；V-F3/V-F11/V-F12（CPU 后端/离线推理/内存控制定位）、C-F2/C-F3（社区 vLLM/llama.cpp 个案与不可外推口径）。
+
+### 备选
+- 纯线上托管 API 模型（不经自托管 vLLM，回到 BYOK 现状）。
+- 纯 llama.cpp 陪练路径（可用，但标注为 llama.cpp 单用户陪练，不计入 vLLM 多并发服务证据）。
+
+### 影响 / 兼容约束
+- 本地/远程 GPU 路径执行证据均须记录：主机角色、OS、驱动/容器镜像、模型名、端点、时间戳、返回状态码与脱敏后关键日志。
+- 社区补丁/工具箱引入前复核许可证与版本跟随；非商用许可证不得用于对外收费场景。
+- vLLM 端点、凭据作为 Runtime 独立 Provider 配置项，默认不启用，与聊天通道互不引用（纳入 ADR-015/016）。
+
+### 复评条件
+- A 层：机制行为可复现的纯函数/本地探针。
+- B 层：395 真机真实模型加载、端点真实返回、并发/吞吐/延迟/缓存/长上下文曲线；APU 上 vLLM 构建与依赖摩擦逐项核对。
+- C 层：临时云 NVIDIA GPU（或远程 Linux GPU 主机）上 CUDA Graph/FlashAttention/多卡实测证据与销毁回收记录；远程主机按 ADR-019 证据口径完成 SSH 核验、模型加载与端点真实返回。
+
+### 回退
+- 放弃自托管 vLLM，回到线上 API BYOK 现状；远端主机、容器与模型缓存配置不写入工程交付包。
+
+### 与旧 ADR 的关系
+- 分层承接 ADR-019：019 远程 Linux GPU 历史路径保留存档、归本 ADR 的 C 层可选实现；整体路径以 A→B→C 为准，不再称远程 Linux GPU 为整体候选优先方向；不改变 ADR-003 普通聊天直连；纳入 ADR-015 凭据隔离与 ADR-016 画像/仲裁。
+
+---
+
 ### 本批 ADR 关联文档
 - 总计划：[`2026-12-31-desktop-learning-workbench-master-plan.md`](2026-12-31-desktop-learning-workbench-master-plan.md)
 - P0 执行计划：[`2026-12-31-desktop-learning-workbench-p0-execution-plan.md`](2026-12-31-desktop-learning-workbench-p0-execution-plan.md)
-- 调研依据：[`repo-baseline.md`](research/desktop-learning-workbench/repo-baseline.md)、[`runtime-capabilities.md`](research/desktop-learning-workbench/runtime-capabilities.md)、[`desktop-vllm-capabilities.md`](research/desktop-learning-workbench/desktop-vllm-capabilities.md)、[`learning-sync-security-design.md`](research/desktop-learning-workbench/learning-sync-security-design.md)
+- 调研依据：[`repo-baseline.md`](research/desktop-learning-workbench/repo-baseline.md)、[`runtime-capabilities.md`](research/desktop-learning-workbench/runtime-capabilities.md)、[`desktop-vllm-capabilities.md`](research/desktop-learning-workbench/desktop-vllm-capabilities.md)、[`learning-sync-security-design.md`](research/desktop-learning-workbench/learning-sync-security-design.md)、[`codepilot-orchestration-node-benchmark.md`](research/desktop-learning-workbench/codepilot-orchestration-node-benchmark.md)、[`autonomous-execution-backup-design.md`](research/desktop-learning-workbench/autonomous-execution-backup-design.md)
