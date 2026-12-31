@@ -15,7 +15,7 @@
 - `web/src/runtime/fakes/**`
 - `web/test/runtime/fakes/**`、`web/test/runtime/integration/**`
 - `web/test/runtime/rules/ft-ownership-map.test.ts`（唯一授权 PR2 测试单文件阶段升级，只加强不放宽）
-- `work/desktop-runtime/contracts/p0-pr3-*`、`work/desktop-runtime/l2/**`、`work/desktop-runtime/scripts/run-l2-probes.mts`
+- `work/desktop-runtime/contracts/p0-pr3-*`、`work/desktop-runtime/l2/**`、`work/desktop-runtime/scripts/{run-l2-probes,build-l2-meta}.mts`
 - `AGENTS.md`：仅 §2 表格追加 PR3 索引行；§4 六条硬约束逐字不动。
 
 ## 禁止项

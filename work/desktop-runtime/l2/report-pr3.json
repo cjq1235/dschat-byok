@@ -1,0 +1,168 @@
+{
+  "meta": {
+    "pr": "P0 PR3（Fake 集成层 / L2 探针）",
+    "branch": "feat/runtime-p0-pr3-fakes",
+    "baseRef": "origin/main",
+    "stackParentSha": "4b03f174f4ff2a10a36539d527ef49f7ed3b32fe",
+    "stackNote": "栈叠在 PR2 最终已审 PASS head 4b03f17…（上游 PR #12 / #13 均 OPEN 未合并）；PR1/PR2 冻结契约与规则源码零改动。",
+    "sliceRange": "4b03f174f4ff2a10a36539d527ef49f7ed3b32fe..HEAD",
+    "implementationCommitSha": "2c213a354bb3ac3c547edf5944a66677b353bda9",
+    "testedCodeCommitSha": "2c213a354bb3ac3c547edf5944a66677b353bda9",
+    "implementationHeadSha": "2c213a354bb3ac3c547edf5944a66677b353bda9",
+    "reportedAt": "2026-12-31",
+    "reviewStatus": "待 R1 独立审核",
+    "commitDiscipline": "不可变提交，未 amend：commit A=1b556fa…（契约/fakes 源码/测试/归属门禁升级/勘误/脚本），commit A2=2c213a3…（L2 产物一致性自检测试）；本报告与 L2 证据/索引/trace/错误码覆盖为 commit B；A..B 仅契约/证据报告/L2 生成产物，不含除 A/A2 外的 web/ 代码或测试改动。",
+    "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
+    "evidenceLevel": "L2",
+    "evidenceLevelNote": "L1=PR1/PR2 规则/契约单测（引用既有真实测试）；L2=PR3 Fake 本地探针（纯内存、确定性虚拟时钟）。L3 真机 WebView 运行时、L4 真实模型/真实 CLI/OAuth/vLLM/GPU、L5 端到端真人验收均记 null + 原因，不虚标。"
+  },
+  "environment": {
+    "node": "v22.24.0",
+    "pnpm": "11.7.0",
+    "tsxLoader": "/opt/vm/preinstall/npm-global/lib/node_modules/tsx/dist/loader.mjs",
+    "note": "未新增依赖；package.json / pnpm-lock.yaml 未改；fakes 源码零 DOM/fetch/WebSocket/存储/node:fs/node:path/node:child_process/node:crypto/网络库/React/Provider import。"
+  },
+  "baseline": {
+    "source": "未改代码前在 wt-p0-pr3/web/ 实测，日志 /tmp/p0-pr3-baseline/",
+    "installFrozenLockfile": { "exitCode": 0, "lockfileChanged": false },
+    "type": { "exitCode": 0 },
+    "lint": { "exitCode": 0, "files": 282, "warnings": 0, "errors": 0 },
+    "test": { "exitCode": 0, "tests": 612, "pass": 612, "fail": 0 },
+    "testRuntime": { "exitCode": 0, "tests": 169, "pass": 169, "fail": 0, "testFiles": 26 },
+    "legacyRoot": { "tests": 443, "pass": 443, "fail": 0, "testFiles": 56 },
+    "build": { "exitCode": 0 }
+  },
+  "gates": [
+    { "cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "durationMs": null, "log": "/tmp/p0-pr3-gates/install.log", "lockfileChanged": false, "pass": 1, "fail": 0, "note": "pnpm-lock.yaml 无 diff" },
+    { "cmd": "pnpm type", "exitCode": 0, "durationMs": null, "log": "/tmp/p0-pr3-gates/type.log", "pass": null, "fail": null, "note": "tsc 退出 0，无类型错误" },
+    { "cmd": "pnpm lint", "exitCode": 0, "durationMs": 2100, "log": "/tmp/p0-pr3-gates/lint.log", "files": 354, "warnings": 0, "errors": 0, "pass": null, "fail": null },
+    { "cmd": "pnpm test", "exitCode": 0, "durationMs": 27752.93, "log": "/tmp/p0-pr3-gates/test.log", "tests": 650, "pass": 650, "fail": 0 },
+    { "cmd": "pnpm test:runtime", "exitCode": 0, "durationMs": 11231.99, "log": "/tmp/p0-pr3-gates/test-runtime.log", "tests": 207, "pass": 207, "fail": 0, "testFiles": 37 },
+    { "cmd": "node --import <tsx-loader> --test test/*.test.ts（legacy 根直跑）", "exitCode": 0, "durationMs": 16424.47, "log": "/tmp/p0-pr3-gates/test-legacy.log", "tests": 443, "pass": 443, "fail": 0, "testFiles": 56 },
+    { "cmd": "pnpm build", "exitCode": 0, "durationMs": null, "log": "/tmp/p0-pr3-gates/build.log", "note": "rspack 编译成功；dist/ 不提交" },
+    { "cmd": "node --import <tsx-loader> work/desktop-runtime/scripts/run-l2-probes.mts", "exitCode": 0, "durationMs": null, "log": null, "note": "三条链路确定性产物写入；回读逐字节一致性自检通过；重跑哈希不变。" }
+  ],
+  "baselineVsFinal": {
+    "test": { "baselinePass": 612, "finalPass": 650, "addedPass": 38, "fail": 0, "formula": "finalPass === baselinePass + addedPass（612 + 38 = 650）" },
+    "testRuntime": { "baselinePass": 169, "finalPass": 207, "addedPass": 38, "fail": 0, "baselineFiles": 26, "finalFiles": 37 },
+    "legacyRoot": { "baselinePass": 443, "finalPass": 443, "fail": 0, "regression": false, "testFiles": 56 },
+    "lockfile": "未改，install --frozen-lockfile exit 0"
+  },
+  "pr3OwnedFt": {
+    "totalMatrix": 130,
+    "ownerCounts": { "1": 25, "2": 88, "3": 17 },
+    "ownershipGateUpgrade": "ft-ownership-map.test.ts 由 PR2 阶段「PR3 ID 不得提前注册」升级为全三片累计门禁：标题首位唯一 FT ID 集合=130 且与矩阵完全相等；按 ownerPr 1/2/3 分组 25/88/17 全覆盖；源码 FT token 全在 130 闭集；同 FT 多点调用另计调用点。",
+    "ftTests": [
+      { "id": "FT-A09", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "title": "事件流超时：RUN_TIMEOUT，保持当前 owner 不自动切换" },
+      { "id": "FT-A10", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "title": "显式取消：RUN_CANCELLED，终态回收子进程" },
+      { "id": "FT-A11", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "title": "进程丢失 / 重启：RUN_PROCESS_LOST，转人工确认不自动续跑" },
+      { "id": "FT-A12", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "title": "乱序事件：待序缓冲，缺口未补齐前不提前结算、不补造缺失事件" },
+      { "id": "FT-A13", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "title": "输出超 maxOutputBytes：OUTPUT_TOO_LARGE，终止当前 run" },
+      { "id": "FT-A14", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "title": "重启前事件流续接：afterSeq 游标回放一致性，不重放已确认事件" },
+      { "id": "FT-A15", "file": "web/test/runtime/fakes/runtime-ft.test.ts", "title": "事件流快照与回放一致性：同种子两次回放事件哈希与序列一致" },
+      { "id": "FT-D15", "file": "web/test/runtime/fakes/card-ft.test.ts", "title": "重启后 owner 未持久化：回 UNASSIGNED，在途 run 标 RUN_PROCESS_LOST 不自动续跑" },
+      { "id": "FT-H04", "file": "web/test/runtime/fakes/node-ft.test.ts", "title": "租约派发 / 心跳在途：节点在线配对后派发，心跳维持在途租约" },
+      { "id": "FT-H05", "file": "web/test/runtime/fakes/node-ft.test.ts", "title": "心跳丢失：LEASE_EXPIRED，在途任务挂起" },
+      { "id": "FT-H06", "file": "web/test/runtime/fakes/node-ft.test.ts", "title": "重连指纹一致性校验：配对通过回 online；不通过保持离线转重新配对" },
+      { "id": "FT-H07", "file": "web/test/runtime/fakes/node-ft.test.ts", "title": "可回收重派：可重派类同幂等键新租约 requeued，结果按幂等键去重" },
+      { "id": "FT-H08", "file": "web/test/runtime/fakes/node-ft.test.ts", "title": "不可回收：TASK_NOT_RECLAIMABLE，租约 hold、人工介入，不自动重派" },
+      { "id": "FT-H11", "file": "web/test/runtime/fakes/node-ft.test.ts", "title": "重启孤儿回收：在途 run RUN_PROCESS_LOST，不自动续跑" },
+      { "id": "FT-H12", "file": "web/test/runtime/fakes/node-ft.test.ts", "title": "离线无新任务：掉线 / 孤儿节点拒派 NODE_OFFLINE" },
+      { "id": "FT-I03", "file": "web/test/runtime/fakes/backup-ft.test.ts", "title": "备份写失败注入：BACKUP_FAILED，目标虚拟内容原状，阻断后续破坏性动作" },
+      { "id": "FT-J06", "file": "web/test/runtime/fakes/card-ft.test.ts", "title": "崩溃重启 pending 幂等：未完成批次保持 pending，重试按幂等键复用不重复准入" }
+    ]
+  },
+  "ftCoverageCheck": {
+    "uniqueFtInTitles": 130,
+    "matrixTotal": 130,
+    "equal": true,
+    "ownerGroups": { "1": 25, "2": 88, "3": 17 },
+    "orphanTokens": [],
+    "note": "全部 130 矩阵 ID 均由真实 test('FT-…')/test(\"FT-…\") 标题首位注册；源码中无矩阵外游离 FT token。"
+  },
+  "errorCodeCoverage": {
+    "source": "work/desktop-runtime/l2/error-code-coverage.json",
+    "totalCodes": 47,
+    "coveredCodes": 47,
+    "uncoveredCodes": [],
+    "method": "按 codes.ts ftRefs 映射到真实具名测试标题；tests 记录文件/标题/证据层级；L1=rules/contract 单测，L2=fakes/integration 探针。无直接行为断言的码列入 gaps，不得列入 covered。",
+    "gapNote": "47/47 均有真实行为或规则单测断言；PR1/PR2 既有 L1 测试直接引用，PR3 新增 L2 探针覆盖 PR3 主归属与跨层复核码。"
+  },
+  "l2Chains": [
+    {
+      "chainId": "walkthrough",
+      "dir": "work/desktop-runtime/l2/walkthrough",
+      "files": ["track.json", "events.jsonl", "evidence.json", "checkpoint.json", "admissions.json", "inbox-batch.json", "audit-events.jsonl"],
+      "assertions": [
+        "两任务终态 completed；下游带上游 provenance（evidenceHash/runId/status）",
+        "Evidence 含 text/view 块与完整 webSources（无 userinfo），evidenceHash 可复算",
+        "Checkpoint passed + teachable + 封口；显式卡 admitted；AI 卡先 pending，批量整批 admitted",
+        "全链路载荷无秘密；trackId→taskId→runId→event→evidenceId→draftId→admissionId 双向可追溯"
+      ],
+      "coveredFts": ["FT-A12", "FT-A14", "FT-A15", "FT-D15", "FT-J06", "FT-G01", "FT-G12", "FT-J04", "FT-J05"],
+      "evidenceLevel": "L2"
+    },
+    {
+      "chainId": "chain-backup",
+      "dir": "work/desktop-runtime/l2/chain-backup",
+      "files": ["backup-records.json", "policy-decision.json", "audit-events.jsonl"],
+      "assertions": [
+        "写失败/哈希不符注入 → BACKUP_FAILED；动作阻断未执行，虚拟目标前后哈希一致",
+        "A2 前置门禁 fail-closed：备份未 recorded → POLICY_BLOCKED，不继续破坏性步骤",
+        "重试 recorded + 预授权后动作放行；配额耗尽 BACKUP_QUOTA_EXHAUSTED 不删在用副本",
+        "恢复冲突 RESTORE_CONFLICT → RecoveryRecord.status=conflicted，resolution=explicit_confirm 闭集处置"
+      ],
+      "coveredFts": ["FT-I03", "FT-I01", "FT-I02", "FT-I04", "FT-I13", "FT-I06"],
+      "evidenceLevel": "L2"
+    },
+    {
+      "chainId": "chain-node",
+      "dir": "work/desktop-runtime/l2/chain-node",
+      "files": ["leases.json", "fallbacks.json", "node-events.json", "audit-events.jsonl"],
+      "assertions": [
+        "心跳丢失 LEASE_EXPIRED → 租约 expired；可重派类复用原幂等键新租约 requeued，结果按幂等键去重",
+        "不可重派类 hold + TASK_NOT_RECLAIMABLE，人工介入前不自动重派、不被新租约抢占",
+        "预授权备胎按 same_role_alt → declared_cheap_api → local → skip 留痕切换；未授权不切",
+        "掉线期间新任务 NODE_OFFLINE 拒派；重启孤儿在途 RUN_PROCESS_LOST 不自动续跑"
+      ],
+      "coveredFts": ["FT-H04", "FT-H05", "FT-H06", "FT-H07", "FT-H08", "FT-H11", "FT-H12", "FT-H03"],
+      "evidenceLevel": "L2"
+    }
+  ],
+  "traceMatrix": {
+    "source": "work/desktop-runtime/l2/trace-matrix.json",
+    "checks": { "allRequirementsPresent": true, "everyNonVllmHasFt": true },
+    "specialStatus": {
+      "VLLM-01": "无 P0 FT；vLLM 按 A→B→C 分层，待 L4/L5 真实模型/并发/GPU 验证，当前未闭环。",
+      "GOOG-01": "L1 规则 + L2 Fake 适配器/凭据边界部分闭环；真实 Gemini CLI / agy 模型与 CLI 留 L4 验证位。"
+    }
+  },
+  "pr2ReviewCarryover": {
+    "R2-N1": {
+      "status": "已承接并登记勘误 ERR-P3-1",
+      "conclusion": "在 admission-errata.test.ts 实测 FT-E06 各子条件真实分码：检查点缺失/无 id=CHECKPOINT_MISSING；gateStatus 非 passed=GATE_DENIED；teachable=false/证据断裂=EVIDENCE_BROKEN；未封口=DRAFT_NOT_SEALED；阶段 modeled/guided=GATE_DENIED；重复卡=GATE_DENIED。"
+    },
+    "R2-N2": {
+      "status": "已承接并登记勘误 ERR-P3-2",
+      "conclusion": "非 FT 辅助测试断言被拒分支 ok=false、admitted=false、零正式写入、既有卡不被覆盖；复述未过路径尚未编码进 PR2 规则层，不伪造断言，列为后续规则补强项。"
+    }
+  },
+  "errata": ["ERR-P3-1", "ERR-P3-2", "ERR-P3-3"],
+  "errataPath": "work/desktop-runtime/contracts/p0-pr3-errata.json / .md",
+  "rollback": "纯新增目录；回退删除 web/src/runtime/fakes/、web/test/runtime/fakes/、web/test/runtime/integration/ 下 PR3 新增文件，还原 ft-ownership-map.test.ts 到 PR2 版本，删除本 PR3 契约/勘误/L2 证据与脚本，回滚 AGENTS.md §2 追加行；PR1/PR2 栈叠不动，既有链路无行为变化。",
+  "desensitization": {
+    "checked": true,
+    "patterns": ["无 sk- 前缀密钥", "无 Bearer 令牌", "无 TOKEN/SECRET/PASSWORD/apiKey 明文字段", "审计 URL 降 origin，无 userinfo"],
+    "note": "Fake 内部路径为虚拟字符串状态；不读真实配置根/凭据/process.env。"
+  },
+  "unverified": {
+    "L3": null,
+    "L4": null,
+    "L5": null,
+    "reasons": {
+      "L3": "未接真机 WebView 运行时；留真机运行时验证位。",
+      "L4": "未接真实模型、真实 CLI/OAuth、vLLM/GPU；留真实模型与并发压测位。",
+      "L5": "未做端到端真人验收；留真人验收位。"
+    }
+  }
+}

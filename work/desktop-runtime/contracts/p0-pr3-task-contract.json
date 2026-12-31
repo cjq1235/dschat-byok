@@ -16,7 +16,7 @@
     "work/desktop-runtime/contracts/p0-pr3-task-contract.json/.md",
     "work/desktop-runtime/contracts/p0-pr3-errata.json/.md",
     "work/desktop-runtime/l2/**（index.json、trace-matrix.json、error-code-coverage.json、三条链路产物、report-pr3.json/.md）",
-    "work/desktop-runtime/scripts/run-l2-probes.mts",
+    "work/desktop-runtime/scripts/run-l2-probes.mts、build-l2-meta.mts",
     "AGENTS.md（仅 §2 表格追加 PR3 fakes/集成/L2 证据索引行；§4 六条硬约束逐字不动）"
   ],
   "forbidden": [
