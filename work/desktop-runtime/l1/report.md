@@ -90,3 +90,9 @@ runtime 测试增量：R1 前 42 条 → 本轮 50 条（+8：ft-b 空向量非�
 6. schemaVersion 豁免口径：Error 信封、AccountRefMetadata/EvidenceRef/CapabilityProbeRequest、内嵌 SyncRevision 按原表字段表未列该字段豁免；如 R2 复审要求统一，再按复审结论补。
 
 独立审核状态：**R1 request_changes 已返工，待 R2 复审**（R1 归档报告 `docs/review/p0-pr1-code-review-r1.md`、`work/desktop-runtime/l1/review-r1.json` 未改动）。
+
+## 独立审核最终结论（R2 PASS）
+
+- R1：request_changes（9 Medium + 8 Low），报告 `docs/review/p0-pr1-code-review-r1.md`；实现者已完成 17 项返工。
+- R2：独立审核者复跑全部门禁并逐项复核通过，verdict=pass，被审代码/证据 commit 为 `c2df1b49e5d1949a1d1f5a92b5d2400d09c56107`；本段与 R2 报告归档仅追加/更新审核记录文件，未改运行时代码或测试。
+- R2 非阻断记录：F1 schemaVersion 字段表豁免歧义（若作顶层消息出站再补）；F2 数组内 undefined 序列化边界（当前无触发路径）。
