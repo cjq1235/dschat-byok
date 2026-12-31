@@ -2,7 +2,7 @@
 
 > **定位声明**：仓库根 [`../AGENTS.md`](../AGENTS.md) 是**目录地图 + 硬约束**（工程是什么、仓库结构、硬约束、本机命令、决策入口）；本 README 是 **`docs/` 全量索引**（文档分层、状态真源、阅读路线、维护约定）。两份文档职责不同：硬约束与红线以 `../AGENTS.md` 为准，文档盘点与去哪查以本 README 为准。
 >
-> 本文件为纯文档索引，不含产品/探针代码；索引覆盖基线 `git ls-files 'docs/*.md'` 的 92 篇 Markdown，加本 README 共 93 篇。分支 `docs/desktop-learning-workbench-plan`，基线 HEAD `6d35d58b33eab53a91afbd7f6998c203442e5b99`，桌面工作台方案 PR #11 当前 OPEN、未合并。
+> 本文件为纯文档索引，不含产品/探针代码；索引覆盖 `git ls-files 'docs/**/*.md'` 的 95 篇非 README Markdown，加本 README 共 96 篇。分支 `docs/desktop-learning-workbench-plan`，桌面工作台方案 PR #11 当前 OPEN、未合并；本索引已合并 `origin/main@b7f8744` 的 PR #4～#10 真机验收文档与工作区文档整理方案。面向使用者的说明见根目录 [`README.md`](../README.md)；仓库硬约束与命令总入口在根目录 [`../AGENTS.md`](../AGENTS.md)。
 
 ---
 
@@ -21,7 +21,7 @@
 
 ---
 
-## 2. 权威状态真源表（根目录 17 篇）
+## 2. 权威状态真源表（根目录 20 篇）
 
 下表逐项核对自各文档标题、引言与状态段落；标签含义：**当前生效**（口径现行有效）、**当前活跃台账/以实测更新**（记录状态随实测回填）、**历史快照**（时点记录，不代表最新结论）、**已完结方案**（方案已落地/已闭环）、**Proposed 未实施**（预案，未经批准、未编码）。
 
@@ -38,6 +38,9 @@
 | [`2026-12-29-cards-export-svg-spec.md`](2026-12-29-cards-export-svg-spec.md) | 学习域成卡与导出增强 Spec（v4，D1–D17 已拍板）：F1 apkg 导出 / F2 对话成卡 / F3 图片成卡 / F4 SVG 插图的契约、非目标与加固清单。 | **已拍板规格（R1–R5 已按其施工）** | 注意：文件头注仍保留「v4 草案，待 owner 终审后开工」字样、未同步更新；D1–D17 拍板与 R1–R5 施工事实据执行计划 §11 与 [`handoff.md`](handoff.md)，最新状态仍以 handoff 为准。§5 非目标明确 legacy2/latest、PNG 兜底、vision 看图等不做；真机 P0 优先于本 spec 全部任务。 |
 | [`2026-12-29-cards-export-svg-execution-plan.md`](2026-12-29-cards-export-svg-execution-plan.md) | 把 spec 细化到工作项/文件/签名/测试/门禁的执行计划；R1–R5 增量串行/并行口径、§13.7 v2 SVG 审查循环/双预算池/递增超时配置。 | **已拍板执行口径**（R1–R5 已按其施工；现状以 `handoff.md` 为准） | 引言：「已拍板（2026-12-29），R1 可开工，R3 可并行」；§1 总体判断「靠谱，可作为开工依据」；真机验收经拍板整体延后，不设增量门禁。 |
 | [`2026-12-30-post-review-cleanup-plan.md`](2026-12-30-post-review-cleanup-plan.md) | 评审遗留收口 + 未做项分层决策执行方案 v3：C1–C7/K2/K3 清理批次、D1–D3 延后登记、U1–U8 未做项分层、TD-030/031 旧债口径。 | **部分已施工 + 余项分层登记（未闭环）** | 方案头注原为「待 owner 审阅的方案 v3、纯文档产出」；据 [`handoff.md`](handoff.md) §0a 与 [`../AGENTS.md`](../AGENTS.md) §6：**C1–C7/K2/K3/D3 已随 PR #10 施工，独立审核 Round 1 REWORK → 返工 → Round 2 PASS（must-fix=0）**。**U1–U8（延后/不做）、TD-030/031（待 owner 拍板，拍板前不动代码）、R1-N2（延后补 fake-indexeddb 单测）均未完成，不得误写成全部闭环**。三档闭环分类见方案 §1.4。 |
+| [`2026-12-30-pr4-10-device-validation-report.md`](2026-12-30-pr4-10-device-validation-report.md) | **PR #4～#10 合并后真机验收报告（probe `4800fdd`）**：结论不能整体判 PASS（A-03 华为 WebView `file:` 下 `fetch(wasm)` 失败致 `.apkg` 按钮禁用、A-14 壳二进制落盘桥缺失、A-04a 默认 SVG 审查循环 0/3 放行、TD-032 未闭环）；收尾恢复与机主数据保护已全部闭环。 | **当前权威真机验收报告（历史时点结论，不回退）** | 引言 §0 总体结论：「本轮真机验收不能整体判 PASS，但收尾恢复与机主数据保护已全部闭环」；证据分层见报告 §1；未闭环项同步登记 `docs/tech-debt.md` TD-032/TD-034/TD-035。 |
+| [`2026-12-30-pr4-10-device-validation-plan.md`](2026-12-30-pr4-10-device-validation-plan.md) | 上述真机验收的断言方案（A-00～A-19 判据、边界与现场事实/阻塞风险），已执行完毕并回填收尾结论。 | **已完结方案（执行完毕并收尾）** | 引言完结封条：「A-00～A-19 全部真机验收、清理恢复与报告撰写已完成」；最终结论以报告为准，方案本身不构成现行开工依据。 |
+| [`2026-12-31-worktree-docs-tidy-plan.md`](2026-12-31-worktree-docs-tidy-plan.md) | 未跟踪文件与文档结构整理方案及执行记录：D1–D5 拍板口径（哪些 git 化、哪些本地保留）、`comment-scan-probe` 实际入库清单、`.gitignore` 与防孤儿自检口径。 | **已执行完毕的整理方案（事实锚点）** | 引言 Owner 拍板结果：D1 按推荐方案执行、D2 核心脚本入库、D3 维持本地未跟踪政策、D4/D5 快照留本地不删；执行进度记录文件已落地并按显式清单暂存。 |
 | [`2026-12-29-cards-export-svg-spec-review.md`](2026-12-29-cards-export-svg-spec-review.md) | 对 spec v1 的对照代码评审：四轴打分，发现 1 个正确性缺口 + 6 个完整性/一致性问题。 | **已完结方案（历史评审记录，已闭环）** | 结论「有条件批准」；发现项全部并入 spec v2，v2 复审无遗留阻塞项，R1 可开工。后续规格演进以 v4 spec 为准。 |
 | [`plan.md`](plan.md) | 阶段路线图（P0–P4 阶段与状态标记）。 | **历史快照（路线图骨架，非当前发布状态）** | 引言：「当前状态入口：`docs/handoff.md`」；「早期阶段的版本号、测试计数和『待验证』描述是历史记录，不代表最新结论」；不得据下文历史 ✅ 推断全量验收通过。 |
 | [`progress.md`](progress.md) | 按日期的进度流水（完成项 / 阻塞待验证 / 下一步）。 | **历史快照** | 格式按日期回填完成项、阻塞/待验证与下一步；早期计数与结论为时点记录，当前进度以 `handoff.md` §3 为准。 |
@@ -129,7 +132,7 @@
 
 1. **当前 Android BYOK App 边界（现行有效，以 `../AGENTS.md` §1 与 §4 第 6 条为准）**：自用 DeepSeek API 聊天客户端，**BYOK、纯静态前端 + WebView 薄壳，无自建后端、无账号体系、无云同步、无计费、无推送、无服务端留存**；模型对话、联网搜索、链接阅读、文件解析、语音识别/合成均调用 DeepSeek 线上 API，前端只做声明、流式归集、展示与本地留存。
 2. **桌面工作台方案是 Proposed 预案，未实施**：Go Learning Runtime、远程 395 执行节点、可选 E2EE 同步（ADR-018，**默认关闭、P5 再评估**）、Windows 主前台 + 395 + Mac 预留拓扑、vLLM A/B/C 分层等，均来自 §3 专区文档；PR #11 OPEN 未合并，ADR-014–024 未经用户批准，**不构成已实施能力，也不构成对既有决策的修改**。
-3. **批准闸门**：正式编码前必须先取得用户（owner）明确批准；批准后须同步修订 `../AGENTS.md` 相关边界（尤其 §4 第 6 条「不引后端」）与旧 ADR 中与之冲突的条款（如 ADR-002「纯静态前端 + WebView 薄壳」、ADR-005 决策 2「不做桌面原生壳」；新 ADR 只在自身条号内标注有限 supersede 范围，不改旧 ADR 正文）。P0 已达施工级方案，但施工本身受此闸门约束；P1+ 只是路线级。
+3. **批准闸门**：正式编码前必须先取得用户（owner）明确批准；批准后须同步修订 `../AGENTS.md` 相关边界（尤其 §4 第 6 条「不引后端」）与旧 ADR 中与之冲突的条款（如 ADR-002「纯静态前端 + WebView 薄壳」、ADR-005 决策 2「不做桌面原生壳」；新 ADR 只在自身条号内标注有限 supersede 范围，不改旧 ADR 正文）。P0 已达施工级方案，但施工本身受此闸门约束；P1+ 只是路线级。Owner 若有针对 P0 纯 Fake 代码切片的临时授权，不代表 ADR-014–024 全部获批，也不代表该切片进入主路径。
 4. **独立审核 PASS ≠ 用户批准**：§3.4 各轮 PASS 报告仅表示方案在契约/事实/安全/可执行性层面通过独立审核；owner 仅剩两道闸门：**批准施工、批准真实验证结论**。
 5. **证据分层不伪造**：代码完成 / 本地单测 / 无头测试 / 真实模型 / APK 构建 / 真机验证分开标注；沙箱无 Android 运行时，真机项一律标「待验证」；沙箱 Chromium 通过不等于 Android WebView 结论，局部真机通过不等于全应用 P0 通过。
 6. **历史文档口径**：`plan.md` / `progress.md` / `work-resume-2026-12-29.md` 为历史快照；cleanup 方案中 U1–U8、TD-030/031、R1-N2 为延后/待拍板/未闭环项，不得据历史方案表述误写成已完成。
@@ -137,11 +140,11 @@
 
 ---
 
-## 5. 全量分类索引（92 篇）
+## 5. 全量分类索引（95 篇）
 
 > 链接均为相对本 README 的仓库相对路径（不带 `docs/` 前缀）；文件名无空格，无需 URL 编码。以下按主题/时间/用途分组，每篇附一句话简介。
 
-### 5.1 根目录核心台账（17 篇）
+### 5.1 根目录核心台账（20 篇）
 
 状态与依据详见 §2 真源表，此处保留索引与一句话定位。
 
@@ -158,6 +161,9 @@
 | [`2026-12-29-cards-export-svg-spec.md`](2026-12-29-cards-export-svg-spec.md) | 学习域 F1–F4 成卡/导出/SVG 规格 v4（契约、非目标、加固清单）。 |
 | [`2026-12-29-cards-export-svg-execution-plan.md`](2026-12-29-cards-export-svg-execution-plan.md) | F1–F4 执行计划：工作项/文件落点/测试门禁/SVG 审查循环配置。 |
 | [`2026-12-30-post-review-cleanup-plan.md`](2026-12-30-post-review-cleanup-plan.md) | 评审遗留收口与未做项分层 v3；cleanup 批次 C1–C7/K2/K3/D3 已随 PR #10 施工，U1–U8/TD-030/031 余项未闭环。 |
+| [`2026-12-30-pr4-10-device-validation-report.md`](2026-12-30-pr4-10-device-validation-report.md) | PR #4～#10 合并后真机验收报告：不能整体判 PASS，收尾恢复与机主数据保护已闭环；未闭环项见 tech-debt。 |
+| [`2026-12-30-pr4-10-device-validation-plan.md`](2026-12-30-pr4-10-device-validation-plan.md) | 上述验收的 A-00～A-19 断言方案与边界；已执行完毕并收尾。 |
+| [`2026-12-31-worktree-docs-tidy-plan.md`](2026-12-31-worktree-docs-tidy-plan.md) | 未跟踪文件/文档结构整理方案与执行记录（D1–D5 口径、探针入库清单、防孤儿自检）。 |
 | [`2026-12-29-cards-export-svg-spec-review.md`](2026-12-29-cards-export-svg-spec-review.md) | spec v1 评审记录：有条件批准，发现项已并入 v2。 |
 | [`plan.md`](plan.md) | 阶段路线图（P0–P4）历史骨架；版本号/计数为历史记录。 |
 | [`progress.md`](progress.md) | 按日期回填的进度流水历史记录。 |
@@ -273,6 +279,18 @@
 | [`plans/2026-12-25-debug-device-regression.md`](superpowers/plans/2026-12-25-debug-device-regression.md) | v0.2.4 正式 debug APK 核心真机回归 Implementation Plan（subagent-driven-development 任务卡）。 |
 | [`specs/2026-12-25-debug-device-regression-design.md`](superpowers/specs/2026-12-25-debug-device-regression-design.md) | v0.2.4 真机回归设计：核心范围、混合验证方法、全量快照往返策略；已复核。 |
 | [`plans/2026-12-29-comment-to-lint-final.md`](superpowers/plans/2026-12-29-comment-to-lint-final.md) | 注释治理最终方案（定稿 β 档，唯一有效入口）；§8 记录 2026-12-29 执行完毕与四门禁/变异验证/复扫基线。 |
+
+- 探针目录说明：[`../work/comment-scan-probe/README.md`](../work/comment-scan-probe/README.md) —— 注释治理探针：核心扫描与 ports 核对脚本已入库，废弃 ESLint 链与诊断草稿留本地；处置清单留档 [`../work/comment-scan-probe/out/inventory.md`](../work/comment-scan-probe/out/inventory.md)（已跟踪快照）。
+
+---
+
+## 附：本地受控路径说明（克隆公开仓库不含这些文件）
+
+以下路径被已入库文档引用，但因隐私或体积纪律**只保留在验收机本地**（`.gitignore` 已显式忽略）：
+
+- `work/device-validation/`：原始真机截图、uiautomator XML、`collection.anki2` 副本、网络日志与本地脱敏汇总（如 `2026-12-26-ai-cards-r1/validation-report.md`）。公开结论以 `docs/` 内报告为准。
+- `work/reviews/cards-flow-audit-probe.mts`、`work/reviews/cards_soft_delete_probe.py`：本地审计探针源码，登记见 [`review/learning-cards-local-probes.md`](review/learning-cards-local-probes.md)。
+- `.claude/`、`work/deepchat-src.zip`、`work/deepchat-src.tar.gz`：本机工具配置与可再生的旧源码打包快照。
 
 ---
 

@@ -4,6 +4,7 @@
 > owner 授权代为技术拍板（原话：「技术性的选择我无法选择，你帮我选，出一个最终方案」）。
 > v1 / v2–v2.4 与全部审查稿已转为历史材料，归档于 `docs/archive/comment-to-lint/`，决策史与作废索引见 `docs/decisions.md` ADR-013。**开工只读本文件。**
 > 前置不变：真机 P0 优先于本方案全部任务（8 份审查一致），本方案排在其后。
+> **探针文件入库范围注记（2026-12-31）**：`scan-comments.mjs`、`ports-ast-check.mjs`（及目录 `README.md`）已入 Git；下文历史基线提到的 `eslint-smoke.mjs` 属已废弃 ESLint 链，按决策不入库、仅留原执行机本地。复扫脚本依赖 `@babel/parser`（`web/package.json` 已锁定 8.1.9，可直接从仓库根 `node work/comment-scan-probe/scan-comments.mjs` 运行）。
 
 ## 1. 拍板结论
 
