@@ -64,3 +64,6 @@ work/comment-scan-probe/draft-rules.mjs
 work/comment-scan-probe/eslint-smoke.mjs
 work/comment-scan-probe/parse-smoke.mjs
 work/comment-scan-probe/ruletester-smoke.test.mjs
+
+# verify-loop 运行产物（契约 contract.yaml 入库，证据不入库）
+.verify-loop/evidence/

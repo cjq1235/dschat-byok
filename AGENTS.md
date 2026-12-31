@@ -60,3 +60,29 @@ bash shell-android/build-apk.sh
 ADR-005 已定稿技术路线、平台、产品名 / 包名、双通道与语音 / 附件 / 历史取舍；学习域当前口径见 ADR-012（AI 整理成卡、软删显式恢复、Anki 导入契约）。新方案仍需先审核，不把历史待拍板清单当作未决状态。
 - **评审遗留收口与未做项分层执行方案（v3，已独立审核 PASS；C1–C7/K2/K3/D3 已随 PR #10 合入 main）**：`docs/2026-12-30-post-review-cleanup-plan.md`。含 C1（K1 SVG 入口可用性对齐）/C2–C7、K2 符号锚点自检、K3 动态单测基线门禁、全条目「能否闭环」三档标注及 U1–U8 分层（U1–U8 与 TD-030/031 仍按各自拍板边界执行）。
 - **PR #4～#10 合并后真机验收（2026-12-30～31，probe `4800fdd`）**：方案与报告见 `docs/2026-12-30-pr4-10-device-validation-plan.md`、`docs/2026-12-30-pr4-10-device-validation-report.md`（手机 `.apkg` 导出双因阻塞、SVG 默认审查循环 0/3 放行、TD-032 未闭环；报告 §7 列有 4 项待拍板事项）。文档总索引见 `docs/README.md`。
+
+## 验证闭环规则（必须遵守）
+
+本项目启用了验证闭环运行时。以下规则对所有代码改动生效：
+
+1. **改动完成后必须跑门禁**：执行 `.verify-loop/contract.yaml` 中 `gates` 列出的全部命令
+2. **真实证据才算数**：必须贴命令的真实 exit code 和输出尾部；"应该过了""看起来没问题"不算数
+3. **不过不许声称完成**：门禁失败时继续修复重试，或报告 ESCALATE（触达预算上限）
+4. **不许作弊**：禁止修改测试断言、门禁命令、contract.yaml 来让检查通过；修代码，不修检查
+5. **预算自觉**：达到 contract 的 max_turns/max_minutes 必须停止并报告，不许无限重试
+
+### 可用 skills
+
+| 说什么 | 触发什么 |
+|---|---|
+| "配环境" | env-setup |
+| "帮我建验证契约" | contract-builder |
+| "跑验证闭环：xxx" | verify-loop |
+| "review 这个 diff" | code-review |
+| "simplify" | simplify |
+| "跑起来看看 xxx" | verify-app |
+| "design 出个 xxx" | design |
+
+### 推荐链路
+
+env-setup（一次性）→ 接收任务 → code-review → simplify → verify-loop（含 verify-app 门禁）→ design（可选）

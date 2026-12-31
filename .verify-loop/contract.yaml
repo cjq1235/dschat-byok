@@ -1,0 +1,46 @@
+version: "verifyloop/v1"
+id: repo-gates
+title: DeepChat 仓库健康门禁（web 全量）
+workdir: web
+objective: |
+  web 前端全量门禁保持绿色：纯函数单测、类型检查、lint、生产构建。
+  任何代码改动完成后必须让四条 required 门禁全部 exit 0。
+acceptance:
+  measurable:
+    - "单测全部通过、fail 0"
+    - "pnpm type 退出码 0"
+    - "pnpm lint 0 warnings / 0 errors"
+    - "pnpm build 成功产出 web/dist"
+  constraints:
+    - "不修改测试断言、门禁命令或本契约来让检查通过；修代码，不修检查"
+    - "不引入 jsdom 组件单测（项目约定：组件层不做单测）"
+    - "分层单向依赖：展示→领域→协议，structure.test.ts 门禁不得破坏"
+gates:
+  - name: unit-test
+    run: "pnpm dlx tsx@4.20.6 --test \"test/*.test.ts\""
+    timeout_sec: 300
+    required: true
+    on_failure: fix
+    assert:
+      match: ["# fail 0"]
+      not_match: ["# fail [1-9]"]
+  - name: typecheck
+    run: "pnpm type"
+    timeout_sec: 300
+    required: true
+    on_failure: fix
+  - name: lint
+    run: "pnpm lint"
+    timeout_sec: 180
+    required: true
+    on_failure: fix
+  - name: build
+    run: "pnpm build"
+    timeout_sec: 600
+    required: true
+    on_failure: fix
+budget:
+  max_turns: 8
+  max_minutes: 30
+rubric:
+  enabled: false
