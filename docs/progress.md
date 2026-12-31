@@ -714,3 +714,25 @@ Windows 的 `pnpm test` / `pnpm build` 默认脚本含 Unix 加载器路径或 `
 - 新增 `docs/review/learning-cards-local-probes.md`，集中登记成卡 / 调度内存探针与软删候选 IndexedDB 浏览器探针的本地路径、用途、运行命令、历史结果和证据边界；原始探针继续保持本地未跟踪，不随索引公开。
 - 修正 `cards-flow-audit-probe.mts` 头部运行命令的文件扩展名；TD-021 / TD-030 / TD-031 与 handoff 增加双向可追溯入口，历史评审快照不改写。
 - 本轮只做文档登记，未重跑探针、未形成新产品验证证据；TD-030 / TD-031 仍为待修复，软删与 IndexedDB 的真机组合边界不变。
+
+## 2026-12-29～31（ADR-013 收尾、PR #4～#10 合并与合并后真机验收）
+
+> 本节为跨日汇总流水；当前状态总入口仍以 [`docs/handoff.md`](handoff.md) 为准，全部文档索引见 [`docs/README.md`](README.md)。
+
+### ADR-013 注释治理收尾（2026-12-29）
+- 定稿方案与 §8 收尾证据见 [`docs/superpowers/plans/2026-12-29-comment-to-lint-final.md`](superpowers/plans/2026-12-29-comment-to-lint-final.md)：采用 β 档（一次性人工处置 + ports 契约守门），不引 ESLint。
+- 守门用例 `web/test/portsContract.test.ts` 已落地；复扫对照基线为 1,609 句、quirk+normative 资产句 26。
+
+### PR #4～#10 代码合并（代码层事实）
+- R1～R5 与 cleanup 经叠放 PR 链合入 `main`：合并提交 `690c8e3`（PR #10 及叠放 #5–#9）、`b71129d`（PR #4），随后合并审查修复至 `4800fdd`（`origin/main` 同步）。
+- 各增量独立实现与审核记录见 `docs/review/r1..r5-implementation-notes.md` 与 `r1..r5-independent-review.md`；cleanup 方案见 [`2026-12-30-post-review-cleanup-plan.md`](2026-12-30-post-review-cleanup-plan.md)（C1–C7/K2/K3/D3 已合入）。
+
+### 合并后真机验收（probe `4800fdd`，设备执行至 2026-12-31 早间）
+- **结论：不能整体判 PASS；收尾恢复与机主数据保护已闭环。** 脱敏方案与报告：[`2026-12-30-pr4-10-device-validation-plan.md`](2026-12-30-pr4-10-device-validation-plan.md)、[`2026-12-30-pr4-10-device-validation-report.md`](2026-12-30-pr4-10-device-validation-report.md)。
+- **真机通过项**：A-00/A-01（probe 隔离；原 debug 被外部卸载，「debug 基线未变」按 owner 拍板记 N/A）、A-02、A-04b（仅安全过滤 24.3s 出图 + XSS 净化）、A-05/A-06/A-07、A-08（C1/K1 流式不挂载、done 恢复）、A-09（存卡幂等）、A-10（对话成卡面板）、A-11（认识/忘记两键评分）、A-12（软删与恢复）、A-13（JSON/Markdown/CSV 落盘与导出集合精确）。
+- **明确未达标/未闭环项**：
+  - **A-03 FAIL + A-14 阻塞**：手机 WebView `file:` 下 `fetch(wasm)` 失败致 sql.js 初始化失败、apkg 按钮恒禁用（TD-034）；壳无 `DownloadListener`/`saveBinaryFile` 桥。O2（PC 同源预生成 `.apkg` push 后导入 AnkiDroid，sqlite 28/28 通过）只证明包内容与导入，**不等于手机导出落盘通过**。
+  - **A-04a 未放行**：默认 SVG 审查循环 3 次真实模型 fresh 生成全部 `review_rejected_exhausted`（0/3），登记 TD-035。
+  - **A-17 / TD-032**：真机观察完成但未闭环（front 转义正常；back 列表摘要吞字；`<img src="media_0.svg">` 正常渲染）。
+  - **A-15**：CSV 导入本身 20/20 sqlite 断言 PASS，随后被测试脚本 `contains:'导入'` 误触「撤销导入」回滚（操作事故已披露，非 CSV 功能失败）。
+- **清理与设备终态**：测试牌组与 5 个自建 Download 文件已删（媒体回到 98 个基线）；机主旧 `cards.csv`、348 行原 revlog、全部机主卡字段与标签未变（残留 2 行测试孤儿 revlog 与跨凌晨 4:00 学习日切换已用 sqlite 归因，见报告 §5.1）。电源设置已恢复、自建 forward `tcp:9234` 已移除（他人 `9234` 之外的 `9223` 未动）；按 owner 拍板保留 `com.selfdeep.chat.probe` 及其测试数据（22 张测试卡、SVG 审查循环开关关闭）供复查。原始证据全部留存本机 `work/device-validation/2026-12-30-pr4-10-r1/`（已加入 `.gitignore`），不入公开库。

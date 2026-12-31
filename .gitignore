@@ -42,3 +42,25 @@ __pycache__/
 # 环境变量（保留示例文件）
 # 杂项
 *.log
+
+# 本机代理/编辑器私有配置（不入库）
+.claude/
+# 真机原始证据（截图、uiautomator XML、sqlite/.anki2、设备拉取文件）：按 handoff §7 仅留本地受控保存，公开库只放 docs/ 内脱敏报告
+work/device-validation/
+# 旧源码打包快照（可随时由 git 重新生成；文件保留本地不删除）
+work/deepchat-src.zip
+work/deepchat-src.tar.gz
+# 一次性整理审计辅助脚本（结论已固化进 docs/2026-12-31-worktree-docs-tidy-plan.md）
+work/repo-tidy/
+# 学习卡片本地审计探针：按 review/learning-cards-local-probes.md 维持本地未跟踪（同目录 increment1/2 已跟踪，故只点名这两个文件）
+work/reviews/cards-flow-audit-probe.mts
+work/reviews/cards_soft_delete_probe.py
+# comment-to-lint 探针：仅 scan-comments.mjs、ports-ast-check.mjs、README.md 入库；废弃 ESLint 链与一次性诊断脚本留本地
+work/comment-scan-probe/node_modules/
+work/comment-scan-probe/package.json
+work/comment-scan-probe/pnpm-lock.yaml
+work/comment-scan-probe/_*.mjs
+work/comment-scan-probe/draft-rules.mjs
+work/comment-scan-probe/eslint-smoke.mjs
+work/comment-scan-probe/parse-smoke.mjs
+work/comment-scan-probe/ruletester-smoke.test.mjs
