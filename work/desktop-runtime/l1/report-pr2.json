@@ -11,7 +11,7 @@
     "testedCodeCommitSha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
     "implementationHeadSha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
     "reportedAt": "2026-12-31",
-    "reviewStatus": "R1/R2 PASS；R3 定向补丁待独立复审（补齐 retellState 复述门禁与 SEQ_CONFLICT/EMPTY_TEXT 精确码断言）",
+    "reviewStatus": "PASS（R3 复审通过；R1/R2/R3 均已归档）",
     "commitDiscipline": "R3 两步不可变提交：代码/测试/errata 为 commit A_r3（f2e5233…，父提交 4b03f174…）；本报告两份证据文件为 commit B_r3；未 amend，未自引用，未 push。",
     "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
     "evidenceLevel": "L1",
@@ -42,6 +42,23 @@
         ],
         "reportPath": "docs/review/p0-pr2-code-review-r2.md",
         "jsonPath": "work/desktop-runtime/l1/review-pr2-r2.json"
+      },
+      {
+        "round": 3,
+        "verdict": "pass",
+        "trigger": "PR3 R1 独立审核发现 PR2 规则层复述门禁缺口与 SEQ_CONFLICT/EMPTY_TEXT 弱断言",
+        "reviewedHeadSha": "99444847b43e241fb00b2b7079a1c0a3685e16d5",
+        "codeCommitSha": "f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7",
+        "closedItems": [
+          "retellState 复述门禁与批次继承 + FT-E03 复述断言",
+          "SEQ_CONFLICT/EMPTY_TEXT 精确 .code 断言",
+          "ERR-4 FT-E06 分码勘误（认可）"
+        ],
+        "nonBlockingNotes": [
+          "R3-N1（info）：ERR-4 引用的 PR3 旁证已由 R3 独立复核替代，无需改动"
+        ],
+        "reportPath": "docs/review/p0-pr2-code-review-r3.md",
+        "jsonPath": "work/desktop-runtime/l1/review-pr2-r3.json"
       }
     ],
     "r3Patch": {

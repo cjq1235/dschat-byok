@@ -4,7 +4,7 @@
 - 上游 main 基线：`b7f87447d78435900afb75318f6fd3eb55deafec`
 - 栈叠 parent HEAD（PR1 已审 PASS）：`f3a1491708b4a5e1374368e2d6726f638e884312`（PR #12 OPEN，未合并）
 - R3 代码 commit A_r3（被测代码）：`f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7`（父提交 `4b03f174f4ff2a10a36539d527ef49f7ed3b32fe`）；本报告两份证据文件为 commit B_r3；slice 范围 `f3a14917..HEAD`，未 amend、未 push。
-- 审核状态：**R1/R2 PASS；R3 定向补丁待独立复审**（补齐 retellState 复述门禁与 SEQ_CONFLICT/EMPTY_TEXT 精确码断言）。R1 `request_changes`（6 Medium + 9 Low）已全数修复关闭；R2 由同一独立审核员复审，勘误 ERR-1/2/3 均认可。
+- 审核状态：**PASS（R3 复审通过，R1/R2/R3 均已归档）**。R3 补齐 `retellState` 复述门禁、`SEQ_CONFLICT`/`EMPTY_TEXT` 精确 `.code` 断言与 ERR-4 勘误；R3 被审代码 commit `f2e5233ee6b9e27b8ae1bcd7c5c78496a85768a7`，被审 HEAD `99444847b43e241fb00b2b7079a1c0a3685e16d5`。R3 之后仅归档 R3 审核报告并更新审核状态字段，代码/测试零 diff。详见 `docs/review/p0-pr2-code-review-r3.md`（及 JSON `work/desktop-runtime/l1/review-pr2-r3.json`）。
 - R1 被审代码提交：`79b2ff0b8df17edb39cd7fa179816442624fa83e`（归档 `docs/review/p0-pr2-code-review-r1.md`）；R2 被审 HEAD：`4f2ef41b8fff395a6a8bed35a0744afcbfd2aed8`（代码 commit A `862cf36cf7420414464e22f757b6f93bf818334b`，`A..B` 仅证据报告；归档 `docs/review/p0-pr2-code-review-r2.md`）。
 - R2 非阻断备注：② R2-N2 门禁缺失路径断言留 PR3 Fake 集成补；① R2-N1 已由 R3 勘误 ERR-4 闭合（FT-E06 子条件分码映射与规格内部张力）。
 - **R3 补丁触发**：PR3 Fake 集成层 R1 独立审核抓出两处继承自 PR2 规则层的真实缺口——F1（medium）复述 `retellState` 门禁未编码；F4（low）`SEQ_CONFLICT`/`EMPTY_TEXT` 仅状态级弱断言。按 P0 §10.4 在 PR2 同片分支修复，不跨片夹带。
