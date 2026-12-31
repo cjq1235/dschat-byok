@@ -1,0 +1,75 @@
+{
+  "contractId": "p0-pr1-contracts",
+  "title": "P0 PR1 契约层：DTO / JSON Schema / 错误码闭集 / profileHash / 秘密扫描 / fixtures / FT 归属矩阵",
+  "owner": "P0 PR1 实现者（独立 worktree，唯一实现者）",
+  "authorizedAt": "2026-12-31",
+  "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
+  "worktree": "/home/user/Doubao/chats/729305557991426/wt-p0-pr1",
+  "branch": "feat/runtime-p0-pr1-contracts",
+  "baseHeadSha": "b7f87447d78435900afb75318f6fd3eb55deafec",
+  "baseRef": "origin/main",
+  "planSnapshot": {
+    "local": "/tmp/p0-execution-plan.md",
+    "remoteBlob": "fork/docs/desktop-learning-workbench-plan:docs/2026-12-31-desktop-learning-workbench-p0-execution-plan.md",
+    "verifiedIdentical": true
+  },
+  "objective": "冻结 §5 全部 P0 DTO/实体的 JSON Schema Draft 2020-12 契约、47 错误码闭集与枚举闭集、profileHash 规范归一化、秘密禁区扫描、合法/非法/边界 fixture，以及 130 条 FT 的唯一主归属表；纯函数、零 DOM/网络/存储/Provider/React import。",
+  "allowedWritePaths": [
+    "contracts/runtime/v1/**",
+    "fixtures/runtime/v1/**",
+    "web/src/runtime/contracts/**",
+    "web/test/runtime/**",
+    "web/package.json",
+    "AGENTS.md",
+    "work/desktop-runtime/contracts/**",
+    "work/desktop-runtime/l1/**",
+    "docs/review/p0-pr1-code-*"
+  ],
+  "packageJsonEdit": {
+    "allowed": ["scripts.test", "scripts.test:runtime"],
+    "forbidden": ["dependencies", "devDependencies", "version", "name", "other scripts"]
+  },
+  "agentsMdEdit": {
+    "allowed": "§2 目录地图表追加 1–2 行新目录说明；§1/§3/§4/§5/§6 与六条硬约束逐字不动",
+    "forbidden": ["修改 ADR-014–024 状态", "修改 docs/decisions.md"]
+  },
+  "baseline": {
+    "node": "v22.24.0",
+    "pnpm": "11.7.0",
+    "commands": [
+      {"cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "durationSec": 174.14, "log": "/tmp/p0-pr1-baseline/install.log"},
+      {"cmd": "pnpm type", "exitCode": 0, "durationSec": 7.473, "log": "/tmp/p0-pr1-baseline/type.log"},
+      {"cmd": "pnpm lint", "exitCode": 0, "durationSec": 3.926, "log": "/tmp/p0-pr1-baseline/lint.log", "note": "259 files, 0 warning / 0 error"},
+      {"cmd": "pnpm test", "exitCode": 0, "durationSec": 31.137, "log": "/tmp/p0-pr1-baseline/test.log", "tests": 443, "pass": 443, "fail": 0, "testFiles": 56},
+      {"cmd": "pnpm build", "exitCode": 0, "durationSec": 19.794, "log": "/tmp/p0-pr1-baseline/build.log"}
+    ]
+  },
+  "acceptanceGates": [
+    {"cmd": "pnpm type", "mustExit": 0},
+    {"cmd": "pnpm lint", "mustExit": 0, "mustWarnings": 0, "mustErrors": 0},
+    {"cmd": "pnpm test", "mustExit": 0, "fail": 0, "passFormula": "baseline.pass(443) + PR1 新增通过顶层 test 数"},
+    {"cmd": "pnpm test:runtime", "mustExit": 0, "mustCover": "web/test/runtime/**/*.test.ts 根直属与子目录全部文件"},
+    {"cmd": "pnpm build", "mustExit": 0, "note": "web/dist/ 为 ignored 产物，不提交"}
+  ],
+  "evidenceDirs": ["work/desktop-runtime/contracts/", "work/desktop-runtime/l1/"],
+  "rollback": "纯新增目录；回退即删除 contracts/runtime/v1、fixtures/runtime/v1、web/src/runtime/contracts、web/test/runtime 及本契约证据目录，还原 package.json 脚本与 AGENTS.md §2 两行；既有 web/src 业务代码无行为变化。",
+  "stopConditions": [
+    "基线任一红（install/type/lint/test fail/build）即停止施工，不修无关基线代码",
+    "契约与 §5 字段表冲突无法在不绕过既有锚点/幂等前缀/软删口径下调和",
+    "需要读取聊天 BYOK 配置根、既有会话/卡片数据才能继续",
+    "需要引入新依赖、真实网络、真实 CLI、真机、DB 迁移或后端",
+    "同一失败指纹 + 同一改动集合连续无进展 3 次即熔断并报告（区分代码缺陷 / 瞬时环境 / 权限阻塞）"
+  ],
+  "redLines": [
+    "严禁 push、创建/修改/合并 PR、merge origin/main、rebase",
+    "严禁进入或修改主 checkout /home/user/Doubao/chats/729305557991426/chat-app 或其他 worktree",
+    "严禁触碰未跟踪 web/.github/；严禁 git add . / git add -A",
+    "严禁安装新依赖；严禁写 Tauri/Go/真实 CLI/真实网络/真机代码",
+    "严禁改 web/src/ 既有业务代码或 web/src/learning/ports/ 既有端口文件",
+    "严禁写 web/src/runtime/rules 或 web/src/runtime/fakes（PR2/PR3 范围）",
+    "严禁把 PR #11 docs 文件复制进本代码 PR；严禁改 ADR 状态",
+    "fixture/载荷/日志/审计不含真实凭据形态；不写 sk-/Bearer/TOKEN/SECRET/KEY 明文"
+  ],
+  "budget": {"maxRetryPerFingerprint": 3, "noProgressCircuitBreaker": 3},
+  "evidenceLevel": "L1（纯函数单测）；L2/L3/L4/L5 在本 PR 记 null + 原因，不虚标"
+}

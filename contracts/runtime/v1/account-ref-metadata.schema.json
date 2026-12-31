@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/account-ref-metadata.schema.json",
+  "type": "object",
+  "required": ["accountRef", "alias", "kind", "authMethod", "capabilities", "linkedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "accountRef": { "type": "string", "pattern": "^acct_ref_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "alias": { "type": "string", "maxLength": 64 },
+    "kind": { "type": "string", "enum": ["claude_code", "codex", "gemini", "agy", "dsh", "byok"] },
+    "authMethod": { "type": "string", "enum": ["oauth", "api_key", "device_code", "keyless", "byok"] },
+    "capabilities": { "$ref": "common.schema.json#/$defs/AccountCapabilities" },
+    "ownerMode": { "type": ["string", "null"], "enum": ["deepchat_tool", "runtime_native", "offline", null] },
+    "linkedAt": { "$ref": "common.schema.json#/$defs/EpochMs" }
+  }
+}

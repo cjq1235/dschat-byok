@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/recovery-record.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "source", "trigger", "target", "plan", "status", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^rec_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "ref"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["backup", "checkpoint"] },
+        "ref": { "type": "string", "pattern": "^(bkr_|wchk_)[0-9A-Za-z]{8,}$" }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "properties": {
+        "reason": { "type": "string", "enum": ["rollback", "manual_restore", "orphan_reclaim", "action_failure"] }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["file", "dir", "worktree", "env_config", "host_config"] },
+        "path": { "type": "string" },
+        "hostRef": { "type": "string" }
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preserveList"],
+      "properties": {
+        "stepsRef": { "type": "string" },
+        "preserveList": { "type": "array", "maxItems": 50, "items": { "type": "string" } }
+      }
+    },
+    "conflict": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["conflictKind", "resolution"],
+      "properties": {
+        "conflictKind": { "type": "string", "enum": ["target_drift", "symlink_changed", "permission", "path_missing", "unknown_change"] },
+        "detail": { "type": "string", "maxLength": 500 },
+        "resolution": { "type": "string", "enum": ["abort", "preserve", "explicit_confirm"] }
+      }
+    },
+    "status": { "type": "string", "enum": ["planned", "verifying", "applied", "failed", "conflicted"] },
+    "verifiedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "appliedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "evidenceRef": { "type": ["string", "null"] },
+    "restoreReport": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "summary": { "type": "string", "maxLength": 2000 },
+        "tail": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "extensions": { "type": ["object", "null"], "additionalProperties": true },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

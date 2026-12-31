@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/backup-record.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "runId", "kind", "target", "sourceSnapshot", "backupLocation", "coverage", "status", "retention", "triggeredBy", "sourceHash", "contentHash", "quota", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^bkr_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "runId": { "type": "string", "pattern": "^run_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "kind": { "type": "string", "enum": ["out_of_workspace_physical", "env_config_export"] },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["file", "dir", "worktree", "env_config", "host_config"] },
+        "path": { "type": "string" },
+        "hostRef": { "type": "string" }
+      }
+    },
+    "sourceSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolvedPath", "isSymlink", "sizeBytes"],
+      "properties": {
+        "resolvedPath": { "type": "string" },
+        "isSymlink": { "type": "boolean" },
+        "linkTarget": { "type": "string" },
+        "sizeBytes": { "type": "integer", "minimum": 0 },
+        "mtimeMs": { "type": "integer", "minimum": 0 },
+        "hash": { "$ref": "common.schema.json#/$defs/Sha256Hash" }
+      }
+    },
+    "backupLocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["areaId", "relativePath", "contentHash"],
+      "properties": {
+        "areaId": { "type": "string" },
+        "relativePath": { "type": "string" },
+        "contentHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pathsAdded", "pathsOverwritten", "pathsDeleted", "untrackedIncluded"],
+      "properties": {
+        "pathsAdded": { "type": "array", "maxItems": 50, "items": { "type": "string" } },
+        "pathsOverwritten": { "type": "array", "maxItems": 50, "items": { "type": "string" } },
+        "pathsDeleted": { "type": "array", "maxItems": 50, "items": { "type": "string" } },
+        "untrackedIncluded": { "type": "array", "maxItems": 50, "items": { "type": "string" } }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "capturing", "recorded", "capture_failed", "restoring", "restored", "restore_failed", "superseded", "cleaned"]
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "generation", "supersedes", "expiresAt"],
+      "properties": {
+        "slot": { "type": "string", "const": "rolling" },
+        "generation": { "type": "integer", "minimum": 1 },
+        "supersedes": { "type": ["string", "null"], "pattern": "^bkr_[0-9A-Za-z]{8,}$" },
+        "expiresAt": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
+    "failure": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["reasonCode"],
+      "properties": {
+        "reasonCode": { "type": "string", "maxLength": 500 },
+        "detail": { "type": "string", "maxLength": 500 },
+        "capturedAt": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "restoreRef": { "type": ["string", "null"], "pattern": "^rec_[0-9A-Za-z]{8,}$" },
+    "triggeredBy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actionKind", "trigger"],
+      "properties": {
+        "actionKind": { "$ref": "common.schema.json#/$defs/ActionKind" },
+        "policyRef": { "type": ["string", "null"], "pattern": "^pol_[0-9A-Za-z]{8,}$" },
+        "trigger": { "type": "string", "enum": ["auto_prerun", "manual"] }
+      }
+    },
+    "sourceHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "contentHash": { "$ref": "common.schema.json#/$defs/Sha256Hash" },
+    "capturedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "recordedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "expiresAt": { "type": ["integer", "null"], "minimum": 0 },
+    "quota": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxBytes", "maxAgeMs"],
+      "properties": {
+        "maxBytes": { "type": "integer", "minimum": 1 },
+        "maxAgeMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "extensions": { "type": ["object", "null"], "additionalProperties": true },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

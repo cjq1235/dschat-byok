@@ -1,0 +1,122 @@
+/**
+ * 契约 Schema 注册表：静态内嵌 Schema 数据（由 contracts/runtime/v1/generate-registry.mjs
+ * 从落盘 JSON 生成并提交），提供实体级校验入口。Schema 落盘 JSON 为唯一事实源；
+ * 本模块运行时零 node:fs / node:crypto / 存储 / DOM / 网络 import，浏览器/Rspack 可直接打包。
+ * 静态数据与磁盘 JSON 的一致性由测试 integration/registry.test.ts 深度核对。
+ */
+import type { ErrorCode } from './codes.js'
+import { scanSecrets } from './secretScan.js'
+import { validateParsed, type ValidationResult } from './schemaValidator.js'
+import { SCHEMA_REGISTRY_DATA } from './schemaRegistryData.js'
+
+type Schema = Record<string, unknown>
+
+/** 实体名 → Schema 文件名（不含目录）。新增实体在此登记。 */
+export const SCHEMA_FILES: Readonly<Record<string, string>> = {
+  'run-handle': 'run-handle.schema.json',
+  'cancel-ack': 'cancel-ack.schema.json',
+  'account-ref-metadata': 'account-ref-metadata.schema.json',
+  'evidence-ref': 'evidence-ref.schema.json',
+  'capability-probe-request': 'capability-probe-request.schema.json',
+  'run-input': 'run-input.schema.json',
+  'execution-profile': 'execution-profile.schema.json',
+  'tool-ownership': 'tool-ownership.schema.json',
+  'run-event': 'run-event.schema.json',
+  evidence: 'evidence.schema.json',
+  'learning-checkpoint': 'learning-checkpoint.schema.json',
+  'card-draft': 'card-draft.schema.json',
+  'card-inbox-item': 'card-inbox-item.schema.json',
+  'card-admission': 'card-admission.schema.json',
+  error: 'error.schema.json',
+  'cancel-request': 'cancel-request.schema.json',
+  'capability-report': 'capability-report.schema.json',
+  'audit-event': 'audit-event.schema.json',
+  'execution-node': 'execution-node.schema.json',
+  'node-pairing': 'node-pairing.schema.json',
+  'node-lease': 'node-lease.schema.json',
+  'backup-record': 'backup-record.schema.json',
+  'workspace-checkpoint': 'workspace-checkpoint.schema.json',
+  'irreversible-action-policy': 'irreversible-action-policy.schema.json',
+  'recovery-record': 'recovery-record.schema.json',
+  track: 'track.schema.json',
+  task: 'task.schema.json',
+  'role-route': 'role-route.schema.json',
+  'role-assignment': 'role-assignment.schema.json',
+  'fallback-attempt': 'fallback-attempt.schema.json',
+  'logical-run': 'logical-run.schema.json',
+  attempt: 'attempt.schema.json',
+  tombstone: 'tombstone.schema.json',
+  'sync-revision': 'sync-revision.schema.json',
+  'offline-queue-item': 'offline-queue-item.schema.json',
+  'sync-envelope': 'sync-envelope.schema.json',
+}
+
+function loadFile(file: string): Schema {
+  const cached = SCHEMA_REGISTRY_DATA[file]
+  if (!cached) {
+    throw new Error(`schema registry: missing static data for ${file}`)
+  }
+  return cached
+}
+
+function buildSchemas(): Map<string, Schema> {
+  const map = new Map<string, Schema>()
+  for (const file of Object.keys(SCHEMA_REGISTRY_DATA)) {
+    map.set(file, loadFile(file))
+  }
+  return map
+}
+
+function preCheck(value: unknown): ValidationResult | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return null
+  }
+  const obj = value as Record<string, unknown>
+  const secretHits = scanSecrets(value)
+  if (secretHits.length > 0) {
+    return { ok: false, code: 'SECRET_FIELD_FORBIDDEN', message: `secret hit: ${secretHits[0]?.path ?? 'unknown'}` }
+  }
+  if ('schemaVersion' in obj && obj.schemaVersion !== 'runtime/v1') {
+    return { ok: false, code: 'CONTRACT_VERSION_UNSUPPORTED', message: `unsupported schemaVersion ${String(obj.schemaVersion)}` }
+  }
+  return null
+}
+
+/** 校验已解析的实体对象。 */
+export function validateEntity(entity: string, value: unknown): ValidationResult {
+  const file = SCHEMA_FILES[entity]
+  if (!file) {
+    return { ok: false, code: 'CONTRACT_MALFORMED_JSON', message: `unknown entity ${entity}` }
+  }
+  const pre = preCheck(value)
+  if (pre) {
+    return pre
+  }
+  return validateParsed(value, loadFile(file), buildSchemas())
+}
+
+/** 校验原始 JSON 文本：解析、深度/秘密/版本/结构依次判定。 */
+export function validateRaw(entity: string, rawText: string): ValidationResult {
+  let value: unknown
+  try {
+    value = JSON.parse(rawText)
+  } catch (err) {
+    return { ok: false, code: 'CONTRACT_MALFORMED_JSON', message: `invalid JSON: ${(err as Error).message}` }
+  }
+  const pre = preCheck(value)
+  if (pre) {
+    return pre
+  }
+  const file = SCHEMA_FILES[entity]
+  if (!file) {
+    return { ok: false, code: 'CONTRACT_MALFORMED_JSON', message: `unknown entity ${entity}` }
+  }
+  return validateParsed(value, loadFile(file), buildSchemas())
+}
+
+/** 供结构测试 / 证据报告枚举使用的实体名列表。 */
+export function listEntities(): readonly string[] {
+  return Object.keys(SCHEMA_FILES)
+}
+
+export type { ValidationResult, ErrorCode }

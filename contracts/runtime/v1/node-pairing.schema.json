@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/node-pairing.schema.json",
+  "type": "object",
+  "required": ["schemaVersion", "id", "initiator", "nodeId", "status", "trustAnchor", "requestedAt", "revision"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "$ref": "common.schema.json#/$defs/schemaVersion" },
+    "id": { "type": "string", "pattern": "^pair_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "initiator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["side"],
+      "properties": {
+        "side": { "type": "string", "enum": ["controller", "node"] },
+        "nodeRef": { "type": "string", "pattern": "^node_[0-9A-Za-z]{8,}$" }
+      }
+    },
+    "nodeId": { "type": "string", "pattern": "^node_[0-9A-Za-z]{8,}$", "maxLength": 64 },
+    "status": { "type": "string", "enum": ["initiated", "awaiting_confirm", "paired", "pairing_rejected", "pairing_expired", "revoked"] },
+    "pairingSecretRef": { "type": ["object", "null"], "additionalProperties": true },
+    "trustAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["deviceFingerprint", "peerDeviceFingerprint"],
+      "properties": {
+        "deviceFingerprint": { "type": "string" },
+        "peerDeviceFingerprint": { "type": "string" },
+        "hostKeyFingerprint": { "type": ["string", "null"] }
+      }
+    },
+    "sessionKeyState": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "persisted": { "type": "boolean" },
+        "storageKind": { "type": "string", "enum": ["ephemeral"] }
+      }
+    },
+    "transport": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "properties": {
+        "kind": { "type": "string", "enum": ["local", "lan", "tunnel"] },
+        "transportKind": { "type": "string" }
+      }
+    },
+    "permissions": { "type": "array", "maxItems": 50, "items": { "type": "string" } },
+    "requestedAt": { "$ref": "common.schema.json#/$defs/EpochMs" },
+    "confirmedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "expiresAt": { "type": ["integer", "null"], "minimum": 0 },
+    "revokedAt": { "type": ["integer", "null"], "minimum": 0 },
+    "revokeReason": { "type": ["string", "null"], "maxLength": 500 },
+    "extensions": { "type": ["object", "null"], "additionalProperties": true },
+    "revision": { "$ref": "common.schema.json#/$defs/Revision" }
+  }
+}

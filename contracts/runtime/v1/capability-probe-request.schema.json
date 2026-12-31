@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dschat.local/contracts/runtime/v1/capability-probe-request.schema.json",
+  "type": "object",
+  "required": ["supportedVersionRange", "expectedCapabilities"],
+  "additionalProperties": false,
+  "properties": {
+    "supportedVersionRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "type": "string" },
+        "max": { "type": "string" }
+      }
+    },
+    "expectedCapabilities": {
+      "type": "array",
+      "maxItems": 9,
+      "items": {
+        "type": "string",
+        "enum": ["tools", "files", "speech", "headless", "streaming", "structuredOutput", "mcp", "hooks", "sessionResume"]
+      }
+    }
+  }
+}
