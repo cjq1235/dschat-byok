@@ -3,8 +3,8 @@
 - 分支：`feat/runtime-p0-pr2-rules`
 - 上游 main 基线：`b7f87447d78435900afb75318f6fd3eb55deafec`
 - 栈叠 parent HEAD（PR1 已审 PASS）：`f3a1491708b4a5e1374368e2d6726f638e884312`（PR #12 OPEN，未合并）
-- 实现 HEAD：`65aaf17e634d9c0749ecf331d619373099ed77d1`；slice 范围 `f3a14917..HEAD`
-- 审核状态：pending（待独立审核 agent 复核）
+- 代码 commit A（被测代码）：`862cf36cf7420414464e22f757b6f93bf818334b`；本报告两份证据文件为 commit B；slice 范围 `f3a14917..HEAD`，未 amend A/B
+- 审核状态：R1 request_changes 已返工，待 R2 复审
 - 授权口径：Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。
 
 ## 1. 环境与基线
@@ -16,20 +16,21 @@
 
 | 命令 | exit | 耗时 | tests | pass | fail | 说明 |
 |---|---|---|---|---|---|---|
-| `pnpm type` | 0 | 6.702s | — | — | — | tsc 无错误 |
-| `pnpm lint` | 0 | 1.6s | 327 文件 | 0 warning / 0 error | — | oxlint 0/0 |
-| `pnpm test` | 0 | 22.153s | 604 | 604 | 0 | 493 + 新增 111 = 604 |
-| `pnpm test:runtime` | 0 | 6.114s | 161 | 161 | 0 | 50（PR1/13 文件）+ 111（规则/12 文件）= 161，共 25 文件 |
-| `pnpm build` | 0 | 9.77s | — | — | — | `web/dist/` 为 ignored 产物，未提交 |
+| `pnpm install --frozen-lockfile` | 0 | 0.615s | — | — | — | lockfile 无 diff |
+| `pnpm type` | 0 | 7.016s | — | — | — | tsc 无错误 |
+| `pnpm lint` | 0 | 2.1s | 328 文件 | 0 warning / 0 error | — | oxlint 0/0 |
+| `pnpm test` | 0 | 23.122s | 612 | 612 | 0 | legacy 443 + runtime 169 = 612 |
+| `pnpm test:runtime` | 0 | 7.200s | 169 | 169 | 0 | 26 文件（PR1 根 13 + 规则 13，含 immutability 辅助测试） |
+| `pnpm build` | 0 | 9.79s | — | — | — | `web/dist/` 为 ignored 产物，未提交 |
 
-非 runtime 旧链路 443 条保持不变（604 − 161 = 443）。
+非 runtime 旧链路 443 条保持不变（612 − 169 = 443）。
 
 ## 3. 规则模块（六子目录，33 个源文件）
 
 - **dag/**：`types.ts` `validate.ts` `dependencies.ts` `taskState.ts` `logicalRun.ts` `index.ts` — 键唯一/正则、依赖存在/自依赖/非法规格/环、上游终态与失败/超时/未声明、Task 状态机终态分离、provenance 注入、LogicalRun/Attempt 幂等、取消传播、深度/并发上界、持久化丢失、路由失配终止。
 - **route/**：`result.ts` `capability.ts` `routing.ts` `owner.ts` `security.ts` `index.ts` — 能力三源交集、备胎四环 `same_role_alt→declared_cheap_api→local→skip`、ROUTE_MISMATCH、Owner 仲裁（401/403/通道不可用/未归属/冲突/阻塞退出/重启恢复/会话隔离）、路径/命令/注入/凭据根/秘密/URL 降 origin 安全纯函数。
 - **node/**：`registration.ts` `pairing.ts` `lease.ts` `index.ts` — role/deviceKind 闭集解耦、配对六态与指纹禁 TOFU、租约心跳、离线/掉线拒绝、到期、可重派/不可重派、租约冲突、节点七项能力位、重启/孤儿 `RUN_PROCESS_LOST`。
-- **backup/**：`types.ts` `backupState.ts` `quota.ts` `policy.ts` `restore.ts` `index.ts` — 九态迁移与哈希复算、`BACKUP_FAILED`、A2 门禁 fail-closed、分轨配额（外部 20 GiB/30 天；检查点 10 GiB/20 个/30 天）、五类恢复冲突与 `abort/preserve/explicit_confirm`、A0–A5 动作门禁、公开上传改私有、`POLICY_BLOCKED`、本地模型默认 disabled 与 8 GiB 上限。
+- **backup/**：`types.ts` `backupState.ts` `quota.ts` `policy.ts` `restore.ts` — 九态迁移与哈希复算、`BACKUP_FAILED`、A2 门禁 fail-closed、分轨配额（外部 20 GiB/30 天；检查点 10 GiB/20 个/30 天）、五类恢复冲突与 `abort/preserve/explicit_confirm`、A0–A5 动作门禁、公开上传改私有、`POLICY_BLOCKED`、本地模型默认 disabled 与 8 GiB 上限。
 - **admission/**：`types.ts` `track.ts` `gates.ts` `batch.ts` `evidence.ts` `index.ts` — 显式/AI 轨道与链路隔离、门禁布尔聚合、AI 稿 pending 收件箱、复述/阶段/证据/封口/查重/空文本门禁、幂等键复用与终态不复用、整批原子与重启保持 pending、孤儿证据与变体剥离。
 - **sync/**：`vector.ts` `queue.ts` `tombstone.ts` `restore.ts` `merge.ts` `index.ts` — 版本向量比较、本机优先只补空、账号元数据剥离、`SEQ_CONFLICT`、墓碑唯一与代次、update 不解除墓碑、队列五态、非空向量校验、实体闭集、`RESTORE_INVALID` 七类分支。
 
@@ -44,9 +45,12 @@
 机器可核对表：`work/desktop-runtime/l1/pr2-exception-coverage.json`（18 行，含 trigger / 错误码与分支条件 / 安全状态 / 恢复 / 审计事件类型与 outcome / 测试 ID / 断言值）。每条异常分支均由真实规则函数调用测试断言错误码 + 安全状态 + 审计事件类型（及 outcome）。
 
 - 审计枚举核对：§7.3 出现的审计事件名均在 PR1 冻结 `AUDIT_EVENT_TYPES` 闭集内；未改 PR1 Schema 或枚举。
-- 局部口径偏差（供审核员裁决，未擅改契约）：
-  - E-04/E-08/E-16：规格标注 `role_fallback`/`route_mismatch`/`session_lifecycle`，当前规则对保持 owner 与重启恢复分支输出 `tool_invocation(failed)` / `owner_switch(blocked)`。
-  - E-06 封口非法分码：gateStatus 非 passed → `GATE_DENIED`，teachable=false → `EVIDENCE_BROKEN`。
+- 已返工对齐：
+  - E-04：`CHANNEL_UNAVAILABLE` 命中预授权备胎 → `role_fallback/success`，穷尽/无承接 → `route_mismatch/denied`；`RUN_TIMEOUT` 归 E-17 `tool_invocation/failed`。
+  - E-08：主审计 `session_lifecycle`，owner 状态审计在 `audits` 补充 `owner_switch`；persisted=null 分支 `code=RUN_PROCESS_LOST`、state=UNASSIGNED。
+  - E-11：规格 outcome `conflict` 不在 PR1 枚举，按 ERR-1 映射 `failed`，reasonCode `RESTORE_CONFLICT`。
+- 勘误登记：`work/desktop-runtime/contracts/p0-pr2-errata.json`（ERR-1/2/3）。
+- E-06 封口非法分码：gateStatus 非passed → `GATE_DENIED`，teachable=false → `EVIDENCE_BROKEN`。
 
 ## 6. 47 错误码分布
 
@@ -54,9 +58,20 @@
 - 5 条不在 PR2 L1 断言：`CONTRACT_VERSION_UNSUPPORTED` / `CONTRACT_FIELD_UNKNOWN` / `CONTRACT_MALFORMED_JSON`（PR1 契约层 FT-A02/A03/A05）；`OUTPUT_TOO_LARGE`（owner3 FT-A13，L2 留 PR3）；`EMPTY_TEXT`（规则已实现，主归属 PR1 FT-C02/E09）。
 - `LEASE_EXPIRED` / `TASK_NOT_RECLAIMABLE` / `BACKUP_FAILED` 的纯函数在相邻 PR2 FT 旁路断言；主归属 FT-H05/H08/I03 为 owner3，L2 Fake 流程留 PR3。
 
+## 6b. 对齐规格的测试勘误（未删测试、未放宽断言）
+
+- **TE-1** FT-E08：`includes(['GATE_DENIED','EVIDENCE_BROKEN'])` 双码宽 or → 精确 `EVIDENCE_BROKEN`（evidencePresent=false），并断言 `card_admission`。
+- **TE-2** FT-J08：`includes(['DRAFT_NOT_SEALED','GATE_DENIED'])` 双码宽 or → 精确 `DRAFT_NOT_SEALED`（未封口），并断言 `card_admission`。
+- **TE-3** FT-I10：未知 actionKind 期望 `POLICY_BLOCKED` → 精确 `CONTRACT_ENUM_UNKNOWN`，reasonCode `UNKNOWN_ACTION_KIND`。
+- **TE-4** FT-I07/I08/I10：内部标签 upload/call_model/delete 入参 → 改用 PR1 `ACTION_KINDS` 七项闭集值，并断言七项 → A4/A5 映射。
+- **TE-5** FT-D03：`CHANNEL_UNAVAILABLE` 由 `tool_invocation/failed` → 无备胎 `route_mismatch/denied`、命中备胎 `role_fallback/success`。
+- **TE-6** 重启恢复补充：persisted=null 补 `code=RUN_PROCESS_LOST`，主审计 `session_lifecycle`、补充 `owner_switch`。
+- **TE-7** 测试夹具：`teachingPhase` 由已删除的本地 `'resolved'` 改为 PR1 `'independent'`；另补非法 `'resolved'` → `CONTRACT_ENUM_UNKNOWN` 拒绝测试。
+- **TE-8** FT-F14：闭集外实体 restore 由 `RESTORE_INVALID` → `CONTRACT_ENUM_UNKNOWN`；`RESTORE_INVALID` 仅保留给合法实体上的七类恢复前置失败。
+
 ## 7. 证据层级
 
-- L1：已取得（六子目录纯函数单测 111 条，含 88 条 PR2 主归属 FT + 归属映射/结构扫描元测试）。
+- L1：已取得（六子目录纯函数单测 119 条，含 88 条 PR2 主归属 FT + 归属映射/结构扫描/不可变辅助测试）。
 - L2–L5：null + 原因——L2 Fake 闭环归 PR3；L3 浏览器/真机不在范围；L4 395 并发压测未取得数据；L5 vLLM/GPU 未取得数据，本 PR 不涉 GPU 路径。
 
 ## 8. 结构保证

@@ -7,9 +7,12 @@
     "stackParentSha": "f3a1491708b4a5e1374368e2d6726f638e884312",
     "stackNote": "本分支栈叠在 PR1 最终已审 PASS head f3a14917…（上游 PR #12 已 OPEN，未合并）；PR1 主分支原基线为 origin/main b7f8744。",
     "sliceRange": "f3a1491708b4a5e1374368e2d6726f638e884312..HEAD",
-    "implementationHeadSha": "65aaf17e634d9c0749ecf331d619373099ed77d1",
+    "implementationCommitSha": "862cf36cf7420414464e22f757b6f93bf818334b",
+    "testedCodeCommitSha": "862cf36cf7420414464e22f757b6f93bf818334b",
+    "implementationHeadSha": "862cf36cf7420414464e22f757b6f93bf818334b",
     "reportedAt": "2026-12-31",
-    "reviewStatus": "pending（待独立审核 agent 复核）",
+    "reviewStatus": "R1 request_changes 已返工，待 R2 复审",
+    "commitDiscipline": "两步不可变提交：代码/测试/coverage/errata 为 commit A（862cf36…）；本报告两份证据文件为 commit B；未 amend A/B，未自引用。",
     "authorizationNote": "Owner 于 2026-12-31 明确指令推进 P0 PR1–PR3 实施；本阶段全部代码位于独立新目录且不接进既有聊天/学习主路径，不违反现行 AGENTS.md §4.6 无后端/无云同步边界。",
     "evidenceLevel": "L1",
     "evidenceLevelNote": "本 PR 全部证据为无副作用纯函数单测（L1）；L2 Fake Runtime/事件流/节点/备份闭环用例归 PR3，L3 浏览器/真机、L4 395 真实并发压测、L5 vLLM GPU 验证本 PR 均未取得数据，记 null + 原因，不虚标。"
@@ -33,13 +36,14 @@
   },
   "finalGates": {
     "commands": [
-      { "cmd": "pnpm type", "exitCode": 0, "durationSec": 6.702 },
-      { "cmd": "pnpm lint", "exitCode": 0, "durationSec": 1.6, "files": 327, "warnings": 0, "errors": 0 },
-      { "cmd": "pnpm test", "exitCode": 0, "durationSec": 22.153, "tests": 604, "pass": 604, "fail": 0, "testFiles": 69, "formula": "baseline 493 + PR2 新增 111 = 604", "formulaCheck": true },
-      { "cmd": "pnpm test:runtime", "exitCode": 0, "durationSec": 6.114, "tests": 161, "pass": 161, "fail": 0, "testFiles": 25, "formula": "PR1 runtime 50（13 文件）+ PR2 规则 111（12 文件）= 161", "formulaCheck": true },
-      { "cmd": "pnpm build", "exitCode": 0, "durationSec": 9.77, "distCommitted": false }
+      { "cmd": "pnpm install --frozen-lockfile", "exitCode": 0, "lockfileChanged": false, "note": "pnpm-lock.yaml 无 diff" },
+      { "cmd": "pnpm type", "exitCode": 0, "durationSec": 7.016 },
+      { "cmd": "pnpm lint", "exitCode": 0, "durationSec": 2.1, "files": 328, "warnings": 0, "errors": 0 },
+      { "cmd": "pnpm test", "exitCode": 0, "durationSec": 23.122, "tests": 612, "pass": 612, "fail": 0, "formula": "legacy 443 + runtime 169 = 612", "formulaCheck": true },
+      { "cmd": "pnpm test:runtime", "exitCode": 0, "durationSec": 7.200, "tests": 169, "pass": 169, "fail": 0, "testFiles": 26, "formula": "PR1 根 runtime 13 文件 + PR2 规则 13 文件（含 immutability 辅助测试）= 26 文件", "formulaCheck": true },
+      { "cmd": "pnpm build", "exitCode": 0, "durationSec": 9.79, "distCommitted": false }
     ],
-    "legacyCheck": "非 runtime 旧链路 443 条保持不变（604 − 161 = 443），与 PR1 收尾口径一致。",
+    "legacyCheck": "非 runtime 旧链路 443 条保持不变（612 − 169 = 443），与 PR1 收尾口径一致。",
     "runtimeTestFiles": [
       "web/test/runtime/fixtures.test.ts",
       "web/test/runtime/ft-a-contract.test.ts",
@@ -65,7 +69,8 @@
       "web/test/runtime/rules/ft-i-backup.test.ts",
       "web/test/runtime/rules/ft-j-admission.test.ts",
       "web/test/runtime/rules/ft-ownership-map.test.ts",
-      "web/test/runtime/rules/ft-structure.test.ts"
+      "web/test/runtime/rules/ft-structure.test.ts",
+      "web/test/runtime/rules/immutability.test.ts"
     ],
     "gateEvidenceLogs": "/tmp/p0-pr2-gates/{type,lint,test,test-runtime,build}.log"
   },
@@ -111,7 +116,7 @@
     },
     "backup": {
       "dir": "web/src/runtime/rules/backup/",
-      "files": ["types.ts", "backupState.ts", "quota.ts", "policy.ts", "restore.ts", "index.ts"],
+      "files": ["types.ts", "backupState.ts", "quota.ts", "policy.ts", "restore.ts"],
       "responsibility": "备份九态迁移与哈希复算、写失败/哈希不符 BACKUP_FAILED、A2 前置门禁 fail-closed、分轨配额（外部 20 GiB/30 天；检查点 10 GiB/20 个/30 天）、恢复五类冲突与 resolution 闭集、动作 A0–A5 分类与门禁、公开上传改私有、预算/TTL/POLICY_BLOCKED、本地模型默认 disabled 与 8 GiB 上限。"
     },
     "admission": {
@@ -130,7 +135,20 @@
     "rows": 18,
     "range": "E-01～E-18",
     "allBranchesAssertedInPr2L1": true,
-    "auditEnumCrossCheck": "§7.3 审计事件名均存在于 PR1 冻结 AUDIT_EVENT_TYPES；规则实际 eventType 与规格分支的局部偏差见各 exception reviewerNotes，未改 PR1 Schema/枚举。"
+    "auditEnumCrossCheck": "§7.3 审计事件名均存在于 PR1 冻结 AUDIT_EVENT_TYPES；E-11 outcome 冲突按 ERR-1 映射 failed，E-04/E-17 边界按 ERR-3 拆分，未改 PR1 Schema/枚举。"
+  },
+  "testErrata": {
+    "note": "返工中把跟随旧错误码/旧行为固化的宽断言改为规格精确期望，逐条列在下方；未删测试、未放宽断言。",
+    "items": [
+      { "id": "TE-1", "test": "ft-e-admission.test.ts FT-E08", "before": "includes(['GATE_DENIED','EVIDENCE_BROKEN']) 双码宽 or", "after": "evidencePresent=false → 精确 EVIDENCE_BROKEN；断言审计 eventType=card_admission" },
+      { "id": "TE-2", "test": "ft-j-admission.test.ts FT-J08", "before": "includes(['DRAFT_NOT_SEALED','GATE_DENIED']) 双码宽 or", "after": "未封口分支 → 精确 DRAFT_NOT_SEALED；断言审计 eventType=card_admission" },
+      { "id": "TE-3", "test": "ft-i-backup.test.ts FT-I10", "before": "未知 actionKind 期望 POLICY_BLOCKED", "after": "闭集外 actionKind → 精确 CONTRACT_ENUM_UNKNOWN，reasonCode=UNKNOWN_ACTION_KIND" },
+      { "id": "TE-4", "test": "ft-i-backup.test.ts FT-I07/I08/I10", "before": "内部标签 upload/call_model/delete 作为 actionKind 入参", "after": "改用 PR1 ACTION_KINDS 七项闭集值（public_upload/paid_api_call/dependency_install 等），并断言七项 → A4/A5 映射" },
+      { "id": "TE-5", "test": "ft-d-owner-route.test.ts FT-D03", "before": "CHANNEL_UNAVAILABLE 断言 tool_invocation/failed", "after": "无备胎 → route_mismatch/denied；命中预授权备胎 → role_fallback/success" },
+      { "id": "TE-6", "test": "ft-d-owner-route.test.ts 重启恢复补充", "before": "persisted=null 分支无错误码、仅 owner_switch 审计", "after": "code=RUN_PROCESS_LOST，主审计 session_lifecycle，audits 补充 owner_switch" },
+      { "id": "TE-7", "test": "ft-b/ft-e/ft-j 测试夹具", "before": "teachingPhase 使用已删除的本地枚举值 'resolved'", "after": "夹具改用 PR1 TeachingPhase 'independent'；另补非法 'resolved' → CONTRACT_ENUM_UNKNOWN 拒绝测试" },
+      { "id": "TE-8", "test": "ft-f-sync.test.ts FT-F14", "before": "闭集外实体 restore 也记 RESTORE_INVALID", "after": "非六成员 entityKind → CONTRACT_ENUM_UNKNOWN；RESTORE_INVALID 仅保留给合法实体上的七类恢复前置失败" }
+    ]
   },
   "codeDistribution": {
     "totalContractCodes": 47,
@@ -145,7 +163,7 @@
     "note": "LEASE_EXPIRED / TASK_NOT_RECLAIMABLE / BACKUP_FAILED 的规则纯函数在相邻 PR2 FT 旁路断言；其主归属 FT-H05/FT-H08/FT-I03 为 ownerPr===3，L2 Fake 流程留 PR3，不在 PR2 重复注册同名 FT。"
   },
   "evidenceLevels": {
-    "L1": "已取得：六子目录纯函数单测 111 条（含 88 条 PR2 主归属 FT + 归属映射/结构扫描元测试）。",
+    "L1": "已取得：六子目录纯函数单测 119 条（含 88 条 PR2 主归属 FT + 归属映射/结构扫描/不可变辅助测试）。",
     "L2": null,
     "L2reason": "Fake Runtime/事件流/节点/备份闭环与持久化进出站链路归 PR3；本 PR 仅提供纯规则接缝，未跑集成闭环。",
     "L3": null,
@@ -163,7 +181,7 @@
     "structureScanTest": "web/test/runtime/rules/ft-structure.test.ts：扫描 rules/ 全部 .ts 的 import 边、禁用全局调用、顶层可变 let 与六子目录白名单；已通过。"
   },
   "openItemsForReviewer": [
-    "E-04/E-08/E-16 审计事件名：规格 §7.3 标注 role_fallback/route_mismatch/session_lifecycle，当前 owner/路由规则对保持 owner 与重启恢复分支输出 tool_invocation(failed) / owner_switch(blocked)；请裁决是否需在契约层补事件触发口径或勘误（PR1 枚举未改）。",
+    "勘误登记见 work/desktop-runtime/contracts/p0-pr2-errata.json（ERR-1 E-11 outcome conflict→failed；ERR-2 actionClass/actionKind/BackupRecord.kind 映射；ERR-3 E-04/E-17 审计边界），请 R2 复审核对。",
     "FT-E06 第二分支（封口非法）：规格错误码表将“封口状态非法”同时挂 CHECKPOINT_MISSING 与 EVIDENCE_BROKEN；本实现按 gateStatus 非 passed→GATE_DENIED、teachable=false→EVIDENCE_BROKEN 分码，测试以 teachable=false 作为 EVIDENCE_BROKEN 分支，请复核分码口径。",
     "未发现必须改写 PR1 冻结 Schema/TS 契约或 ft-coverage-map.json 才能闭合规格的硬阻塞；规则入参/内部类型在兼容层解决。"
   ],
