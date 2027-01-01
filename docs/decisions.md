@@ -300,3 +300,39 @@
 ### 决策 4 明确不做（对 v2.4 的废弃清单）
 - ESLint 9 + `@babel/eslint-parser` 门禁链（含 G 变体）；块级 / 句级映射表、持久 ID、双哈希、重关联、注释状态机；`rule:` / `why:` 前缀纪律与禁止模式；CI 工作流（仓库无 CI，证据最小格式 = 命令 + 退出码 + commit）。
 - `docs/handoff.md` / `docs/progress.md` / `docs/tech-debt.md` 对本主题零引用，不新增技术债条目；AGENTS.md 单测计数随 ports 守门用例落地后按实数更新。
+
+---
+
+## ADR-014（2026-01-01）：会话级 AI 对话成卡（Session AI Carding）定稿口径
+
+> 状态：**已定稿（Owner 对审核推荐解回复「同意，固化下来」）；仅定架构与交互口径，产品代码尚未实现，真实模型与真机效果全部待验证。**
+> 唯一施工方案：`docs/2026-01-01-session-ai-carding-design.md`（v2）；v1 审核与收口对照：`docs/review/session-ai-carding-design-review.md`。
+> 与既有 ADR 关系：补充 ADR-008/009（来源一致性、策略能力位）、ADR-010/011（纯函数规划 + 原子事务）、ADR-012（AI 失败零写入、软删显式恢复），不推翻其既有链路。
+
+### 决策 1 入口、两个主区域与能力位统一走 `capability.manual`
+- 会话级入口放会话页顶部工具栏/「更多」菜单，不挂在单条 assistant 消息上；保留既有单回复 `InteractiveCardPanel` 与手动/半自动/自动成卡链路不动。
+- UI 为**两个主区域**：上部可滚动卡片区（内嵌可折叠 slim 修订日志、新候选子区、旧卡子区），底部固定成卡指令输入区。
+- 入口与服务双层受 `capability.manual`（`cardsEnabled && manualCardAllowed`，且会话 override 非 `off`）约束，不用 `autoMemoryEnabled`；确认服务在规划前与提交前各复核一次策略，拒绝时零写入。
+- 打开面板只做本地旧卡召回，不自动调用模型；用户点「整理本次对话」或发送指令后才调 Composer。
+
+### 决策 2 单一草稿正本、确认前零卡片库写入、整批输出 + revision 回滚
+- 只维护一份 `activeCandidates`（全部未确认草稿唯一正本，在新候选区带「未入库」展示），删除 `pendingDrafts` 平行数组；v1 草稿只存按 `sessionId` 隔离的面板内存态，不写 `status='candidate'` 卡、不建空组、不写 `KvPort`。口径统一为「确认前零卡片库写入」。
+- AI 每轮返回完整候选表达（`candidates` 的 `keep/rewrite` + `removals`）与 `summary`；不做局部 patch。revision 快照保存完整候选状态、保护提议、确认决策、`transcriptSnapshot` 与 `anchorSnapshot`；回滚通过追加新 revision 恢复历史快照，**只恢复未入库草稿，不回滚已入库卡、不恢复已软删库卡**。
+- `removals` **只表示从活动草稿集移除草稿**，禁止携带 `targetOldCardId`；v1 不开放 AI 独立库卡删除建议。
+- 解析职责两段分离：`parseSessionCardingOutput(text)` 只做单批 JSON/字段/长度与批内 ID 自洽校验（超限拒绝，不静默 `slice`）；跨轮完备性（上轮每个 `candidateId` 在 `candidates ∪ removals` 恰好出现一次，含 protected）、未知 ID、`source/targetOldCardId` 相对上轮不变与最终 ≤30 由 `applySessionCardingOutput` 校验，失败 all-or-nothing、`reason='invalid_output'`、state 不变。Prompt 预算超限时 `currentCandidates` 永不弹出，最小载荷超 28k 在联网前报错。
+
+### 决策 3 手动保护双层确认：`explicitTarget` 不是授权凭证
+- 草稿层：`manualTouched=true` 的受保护候选被 AI `rewrite/remove` 时，未带 `explicitTarget===true` 一律拦截保留；带 `explicitTarget=true` 也只生成「受保护修改待确认」提议（展示 diff、原草稿不动），用户点击接受后才合入；接受后仍保持 `manualTouched=true` 与稳定 `originToken`。普通 `rewrite` 保留原 `selected`，新 `new` 候选默认勾选，derived 候选默认不勾选。
+- 库卡层：`FlashCard` 增加 `manualEditedAt?: number`，在 `cardsStore.updateCard` 与 `cardService.confirmCandidate` 实际内容/tags 变更时写入；`isManualTouchedCard` 以 `manualEditedAt` 优先、回退比较 `front/backText` 与 `snapshot`。`replace-old` 目标若受保护，须调用入参 `protectedConfirmedTargetIds` 显式包含目标 ID。
+
+### 决策 4 新旧卡、替换组与跨会话来源规则（补充 ADR-008/009）
+- 新卡/旧卡二分：本轮未入库草稿为新卡；仓库内同会话精确关联 ∪ 跨会话 tag OR 命中的非删、非 `candidate`、chat 来源正式卡为旧卡（旧卡区只读，derived 草稿只在新候选区）。标签库存展示值只 trim/折叠空白，比较键另做小写与空格转 `_`，不污染显示文本。
+- `replace-old`（新卡入库 + 旧卡软删）仅允许作用于 `sourceKind='chat'`、`status!=='candidate'`、`deletedAt==null`、`groupId==null` 的目标；同一 `targetOldCardId` 的全部当前活动 derived 候选必须整组提交 `replace-old` 才允许软删该目标，部分勾选只能 `create-only`。v1 禁止跨不同 `targetOldCardId` 合并 derived；模式 A 组成员只能 `create-only` 另存独立卡，不在本面板软删。
+- 新卡固定独立 B 卡（`groupId=null`，不调用 `resolveChatGroup`，`FlashCard` 无 `mode` 字段），新 ID、`status='new'`、`interval=0`、不继承旧卡 SRS 进度；`replacesCardId` 仅在 `replace-old` 实际软删目标时写入，`create-only` 不写。
+- 跨会话 derived 新卡主 `source`（含 `sessionId/questionMessageId/replyMessageId`）与扁平 `sourceKind/sessionId/replyMessageId` 默认继承原旧卡来源（保留 `source.capturedAt`），并记 `derivedInSessionId` 为当前操作会话；已验证的当前会话引用追加到 `sourceRefs`，避免删除当前操作会话 S1 时级联误删来源属于 S2 的卡。`sourceHash` 不继承旧卡，按新卡内容重算。quote 核验不通过（非指定消息子串且全快照非唯一命中）不写入 `sourceRefs`；代表锚点来自候选自身 `anchorSnapshot` 的真实 done Q→A 对，无完整回合时禁生成与确认。
+
+### 决策 5 必选单事务端口与保守软删冲突口径（收紧 ADR-012 在批量确认的行为）
+- `CardPort` 新增**必选** `commitCardBatch(plan)`：在单个 `cards` readwrite 事务内先完成全部读校验（`expectedIdempotencyKeys[i]===cardsToPut[i].idempotencyKey` 且批内无重复、目标存在/未删/`updatedAt===expectedUpdatedAt`/未入组/非 candidate、幂等键无既有命中），再写入新卡并按事务内最新对象 `{...latest, deletedAt: plan.committedAt, updatedAt: plan.committedAt}` 软删目标。禁止「顺序写 + 补偿」降级；内存夹具同语义快照回滚。
+- 任何 `idempotencyKey` 命中——**包括回收站已软删卡**——本批一律以 `idempotency_conflict` 整批失败、零写入，且绝不软删 `replace-old` 目标（防「旧卡已删、替代卡未建」净丢卡），也不在本批自动复活回收站卡或覆盖其 SRS 字段。显式恢复只能由用户去既有回收站入口操作（比 ADR-012 的显式恢复底线更保守：批量确认不顺带执行恢复）。
+- 幂等键复用 `buildIdempotencyKey(source)` 计算并写入 `FlashCard.idempotencyKey` 与 `source.sourceHash`；`discriminator` 纳入候选稳定 `originToken`（非易变 `candidateId`）、`point`、`finalFront` 与 `effectiveTargetOldCardId`，使同 front 不同草稿/不同知识点互不撞键（本链路内规避 TD-033，跨会话语义级去重仍与 TD-033 另议）。
+- near-duplicate 前端提示只用非空 `front` 归一指纹相等一条规则（`FlashCard` 无 `point` 字段，不用 `card.point`），仅打非阻断徽标。分层上 wire 类型放 `learning/ports/`（不 import `services/`），纯规则放 `learning/services/` 并纳入 `structure.test.ts` `PURE_MODULES`。

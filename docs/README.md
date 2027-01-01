@@ -8,7 +8,7 @@
 
 - [`handoff.md`](handoff.md) — **维护者交接与当前状态**：当前代码合并状态、公开预览 Release、真机验收结论、入库纪律与隐私门禁。
 - [`tech-debt.md`](tech-debt.md) — **技术债与待验证项**（TD-001 起编号；未闭环项不写成已通过）。
-- [`decisions.md`](decisions.md) — 架构决策记录（ADR），含 ADR-005 技术路线、ADR-012 学习域口径、ADR-013 注释治理等。
+- [`decisions.md`](decisions.md) — 架构决策记录（ADR），含 ADR-005 技术路线、ADR-012 学习域口径、ADR-013 注释治理、ADR-014 会话级 AI 对话成卡定稿口径等。
 - [`progress.md`](progress.md) — 进度流水（历史过程记录，最新状态以 `handoff.md` 为准）。
 - [`plan.md`](plan.md) — 阶段路线图。
 - [`architecture.md`](architecture.md) — 架构说明（分层、端口、通道与领域边界）。
@@ -36,7 +36,8 @@
 - [`2026-12-29-cards-export-svg-spec.md`](2026-12-29-cards-export-svg-spec.md) — 成卡与导出增强 Spec（v4，D1–D17 拍板）。
 - [`2026-12-29-cards-export-svg-spec-review.md`](2026-12-29-cards-export-svg-spec-review.md) — 上述 Spec 评审记录。
 - [`2026-12-29-cards-export-svg-execution-plan.md`](2026-12-29-cards-export-svg-execution-plan.md) — 执行计划（含 §13.7 v2 SVG 审查循环/双预算池/递增超时定稿）。
-- [`2026-01-01-session-ai-carding-design.md`](2026-01-01-session-ai-carding-design.md) — 会话级 AI 对话成卡设计方案（Owner 需求归纳、旧卡标签召回、整批候选 + revision 回滚、三段式 UI 与契约/验收口径；待审核，未改产品代码）。
+- [`2026-01-01-session-ai-carding-design.md`](2026-01-01-session-ai-carding-design.md) — 会话级 AI 对话成卡**定稿方案 v2**（Owner 已「同意，固化下来」，对应 ADR-014；两个主区域、`capability.manual`、单一活动草稿集 + 保护待确认、替换组 `create-only`/`replace-old`、跨会话来源保留、稳定 `originToken` 幂等与必选 `commitCardBatch` 单事务、解析器/apply 校验分工；含 §11 施工待办、待探索与待验证清单；未改产品代码）。
+- [`review/session-ai-carding-design-review.md`](review/session-ai-carding-design-review.md) — 会话成卡 v1（`147f479`）审核记录（CONDITIONAL PASS，6 组阻断问题 + 4 项施工契约）、v1 §7.2 九项未决收口对照与 v2 自校修正台账（解析器 vs 跨轮完备性分工、无 `card.point` 的 near-duplicate、字段遗漏补齐）。
 
 ## 4. 设备、构建与真机调试
 

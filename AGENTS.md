@@ -57,7 +57,8 @@ bash shell-android/build-apk.sh
 - **模拟器现状与限制**：当前 WSL 为 WSL1（内核 4.4），**无 `/dev/kvm`**；SDK 内**尚未安装** `emulator`、系统镜像（`system-images`）与任何 AVD。要用 Android 模拟器 WebView 验收，需先安装 emulator + 对应 API 系统镜像并解决虚拟化加速（例如升级/改用支持 KVM 的 WSL2，或在 Windows 侧用 Hypervisor/WHPX 跑模拟器）。另外 D 盘剩余空间仅约 3.5 GB，安装系统镜像或跑 Gradle 前必须先检查磁盘空间。
 
 ## 6. 决策入口（见 docs/decisions.md）
-ADR-005 已定稿技术路线、平台、产品名 / 包名、双通道与语音 / 附件 / 历史取舍；学习域当前口径见 ADR-012（AI 整理成卡、软删显式恢复、Anki 导入契约）。新方案仍需先审核，不把历史待拍板清单当作未决状态。
+ADR-005 已定稿技术路线、平台、产品名 / 包名、双通道与语音 / 附件 / 历史取舍；学习域当前口径见 ADR-012（AI 整理成卡、软删显式恢复、Anki 导入契约）与 ADR-014（会话级 AI 对话成卡定稿口径）。新方案仍需先审核，不把历史待拍板清单当作未决状态。
+- **会话级 AI 对话成卡（定稿方案 v2，Owner 已拍板「同意，固化下来」，仅定稿文档未施工）**：`docs/2026-01-01-session-ai-carding-design.md`（含 §11 施工待办/待探索/待验证清单），审核收口见 `docs/review/session-ai-carding-design-review.md`，架构决策见 ADR-014。
 - **评审遗留收口与未做项分层执行方案（v3，已独立审核 PASS；C1–C7/K2/K3/D3 已随 PR #10 合入 main）**：`docs/2026-12-30-post-review-cleanup-plan.md`。含 C1（K1 SVG 入口可用性对齐）/C2–C7、K2 符号锚点自检、K3 动态单测基线门禁、全条目「能否闭环」三档标注及 U1–U8 分层（U1–U8 与 TD-030/031 仍按各自拍板边界执行）。
 - **PR #4～#10 合并后真机验收（2026-12-30～31，probe `4800fdd`）**：方案与报告见 `docs/2026-12-30-pr4-10-device-validation-plan.md`、`docs/2026-12-30-pr4-10-device-validation-report.md`（手机 `.apkg` 导出双因阻塞、SVG 默认审查循环 0/3 放行、TD-032 未闭环；报告 §7 列有 4 项待拍板事项）。文档总索引见 `docs/README.md`。
 
