@@ -36,6 +36,7 @@
 - [`2026-12-29-cards-export-svg-spec.md`](2026-12-29-cards-export-svg-spec.md) — 成卡与导出增强 Spec（v4，D1–D17 拍板）。
 - [`2026-12-29-cards-export-svg-spec-review.md`](2026-12-29-cards-export-svg-spec-review.md) — 上述 Spec 评审记录。
 - [`2026-12-29-cards-export-svg-execution-plan.md`](2026-12-29-cards-export-svg-execution-plan.md) — 执行计划（含 §13.7 v2 SVG 审查循环/双预算池/递增超时定稿）。
+- [`2026-01-01-session-ai-carding-design.md`](2026-01-01-session-ai-carding-design.md) — 会话级 AI 对话成卡设计方案（Owner 需求归纳、旧卡标签召回、整批候选 + revision 回滚、三段式 UI 与契约/验收口径；待审核，未改产品代码）。
 
 ## 4. 设备、构建与真机调试
 
