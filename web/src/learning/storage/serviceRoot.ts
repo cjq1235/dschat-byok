@@ -13,7 +13,9 @@ import { createSessionCardingService, type SessionCardingService } from '../serv
 import { createIndexedDbCardPort } from './indexedDbCards.js'
 import type { CardPort } from '../ports/cardPort.js'
 import { localKv } from '../../services/storage/localKv.js'
+import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 import type { KvPort } from '../../services/storage/ports.js'
+import { isNonEmptyBlob } from '../../utils/blobPredicate.js'
 
 // 工作区问答：绑定活动 Provider 的入口与纯函数列表查询统一经组合根暴露。
 export { askWorkspaceQuestion } from './providerWorkspaceQa.js'
@@ -23,9 +25,6 @@ export { listWorkspaceQas } from '../services/workspaceQa.js'
 export function getPolicyKv(): KvPort {
   return localKv
 }
-import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
-import { isNonEmptyBlob } from '../../utils/blobPredicate.js'
-
 // —— CardPort 组合根（原 root.ts 并入，单入口）——
 // 普通聊天卡与学习域卡共用同一 CardPort 实例（ADR-009 决策1）；
 // 浏览器默认 IndexedDB 适配，Node 单测经 __setCardPortForTest 注入内存夹具。
