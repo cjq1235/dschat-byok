@@ -100,7 +100,7 @@
 | 语言 | ✅ | ✅ | — | ✅ | `setLocale()`（zh-CN / en-US）；`i18n/`；设置下拉。浏览器语言决定默认地区模式 |
 | 位置 | ✅ | ✅ | — | ❎ | `setLocation()` + `services/location.ts` 校验（省/市/地区编码）；设置选择器。探针未操作 |
 | localStorage 持久化（设置/Key/开关） | ✅ | ✅ | — | ✅ | `storage/localKv.ts`（KvPort 浏览器实现），隐私模式/禁用时静默退化为内存态；与基线一致 |
-| IndexedDB 持久化（会话/消息/附件原件） | ✅ | ✅ | — | ❎ | `storage/indexedDbSession.ts`（SessionPort 浏览器实现，委托 `chat/db.ts` idb）；会话列表与详情探针可读取显示，附件原件读写未在无头环境复现 |
+| IndexedDB 持久化（会话/消息/附件原件） | ✅ | ✅ | — | ❎ | `storage/indexedDbSession.ts`（SessionPort 浏览器实现，委托 `storage/appDb.ts` idb）；会话列表与详情探针可读取显示，附件原件读写未在无头环境复现 |
 | ZIP 备份 / 恢复 | ✅ | ✅ | — | ❎ | 同 §1 导入导出；串行队列防交错（`backup.ts`）。探针未走备份/恢复 |
 
 ## 8. 本轮缺口清单与处置结论

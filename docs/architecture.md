@@ -52,7 +52,7 @@
 | `chat/view.ts` | 视图模型派生：步骤归并、来源登记去重编号、角标映射、思考用时 | 纯函数 |
 | `chat/store.ts` | 会话/消息/上传/历史编排入口；面向存储端口调用 | 编排（依赖端口） |
 | `chat/backup.ts` | 导入/导出/清空串行队列 | 编排 |
-| `chat/history/**` | 归档格式类型、schema 校验、本地模型互转、ZIP 读写、条目路径 | 纯函数 + 压缩适配 |
+| `chat/history/**` | 归档格式类型、schema 校验、本地模型互转、条目路径（ZIP 编解码在 `utils/zip{Reader,Writer}.ts`） | 纯函数 |
 | `attachments.ts` | 附件选择/校验/上传编排与失败归因 | 编排（协议层归因规则） |
 | `settings.ts` / `settings/apiKey.ts` | 本机设置状态与「校验 Key 通过后再保存」编排；KV 读写经端口 | 编排 |
 | `location.ts` / `locationData.ts` | 地区/省市编码校验与数据表 | 纯函数 |
@@ -70,6 +70,8 @@
 - 连续组状态机（`learning/services/groupMachine.ts`，ADR-008 决策 6 / ADR-010）：模式 A 一轮内任一 active 卡 again / hard / 未答 → 整组 failed，全部 ≥ good 才 passed；失败整组重排置顶，禁止单卡悄悄推进；孤儿 / 缺失 / 暂停 / 软删卡排除出计数，缺卡（missingIds 非空）时即使全好也不允许自动 passed，非法状态迁移返回 false、调用方不得落库；96h 为组归属硬边界（ADR-010 决策 1）。
 
 依赖方向为：展示层 / 聊天生命周期 → 学习组合根 → 学习服务 → `CardPort` / `CardAiComposer` 端口。仅 storage / composition-root 适配侧可以连接 `services/providers`；学习纯规则不得反向依赖 Provider、组件或浏览器存储。AI 失败零写入，只允许用户显式重试；AI 重写不改变原始来源哈希与幂等身份。
+
+域间边界（2026-01-02 耦合重构 Phase 0 后由 `structure.test.ts` 机械固化）：`learning/**` 不得 import `services/chat/**`（方向仅允许 chat→learning 集成点）；展示层（`components/`、`app/`）不得 import `learning/storage/**`，组合根 `learning/storage/root.ts` 与 `serviceRoot.ts` 除外；学习规则层对 `services/providers|settings|storage` 的运行时边仅允许 type-only（`KvPort` 等端口类型）。
 
 ### 2.2.2 会话领域规则要点（自源码注释迁入）
 
@@ -108,7 +110,8 @@
 | 模块 | 收口的副作用 |
 |---|---|
 | `storage/localKv.ts` | localStorage 读写（KvPort 浏览器实现） |
-| `storage/indexedDbSession.ts` | IndexedDB/idb 读写（SessionPort 浏览器实现，委托 `chat/db.ts`） |
+| `storage/appDb.ts` | 应用级 IndexedDB 连接与 schema（`AppDB`，会话表与学习卡片/工作区/QA 表共享同一库；2026-01-02 起自 `chat/db.ts` 迁入，消除 learning→chat 边） |
+| `storage/indexedDbSession.ts` | IndexedDB/idb 读写（SessionPort 浏览器实现，委托 `storage/appDb.ts`） |
 | `adapters/persistence.ts` | `visibilitychange` / `pagehide` 等 DOM 生命周期事件绑定与摘除 |
 | `adapters/visibility.ts` | 页面可见性判断端口（`document.visibilityState` 读取收口到适配层） |
 | `speech/recorder.ts` | 录音采集（MediaRecorder 副作用） |
@@ -118,7 +121,7 @@
 | `diagnostics/collector.ts` | 全局错误 / 未捕获拒绝 / React 边界错误与请求 origin+pathname 的脱敏采集；环形缓冲，不落盘、不记凭据 |
 | `services/compat.ts` | 启动探测并补齐缺失的 ES2022 运行时方法（`Object.hasOwn` / `Array.prototype.at` / `Object.fromEntries`）；原生不覆盖、幂等安装 |
 
-适配层要点：`adapters/scheduler.ts` 把 rAF / 定时器原语收口为 `SchedulerPort`（TD-011），浏览器实现 rAF 优先、无 rAF 环境退化 setTimeout 约一帧，Node 用手动调度夹具复现节流排程；`adapters/visibility.ts` 把 `document.visibilityState` 收口为 `VisibilityPort`，无 document 环境（SSR / 测试夹具）默认不隐藏；`storage/localKv.ts` 在存储不可用（隐私模式 / 禁用）时静默退化为内存态；`storage/memory.ts` 内存夹具不访问 localStorage / IndexedDB / DOM，行为对齐浏览器适配（会话与附件按 id 隔离、暂存区 commit 时整体替换正式数据），供 Node 单测复用；`storage/indexedDbSession.ts` 把 `chat/db.ts` 的 idb 读写收拢成 `SessionPort`，领域编排只面向端口调用。
+适配层要点：`adapters/scheduler.ts` 把 rAF / 定时器原语收口为 `SchedulerPort`（TD-011），浏览器实现 rAF 优先、无 rAF 环境退化 setTimeout 约一帧，Node 用手动调度夹具复现节流排程；`adapters/visibility.ts` 把 `document.visibilityState` 收口为 `VisibilityPort`，无 document 环境（SSR / 测试夹具）默认不隐藏；`storage/localKv.ts` 在存储不可用（隐私模式 / 禁用）时静默退化为内存态；`storage/memory.ts` 内存夹具不访问 localStorage / IndexedDB / DOM，行为对齐浏览器适配（会话与附件按 id 隔离、暂存区 commit 时整体替换正式数据），供 Node 单测复用；`storage/indexedDbSession.ts` 把 `storage/appDb.ts` 的 idb 读写收拢成 `SessionPort`，领域编排只面向端口调用。
 
 ### 2.5 安卓壳（shell-android）
 - WebView 加载本地静态产物；开启 JS / DOM Storage；返回键优先 WebView 历史回退。

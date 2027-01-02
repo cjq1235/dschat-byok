@@ -177,7 +177,7 @@ const ANCHORS = [
     anchors: [{ name: 'loadImageRef', type: 'literal', value: 'loadImageRef' }],
   },
   {
-    file: 'web/src/learning/storage/imageEntries.ts',
+    file: 'web/src/components/learning/imageEntries.ts',
     kind: 'post',
     anchors: [
       { name: 'C4 生命周期协调器导出', type: 'literal', value: 'createImageEntryCycle' },
@@ -252,7 +252,7 @@ const ANCHORS = [
     ],
   },
   {
-    file: 'web/src/services/chat/svgPrompt.ts',
+    file: 'web/src/learning/services/svgPrompt.ts',
     kind: 'persistentPre',
     anchors: [{ name: 'buildSvgGeneratePrompt', type: 'literal', value: 'buildSvgGeneratePrompt' }],
   },
