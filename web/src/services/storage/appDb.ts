@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
-import type { StoredFile } from '../storage/ports.js'
-import { toSessionSummary, type Session, type SessionSummary } from './types.js'
+import type { StoredFile } from './ports.js'
+import { toSessionSummary, type Session, type SessionSummary } from '../chat/types.js'
 import type {
   CardGroup,
   FlashCard,
@@ -16,7 +16,7 @@ const DB_VERSION = 12
 /** 文件引用留在摘要中，删除会话时通过索引判断原件是否仍被引用。 */
 type StoredSessionSummary = SessionSummary & { fileIds: string[] }
 
-interface ChatDB extends DBSchema {
+interface AppDB extends DBSchema {
   /** 当前使用的会话，界面读写都在这里 */
   sessions: { key: string; value: Session }
   sessionSummaries: {
@@ -74,7 +74,7 @@ interface ChatDB extends DBSchema {
   }
 }
 
-let dbPromise: Promise<IDBPDatabase<ChatDB>> | null = null
+let dbPromise: Promise<IDBPDatabase<AppDB>> | null = null
 
 const storedSummary = (session: Session): StoredSessionSummary => ({
   ...toSessionSummary(session),
@@ -97,7 +97,7 @@ const abortTransaction = (tx: { abort(): void }) => {
 
 // 每个操作拿到连接后立即创建事务；IndexedDB 按创建顺序执行范围重叠的事务，读取总能看到之前发起的写入。
 const getDB = () =>
-  (dbPromise ??= openDB<ChatDB>('chat-demo', DB_VERSION, {
+  (dbPromise ??= openDB<AppDB>('chat-demo', DB_VERSION, {
     upgrade(db, _oldVersion, _newVersion, tx) {
       // 初始化当前格式需要的存储与索引，不迁移旧消息。
       for (const name of ['sessions', 'files', 'sessionsStaging', 'filesStaging'] as const) {
@@ -138,7 +138,7 @@ const getDB = () =>
   }))
 
 /** 共享 DB 连接访问器：供卡片 / 学习域存储适配复用同一 IndexedDB 连接。 */
-export const getSharedDB = (): Promise<IDBPDatabase<ChatDB>> => getDB()
+export const getSharedDB = (): Promise<IDBPDatabase<AppDB>> => getDB()
 
 export const loadSessionSummaries = async (): Promise<SessionSummary[]> =>
   (await (await getDB()).getAll('sessionSummaries')).map(toSessionSummary)

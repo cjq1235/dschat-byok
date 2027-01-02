@@ -4,7 +4,7 @@
  * 既有 sessions / sessionSummaries / files / 暂存存储不在本适配范围内，读写互不影响。
  */
 
-import { getSharedDB } from '../../services/chat/db.js'
+import { getSharedDB } from '../../services/storage/appDb.js'
 import type {
   CardBatchCommitPlan,
   CardBatchCommitResult,

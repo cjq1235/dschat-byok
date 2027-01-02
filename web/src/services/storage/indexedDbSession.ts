@@ -1,4 +1,4 @@
-import * as db from '../chat/db.js'
+import * as db from './appDb.js'
 import type { SessionPort } from './ports.js'
 /**
  * IndexedDB 适配：把 db.ts 的 idb 读写收拢成 SessionPort 接口；分层见 docs/architecture.md §2.4。
