@@ -693,6 +693,13 @@ export function createCardService(deps: CardServiceDeps): CardService {
       const sourceRefs = current.source.sourceRefs.filter((_, index) => !remove.has(index))
       const source: CardSourceRef = { ...current.source, sourceRefs }
 
+      // 会话成卡保护判定：确认时相对候选原值发生内容 / tags / kind / cloze 实际修改才写 manualEditedAt。
+      const contentModified =
+        front !== current.front ||
+        backText !== current.backText ||
+        kind !== current.kind ||
+        JSON.stringify(tags) !== JSON.stringify(current.tags)
+
       const next: FlashCard = {
         ...current,
         front,
@@ -704,6 +711,7 @@ export function createCardService(deps: CardServiceDeps): CardService {
         snapshot: { front, backText },
         status: 'new',
         updatedAt: Date.now(),
+        ...(contentModified ? { manualEditedAt: Date.now() } : {}),
       }
       await port.saveCard(next)
       return next

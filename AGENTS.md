@@ -4,7 +4,7 @@
 自用的 DeepSeek API 聊天客户端：**BYOK（用户自带 Key）、纯静态前端 + WebView 薄壳，无自建后端、无账号体系、无云同步、无计费**。模型对话、联网搜索、链接阅读、文件解析、语音识别/合成均调用 DeepSeek 线上 API；前端只做声明、流式归集、展示与本地留存。
 - 定位：个人自用，不上架商店；GitHub 仅分发 debug 预览包，不是正式生产 Release。
 - 凭据：API Key 仅存本机前端私有存储，不进源码、不进日志、不进截图、不进交付包。
-- 状态：公开预览 Release 为 v0.2.7-preview（versionName 0.2.7），已完成学习卡片集中交互及 AI 成卡 R1 真机验证，Web 单测数量以当次 `pnpm test` 实测为准（cleanup 提交时实测 412 项，fail 0）。全应用 P0、后台冻结续流、完整存储与其他 Android/WebView 组合仍未完成；最新证据与发布 APK 哈希以 `docs/handoff.md` 为准。PR #4～#10 已合入 `main`（`4800fdd`），合并后真机验收报告见 `docs/2026-12-30-pr4-10-device-validation-report.md`（不能判整体 PASS；未闭环项见 `docs/tech-debt.md` TD-032/TD-034/TD-035）。
+- 状态：公开预览 Release 为 v0.2.7-preview（versionName 0.2.7），已完成学习卡片集中交互及 AI 成卡 R1 真机验证，Web 单测数量以当次 `pnpm test` 实测为准（会话成卡施工后实测 547 项，fail 0）。全应用 P0、后台冻结续流、完整存储与其他 Android/WebView 组合仍未完成；最新证据与发布 APK 哈希以 `docs/handoff.md` 为准。PR #4～#10 已合入 `main`（`4800fdd`），合并后真机验收报告见 `docs/2026-12-30-pr4-10-device-validation-report.md`（不能判整体 PASS；未闭环项见 `docs/tech-debt.md` TD-032/TD-034/TD-035）。
 ## 2. 仓库结构（规划）
 | 角色 | 路径 | 职责 |
 |---|---|---|
@@ -55,10 +55,11 @@ bash shell-android/build-apk.sh
 - WSL 内已具备工具链：OpenJDK 17（`JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`）、Node `v22.24.0`（`/usr/local/bin/node`）、pnpm `11.29.1`、Android SDK `/opt/android-sdk`（含 `platforms;android-34`、`build-tools;34.0.0`、`platform-tools/adb`、cmdline-tools 的 `sdkmanager` / `avdmanager`）。`web/node_modules` 为 Linux 依赖，适合在 WSL 内直接跑 `pnpm test` / `pnpm type` / 构建。
 - **SDK 路径覆盖**：WSL 的 SDK 在 `/opt/android-sdk`，而 `shell-android/build-apk.sh` 与 `work/android-build-env.sh` 默认回退 `/home/user/android-sdk`（本 WSL 不存在）。在 WSL 构建或调 SDK 前必须先 `export ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk`（并按需 `unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY all_proxy ALL_PROXY`）；JDK17 会被 `ensure-jdk17.sh` 自动命中 `/usr/lib/jvm/java-17-openjdk-amd64`。`work/android-build-env.sh` 默认读取的 `/home/user/jdk17` 与 `docs/device-environment.md` 的 `/home/user/...` 路径属旧 Linux 沙箱环境，本 WSL 以本节实测路径为准。
 - **模拟器现状与限制**：当前 WSL 为 WSL1（内核 4.4），**无 `/dev/kvm`**；SDK 内**尚未安装** `emulator`、系统镜像（`system-images`）与任何 AVD。要用 Android 模拟器 WebView 验收，需先安装 emulator + 对应 API 系统镜像并解决虚拟化加速（例如升级/改用支持 KVM 的 WSL2，或在 Windows 侧用 Hypervisor/WHPX 跑模拟器）。另外 D 盘剩余空间仅约 3.5 GB，安装系统镜像或跑 Gradle 前必须先检查磁盘空间。
+- **真机测试产物集中存放**：uiautomator dump、导出文件等测试残留一律放 `/sdcard/DeepChat-TestArtifacts/`（2026-01-01 已归档 88 个历史文件，含 deepchat-*.xml / anki-*.xml / cards.csv / *.apkg），**不要再写 `/sdcard` 根目录或散落 `/sdcard/Download`**；清理时删该目录即可。App 私有数据只在 `/data/data/<pkg>` 沙箱内（卸载即清），不污染系统目录。
 
 ## 6. 决策入口（见 docs/decisions.md）
 ADR-005 已定稿技术路线、平台、产品名 / 包名、双通道与语音 / 附件 / 历史取舍；学习域当前口径见 ADR-012（AI 整理成卡、软删显式恢复、Anki 导入契约）与 ADR-014（会话级 AI 对话成卡定稿口径）。新方案仍需先审核，不把历史待拍板清单当作未决状态。
-- **会话级 AI 对话成卡（定稿方案 v2，Owner 已拍板「同意，固化下来」，仅定稿文档未施工）**：`docs/2026-01-01-session-ai-carding-design.md`（含 §11 施工待办/待探索/待验证清单），审核收口见 `docs/review/session-ai-carding-design-review.md`，架构决策见 ADR-014。
+- **会话级 AI 对话成卡（定稿方案 v2，Owner 已拍板「同意，固化下来」；已施工，T1–T7 落地、四门禁与无头探针全绿，真实模型/真机仍待验证）**：`docs/2026-01-01-session-ai-carding-design.md`（§11 待办已勾销，待探索/待验证清单保留），审核收口见 `docs/review/session-ai-carding-design-review.md`，架构决策见 ADR-014，施工证据见 `docs/handoff.md` 最新状态速览。
 - **评审遗留收口与未做项分层执行方案（v3，已独立审核 PASS；C1–C7/K2/K3/D3 已随 PR #10 合入 main）**：`docs/2026-12-30-post-review-cleanup-plan.md`。含 C1（K1 SVG 入口可用性对齐）/C2–C7、K2 符号锚点自检、K3 动态单测基线门禁、全条目「能否闭环」三档标注及 U1–U8 分层（U1–U8 与 TD-030/031 仍按各自拍板边界执行）。
 - **PR #4～#10 合并后真机验收（2026-12-30～31，probe `4800fdd`）**：方案与报告见 `docs/2026-12-30-pr4-10-device-validation-plan.md`、`docs/2026-12-30-pr4-10-device-validation-report.md`（手机 `.apkg` 导出双因阻塞、SVG 默认审查循环 0/3 放行、TD-032 未闭环；报告 §7 列有 4 项待拍板事项）。文档总索引见 `docs/README.md`。
 

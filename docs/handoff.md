@@ -3,7 +3,23 @@
 > 最后核对：2026-01-01（TD-030～035 四项治理 + TD-032/034 已实施并经华为真机验收，见「最新状态速览」）；2026-12-31（PR #4～#10 已合入 `main` `4800fdd` 并完成合并后真机验收）；2026-12-29 成卡与导出增强交接；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
 > 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
 
-## 最新状态速览（2026-01-01，优先于下方历史小节）
+## 最新状态速览（2026-01-01 会话级 AI 对话成卡施工完成，优先于下方全部历史小节）
+
+- **会话级 AI 对话成卡（Session AI Carding）已按定稿方案全量施工**：方案 `docs/2026-01-01-session-ai-carding-design.md`（ADR-014），T1–T7 全部落地。
+  - **端口/领域**：新增 `learning/ports/sessionCardingComposer.ts`；`cardPort.ts` 扩展 `FlashCard` 可选字段（`manualEditedAt`/`replacesCardId`/`derivedInSessionId`）与必选原子端口 `commitCardBatch`；IndexedDB 单事务 + 内存快照回滚双实现。
+  - **纯函数**：`sessionCardingParse.ts`（严格单批解析）、`sessionCardingTranscript.ts`（transcript + §6.2 全部预算常量唯一出口）、`sessionCardingRecall.ts`（标签归一/召回/near-dup）、`sessionCardingOps.ts`（apply 状态机、保护提议、手动操作、revision、prompt 预算、确认规划），均已登记 `PURE_MODULES`。
+  - **适配/服务/UI**：`providerSessionCardingComposer.ts`（120s 超时、外部 signal、零重试、四类错误映射）+ `sessionCardingService.ts`（`capability.manual` 双重复核）+ `SessionCardingPanel.tsx`（候选/保护提议/旧卡三区、busy 锁、修订回滚、替换组决策）+ 会话页「会话成卡」入口（`capability.manual` 门禁，桌面 header 与移动顶栏均接入）+ zh/en 各 53 键对称。
+  - **测试缝**：`serviceRoot.ts` 在 `?r4E2e=1` 下暴露 `__sessionCardingTest`（composer 超时配置 + `setBeforeCommit` 并发修改注入），生产不暴露。
+- **证据分层（全部实测，非推断）**：
+  - Node 单测：`pnpm dlx tsx@4.20.6 --test "test/*.test.ts"` → **547 pass / 0 fail，exit 0**（新增 sessionCardingParse/Ops/Confirm 三个测试文件）。
+  - contract 四门禁原样重跑：unit-test exit 0（`# fail 0`）、`pnpm type` exit 0、`pnpm lint` exit 0（0/0）、`pnpm build` exit 0（产出 `web/dist`）。
+  - 无头 Chromium 探针：`work/session-carding-probe.mjs`（假 SSE + 真实 v12 IndexedDB + 真实 UI 点击）覆盖 §9.2 全部九条场景，**55 项断言全过、0 pageerror / 0 console error**；证据 `work/session-carding-evidence/`（probe-report.json + 截图）。探针运行环境：WSL1 + `chromium_headless_shell-1148`（`PLAYWRIGHT_PATH=/tmp/pw/node_modules`、`CHROMIUM_PATH=/tmp/pw-browsers/chromium_headless_shell-1148/chrome-linux/headless_shell`）。
+  - **真机验证（2026-01-01，华为 LIO-AN00m / WebView 12.1.2.326，probe APK `com.selfdeep.chat.probe`，CDP 驱动 + 真实 DeepSeek `deepseek-flash`）**：主链路全闭环——入口/面板、真实成卡与跨轮修订（candidateId 完备回显成功）、create-only 与 replace-old 入库决策（`replacesCardId` + 旧卡软删 + interval=0）、invalid_output 整批拒绝且状态零污染、刚入库卡被召回为「相关旧卡」。证据与报告 `work/device-validation/2026-01-01-session-carding-r1/`（REPORT.md + 7 张截图 + 捕获的模型原始输出）。
+  - **真机驱动修复两处真实缺陷**：① `SYSTEM_PROMPT` 补 candidateId 伪造禁令 + JSON 形状示例（模型曾把 oldCardId 抄进 candidateId 致 `unknown_candidate_id` 整批拒绝）；② `sessionCardingParse.ts` 修正 keep+derived 不再强制要求 targetOldCardId（对齐方案 §4.3 规则 4「keep 只回显 candidateId/source/status」，原实现与自身 prompt 矛盾，修订轮 invalid_output 率约 2/3）。修复后单测同步更新并全过。
+- **仍「待验证」（不得写成已通过）**：模拟器 WebView（Owner 指示本轮不做）；真机边角项——软键盘与底部输入区滚动、关闭丢弃确认弹窗、120s 长任务切后台/回前台（TD-004a 边界不外推）、IDB 事务冲突与多标签并发、含 `replacesCardId` 新卡的 `.apkg`/CSV 导出与 AnkiDroid 实机导入；真实模型统计口径样本有限（单会话多轮），`explicitTarget` 中文命中率（E2）未充分覆盖。
+- **公开仓库 v0.2.7-preview 发布包未变**；本轮改动尚未提交/合入，是否 push 与发 Release 另待 Owner 指令（方案 §10.2-7）。
+
+## 历史状态速览（2026-01-01 TD-030～035 治理批次，优先于下方历史小节）
 
 - **TD-030～035 四项治理全部实施并完成真机验收**（probe APK，华为 LIO-AN00m / Android 10 / WebView 12.1.2.326，CDP 驱动；证据 `work/device-evidence-2026-01-01/`，无头证据 `work/headless-evidence/`，方案与台账 `docs/2026-12-31-td030-035-four-items-plan.md`、`docs/tech-debt.md`）：
   - **TD-031 / TD-032 / TD-034 已闭环**：SRS 四键（easy→4d/hard→1d/good→1d/again→10min）真机实测全对；backText 字段级白名单转义（`apkgBackSanitize.ts`）+ AnkiDroid 实机导入渲染正常；手机 `.apkg` 导出双因阻塞修复（sql.js XHR→wasmBinary 回退 + 壳 `saveBinaryFile` 二进制桥 + due/revlog/crt 时区字段修正），真机导出 90KB 落盘 `/sdcard/Download/`。

@@ -217,6 +217,10 @@ const PURE_MODULES = [
   'learning/services/archiveMapping.ts',
   'learning/services/svgSanitize.ts',
   'learning/services/apkg/apkgBackSanitize.ts',
+  'learning/services/sessionCardingTranscript.ts',
+  'learning/services/sessionCardingRecall.ts',
+  'learning/services/sessionCardingParse.ts',
+  'learning/services/sessionCardingOps.ts',
   'learning/ports/cardPort.ts',
   'learning/protocol/diagramBlock.ts',
 ]

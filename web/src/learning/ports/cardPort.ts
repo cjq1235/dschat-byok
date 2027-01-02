@@ -143,7 +143,41 @@ export interface FlashCard {
 
   /** 成卡时快照的问题侧图片引用（F3）；旧卡无此字段 = 无图。 */
   images?: CardImageRef[]
+
+  /** 最近一次手动内容编辑时间（front/backText/tags 实际变化时写入）；会话成卡保护判定用。 */
+  manualEditedAt?: number
+  /** 会话成卡 replace-old 审计字段：本卡替换（软删）了哪张旧卡；create-only 不写。 */
+  replacesCardId?: string
+  /** 会话成卡审计字段：derived-from-old 候选实际在本会话派生时记录会话 ID。 */
+  derivedInSessionId?: string
 }
+
+/** `commitCardBatch` 软删目标：事务内按主键复核 updatedAt 防并发覆盖。 */
+export interface CardBatchSoftDeleteTarget {
+  id: string
+  expectedUpdatedAt: number
+}
+
+/** `commitCardBatch` 提交计划：新卡写入 + 已全组校验的旧卡软删，单事务原子提交。 */
+export interface CardBatchCommitPlan {
+  /** 本批新卡（groupId 全为 null，idempotencyKey 已写入） */
+  cardsToPut: FlashCard[]
+  /** 仅已全组校验的 replace-old 目标 */
+  softDeleteTargets: CardBatchSoftDeleteTarget[]
+  /** 必须逐项等于 cardsToPut[i].idempotencyKey */
+  expectedIdempotencyKeys: string[]
+  /** 本批统一时间戳：新卡写入时间与旧卡 deletedAt/updatedAt 由端口统一使用 */
+  committedAt: number
+}
+
+/** `commitCardBatch` 提交结果：成功或携带冲突卡 ID 的失败原因（供 UI 提示与上层决定回滚外的草稿状态）。 */
+export type CardBatchCommitResult =
+  | { ok: true }
+  | {
+      ok: false
+      reason: 'target_conflict' | 'idempotency_conflict'
+      conflictCardIds: string[]
+    }
 
 /** 卡组实体（模式 A 连续卡组 / 模式 B 小子组均可挂组）。 */
 export interface CardGroup {
@@ -254,6 +288,13 @@ export interface CardPort {
 
   /** 导入批次原子提交：内部以单个可回滚事务写入四类记录；失败时整体回滚到提交前状态。 */
   commitLearningBatch(batch: LearningImportBatch): Promise<void>
+
+  /**
+   * 会话成卡批次原子提交（必选）：单 `cards` readwrite 事务内先完成全部读校验
+   * （幂等键零命中——含软删卡也算冲突、软删目标 updatedAt/groupId/status 复核），
+   * 全部通过才 put 新卡并软删目标；任一失败 tx.abort() 零写入。
+   */
+  commitCardBatch(plan: CardBatchCommitPlan): Promise<CardBatchCommitResult>
 
   /** 扫全卡（含软删——软删可恢复，保守保留其图片引用）收集被引用的附件 fileId 集合。 */
   listImageFileIds(): Promise<ReadonlySet<string>>

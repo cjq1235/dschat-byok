@@ -175,10 +175,16 @@ export const useCardsStore = create<CardsState>((set, get) => ({
     if (!existing) {
       return
     }
+    const contentChanged =
+      (patch.front !== undefined && patch.front !== existing.front) ||
+      (patch.backText !== undefined && patch.backText !== existing.backText) ||
+      (patch.tags !== undefined && JSON.stringify(patch.tags) !== JSON.stringify(existing.tags))
     const next: FlashCard = {
       ...existing,
       ...patch,
       updatedAt: Date.now(),
+      // 会话成卡保护判定：front/backText/tags 实际变化时标记手动编辑时间。
+      ...(contentChanged ? { manualEditedAt: Date.now() } : {}),
     }
     await port.saveCard(next)
     set((state) => {

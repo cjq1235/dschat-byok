@@ -7,12 +7,24 @@ import { createCardService, type CardService } from '../services/cardService.js'
 import { createProviderCardAiComposer } from './providerCardAiComposer.js'
 import { createProviderInteractiveComposer, configureTestingInteractiveComposer } from './providerInteractiveComposer.js'
 import type { InteractiveCardComposer } from '../ports/interactiveComposer.js'
+import { createProviderSessionCardingComposer, configureTestingSessionCardingComposer } from './providerSessionCardingComposer.js'
+import type { SessionCardingComposer } from '../ports/sessionCardingComposer.js'
+import { createSessionCardingService, type SessionCardingService } from '../services/sessionCardingService.js'
 import { getCardPort } from './root.js'
 import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 import { isNonEmptyBlob } from './blobPredicate.js'
 
 let service: CardService | null = null
 let interactiveComposer: InteractiveCardComposer | null = null
+let sessionCardingComposer: SessionCardingComposer | null = null
+let sessionCardingService: SessionCardingService | null = null
+/** 无头探针测试缝：confirm 提交前注入并发修改；生产恒为 null。 */
+let sessionCardingBeforeCommit: (() => void | Promise<void>) | null = null
+
+/** 测试缝：注入 / 清除 commitCardBatch 前的并发修改钩子（仅 r4E2e 探针使用）。 */
+export function __setSessionCardingBeforeCommitForTest(fn: (() => void | Promise<void>) | null): void {
+  sessionCardingBeforeCommit = fn
+}
 
 export function getCardService(): CardService {
   if (!service) {
@@ -34,11 +46,34 @@ export function getInteractiveComposer(): InteractiveCardComposer {
   return interactiveComposer
 }
 
+/** 会话成卡（Session AI Carding）Composer 单例：复用活动 Provider，120s 超时零重试。 */
+export function getSessionCardingComposer(): SessionCardingComposer {
+  if (!sessionCardingComposer) {
+    sessionCardingComposer = createProviderSessionCardingComposer()
+  }
+  return sessionCardingComposer
+}
+
+/** 会话成卡确认服务单例：capability.manual 双重复核 + commitCardBatch 原子提交。 */
+export function getSessionCardingService(): SessionCardingService {
+  if (!sessionCardingService) {
+    sessionCardingService = createSessionCardingService({
+      port: getCardPort(),
+      beforeCommit: () => sessionCardingBeforeCommit?.(),
+    })
+  }
+  return sessionCardingService
+}
+
 /** 测试缝：重置 Composer 单例与超时覆写（单测 / 探针用，生产不调用）。 */
 export function __resetCardServiceForTest(): void {
   service = null
   interactiveComposer = null
+  sessionCardingComposer = null
+  sessionCardingService = null
+  sessionCardingBeforeCommit = null
   configureTestingInteractiveComposer({ timeoutMs: undefined })
+  configureTestingSessionCardingComposer({ timeoutMs: undefined })
 }
 
 // 无头探针访问入口（内部测试接缝，不进入生产业务逻辑）。
@@ -48,5 +83,9 @@ const exposeR4TestSeam =
 if (exposeR4TestSeam) {
   ;(window as unknown as Record<string, unknown>).__interactiveComposerTest = {
     configureTesting: configureTestingInteractiveComposer,
+  }
+  ;(window as unknown as Record<string, unknown>).__sessionCardingTest = {
+    configureTesting: configureTestingSessionCardingComposer,
+    setBeforeCommit: __setSessionCardingBeforeCommitForTest,
   }
 }

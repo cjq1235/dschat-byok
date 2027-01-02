@@ -1,0 +1,288 @@
+{
+  "checks": [
+    {
+      "name": "① 打开面板未发指令：0 次 AI 请求",
+      "ok": true,
+      "detail": "requests=0"
+    },
+    {
+      "name": "① 首轮产生 1 个候选",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "① prompt transcript 含分支 B 锚点",
+      "ok": true,
+      "detail": "请比较冷锋和暖锋的形成。\n冷锋由冷气团主动楔入暖气团下方形成，暖锋由暖气团爬升形成。\n再举一个锋面气旋的例子。\n分支B锚点回复：锋面气旋常出现在冷暖锋交汇处，伴随阴雨大风。"
+    },
+    {
+      "name": "① prompt transcript 不含未选分支 A",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "① transcriptMessageIds 与可见分支一致",
+      "ok": true,
+      "detail": "[\"q1\",\"r1\",\"q2\",\"r2b\"]"
+    },
+    {
+      "name": "① 无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "① 无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "② 首轮 2 个候选",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "② 提议区出现且候选数 3",
+      "ok": true,
+      "detail": "count=3"
+    },
+    {
+      "name": "② 原卡保留手动内容未被改写",
+      "ok": true,
+      "detail": "手动改写的正面"
+    },
+    {
+      "name": "③ 面板打开+AI 两轮后 IDB 零写入",
+      "ok": true,
+      "detail": "{\"cards\":0,\"groups\":0}"
+    },
+    {
+      "name": "② 接受后正面为 AI 建议稿",
+      "ok": true,
+      "detail": "AI建议正面-5152"
+    },
+    {
+      "name": "② 接受后 selected 保持勾选",
+      "ok": true,
+      "detail": "checked=true"
+    },
+    {
+      "name": "② 修订日志含 2 条 AI 版本",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "② 回滚后候选恢复为 2 个",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "② 回滚恢复首轮 AI 正面",
+      "ok": true,
+      "detail": "什么是气团？"
+    },
+    {
+      "name": "② 回滚后提议区清空",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "② 回滚全程 IDB 仍零写入",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "name": "② 无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "② 无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "④ 候选 5 个（3 derived + 2 new）",
+      "ok": true,
+      "detail": "count=5"
+    },
+    {
+      "name": "④ 入库 4 张新卡",
+      "ok": true,
+      "detail": "total=6 new=4"
+    },
+    {
+      "name": "④ create-only 组旧卡 A 未软删",
+      "ok": true,
+      "detail": "{\"id\":\"oldcardA-001\",\"front\":\"旧卡A正面\",\"status\":\"learning\",\"interval\":3,\"deletedAt\":null,\"updatedAt\":1700000005000,\"idempotencyKey\":\"seed-key-oldcardA-001\"}"
+    },
+    {
+      "name": "④ replace-old 组旧卡 B 已软删",
+      "ok": true,
+      "detail": "{\"id\":\"oldcardB-002\",\"front\":\"旧卡B正面\",\"status\":\"learning\",\"interval\":3,\"deletedAt\":1798791638287,\"updatedAt\":1798791638287,\"idempotencyKey\":\"seed-key-oldcardB-002\"}"
+    },
+    {
+      "name": "④ B 组 2 张新卡带 replacesCardId 且 interval=0",
+      "ok": true,
+      "detail": "[{\"f\":\"B改写正面二\",\"i\":0,\"r\":\"oldcardB-002\"},{\"f\":\"B改写正面一\",\"i\":0,\"r\":\"oldcardB-002\"}]"
+    },
+    {
+      "name": "④ create-only derived 不写 replacesCardId",
+      "ok": true,
+      "detail": "{\"id\":\"a6fd8e7b-1b53-4ee6-86c6-f988979b105b\",\"front\":\"A改写正面\",\"status\":\"new\",\"interval\":0,\"deletedAt\":null,\"updatedAt\":1798791638287,\"derivedInSessionId\":\"sess-sc-4\",\"idempotencyKey\":\"chat:sess-sc-4:q1:r1:c84a047b\"}"
+    },
+    {
+      "name": "④ 未选中的纯 new 候选仍留在面板",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "④ 无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "④ 无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑤ derived 候选出现",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "⑤ UI 显示冲突提示",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "⑤ 目标卡未被软删（deletedAt 仍 null）",
+      "ok": true,
+      "detail": "{\"id\":\"oldcardC-003\",\"front\":\"目标卡正面\",\"status\":\"learning\",\"interval\":3,\"deletedAt\":null,\"updatedAt\":1700000005777,\"idempotencyKey\":\"seed-key-oldcardC-003\"}"
+    },
+    {
+      "name": "⑤ 零新卡写入",
+      "ok": true,
+      "detail": "before=1 after=1"
+    },
+    {
+      "name": "⑤ 无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑤ 无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑥ 首次确认入库 2 张",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "⑥ 回滚后候选恢复 2 个",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "⑥ 幂等冲突：卡片总数不增",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "name": "⑥ 回收站同键卡未复活（deletedAt 保持）",
+      "ok": true,
+      "detail": "{\"id\":\"89e7ac08-f7be-49f3-8ef1-a11764cc0965\",\"front\":\"幂等正面甲\",\"status\":\"new\",\"interval\":0,\"deletedAt\":1700009999000,\"updatedAt\":1700009999000,\"idempotencyKey\":\"chat:sess-sc-6:q1:r1:53d4822b\"}"
+    },
+    {
+      "name": "⑥ 幂等键集合未变",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "⑥ 管理页入口存在",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "⑥ 无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑥ 无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑦ busy 期间正面输入禁用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "⑦ busy 期间勾选禁用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "⑦ busy 期间旧候选不清空",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "③ busy 期间 IDB 持续零写入",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "⑦ 取消后迟到结果不覆盖（仍 1 候选）",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "name": "⑦ 取消后输入恢复可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "⑦ 窄视口无横向溢出",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑦ 无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑦ 无 console error",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑨ IDB version===12 且读写正常",
+      "ok": true,
+      "detail": "version=12 cards=1"
+    },
+    {
+      "name": "⑧ 页面无 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "⑧ 页面无 console error",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "screenshots": [
+    "shot1-branch-390.png",
+    "shot2-rollback-390.png",
+    "shot4-confirm-390.png",
+    "shot5-conflict-390.png",
+    "shot6-idem-390.png",
+    "shot7-busy-390.png"
+  ],
+  "errors": []
+}

@@ -4,6 +4,8 @@
  */
 
 import type {
+  CardBatchCommitPlan,
+  CardBatchCommitResult,
   CardGroup,
   CardPort,
   CardStatus,
@@ -167,6 +169,82 @@ export function createMemoryCardPort(): CardPort {
         restore()
         throw error
       }
+    },
+
+    async commitCardBatch(plan: CardBatchCommitPlan): Promise<CardBatchCommitResult> {
+      // 计划形状校验：参数级错误直接抛出（不开写路径），保证零写入。
+      if (plan.expectedIdempotencyKeys.length !== plan.cardsToPut.length) {
+        throw new Error('commitCardBatch: expectedIdempotencyKeys 与 cardsToPut 数量不一致')
+      }
+      const batchKeys = new Set<string>()
+      const putIds = new Set<string>()
+      for (let i = 0; i < plan.cardsToPut.length; i++) {
+        const card = plan.cardsToPut[i]
+        if (plan.expectedIdempotencyKeys[i] !== card.idempotencyKey) {
+          throw new Error('commitCardBatch: expectedIdempotencyKeys 与卡片键不一致')
+        }
+        if (batchKeys.has(card.idempotencyKey) || putIds.has(card.id)) {
+          throw new Error('commitCardBatch: 批内重复 id / idempotencyKey')
+        }
+        batchKeys.add(card.idempotencyKey)
+        putIds.add(card.id)
+      }
+      const deleteIds = new Set<string>()
+      for (const target of plan.softDeleteTargets) {
+        if (deleteIds.has(target.id) || putIds.has(target.id)) {
+          throw new Error('commitCardBatch: 软删目标重复或与新卡 ID 重叠')
+        }
+        deleteIds.add(target.id)
+      }
+
+      // 读校验（全部在写入前完成）：软删目标复核 + 幂等键零命中（含软删卡）。
+      const targetConflicts: string[] = []
+      const latestTargets = new Map<string, FlashCard>()
+      for (const target of plan.softDeleteTargets) {
+        const latest = cards.get(target.id)
+        if (
+          !latest ||
+          latest.deletedAt != null ||
+          latest.updatedAt !== target.expectedUpdatedAt ||
+          latest.groupId != null ||
+          latest.sourceKind !== 'chat' ||
+          latest.status === 'candidate'
+        ) {
+          targetConflicts.push(target.id)
+        } else {
+          latestTargets.set(target.id, latest)
+        }
+      }
+      if (targetConflicts.length) {
+        return { ok: false, reason: 'target_conflict', conflictCardIds: targetConflicts }
+      }
+      const idemConflicts: string[] = []
+      for (const key of plan.expectedIdempotencyKeys) {
+        for (const existing of cards.values()) {
+          if (existing.idempotencyKey === key) {
+            idemConflicts.push(existing.id)
+          }
+        }
+      }
+      if (idemConflicts.length) {
+        return { ok: false, reason: 'idempotency_conflict', conflictCardIds: idemConflicts }
+      }
+
+      // 全部检查通过才写入；快照回滚保证任一写失败整体恢复。
+      const snapshot = new Map(cards)
+      try {
+        for (const card of plan.cardsToPut) {
+          cards.set(card.id, { ...card, createdAt: plan.committedAt, updatedAt: plan.committedAt })
+        }
+        for (const [id, latest] of latestTargets) {
+          cards.set(id, { ...latest, deletedAt: plan.committedAt, updatedAt: plan.committedAt })
+        }
+      } catch (error) {
+        cards.clear()
+        for (const [k, v] of snapshot) {cards.set(k, v)}
+        throw error
+      }
+      return { ok: true }
     },
   }
 }

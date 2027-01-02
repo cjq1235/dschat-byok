@@ -6,6 +6,8 @@
 
 import { getSharedDB } from '../../services/chat/db.js'
 import type {
+  CardBatchCommitPlan,
+  CardBatchCommitResult,
   CardGroup,
   CardPort,
   FlashCard,
@@ -192,6 +194,96 @@ export function createIndexedDbCardPort(): CardPort {
       } catch (error) {
         // 同步错误不会让事务自动回滚，显式中止，避免主存储留下半套记录。
         tx.abort()
+        throw error
+      }
+    },
+
+    async commitCardBatch(plan: CardBatchCommitPlan): Promise<CardBatchCommitResult> {
+      // 计划形状校验：参数级错误直接抛出（不开写路径），保证零写入。
+      if (plan.expectedIdempotencyKeys.length !== plan.cardsToPut.length) {
+        throw new Error('commitCardBatch: expectedIdempotencyKeys 与 cardsToPut 数量不一致')
+      }
+      const batchKeys = new Set<string>()
+      const putIds = new Set<string>()
+      for (let i = 0; i < plan.cardsToPut.length; i++) {
+        const card = plan.cardsToPut[i]
+        if (plan.expectedIdempotencyKeys[i] !== card.idempotencyKey) {
+          throw new Error('commitCardBatch: expectedIdempotencyKeys 与卡片键不一致')
+        }
+        if (batchKeys.has(card.idempotencyKey) || putIds.has(card.id)) {
+          throw new Error('commitCardBatch: 批内重复 id / idempotencyKey')
+        }
+        batchKeys.add(card.idempotencyKey)
+        putIds.add(card.id)
+      }
+      const deleteIds = new Set<string>()
+      for (const target of plan.softDeleteTargets) {
+        if (deleteIds.has(target.id) || putIds.has(target.id)) {
+          throw new Error('commitCardBatch: 软删目标重复或与新卡 ID 重叠')
+        }
+        deleteIds.add(target.id)
+      }
+
+      const db = await getSharedDB()
+      const tx = db.transaction('cards', 'readwrite')
+      const store = tx.objectStore('cards')
+      const abortAndSettle = async () => {
+        try {
+          tx.abort()
+        } catch {
+          // 事务已中止。
+        }
+        // 等待 tx.done 落定（abort 后必然 reject），避免未处理拒绝。
+        await tx.done.then(
+          () => undefined,
+          () => undefined
+        )
+      }
+      try {
+        // 读校验全部在任何 put 之前完成（同一事务内）。
+        const targetConflicts: string[] = []
+        const latestTargets = new Map<string, FlashCard>()
+        for (const target of plan.softDeleteTargets) {
+          const latest = (await store.get(target.id)) as FlashCard | undefined
+          if (
+            !latest ||
+            latest.deletedAt != null ||
+            latest.updatedAt !== target.expectedUpdatedAt ||
+            latest.groupId != null ||
+            latest.sourceKind !== 'chat' ||
+            latest.status === 'candidate'
+          ) {
+            targetConflicts.push(target.id)
+          } else {
+            latestTargets.set(target.id, latest)
+          }
+        }
+        if (targetConflicts.length) {
+          await abortAndSettle()
+          return { ok: false, reason: 'target_conflict', conflictCardIds: targetConflicts }
+        }
+        const idemConflicts: string[] = []
+        for (const key of plan.expectedIdempotencyKeys) {
+          const hits = (await store.index('idempotencyKey').getAll(key)) as FlashCard[]
+          for (const hit of hits) {
+            idemConflicts.push(hit.id)
+          }
+        }
+        if (idemConflicts.length) {
+          await abortAndSettle()
+          return { ok: false, reason: 'idempotency_conflict', conflictCardIds: idemConflicts }
+        }
+        for (const card of plan.cardsToPut) {
+          await store.put({ ...card, createdAt: plan.committedAt, updatedAt: plan.committedAt })
+        }
+        for (const latest of latestTargets.values()) {
+          // 用事务内刚读到的最新对象写回，只改 deletedAt/updatedAt，避免覆盖并发字段更新。
+          await store.put({ ...latest, deletedAt: plan.committedAt, updatedAt: plan.committedAt })
+        }
+        await tx.done
+        return { ok: true }
+      } catch (error) {
+        await abortAndSettle()
         throw error
       }
     },

@@ -1,7 +1,7 @@
 # 会话级 AI 对话成卡（Session AI Carding）定稿方案
 
-> 状态：**已定稿，作为后续唯一施工方案；本次仅固化文档与 ADR，不改产品代码。** 产品功能、真实模型效果与真机表现均为「待实现 / 待验证」，不得因方案定稿写成已通过。
-> 日期：2026-01-01（v1 草案提交 `147f479`；同日经审核与 Owner「同意，固化下来」修订为 v2 定稿）
+> 状态：**已定稿并已施工（2026-01-01）：T1–T7 全部落地，Node 单测 / type / lint / build 四门禁与无头 Chromium §9.2 探针全绿；真机（华为 LIO-AN00m WebView）+ 真实 DeepSeek 模型已完成主链路验证并修复两处真机驱动缺陷（prompt candidateId 约束、keep 解析口径），报告见 `work/device-validation/2026-01-01-session-carding-r1/REPORT.md`；模拟器验证经 Owner 指示不做，软键盘/后台长任务/.apkg 实机导入等边角项仍为「待验证」。** 施工证据见 `docs/handoff.md` 最新状态速览与 `work/session-carding-evidence/probe-report.json`。
+> 日期：2026-01-01（v1 草案提交 `147f479`；同日经审核与 Owner「同意，固化下来」修订为 v2 定稿；2027-01-01 追加 v2.1 执行就绪澄清——只消除歧义、补齐引用与开工指引，不改动任何已定稿决策）
 > 决策补充：架构级口径同步记录于 `docs/decisions.md` ADR-014；v1 审核问题与收口对照见 `docs/review/session-ai-carding-design-review.md`。
 > 证据口径：文中代码事实均按当前代码基线核对并标注 `文件:行号`；所有未实现能力、真实模型调用与真机/特定 WebView 效果一律标「待验证」。无头 Chromium 结果不得写成真机结果。
 
@@ -88,6 +88,8 @@ Owner 对审核结论（含 v1 §7.2 全部 9 个未决项的推荐解与审核 
 
 ### 3.1 两个主区域（上部卡片、下部指令）
 
+呈现方式：沿用单回复 `InteractiveCardPanel` 的模态覆盖层形态（`web/src/components/learning/InteractiveCardPanel.tsx`），不新增路由；会话页入口点击后在当前会话上下文之上打开，关闭即销毁并按 §3.3 清理内存态。
+
 ```text
 ┌──────────────────────────────────┐
 │ 会话成卡 · 来源：会话标题/会话 ID    │  header：新候选数、已选数、确认入库
@@ -124,9 +126,10 @@ Owner 对审核结论（含 v1 §7.2 全部 9 个未决项的推荐解与审核 
   - `activeCandidates: SessionCardingActiveCandidate[]`（所有未入库草稿的唯一正本）；
   - `protectedProposals: ProtectedCardingProposal[]`（未应用到 activeCandidates 的受保护改写/移除建议）；
   - `revisions: SessionCardingRevision[]`、`currentRevisionId`（append-only）；
-  - `oldCards`（本地召回结果）、`missedOldCardIds` / `summaryCappedOldCardIds`（审计标注）；
-  - `confirmDecisions`（每个候选 `selected` 与 UI 的替换确认勾选）；
+  - `oldCards`（本地召回结果）、`summaryCappedOldCardIds` / `newTagHitOldCardIds`（§6.3 召回审计标注；旧稿中的 `missedOldCardIds`/`missedRelatedCards` 统一并入 `summaryCappedOldCardIds`，全文档只用这一个名字）；
+  - `confirmDecisions`（仅存 UI 层的替换决策勾选，如每个替换组的 `create-only`/`replace-old` 选择与 `protectedConfirmedTargetIds` 勾选暂存）；**候选 `selected` 的唯一正本在 `SessionCardingActiveCandidate.selected` 上（§5.1），`confirmDecisions` 不得再存一份 selected**，避免双数据源漂移；
   - `inflight`（`requestSeq / controller / baseRevisionId / startedAt` 等非渲染数据）。
+- §4.2 的 `history` 不另存状态：每轮发送时从 `revisions` 中类型为 AI 轮的条目派生 `{instruction, summary}`（旧→新，取最近 8 轮）；manual-edit 与回滚产生的 revision 不进 `history`。
 - 关闭面板：若 `activeCandidates.length > 0 || protectedProposals.length > 0`，提示「关闭将丢弃未入库草稿与未确认保护修改」；确认关闭后 abort 在途请求并清理该会话内存态。切换会话、组件卸载同样 abort 并递增 `requestSeq`，迟到响应直接丢弃。
 - 会话新消息检测：每轮记录 `transcriptSnapshot.visibleTailMessageId`。面板打开/轮次完成后若当前 `getVisibleMessages(session).at(-1)?.id` 与当前生效快照不同，顶部显示「会话已有新消息」；用户可继续按旧快照确认，或点「按当前会话刷新」产生新 revision。已存在的 keep/手动编辑候选保留各自 `anchorSnapshot`，只有新产出或被 AI rewrite 的候选采用本次新 transcript 快照。
 
@@ -247,7 +250,7 @@ export interface SessionCardingComposerInput {
 3. `candidateId` 省略只允许用于全新候选，且该项 `status` 必须为 `'rewrite'`、内容字段完整。凡对应上轮候选的 `keep/rewrite` 必须回显精确 `candidateId`；**禁止按 front 指纹或 point 相似度反推 ID**。显式携带的 `candidateId` 必须命中上轮 `currentCandidates`（AI 不得为全新候选自造 `candidateId`；批内重复 `candidateId` 由解析器拒绝，未知 ID 由 apply 拒绝）。
 4. `keep` 可只带 `candidateId/source/status`（服务端解析类型可让内容字段 optional）；应用时内容、`selected`、`manualTouched`、`originToken`、`anchorSnapshot` 全部复用本地正本，不信任 AI 夹带内容。若 `keep` 携带内容字段也忽略，不以此制造差异。
 5. `rewrite` 必须携带完整 `point/suggestedKind/draftFront/draftBack/quote/tags`；`quoteMessageId` 可选字符串，`sourceMessageIds` 可选字符串数组（若存在长度须 ≤8、每项非空且 trim 后 ≤100 字符，超限判 `invalid_output` 不静默 slice）。已有 `candidateId` 的 `rewrite` 其 `source` 与 `targetOldCardId` 相对上轮不变由 apply 校验（解析器只校验单项自身：`source==='derived-from-old'` 必有非空 `targetOldCardId`，`source==='new'` 禁止携带 `targetOldCardId`）；来源/替换目标要变只能新增候选 + removal 旧候选。
-6. `suggestedKind` 只接受 `'qa' | 'cloze'`。`qa` 的 `draftFront` 非空且不含强制挖空要求；`cloze` 的 `draftFront` 必须能通过 `parseCloze` 抽槽位（纯函数应用前或确认规划前校验，解析器先做非空与标记检查），确认映射 `clozeText=draftFront`。不产 `diagram`。
+6. `suggestedKind` 只接受 `'qa' | 'cloze'`。`qa` 的 `draftFront` 非空且不含强制挖空要求；`cloze` 的 `draftFront` 必须能通过 `parseCloze` 抽槽位（复用 `web/src/learning/services/srs.ts:176`；纯函数应用前或确认规划前校验，解析器先做非空与标记检查），确认映射 `clozeText=draftFront`。不产 `diagram`。
 7. `removals[]` 每项必须含非空 `candidateId`、`status='delete'`，`source` 若存在必须为 `'new'|'derived-from-old'`，`explicitTarget` 若存在必须为 boolean（与 `candidates` 项同一套 `explicitTarget` 规则，供 protected removal 提议使用）；跨轮校验（`candidateId` 命中上轮活动 ID、与 `candidates` 无交集）由 apply 负责；解析器只拒绝批内重复 `candidateId` 与 `removals` 内重复 ID。
 8. 顶层 `candidates.length ≤ 30`；`removals` 长度不超过上轮活动数（后者在 apply 校验，因为解析器不知上轮数；解析器限制 `removals.length ≤ 30` 作为单批绝对上限）。允许 `candidates=[]`（例如全部非保护候选都被显式移除且 protected 保留后仍 ≤30）。
 9. 字段长度硬上限，**超限判 `invalid_output`，不 `slice` 静默裁剪**：
@@ -255,8 +258,8 @@ export interface SessionCardingComposerInput {
    - `draftFront`：trim 后 1–1000 字符；
    - `draftBack`：trim 后 1–4000 字符；
    - `quote`：字符串，trim 后 ≤500 字符，允许空串；
-   - `summary`：trim 后 1–300 字符（缺失可判 invalid，或由调用方明确禁止缺失）；
-   - `tags`：必须是字符串数组，**不设 6 个或 64 个业务数量上限**；每项 trim 后非空且 ≤40 字符，按标签比较键去重保序，超长或空标签判整批 `invalid_output`。
+   - `summary`：**必填**，trim 后 1–300 字符；缺失或为空一律判整批 `invalid_output`（不允许调用方再自行放宽，解析器行为唯一）；
+   - `tags`：必须是字符串数组，**不设 6 个或 64 个业务数量上限**；每项 trim 后非空且 ≤40 字符，空标签或超长标签判整批 `invalid_output`；**重复标签不判错**，解析器按 §6.3 比较键 `tagCompareKey` 归一去重保序（属于归一化，不是校验失败）。
 10. `explicitTarget` 可选 boolean；应用保护规则时只有严格 `=== true` 才把受保护修改放入「待确认」区，`false`/缺省直接拦截。它永远不能绕开用户确认直接改 protected 项。
 11. 解析器纯函数 `parseSessionCardingOutput(text: string): SessionCardingOutput | null` 放 `learning/services/sessionCardingParse.ts`，只依赖 `text`、不接收也不推导上轮候选；返回类型 `SessionCardingOutput`（即端口 wire 输出类型，含 `candidates/removals/summary` 与各分支字段）定义在 `learning/ports/sessionCardingComposer.ts`，确保 ports 不反向 import services。`candidates` 内重复 `candidateId`、`candidates` 与 `removals` 同 ID、`candidateId` 省略但 `status='keep'`、`removals` 带 `targetOldCardId/targetCandidateId`、单条 `source/targetOldCardId` 不自洽均属解析器拒绝范围。跨轮完备性与相对上轮的字段一致性统一在 `applySessionCardingOutput` 第 1 步校验。适配器解析失败统一抛 `SessionCardingComposeError('invalid_output')`。
 
@@ -331,6 +334,7 @@ export interface SessionCardingComposer {
   2. 兼容旧数据回退：`card.front !== card.snapshot?.front || card.backText !== card.snapshot?.backText` → true；
   3. 否则 false。
 - `FlashCard` 增加可选字段 `manualEditedAt?: number`。`cardsStore.updateCard` 在 `front/backText/tags` 实际值变化时写 `manualEditedAt=Date.now()`；`cardService.confirmCandidate` 在确认时若相对候选原值发生内容/tags/kind/clozeText 实际修改也写 `manualEditedAt`（未改直接确认不写）。历史 tags-only 手工编辑无 `manualEditedAt` 时回退规则仍可能漏判，作为已知边界登记，施工时补单测锁定新写入路径。
+- `isManualTouchedCard` 是纯函数（只比较实体字段，无副作用），放 `learning/services/sessionCardingOps.ts` 并随模块进 `PURE_MODULES`；`snapshot` 比较只读 `front/backText` 两个键，不引入对 `snapshot` 结构的新假设。
 
 ### 5.4 Revision 快照与回滚
 
@@ -346,7 +350,7 @@ export interface SessionCardingComposer {
 
 规则：
 
-- 每轮成功应用或用户手动编辑/接受保护修改后追加 revision（或显式标记 manual-edit 类型 revision，回滚栈不断链）。`revisions` 只 append，不原地篡改历史项；新状态更新使用不可变拷贝。
+- 每轮成功 AI 应用、接受保护修改后各追加一条 revision；**手动编辑按「一次操作提交」粒度追加 manual-edit 类型 revision**（一次字段编辑失焦/保存算一次，一次合并/拆分算一次），不是每个按键一条；UI 侧对同一候选的连续字段编辑可在失焦或切换候选时合并提交为一条。`revisions` 只 append，不原地篡改历史项；新状态更新使用不可变拷贝。
 - 回滚到任意历史 revision：以其快照生成**新的** revision，`basedOnRevisionId=当前 revisionId`、`restoredFromRevisionId=被恢复 revisionId`，不删除中间历史；同时恢复 `transcriptSnapshot` 与锚点快照。
 - **回滚只是恢复面板未入库草稿**：绝不回滚 IndexedDB 已插入的新卡，也绝不恢复已经软删的库卡。修订日志固定显示提示「回滚仅影响未入库草稿；已确认入库或软删不会撤销」。已确认入库的候选已从 `activeCandidates` 移除，历史快照中即使还有它们，回滚恢复后也只是带幂等保护的草稿；确认时若命中已有幂等键会按 §7.4 整批冲突零写入，不会建重复卡。
 - 回滚后的派生候选确认仍须通过实时库卡 `deletedAt/updatedAt/groupId/status` 校验；原目标已软删时 `replace-old` 失败，可改选 `create-only`（来源仍按候选有效快照规则处理）。
@@ -364,7 +368,7 @@ export interface SessionCardingComposer {
 - 双侧同长摘录：`SESSION_CARDING_MESSAGE_EXCERPT_CHARS = 400`（首尾保留策略默认从头截断加 `…`，若采用首尾各半固定为纯函数规则并测试，施工统一选「前 320 + 后 79 + …」以兼顾问题开头与结论末尾，并在文档/测试固定）。同一 `excerptOf(text)` 同时用于 user 和 assistant，不两套长度。
 - 参数：`SESSION_CARDING_MAX_MESSAGES = 80`，`SESSION_CARDING_TRANSCRIPT_MAX_CHARS = 16_000`。
   - 消息数 >80 时先保留**最近 80 条**并记录丢弃的最旧消息数；
-  - 总字符 >16k 时，先对全部保留消息按统一比例缩小单条摘录（每条不低于 120 字符），仍超则继续丢最旧消息直到达标；不得把某侧（如只丢 user 保留 assistant）非对称删掉。
+  - 总字符 >16k 时，先对全部保留消息按统一比例缩小单条摘录（每条不低于 120 字符），仍超则继续丢最旧消息直到达标；不得把某侧（如只丢 user 保留 assistant）非对称删掉。**压缩时保持首尾约 4:1 的截取比例**：如压缩到 120 字符即「前 96 + 后 23 + `…`」，压缩到 L 字符即「前 ⌈4L/5⌉−1 + 后 ⌊L/5⌋ + `…`」（实现为一个纯函数 `excerptOf(text, limit)`，默认 `limit=400`，预算压缩只调 limit，不另写第二套截取逻辑）。
   - 返回 `{items, truncated, droppedMessageCount, compressedPerItem, transcriptDigest, visibleTailMessageId, completeTurnAnchors}`。`transcriptDigest` 对按顺序拼接的 `role:messageId:excerpt` 计算确定性 hash。
 - UI 若 `truncated=true` 显示「已省略最旧 X 条 / 压缩单条摘录」，不静默改变用户以为发送的范围。
 
@@ -378,6 +382,7 @@ export interface SessionCardingComposer {
 | `SESSION_CARDING_TRANSCRIPT_MAX_CHARS` | 16_000 | 单条摘录先统一压缩，再丢最旧 |
 | `SESSION_CARDING_OLD_CARD_SUMMARY_LIMIT` | 30 | 同会话优先，其次 tag 命中数/最近更新；只限制进 prompt 摘要数，不限旧卡区展示数 |
 | `SESSION_CARDING_OLD_CARD_FRONT_CHARS` / `BACK_CHARS` | 160 / 240 | 仅旧卡摘要 excerpt |
+| `SESSION_OLD_CARD_MIN_SUMMARY_FRONT_CHARS` / `BACK_CHARS` | 80 / 120 | §6.2 缩减步骤 3 的下限；缩到下限仍超预算才弹出该旧卡摘要并记入 `promptOmittedOldCardIds` |
 | `SESSION_CARDING_TAG_LIBRARY_LIMIT` | 200 | 按非删正式卡频次排序后截断；截断状态在日志标注 |
 | `SESSION_CARDING_HISTORY_LIMIT` / `CHARS` | 8 轮 / 每段 200 字 | `history` 超 8 轮只取最近 8 轮并标注；摘要/指令字段本身已有上限 |
 | `SESSION_CARDING_CANDIDATE_LIMIT` | 30（硬）/ 20（prompt 软目标） | 30 是整批输出与超时工程预算，不与模式 A 组上限混同；apply 后最终活动集也 ≤30 |
@@ -387,10 +392,10 @@ Prompt 组装必须是独立导出的纯函数（如 `buildSessionCardingPrompt(
 
 1. `instruction` 先校验 ≤1000 字符，单独放在 `task/instruction` 清晰字段；transcript、旧卡与候选数据放在带不可信声明说明的结构化字段中。用户 instruction 超长由 UI 提示缩短，不静默截断。
 2. 当前活动候选的 prompt 紧凑表示**永不弹出**：包含 `candidateId/source/targetOldCardId`（可选同值另标 `protected: manualTouched`）和内容字段，不使用名为 `status` 的字段以免与 wire 输出的 `status: keep|rewrite` 混淆。为控制输入体积，prompt 中每个候选 `tags` 最多带按序前 32 个并附 `tagsTruncatedInPrompt: true`（仅影响给 AI 看的摘要；本地候选完整 tags 不变，`keep` 原样复用）。`point/front/back` 已在输出解析层限制 ≤200/1000/4000。
-3. 若 JSON 序列化超过 28k，严格按此顺序缩减非活动集信息：
+3. 若 JSON 序列化超过 28k，严格按此顺序缩减非活动集信息（**以下缩减只作用于本次请求的 payload，绝不回写 `revisions[].transcriptSnapshot`、候选 `anchorSnapshot` 或面板召回状态**；缩减痕迹只用 `promptOmitted*` 计数标注）：
    1. 丢最旧 `history`（直至清空）；
    2. 缩减 `tagLibrary`（每次减半直至最小或空）；
-   3. 缩减非本会话旧卡摘要数量/字段，再缩减本会话旧卡摘要字段（最多缩减至 `SESSION_OLD_CARD_MIN_SUMMARY_CHARS`，或弹出低优先级旧卡摘要并累计 `promptOmittedOldCardIds`）；**实际从 prompt 弹出的旧卡 ID 全部记入审计**；
+   3. 缩减非本会话旧卡摘要数量/字段，再缩减本会话旧卡摘要字段（每条摘要 front/back 最多缩减至 `SESSION_OLD_CARD_MIN_SUMMARY_FRONT_CHARS/BACK_CHARS`；到下限仍超预算则弹出低优先级旧卡摘要并累计 `promptOmittedOldCardIds`）；**实际从 prompt 弹出的旧卡 ID 全部记入审计**；
    4. 缩小 transcript 非尾部摘录长度并丢弃最旧 transcript 项（同步记录 `promptOmittedTranscriptCount`），但保留代表锚点所需消息 ID 列表元数据（ID 数组很小）；
    5. 若仍超 28k（例如 30 个已接近 5k 字面的手写大候选占满预算），**联网前抛 `SessionCardingPromptBudgetError`**，UI 提示「当前草稿内容过大，请拆分或减少候选后再让 AI 调整」，不发请求、不改 state。绝不弹出 `currentCandidates` 中的任何候选。
 4. Prompt 中给模型明确：活动候选必须全量回显在 `candidates/removals`，总活动数最终不超过 30；软目标 ≤20；protected 项除非用户指令明确点名否则 `keep`（漏写 protected 同样会被判结构失败，因此模型必须显式回显）。
@@ -414,13 +419,13 @@ Prompt 组装必须是独立导出的纯函数（如 `buildSessionCardingPrompt(
 - 自然文本匹配规则（纯函数 `transcriptMatchesTag(text, tag)`，补单测）：
   - 中文/非纯 ASCII 字母数字标签按 `tagSearchText` 子串匹配；
   - 纯 ASCII 短字母数字标签（长度 ≤3，如 `AI`、`Go`、`R`）必须按非字母数字边界匹配，不能裸子串把 `ai` 匹配进 `said`、`go` 匹配进 `algorithm`；`C++`、`C#` 类含符号标签按前缀字母数字边界匹配（后面可跟非字母数字）。边界匹配用扫描字符函数实现，避免复杂正则兼容问题。
-- 后续 revision 的 `queryTags`：首轮三项 ∪ 当前 `activeCandidates` 的全部 tags ∪ 上一轮 `missedRelatedCards` 的 tags，重新计算召回集，并按优先级选最多 30 条进入 `relatedOldCards`。
+- 后续 revision 的 `queryTags`：首轮三项 ∪ 当前 `activeCandidates` 的全部 tags ∪ 上一轮 `summaryCappedOldCardIds`（即召回命中但上一轮没进 AI 摘要的卡）的 tags，重新计算召回集，并按优先级选最多 30 条进入 `relatedOldCards`。
 - **完整召回审计（补齐被 30 摘要截掉的卡）**：
   - `recalledSet` = 本轮完整 `recallRelatedCards` 命中集合（未截断）；
   - `promptOldCardIds` = 实际放入 `relatedOldCards` 的 ID 集合；
-  - `summaryCappedOldCards` = `recalledSet - promptOldCardIds`（含超 30 截断或被 prompt 28k 二次弹出的卡）；
-  - AI 输出解析成功后，用候选新 tags 再算一次召回，新增未进 `recalledSet` 的卡记 `newTagHitOldCards`。
-  - 旧卡区仍展示 `recalledSet ∪ newTagHitOldCards ∪ summaryCappedOldCards` 去重集；未进 AI 摘要的卡标「未参与本轮 AI 摘要」，区分「超摘要名额」与「新标签补充命中」，并给「让 AI 结合这些旧卡再看一次」按钮（点击后以当前输入和补充 tags 手动发一轮新 revision，不自动二次调用）。
+  - `summaryCappedOldCardIds` = `recalledSet - promptOldCardIds`（含超 30 截断或被 prompt 28k 二次弹出的卡）；
+  - AI 输出解析成功后，用候选新 tags 再算一次召回，新增未进 `recalledSet` 的卡记 `newTagHitOldCardIds`。
+  - 旧卡区仍展示 `recalledSet ∪ newTagHitOldCardIds ∪ summaryCappedOldCardIds` 对应卡的去重集；未进 AI 摘要的卡标「未参与本轮 AI 摘要」，区分「超摘要名额」与「新标签补充命中」，并给「让 AI 结合这些旧卡再看一次」按钮（点击后以当前输入和补充 tags 手动发一轮新 revision，不自动二次调用）。
 
 ### 6.4 Near-duplicate 非阻断提示
 
@@ -428,7 +433,7 @@ Prompt 组装必须是独立导出的纯函数（如 `buildSessionCardingPrompt(
 
 纯函数 `isNearDuplicateCardDraft(card, draft)` 定稿只保留一条确定性规则：
 
-- `normalizeFingerprintText(card.front)` 非空且等于 `normalizeFingerprintText(draft.draftFront)`（等价于两者非空 `fnv1a32` 指纹相等）。
+- `normalizeFingerprintText(card.front)` 非空且等于 `normalizeFingerprintText(draft.draftFront)`（等价于两者非空 `fnv1a32` 指纹相等；两者复用 `web/src/learning/services/cardIdempotency.ts:25` 与 `:15`，不新写归一逻辑）。
 
 只打「本轮有相似草稿」徽标、可展开 front/back/tags 对比，**不自动移除候选、不阻止入库**。更宽的语义相似（不同 front 表述同一知识点）交给 AI 参考旧卡摘要判重与 TD-033 另议，前端不引入 point 猜造或模糊相似阈值误判。
 
@@ -440,12 +445,21 @@ Prompt 组装必须是独立导出的纯函数（如 `buildSessionCardingPrompt(
 
 不复用 `createDraftCards` 作为写入入口。新增领域服务 `confirmSessionCardingBatch(deps)`，纯规划函数 `planSessionCardingConfirm` 先做纯校验与规划。
 
-每个被确认项（只来自 `activeCandidates` 中 `selected=true` 或用户显式勾选的项）携带：
+每个被确认项（只来自 `activeCandidates` 中 `selected=true` 的项；勾选框绑定的就是候选上的 `selected`，不存在「selected 之外的显式勾选」）携带：
 
 ```ts
 export interface SessionCardingConfirmChoice {
   candidateId: string
   decision: 'create-only' | 'replace-old'
+}
+
+// confirmSessionCardingBatch 的完整服务输入（施工时以此为准建类型）：
+export interface SessionCardingConfirmInput {
+  sessionId: string
+  choices: SessionCardingConfirmChoice[]            // 逐项对应 selected=true 的候选
+  protectedConfirmedTargetIds: string[]             // 规则 4：手动改过的 replace-old 目标，弹层勾选后显式传入
+  activeCandidates: SessionCardingActiveCandidate[] // 确认时刻的活动集快照（含 anchorSnapshot/originToken）
+  // 依赖由工厂注入：CardPort、KvPort、now()、createCardId()、policy/override 读取函数
 }
 ```
 
@@ -460,7 +474,7 @@ export interface SessionCardingConfirmChoice {
 3. 设当前 `activeCandidates` 中所有 `targetOldCardId === T` 的候选集合为 `G_T`（≥1）。本次以 `replace-old` 提交的该 target 候选集合必须**等于整个 `G_T`**（即同目标拆分草稿全选整组替换），不能只挑子集还软删旧卡；若用户只选子集，UI 只能提交 `create-only`。
 4. 若目标 `isManualTouchedCard(liveTarget)===true`，调用入参 `protectedConfirmedTargetIds` 必须显式包含 T（UI 弹层单独勾选「我确认替换这张手动改过的旧卡，进度将归零」）；否则拒绝。
 5. 同一目标不得在一个请求里拆成多个矛盾 decision；不同目标替换集合互不重叠（单 target 模型天然保证）。
-6. front/back 非空、长度在 §4.3 范围、cloze 可解析出槽位、`kind` 只 `qa|cloze`；`decision='replace-old'` 的所有目标校验与指纹预检通过后才进入原子端口。
+6. front/back 非空、长度在 §4.3 范围、cloze 可解析出槽位、`kind` 只 `qa|cloze`；`decision='replace-old'` 的所有目标校验通过后才进入原子端口。进入端口前服务层可做一次**事务外幂等键快速预检**（用规划好的 `idempotencyKey` 对当前库卡做一次只读比对，提前给用户「疑似撞键」提示）；该预检只是体验优化，**绝不替代** `commitCardBatch` 事务内终检，预检通过也不保证提交成功。
 
 `create-only` 不校验旧卡 `groupId`（也不软删旧卡），只要求 derived 候选的 `targetOldCardId` 若填写须为字符串；即使目标之后已被用户删除，纯新卡仍能按自身来源快照入库。`create-only` 落库的 `replacesCardId` 为空（不标记替换关系）。
 
@@ -468,12 +482,12 @@ export interface SessionCardingConfirmChoice {
 
 #### A. 会话新产出卡（`create-only` 或 `source='new'`）
 
-- 代表锚点来自该候选自身的 `anchorSnapshot`（创建时或 AI rewrite 时的 transcript 快照），不再确认时临时取会话最新最后回合。代表 `questionMessageId/replyMessageId` 必须来自当时可见分支的真实完整 done Q→A 对，`branchPath` 按既有 `buildInteractiveContext` 口径取该可见路径截至 question 的 ID 序列，`mode='B'`，`capturedAt` 为该快照生成时间。
+- 代表锚点来自该候选自身的 `anchorSnapshot`（创建时或 AI rewrite 时的 transcript 快照），不再确认时临时取会话最新最后回合。代表 `questionMessageId/replyMessageId` 必须来自当时可见分支的真实完整 done Q→A 对，`branchPath` 按既有 `buildInteractiveContext`（`web/src/services/chat/learningHook.ts:147`）口径取该可见路径截至 question 的 ID 序列，`mode='B'`，`capturedAt` 为该快照生成时间。
 - 候选可附 AI 输出的 `sourceMessageIds?: string[]`（解析器已限制 ≤8 个非空短字符串）作为额外溯源；其中不在该候选快照 `transcriptItems` 中的消息 ID 直接过滤并计入 `droppedSourceMessageIdCount`，不报错。`sourceRefs` 由已验证 quote 消息、这些真实消息与代表锚点消息构造并去重，每条 `messageId/role/excerpt` 对应真实角色。
 
 #### B. 跨会话/同会话 derived 卡（`source='derived-from-old'`）
 
-- **主 `source` 默认继承目标旧卡 `source` 的来源标识字段**：`kind:'chat'`、原 `sessionId/questionMessageId/replyMessageId`、原 `sourceRefs`（剔除已不合法的非 HTTP 链接后保留）、原 `webSources`、原 `source.capturedAt`（新卡自身 `createdAt=now`）、`branchPath` 沿用原卡 `source.branchPath`。**`sourceHash` 不继承原卡**，由 §7.3 按新卡内容与锚点重新计算后写入。
+- **主 `source` 默认继承目标旧卡 `source` 的来源标识字段**：`kind:'chat'`、原 `sessionId/questionMessageId/replyMessageId`、原 `sourceRefs`（消息引用，原样保留；HTTP(S) 白名单过滤只作用于 `webSources`，不作用于 `sourceRefs`）、原 `webSources`（按 §7.2 C 只留 HTTP(S)、按 URL 去重）、原 `source.capturedAt`（新卡自身 `createdAt=now`）、`branchPath` 沿用原卡 `source.branchPath`。**`sourceHash` 不继承原卡**，由 §7.3 按新卡内容与锚点重新计算后写入。
 - 若 derived 候选在本会话对话中也产生了新的 `quote/sourceMessageIds`，将这些**已验证的 S1 消息引用追加到 `sourceRefs`**，并在实体新增可选字段 `derivedInSessionId = 当前会话 S1`；主 `source.sessionId` 与扁平 `card.sessionId` 仍为原旧卡来源会话 S2，扁平 `sourceKind/replyMessageId` 与主 `source` 保持一致。这样删除 S1 不会级联误删来源属于 S2 的卡（`deleteCardsBySession` 只按 `card.sessionId/source.sessionId` 判断，见 `indexedDbCards.ts:104-112`）。
 - `replacesCardId`：仅当本次是实际执行软删目标的 `replace-old` 时才写 `targetOldCardId`；`create-only` 不写 `replacesCardId`。来源会话与目标会话相同时也照此执行，逻辑统一。
 - 被替换旧卡 `snapshot` 保持原值不动；新卡 `snapshot={front:finalFront, backText}` 冻结本次定稿内容。
@@ -483,7 +497,7 @@ export interface SessionCardingConfirmChoice {
 - AI 输出可带 `quote` 和 `quoteMessageId`。前端在入库前用该候选对应 transcript 快照验证：归一化（trim + 连续空白折叠）后的非空 `quote` 是否为指定 `quoteMessageId` 对应消息**送入 AI 的 excerpt** 的子串。
 - 若 `quoteMessageId` 缺失或验证失败：在快照 transcript 全部消息中搜索归一化子串；**恰好唯一一条**消息命中则采纳该消息 ID；0 条或多条命中则判定为未验证 quote，**不写进 `sourceRefs`**（候选 `quote` 文本本身可保留在候选快照/日志，不落伪造来源），并计 `droppedUnverifiedQuoteCount`。
 - 验证通过则写 `{messageId: 命中消息ID, role: 该消息真实 role, excerpt: quote.slice(0,200)}`；绝不再固定写成代表锚点的 `replyMessageId`。
-- `webSources`：新会话卡从 `sourceRefs` 涉及的真实 assistant 消息块经 `collectWebSources` 聚合、只留 HTTP(S)、按 URL 去重并封顶 12 条；derived 卡在原卡 `webSources` 基础上合并这些已验证来源。`createDraftCards` 只截 200 字的 `excerpt` 口径可复用，但不调用它的入库循环。
+- `webSources`：新会话卡从 `sourceRefs` 涉及的真实 assistant 消息块经 `collectWebSources`（`web/src/learning/services/cardEvidence.ts:34`）聚合、只留 HTTP(S)、按 URL 去重并封顶 12 条；derived 卡在原卡 `webSources` 基础上合并这些已验证来源。`createDraftCards` 只截 200 字的 `excerpt` 口径可复用，但不调用它的入库循环。
 
 ### 7.3 新卡字段与幂等指纹
 
@@ -491,7 +505,7 @@ export interface SessionCardingConfirmChoice {
 
 - `id = createCardId()`（服务注入的新 ID，**不沿用旧卡 ID**）；
 - `groupId=null`、`seq=1`（`FlashCard` 没有 `mode` 字段，独立卡以 `groupId=null` 标识模式 B；不调用 `resolveChatGroup`，也不触碰 `groupModeFor`）；
-- `status='new'`、`interval=0`、`ease=DEFAULT_EASE`、`due=now`、`reps=0`、`lapses=0`、`lastRating=null`、`history=[]`、`deletedAt=null`、`orphan=false`；
+- `status='new'`、`interval=0`、`ease=DEFAULT_EASE`（`web/src/learning/services/srs.ts:32`）、`due=now`、`reps=0`、`lapses=0`、`lastRating=null`、`history=[]`、`deletedAt=null`、`orphan=false`；
 - `kind` 为 `qa|cloze`；cloze 落解析后的 `cloze.slots`，`front` 为含挖空标记的定稿题面；`backBlocks=[{type:'text', text:backText}]`；`images=[]`（v1 不自动继承旧卡图片引用，避免未校验媒体映射）；
 - `tags` 为存储展示形态 tags；`source` 按 §7.2 构造，其中 `source.sourceHash` 写入下方计算出的 `sourceHash`；`idempotencyKey = buildIdempotencyKey(source)`（复用 `cardIdempotency.ts` 既有函数，格式 `chat:{source.sessionId}:{source.questionMessageId}:{source.replyMessageId}:{sourceHash}`）；扁平字段同步写 `sourceKind='chat'`、`sessionId=source.sessionId`、`replyMessageId=source.replyMessageId`、`images=[]`，`createdAt=now`、`updatedAt=now`，通过 `checkSourceConsistency(source)` 后才进批次。
 
@@ -500,7 +514,7 @@ export interface SessionCardingConfirmChoice {
 - 每个候选创建时持有稳定 `originToken: string`（§5.1），在 `keep`、手动编辑、AI `rewrite` 与 revision 回滚中保持不变；只有全新候选与合并/拆分新子草稿生成新 `originToken`。
 - `effectiveTargetOldCardId`：`replace-old` 且本组确实执行替换时为 `targetOldCardId`，`create-only` 一律为 `''`（避免同一草稿两种决策撞键含义不清）。
 - `discriminator = hashContent([candidate.originToken, point, finalFront, effectiveTargetOldCardId])`。
-- `sourceHash = hashContent([source.sessionId ?? '', source.questionMessageId ?? '', source.replyMessageId ?? '', candidate.anchorSnapshot.transcriptDigest, kind, finalFront, backText, discriminator])`（`point` 经 `discriminator` 参与哈希；`sourceHash` 同时写入 `draftSource.sourceHash`）。
+- `sourceHash = hashContent([source.sessionId ?? '', source.questionMessageId ?? '', source.replyMessageId ?? '', candidate.anchorSnapshot.transcriptDigest, kind, finalFront, backText, discriminator])`（`hashContent` 复用 `web/src/learning/services/cardIdempotency.ts:30`；`point` 经 `discriminator` 参与哈希；`sourceHash` 同时写入 `draftSource.sourceHash`）。
 - 这样：
   - 同批两个不同候选即使 front 相同，`originToken` 不同 → `idempotencyKey` 互异（新链路规避 TD-033 的同 front 碰撞）；
   - 同一候选未确认前重复规划、回滚后重试、提交前内容未变 → `originToken` 与 `anchorSnapshot` 不变，幂等键稳定；
@@ -578,6 +592,8 @@ commitCardBatch(plan: CardBatchCommitPlan): Promise<CardBatchCommitResult>
 
 说明：`sessionCardingOps.ts` 若同时承载 prompt 序列化与确认规划导致过大，可拆为 `sessionCardingTranscript.ts`、`sessionCardingRecall.ts`、`sessionCardingCandidateOps.ts`；拆分后每个纯模块都必须加入 `structure.test.ts` 的 `PURE_MODULES`，且都只依赖 ports 纯类型与纯函数。
 
+常量集中定义：§6.2 表内全部 `SESSION_CARDING_*` / `SESSION_OLD_CARD_*` 常量**只在一个模块导出**（推荐 `sessionCardingOps.ts` 顶部具名导出，或拆分后放 `sessionCardingTranscript.ts` 由其他模块 re-export），prompt 组装、解析器、确认规划、单测全部 import 同一定义，禁止在各文件重复写字面量。
+
 ### 8.2 分层纪律
 
 - `learning/services/sessionCarding*` 不 import `learning/storage/*`、组件、Provider、`services/api/*`；时间/ID 工厂由参数或上层服务注入。prompt 序列化只用 JSON 与字符串，不碰 `fetch/window/document/localStorage/sessionStorage/navigator`。
@@ -605,7 +621,7 @@ commitCardBatch(plan: CardBatchCommitPlan): Promise<CardBatchCommitResult>
 4. **revision**：快照深拷贝不可变、回滚同时恢复候选 selected/proposals/confirmDecisions/transcriptSnapshot/anchorSnapshot、`restoredFromRevisionId` 分支关系、回滚不触碰端口数据、回滚到已软删 target 后 `replace-old` 被实时校验拒绝。
 5. **分支与 transcript**：非当前分支消息被排除（先经 `getVisibleMessages` 集成验证）；streaming/error/thinking/工具块排除；stopped 非空可进文本但不做完整代表锚点；无双侧完整 done Q→A 时生成/确认被禁；双侧同 400 规则、首尾截取、80 条/16k 超限先统一压缩再丢最旧、`droppedMessageCount/truncated` 准确。
 6. **Prompt 预算**：构造最大合法 30 候选，无论怎么压缩 `currentCandidates` 的 ID 一个不少；超预算按 history→tagLibrary→oldCards→transcript 顺序缩减并记录被弹旧卡 ID；最小载荷仍超 28k 时联网前抛预算错误；标签 prompt 32 个截断标记不影响本地 keep 完整 tags；instruction 与不可信 transcript 分区。
-7. **召回与标签**：同会话扁平/嵌套 `sessionId` 双通道、跨会话 tag OR 多标签任一命中、软删与 `status='candidate'` 排除、学习域排除；库存 tag 空格不被改成 `_`，比较键大小写/下划线等价；`machine_learning` 能匹配自然文本 `machine learning`，`AI/Go` 不裸子串误命中 `said/algorithm`；instruction tags 进首轮 query；`summaryCappedOldCards` 覆盖超 30 与被 prompt 弹出的命中卡；`newTagHitOldCards` 第二轮输入生效。
+7. **召回与标签**：同会话扁平/嵌套 `sessionId` 双通道、跨会话 tag OR 多标签任一命中、软删与 `status='candidate'` 排除、学习域排除；库存 tag 空格不被改成 `_`，比较键大小写/下划线等价；`machine_learning` 能匹配自然文本 `machine learning`，`AI/Go` 不裸子串误命中 `said/algorithm`；instruction tags 进首轮 query；`summaryCappedOldCardIds` 覆盖超 30 与被 prompt 弹出的命中卡；`newTagHitOldCardIds` 第二轮输入生效。
 8. **near-duplicate**：非空 front 归一指纹命中打标、front 不同不打标、空 front 不误判、非阻断只打标（断言实现不读取 `card.point`）。
 9. **确认规划与幂等**：`capability.manual=false` 服务层直接拒绝零写；`create-only` 不动旧卡且不写 `replacesCardId`；`replace-old` 对非全组选择、模式 A 组卡、candidate 状态卡、软删/不存在目标、protected 未确认全部拒绝；`cardsToPut[i].idempotencyKey` 与 `expectedIdempotencyKeys[i]` 逐项相等且 `source.sourceHash` 一致、`source.sourceKind/sessionId/replyMessageId` 扁平字段一致并通过 `checkSourceConsistency`；相同候选 `originToken` 规划幂等稳定、不同 `originToken` 同 front 键互异、tags 不进键、tags-only 草稿修改不撞其他候选。
 10. **`commitCardBatch`（内存夹具 + 规划集成）**：
@@ -626,7 +642,7 @@ commitCardBatch(plan: CardBatchCommitPlan): Promise<CardBatchCommitResult>
 6. 注入幂等冲突命中回收站同键卡：旧卡未被软删，未自动复活回收站卡；提供去管理页查看入口。
 7. AI busy 期间候选编辑/勾选被禁用、旧候选不清空；点击取消或关闭面板后迟到的假 SSE 结果不覆盖面板；窄视口 390×844 无横向溢出、底部输入框可用、软键盘场景无布局断言回归（无头视口层面）。
 8. 全程 0 未捕获 `pageerror`、0 非预期 `console.error`；新 UI 文案中英文键无缺失。
-9. 新增 `CardPort` 方法后真实 v12 IDB 升级与既有读写不回退（DB_VERSION 不因本方案改变，仍为 12）。
+9. 新增 `CardPort` 方法后真实 v12 IDB 升级与既有读写不回退（DB_VERSION 不因本方案改变，仍为 12，见 `web/src/services/chat/db.ts:13`；新增的只是实体可选字段，不新增 store 或索引，因此不需要 bump 版本）。
 
 ### 9.3 必跑门禁（代码施工完成后，非本次文档变更冒充施工验证）
 
@@ -676,13 +692,13 @@ Owner 2026-01-01 明确：本轮**只做方案固化与发现登记**，不实�
 
 ### 11.1 代码施工待办（全部未开始）
 
-- [ ] T1：按 §10.2-1 新增 `ports/sessionCardingComposer.ts`、扩 `ports/cardPort.ts`（`FlashCard` 可选字段 `manualEditedAt/replacesCardId/derivedInSessionId`、必选 `commitCardBatch`），同步补齐 `indexedDbCards.ts`、`memoryCards.ts` 与所有测试 fake，先过 `pnpm type`。
-- [ ] T2：按 §10.2-2 实现 `sessionCardingParse.ts`（单批解析）与 `sessionCardingOps.ts`（跨轮 apply、保护状态机、召回、transcript、prompt 预算、revision、确认规划），登记进 `structure.test.ts` `PURE_MODULES` 并补齐 §9.1 纯函数单测。
-- [ ] T3：实现 `manualEditedAt` 两个写入点（`cardsStore.updateCard`、`cardService.confirmCandidate`）与 `commitCardBatch` 的 IndexedDB 单事务 + 内存快照回滚实现。
-- [ ] T4：实现 `providerSessionCardingComposer.ts`（120s、外部 signal、零重试、错误分类、测试缝）与 `confirmSessionCardingBatch` 服务层（两次 `capability.manual` 复核、quote 核验、`sourceRefs`/`webSources`/`sourceHash`/`idempotencyKey` 组装）。
-- [ ] T5：实现 `SessionCardingPanel.tsx`（两个主区域、busy 编辑锁/取消、保护 diff 待确认、替换组 `create-only`/`replace-old` 交互、回滚提示、IME `isComposing`）、会话页 `capability.manual` 入口与中英文 i18n。
-- [ ] T6：在无头 Chromium 假 SSE + 真实 v12 IndexedDB 环境执行 §9.2 全部场景；按 `.verify-loop/contract.yaml` 原样跑四条门禁并贴真实 exit code 与输出尾部。
-- [ ] T7：施工完成后回填 `docs/handoff.md`、本文件状态与 `AGENTS.md` 实测单测数（按当次实测填写，不预填数字）；真实模型与真机项保持「待验证」直至实测。
+- [x] T1：按 §10.2-1 新增 `ports/sessionCardingComposer.ts`、扩 `ports/cardPort.ts`（`FlashCard` 可选字段 `manualEditedAt/replacesCardId/derivedInSessionId`、必选 `commitCardBatch`），同步补齐 `indexedDbCards.ts`、`memoryCards.ts` 与所有测试 fake，先过 `pnpm type`。**（已完成：`pnpm type` exit 0）**
+- [x] T2：按 §10.2-2 实现 `sessionCardingParse.ts`（单批解析）与 `sessionCardingOps.ts`（跨轮 apply、保护状态机、召回、transcript、prompt 预算、revision、确认规划），登记进 `structure.test.ts` `PURE_MODULES` 并补齐 §9.1 纯函数单测。**（已完成：拆分为 `sessionCardingTranscript.ts`/`sessionCardingRecall.ts`/`sessionCardingOps.ts`，常量集中在 transcript 模块；parse+ops 单测全过）**
+- [x] T3：实现 `manualEditedAt` 两个写入点（`cardsStore.updateCard`、`cardService.confirmCandidate`）与 `commitCardBatch` 的 IndexedDB 单事务 + 内存快照回滚实现。**（已完成：§9.1-10 组事务用例全过，含第 2 次 put 抛错整批回滚）**
+- [x] T4：实现 `providerSessionCardingComposer.ts`（120s、外部 signal、零重试、错误分类、测试缝）与 `confirmSessionCardingBatch` 服务层（两次 `capability.manual` 复核、quote 核验、`sourceRefs`/`webSources`/`sourceHash`/`idempotencyKey` 组装）。**（已完成：`sessionCardingConfirm.test.ts` 覆盖 §9.1-9 组；serviceRoot 注册单例并暴露 `r4E2e` 测试缝）**
+- [x] T5：实现 `SessionCardingPanel.tsx`（两个主区域、busy 编辑锁/取消、保护 diff 待确认、替换组 `create-only`/`replace-old` 交互、回滚提示、IME `isComposing`）、会话页 `capability.manual` 入口与中英文 i18n。**（已完成：`SessionView`/`MobileHeader` 入口按 `useSessionCapability().manual` 门禁；zh/en 各 53 键对称）**
+- [x] T6：在无头 Chromium 假 SSE + 真实 v12 IndexedDB 环境执行 §9.2 全部场景；按 `.verify-loop/contract.yaml` 原样跑四条门禁并贴真实 exit code 与输出尾部。**（已完成：`work/session-carding-probe.mjs` 55 项断言全过，证据 `work/session-carding-evidence/`；四门禁 exit 0，见 handoff.md）**
+- [x] T7：施工完成后回填 `docs/handoff.md`、本文件状态与 `AGENTS.md` 实测单测数（按当次实测填写，不预填数字）；真实模型与真机项保持「待验证」直至实测。**（已完成：实测 547 项 fail 0）**
 
 ### 11.2 待探索问题（需小实验或真实数据后再拍板，本轮不改定稿）
 
@@ -698,11 +714,42 @@ Owner 2026-01-01 明确：本轮**只做方案固化与发现登记**，不实�
 | E8 | 用户未来可能希望对模式 A 组内旧卡做 `replace-old`，而 v1 只允许 `create-only` | v1 禁止软删 `groupId!=null` 目标，保护 `group.cardIds` 与模式 A 状态机 | 若自用中该诉求高频，另立含 `cards`+`cardGroups` 单事务与组内成员替换规则的新方案 |
 | E9 | 回滚历史 revision 会把已确认入库过的草稿也恢复进 `activeCandidates`，再次勾选确认会撞幂等键 | 回滚只恢复草稿不动库；再确认撞键时整批 `idempotency_conflict` 零写入并提示 | UI 可在确认前预检本地 `idempotencyKey` 给「疑似已入库」提示（仍不替代事务内终检），交互细节留施工期探索 |
 
-### 11.3 待验证证据（当前全部「待验证」，不得写成已通过）
+### 11.3 待验证证据（施工后状态）
 
-1. **新链路 Node 单测与服务事务单测**：`web/test/sessionCarding*.test.ts` 尚未编写（本次无实现代码）——**待施工后验证**。
-2. **无头 Chromium（假 SSE + 真实 v12 IndexedDB）**：§9.2 九类场景（分支隔离、保护 diff、零预写、子集/整组决策、并发冲突、回收站冲突、busy 取消与迟到响应、390×844 视口、DB_VERSION 不变）——**待施工后验证**。
-3. **仓库现有四条 contract 门禁**：本次文档固化后仅跑一次确认现有基线未被破坏，**不代表会话成卡功能已验证**；新功能代码落地后须原样重跑。
-4. **真实模型**：JSON 完整率与跨轮完备 ID 回显率、`invalid_output` 率、tag 质量与 tag OR 跨会话召回率、120s 超时命中率、单轮 token/耗时、`explicitTarget` 中文命中与误报（对应 E1/E2/E4）——**待验证**。
-5. **安卓模拟器 WebView**：当前 WSL1 无 `/dev/kvm`、SDK 未装 `emulator`/`system-images`、无 AVD，且 D 盘剩余空间约 3.5 GB（AGENTS.md §5.1）。装镜像或换 WSL2/Windows WHPX 属环境前置待办，本轮不做；模拟器证据也不自动外推真机。
-6. **真机与特定 WebView（含华为 `12.1.2.326` / Chrome 92）**：软键盘与底部输入区滚动、关闭丢弃确认弹窗、120s 长任务切后台/回前台（TD-004a 边界不外推）、IndexedDB 事务冲突与多标签并发、含 `replacesCardId`/新标签卡片的 `.apkg`/CSV 导出与 AnkiDroid 实机导入——**全部待真机验证**。
+1. **新链路 Node 单测与服务事务单测**：`web/test/sessionCardingParse.test.ts` / `sessionCardingOps.test.ts` / `sessionCardingConfirm.test.ts` 已编写并全过（§9.1 第 1–10 组）——**已验证（Node 纯函数 + 内存端口夹具）**。
+2. **无头 Chromium（假 SSE + 真实 v12 IndexedDB）**：§9.2 九类场景由 `work/session-carding-probe.mjs` 覆盖，55 项断言全过、0 pageerror / 0 console error，证据 `work/session-carding-evidence/`——**已验证（无头 Chromium，不外推真机）**。
+3. **仓库现有四条 contract 门禁**：施工后原样重跑，四条全部 exit 0（unit-test `# fail 0` / 547 pass、typecheck、lint 0/0、build 产出 `web/dist`）——**已验证**。
+4. **真实模型**：已在真机（华为 LIO-AN00m，`deepseek-flash` Anthropic 线）实测——首轮成卡 2/2、跨轮修订含 candidateId 完备回显成功、invalid_output 时整批拒绝且 UI/状态零污染、tag 召回命中刚入库卡、单轮约 20–50s 未触发 120s 超时；`explicitTarget` 中文指令命中率样本不足（E2 仍部分验证）。真机驱动修复两处缺陷：SYSTEM_PROMPT 增加 candidateId 伪造禁令与 JSON 形状示例；解析器修正 keep+derived 不再要求 targetOldCardId（对齐 §4.3 规则 4）。证据 `work/device-validation/2026-01-01-session-carding-r1/`——**已验证（单机会话样本，统计口径仍有限）**。
+5. **安卓模拟器 WebView**：Owner 已指示本轮不做模拟器验证（2026-01-01）；当前 WSL1 无 `/dev/kvm`、SDK 未装 `emulator`/`system-images`、无 AVD，且 D 盘剩余空间约 3.5 GB（AGENTS.md §5.1）。后续如需补验属环境前置待办；模拟器证据也不自动外推真机。
+6. **真机与特定 WebView（华为 LIO-AN00m / WebView 12.1.2.326）**：已验证——会话入口、面板开合、真实 SSE 成卡/修订、create-only 与 replace-old 两种入库决策（replacesCardId + 旧卡软删 + interval=0）、invalid_output 状态保持。**仍待验证**——软键盘与底部输入区滚动、关闭丢弃确认弹窗、120s 长任务切后台/回前台（TD-004a 边界不外推）、IndexedDB 事务冲突与多标签并发、含 `replacesCardId`/新标签卡片的 `.apkg`/CSV 导出与 AnkiDroid 实机导入。
+
+### 11.4 开工执行指引（给施工工程师，配合 §10.2 顺序使用）
+
+**开工前阅读路径（约 30 分钟，按序读，不要跳读 §4.3/§5.2/§7.4）**：
+
+1. §0.2 12 条拍板决策——所有「为什么这样做」的最终依据，遇到文档其他处与这里冲突以这里为准并提 issue 澄清，不自作主张。
+2. §2 现状代码事实——所有 `文件:行号` 引用都核对过，动工前先按引用把相关代码读一遍（尤其 `cardIdempotency.ts`、`cardService.ts:529-709`、`indexedDbCards.ts`）。
+3. §4 端口与 wire 契约 + §5 纯函数状态机——T1/T2 的直接规格。
+4. §6 常量表 + §7 确认与事务——T3/T4 的直接规格。
+5. §8 文件清单与分层纪律 + §9 验收口径——写每个文件前先读对应验收条目，测试先行。
+6. §10.2 施工顺序 + 本表 T1–T7——执行顺序与勾选清单。
+
+**每个待办的完成判定（DoD）**：
+
+| 待办 | 直接规格 | 完成判定（全部满足才勾） |
+|---|---|---|
+| T1 | §4.1–4.2、§7.3 末段、§7.4 类型块 | `pnpm type` 通过；所有 `CardPort` 实现（IDB/内存/测试 fake）编译补齐 `commitCardBatch` |
+| T2 | §4.3、§5、§6 全部 | §9.1 第 1–8 组单测全过；新模块进 `PURE_MODULES` 且 `structure.test.ts` 通过 |
+| T3 | §5.3、§7.4 实现契约 1–4 | §9.1 第 3、10 组单测全过；含「第 2 次 put 抛错整批回滚」用例 |
+| T4 | §4.4、§7.1–7.3、§3.2 | §9.1 第 9 组单测全过；假 stream 单测覆盖 120s 超时/零重试/四类错误映射 |
+| T5 | §3 全部 | §9.2 第 1、2、7、8 条可跑（UI 行为项）；i18n 对称测试通过 |
+| T6 | §9.2、§9.3 | §9.2 九条探针全过；四条 contract 门禁真实 exit code 与输出尾部贴进报告 |
+| T7 | §10.2-7 | `docs/handoff.md` 与本文件状态回填；单测数按当次 `pnpm test` 实测填写 |
+
+**施工中禁止事项（对应硬约束，违反即返工）**：
+
+- 不改 `.verify-loop/contract.yaml`、不改既有测试断言来凑通过；修代码不修检查。
+- 不把无头 Chromium / 内存夹具结果写成「真机验证」；真实模型与真机项在实测前保持「待验证」。
+- 不给 `learning/ports/` 引入对 `services/` 的 import；不给纯模块引入 `fetch/window/IDB/时钟随机全局`。
+- 不擅自放宽 §4.3 长度上限、§6.2 预算、30 候选硬上限或完备性校验；遇到瓶颈按 §11.2 E 表登记后另议。
+- 发现文档与代码事实不符（`文件:行号` 漂移），先核对并在 PR 描述里注明修正，不照抄过时行号。
