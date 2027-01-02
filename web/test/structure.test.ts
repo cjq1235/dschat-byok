@@ -151,9 +151,48 @@ test('学习域规则层不反向依赖展示层 / 协议层 / 存储适配', ()
       if (edge.typeOnly) {
         continue
       }
-      if (/^(components\/|app\/|services\/api\/|learning\/storage\/)/.test(edge.to)) {
+      if (
+        /^(components\/|app\/|services\/api\/|services\/providers\/|services\/settings[./]|services\/storage\/|learning\/storage\/)/.test(
+          edge.to
+        )
+      ) {
         violations.push(
-          `${edge.from} -> ${edge.spec}（${edge.to}）：学习规则层不得依赖展示/协议/存储适配`
+          `${edge.from} -> ${edge.spec}（${edge.to}）：学习规则层不得依赖展示/协议/Provider/设置/存储适配`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
+test('学习域不反向依赖聊天域 services/chat/**', () => {
+  const violations: string[] = []
+  for (const file of allFiles) {
+    if (!rel(file).startsWith('learning/')) {
+      continue
+    }
+    for (const edge of edgesOf(file)) {
+      if (/^services\/chat\//.test(edge.to)) {
+        violations.push(
+          `${edge.from} -> ${edge.spec}（${edge.to}）：学习域不得反向依赖聊天域；共享设施请下沉 utils/ 或 services/storage/，方向仅允许 chat → learning`
+        )
+      }
+    }
+  }
+  assert.deepEqual(violations, [])
+})
+
+test('展示层不直连学习存储适配层（组合根 root/serviceRoot 除外）', () => {
+  const violations: string[] = []
+  for (const file of allFiles) {
+    const relPath = rel(file)
+    if (!/^(components\/|app\/)/.test(relPath)) {
+      continue
+    }
+    for (const edge of edgesOf(file)) {
+      if (/^learning\/storage\//.test(edge.to) && !/^learning\/storage\/(root|serviceRoot)\.js$/.test(edge.to)) {
+        violations.push(
+          `${edge.from} -> ${edge.spec}（${edge.to}）：展示层不得直连学习存储适配；请经组合根 root.js / serviceRoot.js 或状态仓库`
         )
       }
     }
