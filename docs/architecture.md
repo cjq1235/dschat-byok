@@ -63,17 +63,17 @@
 
 ### 2.2.1 学习域与 AI 成卡（learning）
 - `learning/ports/cardPort.ts`：卡片、候选、连续组、工作区、来源与存储端口契约；聊天卡和学习卡使用不同来源锚点与幂等键空间。
-- `learning/services/cardService.ts`：手动 / 半自动 / 自动成卡、候选确认、软删恢复、复习和导出编排。手动路径保留原文且不调用 AI；半自动先写候选，自动直接写正式卡。
+- `learning/services/cardService.ts`：手动 / 半自动 / 自动成卡、候选确认、软删恢复、复习和导出编排（工厂编排）；回合契约与快照提取纯函数在 `cardRound.ts`。手动路径保留原文且不调用 AI；半自动先写候选，自动直接写正式卡。
 - `learning/services/cardEvidence.ts`：从原始回复块归一化问答、引用、搜索与 read_url 来源，只保留 HTTP(S)；签名、密文、thinking 和工具错误载荷不进入 AI 输入。
 - `learning/services/cardAiComposer.ts`：AI 成卡端口、受限提示词和完整 JSON 输出解析；不依赖具体 Provider，不直接发网络。
 - `learning/storage/providerCardAiComposer.ts`：生产适配器，复用 `services/providers` 的活动通道与模型，负责 30 秒超时和错误归一；禁止跨 Provider 回退与自动重试。
-- `learning/storage/serviceRoot.ts`：组合根，向同一个 `CardService` 注入共享 `CardPort` 与 Provider AI 适配器；UI 和聊天生命周期只经此入口取服务，测试可替换端口。
+- `learning/storage/serviceRoot.ts`：唯一组合根（原 `root.ts` 已并入），持有共享 `CardPort` 单例并向同一个 `CardService` / SessionCardingService 注入端口与 Provider 适配器；UI 和聊天生命周期只经此入口取服务，测试可替换端口。
 - 成卡门槛（`learning/services/cardEligibility.ts`，对照方案 §6.1 明细表）：`done` 且正文非空、非 refusal、非纯模板、含可教学内容时 auto / semi-auto / manual 均可成卡；`stopped` 且有正文仅 manual 可成卡（用户明知未完成），auto / 候选不收；`error` / `pending` / `streaming` / `refusal` / 仅工具块 / 纯模板 / 空正文任何方式都不可成卡。
 - 连续组状态机（`learning/services/groupMachine.ts`，ADR-008 决策 6 / ADR-010）：模式 A 一轮内任一 active 卡 again / hard / 未答 → 整组 failed，全部 ≥ good 才 passed；失败整组重排置顶，禁止单卡悄悄推进；孤儿 / 缺失 / 暂停 / 软删卡排除出计数，缺卡（missingIds 非空）时即使全好也不允许自动 passed，非法状态迁移返回 false、调用方不得落库；96h 为组归属硬边界（ADR-010 决策 1）。
 
 依赖方向为：展示层 / 聊天生命周期 → 学习组合根 → 学习服务 → `CardPort` / `CardAiComposer` 端口。仅 storage / composition-root 适配侧可以连接 `services/providers`；学习纯规则不得反向依赖 Provider、组件或浏览器存储。AI 失败零写入，只允许用户显式重试；AI 重写不改变原始来源哈希与幂等身份。
 
-域间边界（2026-01-02 耦合重构 Phase 0 后由 `structure.test.ts` 机械固化）：`learning/**` 不得 import `services/chat/**`（方向仅允许 chat→learning 集成点）；展示层（`components/`、`app/`）不得 import `learning/storage/**`，组合根 `learning/storage/root.ts` 与 `serviceRoot.ts` 除外；学习规则层对 `services/providers|settings|storage` 的运行时边仅允许 type-only（`KvPort` 等端口类型）。
+域间边界（2026-01-02 耦合重构 Phase 0 后由 `structure.test.ts` 机械固化）：`learning/**` 不得 import `services/chat/**`（方向仅允许 chat→learning 集成点）；展示层（`components/`、`app/`）不得 import `learning/storage/**`，组合根 `learning/storage/serviceRoot.ts` 除外；学习规则层对 `services/providers|settings|storage` 的运行时边仅允许 type-only（`KvPort` 等端口类型）。
 
 ### 2.2.2 会话领域规则要点（自源码注释迁入）
 

@@ -7,9 +7,9 @@
 
 - 方案：`docs/2026-01-02-coupling-refactor-plan.md`（v2，D1–D4 已拍板）；审核记录 `docs/review/coupling-refactor-plan-review.md`。
 - **Phase 0**（纯搬运零行为变化，12 commits）：`1afb068` R1 `chat/db.ts`→`services/storage/appDb.ts`；`41c93f8` R2 `cardsStore` 改走 `SessionPort.loadFile`；`3d00a3e` R3 `svgPrompt`→`learning/services/`；`67b3272` R4 zip→`utils/`；`fbd9859` sessionCardingOps 拆分；`d68dc7a` providerComposerCore；`00c9bde` N1 workspaceQa 注入；`882a444` N2 policySettings 去默认 kv；`fb3a5b0` N3 imageEntries/blobPredicate 迁移；`82ca30a`+`e3b28f6` 门禁与清理。
-- **Phase 1**（`ee397f3`，store.ts 1239→294 行三分拆）：`sessionRuntime.ts`（zustand 状态 + 共享内部状态对象化）、`replyFlow.ts`（出站编排 ~700 行）、`store.ts`（薄入口，导出面不变）。验收：四门禁全绿 + `session-carding-probe` 无头回归 **55/55 断言**（真实 Chromium + IDB v12 + 假 SSE 全链路）。扇入不变（15 组件仍直连 store 门面，D4 不建 selector 层）。
-- 门禁证据：`pnpm test` 549 pass / 0 fail；`pnpm type`/`lint`/`build` exit 0。
-- Phase 2（面板编排下沉 / cardService 拆分 / 组合根合并）未启动，待 Owner 排期。
+- **Phase 1**（`ee397f3`，store.ts 1239→294 行三分拆）：`sessionRuntime.ts`（zustand 状态 + 共享内部状态对象化）、`replyFlow.ts`（出站编排 ~700 行）、`store.ts`（薄入口，导出面不变）。扇入不变（15 组件仍直连 store 门面，D4 不建 selector 层）。
+- **Phase 2（部分落地）**：`8c4a7da` 组合根合并（`root.ts` 并入 `serviceRoot.ts` 单入口，structure.test 豁免收紧）；`ed13020` `cardService` 拆出 `cardRound.ts` 纯快照层（841→713 + 162，登记 PURE_MODULES）。`SessionCardingPanel`/`CardsPanel` 编排下沉未做（UI 编排重构，建议随下次成卡功能需求顺带评审）。
+- 门禁证据：`pnpm test` 549 pass / 0 fail；`pnpm type`/`lint`/`build` exit 0；Phase 1 另有 `session-carding-probe` 无头回归 **55/55 断言**（真实 Chromium + IDB v12 + 假 SSE 全链路）。
 
 ## 最新状态速览（2026-01-01 会话级 AI 对话成卡施工完成，优先于下方全部历史小节）
 
