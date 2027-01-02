@@ -3,12 +3,13 @@
 > 最后核对：2026-01-02（耦合重构 Phase 0 完成，见下方「耦合重构 Phase 0」小节）；2026-01-01（TD-030～035 四项治理 + TD-032/034 已实施并经华为真机验收，见「最新状态速览」）；2026-12-31（PR #4～#10 已合入 `main` `4800fdd` 并完成合并后真机验收）；2026-12-29 成卡与导出增强交接；2026-12-27 基线：v0.2.7-preview 发布与附件回下载校验。
 > 本文件是本地开发、真机回归与发布的当前状态入口；公开预览 Release 为 **v0.2.7-preview**（versionName 0.2.7）。历史过程见 `docs/progress.md`，验收判据见 `docs/device-test-plan.md`。
 
-## 耦合重构 Phase 0（2026-01-02，纯搬运零行为变化，已落地 main）
+## 耦合重构 Phase 0+1（2026-01-02，已落地本地 main，未 push）
 
 - 方案：`docs/2026-01-02-coupling-refactor-plan.md`（v2，D1–D4 已拍板）；审核记录 `docs/review/coupling-refactor-plan-review.md`。
-- 已落地提交（本地 main，未 push）：`1afb068` R1 `chat/db.ts`→`services/storage/appDb.ts`（`ChatDB`→`AppDB`）；`41c93f8` R2 `cardsStore` 文件读取改走 `indexedDbSessionPort.loadFile`；`3d00a3e` R3 `svgPrompt.ts`→`learning/services/`；`67b3272` R4 `zip{Reader,Writer}.ts`→`utils/`；`00c9bde` N1 `workspaceQa` 依赖注入 + `providerWorkspaceQa` 适配器；`882a444` N2 `policySettings` 删 `localKv` 默认、`kv: KvPort` 必选 + `serviceRoot.getPolicyKv`；`fb3a5b0` N3 `imageEntries`→`components/learning/`、`blobPredicate`→`utils/`；`82ca30a` 门禁固化。
-- 门禁证据：`pnpm test` 549 pass / 0 fail（structure.test 7→9 项，新增「learning↛chat」「展示层↛learning/storage（root/serviceRoot 豁免）」断言 + 学习规则层 type-only 边豁免）；`pnpm type` / `pnpm lint` exit 0。
-- Phase 1（`store.ts` 拆分）与 Phase 2（面板编排下沉）未启动，待 Owner 排期。
+- **Phase 0**（纯搬运零行为变化，12 commits）：`1afb068` R1 `chat/db.ts`→`services/storage/appDb.ts`；`41c93f8` R2 `cardsStore` 改走 `SessionPort.loadFile`；`3d00a3e` R3 `svgPrompt`→`learning/services/`；`67b3272` R4 zip→`utils/`；`fbd9859` sessionCardingOps 拆分；`d68dc7a` providerComposerCore；`00c9bde` N1 workspaceQa 注入；`882a444` N2 policySettings 去默认 kv；`fb3a5b0` N3 imageEntries/blobPredicate 迁移；`82ca30a`+`e3b28f6` 门禁与清理。
+- **Phase 1**（`ee397f3`，store.ts 1239→294 行三分拆）：`sessionRuntime.ts`（zustand 状态 + 共享内部状态对象化）、`replyFlow.ts`（出站编排 ~700 行）、`store.ts`（薄入口，导出面不变）。验收：四门禁全绿 + `session-carding-probe` 无头回归 **55/55 断言**（真实 Chromium + IDB v12 + 假 SSE 全链路）。扇入不变（15 组件仍直连 store 门面，D4 不建 selector 层）。
+- 门禁证据：`pnpm test` 549 pass / 0 fail；`pnpm type`/`lint`/`build` exit 0。
+- Phase 2（面板编排下沉 / cardService 拆分 / 组合根合并）未启动，待 Owner 排期。
 
 ## 最新状态速览（2026-01-01 会话级 AI 对话成卡施工完成，优先于下方全部历史小节）
 

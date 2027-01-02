@@ -50,7 +50,9 @@
 | `chat/latestReminder.ts` | 最新提醒快照取值 | 纯函数 |
 | `chat/sessionGroups.ts` | 会话按时间分组 | 纯函数 |
 | `chat/view.ts` | 视图模型派生：步骤归并、来源登记去重编号、角标映射、思考用时 | 纯函数 |
-| `chat/store.ts` | 会话/消息/上传/历史编排入口；面向存储端口调用 | 编排（依赖端口） |
+| `chat/store.ts` | 会话生命周期动作薄入口（init/replaceHistory/CRUD/SVG/版本选择）；出站编排 re-export 自 replyFlow | 编排（依赖端口） |
+| `chat/sessionRuntime.ts` | zustand 状态 + 会话缓存/LRU/持久化调度/删除跟踪共享内部状态（`runtime` 对象 + 显式导出集合） | 编排（依赖端口） |
+| `chat/replyFlow.ts` | 出站回复编排：send/regenerate/edit/continue/retry → 附件补传 → streamReply 流式消费与收尾 | 编排（依赖端口） |
 | `chat/backup.ts` | 导入/导出/清空串行队列 | 编排 |
 | `chat/history/**` | 归档格式类型、schema 校验、本地模型互转、条目路径（ZIP 编解码在 `utils/zip{Reader,Writer}.ts`） | 纯函数 |
 | `attachments.ts` | 附件选择/校验/上传编排与失败归因 | 编排（协议层归因规则） |
