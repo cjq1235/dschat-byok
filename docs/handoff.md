@@ -9,7 +9,8 @@
 - **Phase 0**（纯搬运零行为变化，12 commits）：`1afb068` R1 `chat/db.ts`→`services/storage/appDb.ts`；`41c93f8` R2 `cardsStore` 改走 `SessionPort.loadFile`；`3d00a3e` R3 `svgPrompt`→`learning/services/`；`67b3272` R4 zip→`utils/`；`fbd9859` sessionCardingOps 拆分；`d68dc7a` providerComposerCore；`00c9bde` N1 workspaceQa 注入；`882a444` N2 policySettings 去默认 kv；`fb3a5b0` N3 imageEntries/blobPredicate 迁移；`82ca30a`+`e3b28f6` 门禁与清理。
 - **Phase 1**（`ee397f3`，store.ts 1239→294 行三分拆）：`sessionRuntime.ts`（zustand 状态 + 共享内部状态对象化）、`replyFlow.ts`（出站编排 ~700 行）、`store.ts`（薄入口，导出面不变）。扇入不变（15 组件仍直连 store 门面，D4 不建 selector 层）。
 - **Phase 2（部分落地）**：`8c4a7da` 组合根合并（`root.ts` 并入 `serviceRoot.ts` 单入口，structure.test 豁免收紧）；`ed13020` `cardService` 拆出 `cardRound.ts` 纯快照层（841→713 + 162，登记 PURE_MODULES）。`SessionCardingPanel`/`CardsPanel` 编排下沉未做（UI 编排重构，建议随下次成卡功能需求顺带评审）。
-- 门禁证据：`pnpm test` 549 pass / 0 fail；`pnpm type`/`lint`/`build` exit 0；Phase 1 另有 `session-carding-probe` 无头回归 **55/55 断言**（真实 Chromium + IDB v12 + 假 SSE 全链路）。
+- 门禁证据：`pnpm test` 549 pass / 0 fail；`pnpm type`/`lint`/`build` exit 0（verify-loop run `20270102T084722Z`，证据 `.verify-loop/evidence/`）；Phase 1 另有 `session-carding-probe` 无头回归 **55/55 断言**。
+- **真机冒烟（2026-01-02，华为 LIO-AN00m / WebView 12.1.2.326，probe APK 含全部重构代码）**：应用启动正常、存储完好；CDP 驱动真实 UI 发消息经真实 DeepSeek 流式回复渲染收尾、IDB 持久化 `status=done`——store 三分拆后核心链路真机无回归。证据 `.verify-loop/evidence/20270102T084722Z/report.md`。
 
 ## 最新状态速览（2026-01-01 会话级 AI 对话成卡施工完成，优先于下方全部历史小节）
 
