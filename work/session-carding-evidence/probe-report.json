@@ -58,7 +58,7 @@
     {
       "name": "② 接受后正面为 AI 建议稿",
       "ok": true,
-      "detail": "AI建议正面-5152"
+      "detail": "AI建议正面-40f4"
     },
     {
       "name": "② 接受后 selected 保持勾选",
@@ -118,17 +118,17 @@
     {
       "name": "④ replace-old 组旧卡 B 已软删",
       "ok": true,
-      "detail": "{\"id\":\"oldcardB-002\",\"front\":\"旧卡B正面\",\"status\":\"learning\",\"interval\":3,\"deletedAt\":1798791638287,\"updatedAt\":1798791638287,\"idempotencyKey\":\"seed-key-oldcardB-002\"}"
+      "detail": "{\"id\":\"oldcardB-002\",\"front\":\"旧卡B正面\",\"status\":\"learning\",\"interval\":3,\"deletedAt\":1798877875866,\"updatedAt\":1798877875866,\"idempotencyKey\":\"seed-key-oldcardB-002\"}"
     },
     {
       "name": "④ B 组 2 张新卡带 replacesCardId 且 interval=0",
       "ok": true,
-      "detail": "[{\"f\":\"B改写正面二\",\"i\":0,\"r\":\"oldcardB-002\"},{\"f\":\"B改写正面一\",\"i\":0,\"r\":\"oldcardB-002\"}]"
+      "detail": "[{\"f\":\"B改写正面一\",\"i\":0,\"r\":\"oldcardB-002\"},{\"f\":\"B改写正面二\",\"i\":0,\"r\":\"oldcardB-002\"}]"
     },
     {
       "name": "④ create-only derived 不写 replacesCardId",
       "ok": true,
-      "detail": "{\"id\":\"a6fd8e7b-1b53-4ee6-86c6-f988979b105b\",\"front\":\"A改写正面\",\"status\":\"new\",\"interval\":0,\"deletedAt\":null,\"updatedAt\":1798791638287,\"derivedInSessionId\":\"sess-sc-4\",\"idempotencyKey\":\"chat:sess-sc-4:q1:r1:c84a047b\"}"
+      "detail": "{\"id\":\"7ac8b7cd-b2bc-4906-8844-9dd9107415cb\",\"front\":\"A改写正面\",\"status\":\"new\",\"interval\":0,\"deletedAt\":null,\"updatedAt\":1798877875866,\"derivedInSessionId\":\"sess-sc-4\",\"idempotencyKey\":\"chat:sess-sc-4:q1:r1:4d8e8a07\"}"
     },
     {
       "name": "④ 未选中的纯 new 候选仍留在面板",
@@ -193,7 +193,7 @@
     {
       "name": "⑥ 回收站同键卡未复活（deletedAt 保持）",
       "ok": true,
-      "detail": "{\"id\":\"89e7ac08-f7be-49f3-8ef1-a11764cc0965\",\"front\":\"幂等正面甲\",\"status\":\"new\",\"interval\":0,\"deletedAt\":1700009999000,\"updatedAt\":1700009999000,\"idempotencyKey\":\"chat:sess-sc-6:q1:r1:53d4822b\"}"
+      "detail": "{\"id\":\"893d0cd9-eb13-4e03-84d5-e576878792ac\",\"front\":\"幂等正面乙\",\"status\":\"new\",\"interval\":0,\"deletedAt\":1700009999000,\"updatedAt\":1700009999000,\"idempotencyKey\":\"chat:sess-sc-6:q1:r1:8db2f1bd\"}"
     },
     {
       "name": "⑥ 幂等键集合未变",
