@@ -12,7 +12,7 @@ import {
 import { reviewSvgMarkup, reviewSvgSafetyMarkup } from '../../learning/services/svgReview.js'
 import type { SvgLayoutProbePort } from '../../learning/ports/svgLayoutProbe.js'
 import type { TimerPort } from '../adapters/timer.js'
-import { parseSvgIllustration, type SvgReviewResult } from './svgPrompt.js'
+import { parseSvgIllustration, type SvgReviewResult } from '../../learning/services/svgPrompt.js'
 import type { SvgFailReason, SvgJob } from './svgJobTypes.js'
 import type { SvgFailInfo, SvgFailStage } from './types.js'
 import type { SvgGeneratorPort, SvgReviewerPort } from './svgPorts.js'

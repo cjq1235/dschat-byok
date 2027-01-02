@@ -7,7 +7,7 @@ import { createSvgPipeline, type SvgPipelineContext } from '../src/services/chat
 import type { SvgJob } from '../src/services/chat/svgJobTypes.js'
 import { SVG_MACHINE_POOL_MAX } from '../src/services/chat/svgJobTypes.js'
 import type { SvgGeneratorPort, SvgReviewerPort } from '../src/services/chat/svgPorts.js'
-import type { SvgReviewResult } from '../src/services/chat/svgPrompt.js'
+import type { SvgReviewResult } from '../src/learning/services/svgPrompt.js'
 
 const GOOD_SVG =
   '<svg viewBox="0 0 600 400" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="10" width="200" height="120" fill="#3b82f6"/><text x="20" y="60" font-size="24">教学图解</text></svg>'

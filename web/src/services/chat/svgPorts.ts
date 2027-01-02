@@ -5,12 +5,12 @@
 
 import { activeProvider, streamActiveMessage } from '../providers/index.js'
 import type { CreateMessageRequest, MessageStreamEvent } from '../api/types.js'
-import type { SvgReviewResult, SvgGenerateInput, SvgReviewFeedback } from './svgPrompt.js'
+import type { SvgReviewResult, SvgGenerateInput, SvgReviewFeedback } from '../../learning/services/svgPrompt.js'
 import {
   buildSvgGeneratePrompt,
   buildSvgReviewPrompt,
   parseSvgReviewResult,
-} from './svgPrompt.js'
+} from '../../learning/services/svgPrompt.js'
 
 export interface SvgGeneratorPort {
   generate(

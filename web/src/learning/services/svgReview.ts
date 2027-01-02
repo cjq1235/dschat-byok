@@ -4,7 +4,7 @@
  * 编排组合器在 service 层（svgJobStore 流水线）调用。
  */
 
-import { SVG_DRAFT_MAX_CHARS, SVG_MAX_CHARS, parseSvgIllustration } from '../../services/chat/svgPrompt.js'
+import { SVG_DRAFT_MAX_CHARS, SVG_MAX_CHARS, parseSvgIllustration } from './svgPrompt.js'
 import { securitySvgGuard } from './svgSanitize.js'
 
 export interface SvgMarkupVerdict {

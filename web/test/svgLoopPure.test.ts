@@ -8,7 +8,7 @@ import {
   parseSvgReviewResult,
   SVG_DRAFT_MAX_CHARS,
   SVG_MAX_CHARS,
-} from '../src/services/chat/svgPrompt.js'
+} from '../src/learning/services/svgPrompt.js'
 import {
   reviewSvgMarkup,
   reviewSvgSafetyMarkup,

@@ -185,7 +185,7 @@ const PURE_MODULES = [
   'services/chat/drafts.ts',
   'services/chat/latestReminder.ts',
   'services/chat/sessionGroups.ts',
-  'services/chat/svgPrompt.ts',
+  'learning/services/svgPrompt.ts',
   'services/chat/view.ts',
   'services/chat/history/format.ts',
   'services/chat/history/paths.ts',
