@@ -19,6 +19,8 @@ interface Edge {
   from: string
   spec: string
   to: string
+  /** `import type` / `export type` 纯类型边：无运行时耦合，学习规则层断言豁免（D3）。 */
+  typeOnly: boolean
 }
 
 const rel = (full: string): string => path.relative(srcRoot, full).split(path.sep).join('/')
@@ -41,27 +43,27 @@ test('扫描集非空：源码目录变动后结构测试不空转绿灯', () =>
   assert.ok(allFiles.length > 0, `未扫描到任何 src 下 .ts/.tsx 文件，目录结构可能已变动，请核对扫描根 ${srcRoot}`)
 })
 
-const importSpecRe = /(?:import|export)\s(?:type\s)?(?:[\s\S]*?)\sfrom\s['"]([^'"]+)['"]/g
+const importSpecRe = /(?:import|export)\s(type\s)?([\s\S]*?)\sfrom\s['"]([^'"]+)['"]/g
 const dynamicImportRe = /\b(?:import|require)\(\s*['"]([^'"]+)['"]\s*\)/g
 
 function edgesOf(file: string): Edge[] {
   const code = fs.readFileSync(file, 'utf8')
   const edges: Edge[] = []
-  const pushRelative = (spec: string) => {
+  const pushRelative = (spec: string, typeOnly: boolean) => {
     if (!spec.startsWith('.')) {
       return
     }
     const toFull = path.resolve(path.dirname(file), spec)
-    edges.push({ from: rel(file), spec, to: rel(toFull) })
+    edges.push({ from: rel(file), spec, to: rel(toFull), typeOnly })
   }
   importSpecRe.lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = importSpecRe.exec(code)) !== null) {
-    pushRelative(match[1])
+    pushRelative(match[2], Boolean(match[1]))
   }
   dynamicImportRe.lastIndex = 0
   while ((match = dynamicImportRe.exec(code)) !== null) {
-    pushRelative(match[1])
+    pushRelative(match[1], false)
   }
   return edges
 }
@@ -146,6 +148,9 @@ test('学习域规则层不反向依赖展示层 / 协议层 / 存储适配', ()
       continue
     }
     for (const edge of edgesOf(file)) {
+      if (edge.typeOnly) {
+        continue
+      }
       if (/^(components\/|app\/|services\/api\/|learning\/storage\/)/.test(edge.to)) {
         violations.push(
           `${edge.from} -> ${edge.spec}（${edge.to}）：学习规则层不得依赖展示/协议/存储适配`
@@ -228,6 +233,7 @@ const PURE_MODULES = [
   'learning/services/sessionCardingRevision.ts',
   'learning/services/sessionCardingPrompt.ts',
   'learning/services/sessionCardingConfirm.ts',
+  'learning/services/workspaceQa.ts',
   'learning/ports/cardPort.ts',
   'learning/protocol/diagramBlock.ts',
 ]

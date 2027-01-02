@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 import type { FlashCard, CardGroup, GroupMode, LearningQa, Rating, Strategy } from '../ports/cardPort.js'
 import type { GlobalPolicy } from '../services/cardPolicy.js'
-import { getCardService } from '../storage/serviceRoot.js'
+import { askWorkspaceQuestion, getCardService, listWorkspaceQas } from '../storage/serviceRoot.js'
 import { getCardPort } from '../storage/root.js'
 import {
   readGlobalPolicy,
@@ -19,7 +19,6 @@ import {
 import { resolvePolicy } from '../services/cardPolicy.js'
 import { exportCards, type ExportFormat } from '../services/exportCards.js'
 import { reviewCandidates, type CandidateEditInput } from '../services/cardService.js'
-import { askWorkspaceQuestion, listWorkspaceQas } from '../services/workspaceQa.js'
 import { prepareApkg } from '../services/apkg/apkgExport.js'
 import { buildApkg, type ApkgBuildSummary } from '../services/apkg/apkgAssembler.js'
 import { startOfLocalDay } from '../services/apkg/apkgSchedule.js'

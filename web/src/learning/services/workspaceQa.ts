@@ -1,18 +1,29 @@
 /**
- * 学习工作区问答编排：复用现有 Provider 门面（streamActiveMessage），不另起第二套通道 / 协议。
+ * 学习工作区问答编排：流式 Provider 调用经注入 deps 接缝，不直连 providers / settings / api 适配。
  *
  * 学习域自持 QA 版本记录：每条 LearningQa 携带自生成的 question/reply 版本 ID，
  * 不引用聊天 Session/Message；历史 QA 作为本地上下文拼装，不静默发起二次模型补全。
  * 离线 / 通道错误时落一条 status='error' 记录并抛出，由 UI 显式错误态呈现。
  *
- * 分层：本模块只做编排，端口与 Provider 调用接缝由调用方注入，不直连 storage / api 适配。
+ * 分层：本模块只做编排，deps 由调用方（组合根 / 适配器）注入，保持纯函数可测。
  */
 
-import { activeProvider, streamActiveMessage } from '../../services/providers/index.js'
-import { useSettings } from '../../services/settings.js'
+import type { CreateMessageRequest, MessageStreamEvent } from '../../services/api/types.js'
 import { createId } from '../../utils/id.js'
 import { hashContent } from './cardIdempotency.js'
 import type { CardPort, LearningQa } from '../ports/cardPort.js'
+
+/** 流式依赖接缝：全部惰性取值，与 composer 适配器同款注入形态。 */
+export interface WorkspaceQaStreamDeps {
+  /** 每次调用时读取当前活动 Provider 模型。 */
+  model: () => CreateMessageRequest['model']
+  /** 每次调用时读取当前系统提示词。 */
+  systemPrompt: () => string
+  stream: (
+    body: CreateMessageRequest,
+    signal: AbortSignal
+  ) => AsyncGenerator<MessageStreamEvent>
+}
 
 export interface AskWorkspaceOptions {
   signal?: AbortSignal
@@ -29,6 +40,7 @@ export async function askWorkspaceQuestion(
   port: CardPort,
   workspaceId: string,
   question: string,
+  deps: WorkspaceQaStreamDeps,
   options: AskWorkspaceOptions = {}
 ): Promise<LearningQa> {
   const now = Date.now()
@@ -45,16 +57,15 @@ export async function askWorkspaceQuestion(
   }
   messages.push({ role: 'user', content: question })
 
-  const settings = useSettings.getState()
   let text = ''
   let status: LearningQa['status'] = 'connecting'
   let errorMessage = ''
 
   try {
-    const events = streamActiveMessage(
+    const events = deps.stream(
       {
-        model: activeProvider().config.model as Parameters<typeof streamActiveMessage>[0]['model'],
-        system: settings.systemPrompt,
+        model: deps.model(),
+        system: deps.systemPrompt(),
         messages: messages as never,
         thinking: { type: 'disabled' },
         tools: [],

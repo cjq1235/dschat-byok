@@ -11,6 +11,10 @@ import { createProviderSessionCardingComposer, configureTestingSessionCardingCom
 import type { SessionCardingComposer } from '../ports/sessionCardingComposer.js'
 import { createSessionCardingService, type SessionCardingService } from '../services/sessionCardingService.js'
 import { getCardPort } from './root.js'
+
+// 工作区问答：绑定活动 Provider 的入口与纯函数列表查询统一经组合根暴露。
+export { askWorkspaceQuestion } from './providerWorkspaceQa.js'
+export { listWorkspaceQas } from '../services/workspaceQa.js'
 import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 import { isNonEmptyBlob } from './blobPredicate.js'
 
