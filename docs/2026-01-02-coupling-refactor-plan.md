@@ -7,7 +7,7 @@
 ## 0. 前置条件（施工前必须满足）
 
 1. 当前工作区为脏树（会话成卡改动未提交）。**先提交固化现有改动**，Phase 0 的每个子项（R1–R4、拆分、压缩、N1–N3、门禁）独立 commit，保证可逐项回退。
-2. 基线确认（2026-01-02 实测）：`pnpm test` 547 pass / 0 fail；`pnpm type` / `pnpm lint` 退出码 0。本机 WSL 跑测试需 `TSX_LOADER=/opt/node22/lib/node_modules/tsx/dist/loader.mjs` 覆盖默认路径。
+2. 基线确认（2026-01-02 实测）：`pnpm test` 550 pass / 0 fail（含门禁自证断言）；`pnpm type` / `pnpm lint` 退出码 0。~~本机 WSL 跑测试需 `TSX_LOADER` 覆盖~~（已修复：tsx 已入 devDependencies，test 脚本改 `node --import tsx`，跨环境免覆盖）。
 
 ## 1. 现状证据（2026-01-02 实测）
 
