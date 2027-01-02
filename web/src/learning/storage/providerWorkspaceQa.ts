@@ -12,8 +12,7 @@ import {
   type AskWorkspaceOptions,
   type WorkspaceQaStreamDeps,
 } from '../services/workspaceQa.js'
-import type { CardPort } from '../ports/cardPort.js'
-import type { LearningQa } from '../ports/cardPort.js'
+import type { CardPort, LearningQa } from '../ports/cardPort.js'
 
 const streamDeps: WorkspaceQaStreamDeps = {
   model: () => activeProvider().config.model as CreateMessageRequest['model'],
