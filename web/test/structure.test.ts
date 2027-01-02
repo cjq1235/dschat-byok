@@ -258,6 +258,7 @@ const PURE_MODULES = [
   'learning/services/visualRegistry.ts',
   'learning/services/cardPolicy.ts',
   'learning/services/cardEligibility.ts',
+  'learning/services/cardRound.ts',
   'learning/services/cardIdempotency.ts',
   'learning/services/backgroundFill.ts',
   'learning/services/groupMachine.ts',
