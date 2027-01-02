@@ -24,7 +24,7 @@ import { prepareApkg } from '../services/apkg/apkgExport.js'
 import { buildApkg, type ApkgBuildSummary } from '../services/apkg/apkgAssembler.js'
 import { startOfLocalDay } from '../services/apkg/apkgSchedule.js'
 import { createSqlJsPort, probeSqlWasm } from '../storage/sqlJsAdapter.js'
-import { loadStoredFile } from '../../services/chat/store.js'
+import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 
 /** v1 学习工作区单工作区默认标识；学习域自持，与聊天会话无关。 */
 export const DEFAULT_WORKSPACE_ID = 'default-workspace'
@@ -279,7 +279,7 @@ export const useCardsStore = create<CardsState>((set, get) => ({
       const nowMs = Date.now()
       // crt 基准统一为本地 0 点：mapCardsToApkg 的 review due 与 buildApkg 的 col.crt 同源（TD-034）。
       const crtMs = startOfLocalDay(nowMs)
-      const { input } = await prepareApkg(cards, { loadImageBlob: loadStoredFile }, crtMs)
+      const { input } = await prepareApkg(cards, { loadImageBlob: indexedDbSessionPort.loadFile }, crtMs)
       const { blob, summary } = await buildApkg(input, {
         sqlite: createSqlJsPort(),
         nowMs,
