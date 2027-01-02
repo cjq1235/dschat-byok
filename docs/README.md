@@ -38,7 +38,7 @@
 - [`2026-12-29-cards-export-svg-execution-plan.md`](2026-12-29-cards-export-svg-execution-plan.md) — 执行计划（含 §13.7 v2 SVG 审查循环/双预算池/递增超时定稿）。
 - [`2026-01-01-session-ai-carding-design.md`](2026-01-01-session-ai-carding-design.md) — 会话级 AI 对话成卡**定稿方案 v2**（Owner 已「同意，固化下来」，对应 ADR-014；两个主区域、`capability.manual`、单一活动草稿集 + 保护待确认、替换组 `create-only`/`replace-old`、跨会话来源保留、稳定 `originToken` 幂等与必选 `commitCardBatch` 单事务、解析器/apply 校验分工；含 §11 施工待办、待探索与待验证清单；未改产品代码）。
 - [`review/session-ai-carding-design-review.md`](review/session-ai-carding-design-review.md) — 会话成卡 v1（`147f479`）审核记录（CONDITIONAL PASS，6 组阻断问题 + 4 项施工契约）、v1 §7.2 九项未决收口对照与 v2 自校修正台账（解析器 vs 跨轮完备性分工、无 `card.point` 的 near-duplicate、字段遗漏补齐）。
-- [`design/2027-01-03-svg-viewer-redesign/spec.md`](design/2027-01-03-svg-viewer-redesign/spec.md) — **SVG 图解展示增强 + 存卡链路设计规格 v8（待审核，未改产品代码）**：下排操作条保留 / 置灰清单、双层制卡入口范围区分、图解卡片标题行与全屏查看层、候选卡大框页面滚动版式、面板底部 composer、复习卡窄屏竖版与跨设备自适应、深色浅色兜底、viewBox 比例探针口径；配套静态稿 `design/2027-01-03-svg-viewer-redesign/mockup.html`。
+- [`design/2027-01-03-svg-viewer-redesign/spec.md`](design/2027-01-03-svg-viewer-redesign/spec.md) — **SVG 图解查看/交互重设计 + 成卡携带 SVG + 成卡入口收口设计规格 v9（独立审核 PASS，未改产品代码）**：下排操作条保留 / 置灰（disabled）清单、双层制卡入口范围对照、图解标题行全屏/重生成/删除三图标与全屏双入口、候选卡大框 auto-grow 版式与追问/拆分展开态、SVG 随卡入库（对话/会话两链路、单图/多图归属与 sourceRefs 全来源关联、快照隔离与新增删除联动）、策略选择入口只藏 UI（规则与 KV 保留）、复习卡多图竖排顺序、深色浅色兜底、viewBox 比例下限 0.35、跨设备等比与二期重排；配套静态稿 `design/2027-01-03-svg-viewer-redesign/mockup.html`。
 
 ## 4. 设备、构建与真机调试
 
