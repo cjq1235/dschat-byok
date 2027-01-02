@@ -28,7 +28,7 @@ import { formatClozeFront } from '../../learning/services/clozeView.js'
 import { filterSafeWebSources } from '../../learning/services/cardEvidence.js'
 import { loadStoredFile } from '../../services/chat/store.js'
 import { APKG_MIME, saveBinaryOrDownload } from '../../services/download/binaryDownload.js'
-import { createImageEntryCycle, type ImageEntry } from '../../learning/storage/imageEntries.js'
+import { createImageEntryCycle, type ImageEntry } from './imageEntries.js'
 import styles from './CardsPanel.module.css'
 
 const SESSION_STRATEGIES: { value: Strategy; label: TranslationKey }[] = [

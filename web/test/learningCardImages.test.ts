@@ -6,8 +6,8 @@ import type { KvPort } from '../src/services/storage/ports.js'
 import { createCardService, type ChatRoundInput, type RoundImageFile } from '../src/learning/services/cardService.js'
 import { writeGlobalPolicy } from '../src/learning/services/policySettings.js'
 import type { CardAiComposer } from '../src/learning/services/cardAiComposer.js'
-import { isNonEmptyBlob } from '../src/learning/storage/blobPredicate.js'
-import { resolveImageEntries, createImageEntryCycle } from '../src/learning/storage/imageEntries.js'
+import { isNonEmptyBlob } from '../src/utils/blobPredicate.js'
+import { resolveImageEntries, createImageEntryCycle } from '../src/components/learning/imageEntries.js'
 import { makeCard } from './learningFixtures.js'
 
 const makeKv = (): KvPort => {

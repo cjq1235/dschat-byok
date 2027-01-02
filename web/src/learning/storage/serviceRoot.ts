@@ -23,7 +23,7 @@ export function getPolicyKv(): KvPort {
   return localKv
 }
 import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
-import { isNonEmptyBlob } from './blobPredicate.js'
+import { isNonEmptyBlob } from '../../utils/blobPredicate.js'
 
 let service: CardService | null = null
 let interactiveComposer: InteractiveCardComposer | null = null

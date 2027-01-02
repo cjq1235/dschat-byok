@@ -12,7 +12,7 @@
  * - 本周期 URL 回收：`dispose()` 只 revoke 本周期解析出的 blob URL，不触碰其它周期 URL。
  */
 
-import { isNonEmptyBlob } from './blobPredicate.js'
+import { isNonEmptyBlob } from '../../utils/blobPredicate.js'
 
 /** 图片条目：`url` 为 null 表示占位（0 字节 / 缺失原件）。 */
 export type ImageEntry = {
