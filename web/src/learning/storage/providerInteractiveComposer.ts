@@ -9,8 +9,6 @@
  *  - 上下文截断：`PROMPT_MAX_CHARS = 14_000` 总上限；`priorContext` 每条 200 字符摘录。
  */
 
-import { activeProvider, streamActiveMessage } from '../../services/providers/index.js'
-import type { CreateMessageRequest, MessageStreamEvent } from '../../services/api/types.js'
 import {
   INTERACTIVE_COMPOSER_TIMEOUT_MS,
   InteractiveComposeError,
@@ -19,6 +17,12 @@ import {
   type InteractiveFailureReason,
 } from '../ports/interactiveComposer.js'
 import { parseInteractiveCardOutput } from '../services/interactiveCardParse.js'
+import {
+  collectStreamText,
+  createTimedComposerSignal,
+  resolveComposerDeps,
+  type ProviderComposerDeps,
+} from './providerComposerCore.js'
 
 const PROMPT_MAX_CHARS = 14_000
 const REPLY_MAX_CHARS = 4_000
@@ -84,43 +88,17 @@ export function buildInteractivePrompt(input: InteractiveComposerInput): { syste
   return { system, user: serializePrompt(payload) }
 }
 
-/** 收集流中的文本增量；thinking / signature / citations 等其他 delta 不进入整理证据。 */
-async function collectStreamText(
-  events: AsyncGenerator<MessageStreamEvent>,
-  signal: AbortSignal
-): Promise<string> {
-  let output = ''
-  for await (const event of events) {
-    if (signal.aborted) {
-      break
-    }
-    if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-      output += event.delta.text
-    }
-  }
-  return output
-}
-
-interface ProviderComposerDeps {
-  activeModel?: () => CreateMessageRequest['model']
-  stream?: (body: CreateMessageRequest, signal: AbortSignal) => AsyncGenerator<MessageStreamEvent>
-  timeoutMs?: number
-}
-
 export function createProviderInteractiveComposer(deps: ProviderComposerDeps = {}): InteractiveCardComposer {
-  const getModel = deps.activeModel ?? (() => activeProvider().config.model as CreateMessageRequest['model'])
-  const stream = deps.stream ?? streamActiveMessage
-  const timeoutMs = deps.timeoutMs ?? testingTimeoutMs ?? INTERACTIVE_COMPOSER_TIMEOUT_MS
+  const { getModel, stream, timeoutMs } = resolveComposerDeps(
+    deps,
+    INTERACTIVE_COMPOSER_TIMEOUT_MS,
+    testingTimeoutMs
+  )
 
   return {
     async analyze(input) {
       const prompt = buildInteractivePrompt(input)
-      const controller = new AbortController()
-      let timedOut = false
-      const timer = setTimeout(() => {
-        timedOut = true
-        controller.abort()
-      }, timeoutMs)
+      const timed = createTimedComposerSignal(timeoutMs)
       try {
         const events = stream(
           {
@@ -131,9 +109,9 @@ export function createProviderInteractiveComposer(deps: ProviderComposerDeps = {
             tools: [],
             safety_check: { level: 'high' },
           },
-          controller.signal
+          timed.signal
         )
-        const output = await collectStreamText(events, controller.signal)
+        const output = await collectStreamText(events, timed.signal)
         if (!output.trim()) {
           throw new InteractiveComposeError('empty_output')
         }
@@ -145,7 +123,7 @@ export function createProviderInteractiveComposer(deps: ProviderComposerDeps = {
         }
         return parsed.candidates
       } catch (error) {
-        if (timedOut) {
+        if (timed.timedOut()) {
           throw new InteractiveComposeError('timeout')
         }
         if (error instanceof InteractiveComposeError) {
@@ -154,7 +132,7 @@ export function createProviderInteractiveComposer(deps: ProviderComposerDeps = {
         const reason: InteractiveFailureReason = 'provider_error'
         throw new InteractiveComposeError(reason, error instanceof Error ? error.message : String(error))
       } finally {
-        clearTimeout(timer)
+        timed.dispose()
       }
     },
   }
