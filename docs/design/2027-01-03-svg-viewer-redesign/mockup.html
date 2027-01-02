@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG 教学图解 · 消息操作条与双层制卡 mockup v9</title>
+<style>
+:root{--brand:#2f80ed;--brand-d:#1f6fd0;--brand-bg:#e6f4ff;--bg:#f7f8fa;--line:#e5e7eb;--line2:#d9dce1;--text:#1f2329;--text2:#646a73;--text3:#8f959e;--warn-bg:#fff7e8;--canvas-dark:#1c1e21;--modal:#2b2f36;--disabled:#c3c9d1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#eef0f3;color:var(--text);padding:28px 16px 60px}
+h1{font-size:20px;margin-bottom:6px}
+.sub{color:var(--text2);font-size:13px;margin-bottom:22px;max-width:1100px;line-height:1.7}
+.grid{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:10px;flex:0 0 390px;min-width:0}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;background:#fde8e8;color:#c03a3e;margin-bottom:4px}
+.tag.new{background:var(--brand-bg);color:var(--brand-d)}
+.cap{font-size:12px;color:var(--text3)}
+.ann{font-size:11.5px;color:#b25e00;background:var(--warn-bg);border:1px dashed #f0c878;border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.6;word-break:break-word}
+.ann.blue{color:var(--brand-d);background:var(--brand-bg);border-color:#bcd8f5}
+.phone{width:390px;height:780px;border-radius:34px;border:10px solid #1c1e21;background:#000;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden;position:relative}
+.phone.tall{height:auto;min-height:1120px;overflow:visible}
+.phone.tall .screen{position:relative;min-height:inherit}
+.phone.tall .chat-scroll{flex:0 0 46px;overflow:visible}
+.phone.tall .sheet{position:relative;top:auto;bottom:auto;left:auto;right:auto;overflow:visible;border-radius:18px}
+.phone.tall .sheet .body{overflow:visible}
+.screen{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column}
+.statusbar{height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;font-size:12px;color:var(--text)}
+.topbar{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#fff;border-bottom:1px solid var(--line)}
+.topbar .tt{font-size:15px;font-weight:60}
+.topbar .ti{display:flex;gap:16px;color:var(--brand);font-size:17px;align-items:center}
+.chat-scroll{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.msg-text{font-size:14px;line-height:1.7;color:var(--text);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.actionbar{display:flex;gap:14px;align-items:center;padding:6px 4px 2px;flex-wrap:wrap}
+.action{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text2);font-size:16px;min-width:40px}
+.action .alabel{font-size:9px;color:var(--text3);text-align:center;line-height:1.2}
+.action.keep{color:var(--brand-d)}
+.action.keep .alabel{color:var(--brand-d)}
+.action.off{opacity:.38}
+.action.off .alabel{color:var(--disabled)}
+.svg-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.chead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chead .ct{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:60}
+.cicons{display:flex;gap:16px;color:var(--text2);font-size:17px;align-items:center}
+.ic-fs{display:flex;align-items:center}
+.diagram{background:#fff;margin:12px 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.diagram .dtitle{text-align:center;font-size:13px;font-weight:700;padding:10px 10px 2px}
+.diagram .dsub{text-align:center;font-size:10px;color:var(--text2);padding:0 10px 8px}
+.dcols{display:flex;gap:8px;padding:0 10px 10px}
+.dcol{flex:1;border-radius:10px;padding:8px 6px;display:flex;flex-direction:column;gap:6px}
+.dcol.blue{background:#eff6ff;border:1px solid #bfdbfe}
+.dcol.yellow{background:#fffbeb;border:1px solid #fde68a}
+.dcol .dh{font-size:11px;font-weight:700;text-align:center;padding:3px 0;border-radius:6px}
+.dcol.blue .dh{background:#dbeafe;color:#1e3a8a}
+.dcol.yellow .dh{background:#fef3c7;color:#92400e}
+.drow{font-size:10px;line-height:1.5;color:var(--text);background:#fff;border:1px solid var(--line2);border-radius:7px;padding:5px 6px;text-align:center}
+.dfoot{margin:0 14px 12px;border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:8px;text-align:center;font-size:10px;color:#92400e}
+.filter-tag{margin:8px 14px 12px;font-size:12px;color:var(--text2);background:#f0f2f5;border-radius:8px;padding:6px 10px}
+.cropped{position:relative;max-height:280px;overflow:hidden}
+.bleed{position:absolute;left:14px;right:14px;color:#9aa1ab;font-size:12px;line-height:1.6;z-index:0}
+.bleed.top{top:-2px}
+.bleed.bottom{bottom:-2px}
+.fullscreen{position:absolute;inset:0;background:var(--canvas-dark);display:flex;flex-direction:column;z-index:20}
+.fs-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:10px;color:#fff}
+.fs-top .back{font-size:18px;color:#fff}
+.fs-body{flex:1;display:flex;align-items:center;justify-content:center;padding:16px;overflow:hidden}
+.fs-body .diagram{background:#fff;width:100%;max-width:320px;margin:0}
+.fs-zoom{display:flex;align-items:center;justify-content:center;gap:14px;padding:14px 16px 22px;color:#cbd2d9}
+.fs-zoom .zbtn{width:36px;height:36px;border-radius:50%;border:1px solid #3a3f47;background:#2b2f36;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center}
+.fs-zoom .zlabel{font-size:12px;min-width:64px;text-align:center}
+.drag-hint{position:absolute;left:16px;bottom:74px;font-size:11px;color:#8f959e}
+.mask{position:absolute;inset:0;background:rgba(20,22,26,.55);z-index:15}
+.modal{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);background:var(--modal);border-radius:18px;padding:22px 20px;z-index:16;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.modal .mtitle{font-size:17px;font-weight:600;color:#fff;margin-bottom:14px}
+.modal .mbody{font-size:13.5px;color:#cbd2d9;line-height:1.6;margin-bottom:22px}
+.modal .mfoot{display:flex;justify-content:flex-end;gap:10px}
+.btn{border:none;border-radius:9px;font-size:13px;padding:0 16px;height:36px;cursor:pointer;white-space:nowrap}
+.btn.out{background:transparent;border:1px solid #4a5058;color:#e2e8f0}
+.btn.pri{background:var(--brand);color:#fff}
+.btn.disabled{background:#e8eaee;color:#9aa1ab;border:1px solid var(--line2);cursor:not-allowed}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:96px;background:var(--bg);border-radius:18px 18px 0 0;z-index:16;display:flex;flex-direction:column;overflow:hidden}
+.sheet .mtop{background:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.sheet .mtop b{font-size:15px}
+.sheet .mtop .meta{font-size:10.5px;color:var(--brand-d);background:var(--brand-bg);border:1px solid #bcd8f5;border-radius:5px;padding:2px 8px}
+.sheet .mtop .x{color:var(--text3);font-size:16px}
+.badge{font-size:10px;padding:2px 8px;border-radius:5px;background:#f0f2f5;color:var(--text2);border:1px solid var(--line2)}
+.badge.info{background:var(--brand-bg);color:var(--brand-d);border-color:#bcd8f5}
+.sheet .body{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.sec-label{font-size:12px;font-weight:600;color:var(--text2)}
+.cp-svg{border:1px dashed #bcd8f5;background:#f7fbff;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.cp-svg .cs-tag{font-size:10.5px;color:var(--brand-d);font-weight:600}
+.cp-svg .mini{display:flex;gap:6px}
+.cp-svg .mini .mc{flex:1;border-radius:8px;padding:8px 4px;text-align:center;font-size:10px}
+.cp-svg .mini .mc.blue{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a}
+.cp-svg .mini .mc.yellow{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+.svg-check{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text2)}
+.svg-check input{accent-color:var(--brand)}
+.sheet .foot{display:flex;justify-content:flex-end;gap:10px;padding:12px 14px;border-top:1px solid var(--line);background:#fff;align-items:center}
+.foot .merge{margin-right:auto}
+.turn{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.turn .q{font-size:13px;color:var(--text);line-height:1.5}
+.turn .a{font-size:12px;color:var(--text2);line-height:1.5}
+.turn .ts{font-size:10px;color:var(--text3)}
+
+/* v9 大框候选卡：页面级纵向滚动 */
+.cand-big{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px;display:flex;flex-direction:column;gap:12px}
+.cand-big .chead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cand-big .cpoint{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.kind-pill{font-size:10px;border:1px solid var(--line2);border-radius:6px;padding:2px 8px;color:var(--text2)}
+.front-box{background:#f7f9fc;border:1px solid #e6eef7;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.front-box .flabel{font-size:11px;color:var(--text3);font-weight:600}
+.edit-box{background:#fff;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.7;color:var(--text);font-weight:600}
+.edit-box.back{font-size:13.5px;font-weight:400;line-height:1.8;color:var(--text)}
+.bg-info{background:#fff;border:1px dashed #d9e2ec;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.6;color:var(--text2)}
+.bg-info .blabel{font-size:10px;color:var(--brand-d);font-weight:600;margin-bottom:3px}
+.back-flow{display:flex;flex-direction:column;gap:10px}
+.back-flow .blabel{font-size:11px;color:var(--text3);font-weight:600}
+.back-flow .banswer{font-size:13.5px;line-height:1.8;color:var(--text)}
+.source{border:1px solid #eee;border-radius:10px;padding:10px 12px;font-size:11.5px;color:var(--text2);line-height:1.6;display:flex;flex-direction:column;gap:3px}
+.source .slabel{font-size:10px;color:var(--text3);font-weight:600}
+.act-row{display:flex;gap:8px;flex-wrap:wrap}
+.act-row .mini-btn{font-size:11px;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:6px 12px;color:var(--text2)}
+
+/* 追问 / 拆分展开面板 */
+.expand-box{border:1px solid #bcd8f5;background:#f7fbff;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.expand-box .ehist{display:flex;flex-direction:column;gap:6px}
+.expand-box .ehist .hitem{font-size:11px;line-height:1.5;background:#fff;border:1px solid var(--line2);border-radius:8px;padding:6px 8px;color:var(--text2)}
+.expand-box .ehist .hitem b{color:var(--text)}
+.expand-box .einput{background:#fff;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-size:11.5px;color:var(--text3);min-height:34px}
+.expand-box .ehint{font-size:10px;color:var(--text3)}
+.expand-box .eactions{display:flex;gap:8px;justify-content:flex-end}
+
+/* v9 composer：指令输入 + 麦克风 + 发送 */
+.composer-bar{border-top:1px solid var(--line);background:#fff;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.composer-bar .cinput{background:#f0f2f5;border-radius:10px;padding:10px 12px;font-size:12px;color:var(--text3);min-height:38px}
+.composer-bar .crow{display:flex;align-items:center;gap:12px}
+.mic{width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:#fff;color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:16px}
+.send-btn{margin-left:auto;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px}
+
+/* 现状对照：小框内滚动 */
+.cand-old{border:1px solid var(--line);border-radius:10px;background:#fff;padding:10px;display:flex;flex-direction:column;gap:6px}
+.cand-old .o-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600}
+.cand-old .o-front{border:1px solid var(--line2);border-radius:6px;padding:6px 8px;font-size:12px;min-height:32px;overflow:hidden}
+.cand-old .o-back{border:1px solid var(--line2);border-radius:6px;padding:6px 8px;font-size:11px;min-height:56px;overflow:hidden;line-height:1.5}
+.cand-old .o-quote{font-size:10px;color:var(--text3)}
+
+.review-card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.review-card .rfront{padding:14px;font-size:15px;font-weight:600;border-bottom:1px solid var(--line)}
+.review-card .rback{padding:12px 14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.review-card .rtext{font-size:13px;line-height:1.7;color:var(--text2)}
+.vcol{display:flex;flex-direction:column;gap:8px}
+.vrow{border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px;padding:10px 12px}
+.vrow .vh{font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:4px}
+.vrow .vb{font-size:11px;color:var(--text2);line-height:1.6}
+.vrow.warn{border-color:#fde68a;background:#fffbeb}
+.vrow.warn .vh{color:#92400e}
+.desk{width:100%;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);overflow:hidden}
+.desk .mhead{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.desk .body{padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.legend{display:flex;gap:18px;font-size:12px;color:var(--text2);margin:10px 0 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.note{max-width:1100px;font-size:12px;color:var(--text3);line-height:1.7;margin-top:18px}
+
+/* v9 比例 / 跨设备 / 深色兜底 */
+.ratio-wrap{display:flex;flex-direction:column;gap:12px}
+.ratio-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;display:flex;gap:12px;align-items:center}
+.ratio-card .rc-meta{flex:1;display:flex;flex-direction:column;gap:4px}
+.ratio-card .rc-title{font-size:12.5px;font-weight:600}
+.ratio-card .rc-sub{font-size:10.5px;color:var(--text2);line-height:1.5}
+.ratio-box{background:#f7fbff;border:1px solid #bcd8f5;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.ratio-box .rb-label{font-size:10px;color:var(--brand-d)}
+.ratio-card.over{border-color:#fde68a;background:#fffbeb}
+.ratio-card.bad{border-color:#fecaca;background:#fef2f2}
+.ratio-card.bad .ratio-box{background:#fef2f2;border-color:#fecaca}
+.ratio-card.pass .ratio-box{background:#f0fdf4;border-color:#bbf7d0}
+.step-mini{display:flex;flex-direction:column;gap:5px;width:100%;padding:6px}
+.step-mini .sm{background:#fff;border:1px solid var(--line2);border-radius:6px;font-size:9.5px;text-align:center;padding:4px 2px;color:var(--text)}
+.step-mini.grid2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.dev-row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.dev-box{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px;display:flex;flex-direction:column;gap:6px;flex:1;min-width:150px}
+.dev-box .dv-cap{font-size:10.5px;color:var(--text2);line-height:1.5}
+.dev-box .dv-tag{font-size:10px;font-weight:600}
+.phone-mini{border:1px solid var(--line2);border-radius:14px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;min-height:150px}
+.tablet{border:1px solid var(--line2);border-radius:12px;overflow:hidden;background:#fff}
+.dark-pair{display:flex;gap:12px}
+.dark-panel{flex:1;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.dark-panel.now{background:#1c1e21}
+.dark-panel.ok{background:#1c1e21}
+.dark-panel .dp-label{font-size:10.5px;color:#cbd2d9}
+.svg-on-dark{border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.svg-on-dark.transparent{background:transparent}
+.svg-on-dark.fallback{background:#f5f7fa}
+.svg-on-dark .so-row{border-radius:6px;font-size:9.5px;text-align:center;padding:5px 4px;line-height:1.4}
+.tick{font-weight:700}
+.tick.no{color:#f87171}
+.tick.yes{color:#34d399}
+
+/* v9 策略隐藏格 */
+.setting-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:10px}
+.setting-card .row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--text)}
+.setting-card .row .val{color:var(--text2);font-size:11px}
+.row.hidden-row{opacity:.35}
+.row.hidden-row .val{color:var(--disabled)}
+.hidden-tag{font-size:9.5px;border-radius:5px;background:#f0f2f5;color:var(--text3);padding:1px 7px}
+.keep-tag{font-size:9.5px;border-radius:5px;background:var(--brand-bg);color:var(--brand-d);padding:1px 7px}
+.switch{width:34px;height:18px;border-radius:10px;background:#d9dce1;position:relative;display:inline-block}
+.switch.on{background:var(--brand)}
+.switch.on::after{content:'';position:absolute;left:18px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.switch::after{content:'';position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff}
+.select-mock{font-size:11px;border:1px solid var(--line2);border-radius:7px;padding:4px 10px;color:var(--text2);background:#fff}
+
+/* 状态态格 */
+.status-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:10px}
+.status-card .st-title{font-size:12.5px;font-weight:600}
+.status-card .st-actions{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<h1>SVG 教学图解 · 消息操作条与双层制卡 mockup v9</h1>
+<p class="sub">
+<b>v9 修订（Owner 反馈，独立审核中）</b>：① SVG 随卡入库（对话 / 会话两链路，单图 / 多图归属与来源关联）；② 成卡入口收口——多选成卡 / 一键存卡<b>置灰可见、不可点（disabled）</b>，自动 / 半自动 / 手动策略选择入口<b>只藏 UI、规则与 KV 保留</b>；③ 图解标题行三图标 全屏图标 ↻ 🗑、全屏双入口；④ 候选卡大框 auto-grow 版式、追问 / 拆分展开态、底部批量区；⑤ 复习卡多图竖排（text → SVGs → 来源引用）；⑥ 比例下限固化 0.35；深色兜底、跨设备等比沿用既有口径。
+</p>
+<div class="grid">
+
+  <!-- 1. 现状 · 消息下排 -->
+  <div class="col">
+    <span class="tag">现状 · 消息下排 390px</span>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="topbar"><span class="tt">MCP 模型上下文协议</span><span class="ti">🗄　⊕</span></div>
+      <div class="chat-scroll">
+        <div class="msg-text">MCP 是 AI 应用与外部数据源、工具之间统一的连接方式，可理解为 AI 世界的“USB 接口”。</div>
+        <div class="actionbar">
+          <div class="action"><span>✓</span><span class="alabel">多选成卡</span></div>
+          <div class="action"><span>⧉</span><span class="alabel">复制</span></div>
+          <div class="action"><span>🔊</span><span class="alabel">朗读</span></div>
+          <div class="action"><span>▤</span><span class="alabel">存为卡片</span></div>
+          <div class="action"><span>▦</span><span class="alabel">对话成卡</span></div>
+          <div class="action"><span>◈</span><span class="alabel">生成图解</span></div>
+          <div class="action"><span>↻</span><span class="alabel">重新生成</span></div>
+        </div>
+        <div class="svg-card">
+          <div class="chead"><span class="ct">◈ 教学图解</span><span class="cicons">↻　🗑</span></div>
+          <div class="cropped">
+            <div class="bleed top">MCP：模型上下文协议 · AI 世界的“USB 接口”</div>
+            <div class="diagram"><div class="dcols">
+              <div class="dcol blue"><div class="dh">AI 应用</div><div class="drow">LLM / Agent</div></div>
+              <div class="dcol yellow"><div class="dh">MCP</div><div class="drow">统一连接</div></div>
+              <div class="dcol blue"><div class="dh">外部能力</div><div class="drow">数据源/工具</div></div>
+            </div></div>
+            <div class="bleed bottom">MCP 解决什么？让 AI 标准化连接外部数据与工具……</div>
+          </div>
+          <div class="filter-tag">仅安全过滤（未启用审查循环）</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ann">现状下排 7 钮并列：✓ 多选成卡、⧉ 复制、🔊 朗读、▤ 存为卡片、▦ 对话成卡、◈ 生成图解、↻ 重新生成；顶栏右上 🗄 会话成卡。图解被固定高度裁切、正文透叠、右侧出界。</div>
+  </div>
+
+  <!-- 2. 方案 · 消息下排 -->
+  <div class="col">
+    <span class="tag new">方案 · 消息下排 390px</span>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="topbar"><span class="tt">MCP 模型上下文协议</span><span class="ti"><span title="会话成卡（整会话）">🗄</span><span>⊕</span></span></div>
+      <div class="chat-scroll">
+        <div class="msg-text">MCP 是 AI 应用与外部数据源、工具之间统一的连接方式，可理解为 AI 世界的“USB 接口”。</div>
+        <div class="actionbar">
+          <div class="action keep"><span>⧉</span><span class="alabel">复制</span></div>
+          <div class="action keep"><span>🔊</span><span class="alabel">朗读</span></div>
+          <div class="action keep"><span>▦</span><span class="alabel">对话成卡</span></div>
+          <div class="action keep"><span>◈</span><span class="alabel">生成图解</span></div>
+          <div class="action keep"><span>↻</span><span class="alabel">重新生成</span></div>
+          <div class="action off"><span>✓</span><span class="alabel">多选成卡</span></div>
+          <div class="action off"><span>▤</span><span class="alabel">存为卡片</span></div>
+        </div>
+        <div class="svg-card">
+          <div class="chead"><span class="ct">◈ 教学图解</span><span class="cicons"><span title="全屏查看" class="ic-fs"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span><span title="重新生成图解">↻</span><span title="删除图解">🗑</span></span></div>
+          <div class="diagram">
+            <div class="dtitle">MCP：模型上下文协议</div>
+            <div class="dsub">AI 世界的“USB 接口”</div>
+            <div class="dcols">
+              <div class="dcol blue"><div class="dh">AI 应用</div><div class="drow">LLM / Agent</div><div class="drow">工具调用 · 发起请求</div></div>
+              <div class="dcol yellow"><div class="dh">MCP</div><div class="drow">统一连接方式</div><div class="drow">开放标准 · 协议调度</div></div>
+              <div class="dcol blue"><div class="dh">外部能力</div><div class="drow">数据源 / 工具</div><div class="drow">RAG / 检索 · 调用</div></div>
+            </div>
+          </div>
+          <div class="filter-tag">仅安全过滤（未启用审查循环）</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ann blue"><b>保留</b>：⧉ 复制、🔊 朗读、▦ 对话成卡（本轮·带本条 SVG）、◈ 生成图解、↻ 重新生成；顶栏右上 🗄 会话成卡。<b>置灰可见、不可点（disabled）</b>：✓ 多选成卡、▤ 一键存为卡片；代码与 i18n key 不删。标题行三图标：全屏图标、↻ 重生成、🗑 删除；「仅安全过滤」提示保留。</div>
+  </div>
+
+  <!-- 3. 两个制卡入口对照 -->
+  <div class="col">
+    <span class="tag new">方案 · 两个制卡入口对照 390px</span>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="topbar"><span class="tt">MCP 模型上下文协议</span><span class="ti"><span title="会话成卡（整会话）">🗄</span><span>⊕</span></span></div>
+      <div class="chat-scroll">
+        <div class="cand-big" style="border-color:#bcd8f5">
+          <span class="badge info">顶栏右上 · 🗄 会话成卡</span>
+          <div class="q" style="font-size:13px;line-height:1.5">范围：<b>整个会话</b>，含全部消息、多轮问答；多条消息各自的 SVG 一并纳入。</div>
+          <div class="a" style="font-size:12px;color:var(--text2);line-height:1.5">打开 SessionCardingPanel：修订日志 / 新候选 / 受保护修改 / 相关旧卡 + 成卡指令区。</div>
+        </div>
+        <div class="msg-text">MCP 是 AI 应用与外部数据源、工具之间统一的连接方式……</div>
+        <div class="cand-big" style="border-color:#bbf7d0">
+          <span class="badge" style="background:#f0fdf4;color:#166534;border-color:#bbf7d0">下排 · ▦ 对话成卡</span>
+          <div class="q" style="font-size:13px;line-height:1.5">范围：<b>本轮 / 本条回复</b>，AI 分析后可出多卡或单卡；本条 SVG 随卡带上。</div>
+          <div class="a" style="font-size:12px;color:var(--text2);line-height:1.5">打开 InteractiveCardPanel：候选逐项确认 / 编辑 / 丢弃 / 合并 / 拆分 / 换题型 / 追问后定稿入库。</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ann blue">两者并列存在、范围不同：🗄 会话成卡 = 整会话汇总；▦ 对话成卡 = 本轮收口。下排对话成卡不扫历史消息，顶栏会话成卡不替代单轮精修。</div>
+  </div>
+
+  <!-- 4. 现状 · 候选卡小框 -->
+  <div class="col">
+    <span class="tag">现状 · 候选卡小框内滚动 390px</span>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="chat-scroll">
+        <div class="cand-old">
+          <div class="o-head"><span>☑ 知识点 · MCP 定位</span><span class="kind-pill">问答</span></div>
+          <div class="o-front">MCP 是什么？在 AI 应用与外部能力之间起什么作用？</div>
+          <div class="o-back">定位：统一连接方式，类似 USB 接口；价值：标准化调用外部能力，减少定制集成……</div>
+          <div class="o-quote">引用：本轮回复第 2 段</div>
+        </div>
+        <div class="cand-old">
+          <div class="o-head"><span>☑ 知识点 · 外部能力形态</span><span class="kind-pill">问答</span></div>
+          <div class="o-front">MCP 的三类外部能力典型形态？</div>
+          <div class="o-back">数据源 / 工具、RAG 检索、外部 API 调用……</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ann">现状：正面单行、背面固定 3 行 textarea，问题和答案都挤在小框里，超出部分在框内滚动；背景引用、SVG、来源没有独立位置，窄屏尤其拥挤；定稿后卡背不带图。</div>
+  </div>
+
+  <!-- 5. 方案 · 对话成卡面板（含追问展开 + 勾选 + 底部批量区） -->
+  <div class="col">
+    <span class="tag new">方案 · 对话成卡面板（本轮·大框滚动） 390px</span>
+    <div class="phone tall"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="chat-scroll"><div class="msg-text">MCP 模型上下文协议……</div></div>
+      <div class="mask"></div>
+      <div class="sheet">
+        <div class="mtop"><b>对话成卡</b><span class="meta">本轮回复 · 可多卡 / 单卡</span><span class="x">✕</span></div>
+        <div class="body">
+          <div class="cand-big">
+            <div class="chead"><span class="cpoint">☑ MCP 定位与作用</span><span class="kind-pill">问答</span></div>
+            <div class="front-box">
+              <span class="flabel">正面 · 问题（auto-grow 可编辑）</span>
+              <div class="edit-box">MCP 是什么？它在 AI 应用与外部数据源、工具之间起什么作用？</div>
+              <div class="bg-info">
+                <div class="blabel">背景信息（quote · 只读）</div>
+                本轮上下文：已讨论 LLM、工具调用、RAG、Agent 等概念；用户正在整理 AI 应用接入外部能力的方式。
+              </div>
+            </div>
+            <div class="back-flow">
+              <span class="blabel">背面 · 答案（auto-grow 可编辑）</span>
+              <div class="edit-box back">定位：AI 应用与外部数据源、工具之间的统一连接方式，类似 AI 世界的“USB 接口”；价值：标准化调用外部能力，减少大量定制开发的集成难题。</div>
+              <div class="cp-svg">
+                <span class="cs-tag">本条教学图解 · raw-svg 视图块，随快照入库</span>
+                <div class="mini"><div class="mc blue">AI 应用</div><div class="mc yellow">MCP</div><div class="mc blue">外部能力</div></div>
+                <label class="svg-check"><input type="checkbox" checked> 附带本条图解（默认勾选，可取消）</label>
+              </div>
+              <div class="source">
+                <span class="slabel">来源引用</span>
+                本轮回复正文 · 第 2 段；引用对话第 3 轮。
+              </div>
+            </div>
+            <div class="act-row"><span class="mini-btn">丢弃</span><span class="mini-btn">拆分</span><span class="mini-btn">追问</span></div>
+            <!-- 追问展开态 -->
+            <div class="expand-box">
+              <span class="cs-tag" style="color:var(--brand-d);font-weight:600">追问（已展开）· 历史轮次 + 输入框</span>
+              <div class="ehist">
+                <div class="hitem"><b>第 1 轮追问：</b>再举一个 MCP 与传统接口对接的例子。</div>
+                <div class="hitem"><b>第 1 轮结果：</b>补充了 OAuth 工具鉴权与 MCP 资源 URI 的对照示例。</div>
+              </div>
+              <div class="einput">继续追问：想补充或调整的知识点…</div>
+              <span class="ehint">追问轮数已用 1/上限；达上限后不再开放新追问。</span>
+              <div class="eactions">
+                <span class="mini-btn" style="border-color:var(--line2);background:#fff">取消</span>
+                <button class="btn pri" style="height:30px;font-size:12px">提交追问</button>
+              </div>
+            </div>
+          </div>
+          <div class="cand-big">
+            <div class="chead"><span class="cpoint">☑ 外部能力典型形态</span><span class="kind-pill">问答</span></div>
+            <div class="front-box">
+              <span class="flabel">正面 · 问题（auto-grow 可编辑）</span>
+              <div class="edit-box">MCP 的三类外部能力典型形态？</div>
+            </div>
+            <div class="back-flow">
+              <span class="blabel">背面 · 答案（auto-grow 可编辑）</span>
+              <div class="edit-box back">数据源 / 工具、RAG 检索、外部 API 调用三类。</div>
+              <label class="svg-check"><input type="checkbox"> 附带本条图解（纯文字卡可取消，不带图）</label>
+            </div>
+          </div>
+        </div>
+        <div class="composer-bar">
+          <div class="cinput">补充成卡指令（可选）：想记什么，或如何调整卡片…</div>
+          <div class="crow"><span class="mic">🎙</span><span class="send-btn">↑</span></div>
+        </div>
+        <div class="foot">
+          <button class="btn out merge" disabled>合并所选（勾选 ≥2 可用）</button>
+          <button class="btn out">取消</button>
+          <button class="btn pri">确认入库（2）</button>
+        </div>
+      </div>
+    </div></div>
+    <div class="ann blue">大框页面滚动：正面问题、背面答案均为 auto-grow 可编辑 text，高度随内容撑开、不锁行高；背景 quote 同区只读。「附带本条图解」默认勾选，纯文字卡可取消。追问展开面板含历史轮次、输入框、轮数上限提示；底部：合并所选（≥2 可用）+ 取消 + 确认入库（N）。面板 body 可滚动，composer 与底部批量区固定在下方、不遮挡候选卡。</div>
+  </div>
+
+  <!-- 6. 方案 · 会话成卡面板（多轮 + 多图归属） -->
+  <div class="col">
+    <span class="tag new">方案 · 会话成卡面板（整会话·多图归属） 390px</span>
+    <div class="phone tall"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="chat-scroll"><div class="msg-text">MCP 模型上下文协议……</div></div>
+      <div class="mask"></div>
+      <div class="sheet">
+        <div class="mtop"><b>会话成卡</b><span class="meta">整会话 · 全部消息 · 各轮 SVG</span><span class="x">✕</span></div>
+        <div class="body">
+          <div class="turn">
+            <span class="ts">第 1 轮</span>
+            <div class="q">Q：什么是 LLM 的工具调用？</div>
+            <div class="a">A：模型按约定格式产出调用指令，由外部执行后回填结果。</div>
+            <div class="cp-svg"><span class="cs-tag">本轮 SVG · raw-svg 块</span><div class="mini"><div class="mc blue">模型</div><div class="mc yellow">工具调用</div><div class="mc blue">外部执行</div></div></div>
+          </div>
+          <div class="turn">
+            <span class="ts">第 2 轮</span>
+            <div class="q">Q：MCP 在 AI 应用与外部能力之间起什么作用？</div>
+            <div class="a">A：统一连接方式、开放标准、协议调度，减少定制集成。</div>
+            <div class="cp-svg"><span class="cs-tag">本轮 SVG · raw-svg 块</span><div class="mini"><div class="mc blue">AI 应用</div><div class="mc yellow">MCP</div><div class="mc blue">外部能力</div></div></div>
+          </div>
+          <div class="cand-big">
+            <div class="chead"><span class="cpoint">☑ 整会话候选 · 2 张</span><span class="badge info">未入库</span></div>
+            <div class="front-box">
+              <span class="flabel">正面 · 问题（auto-grow 可编辑）</span>
+              <div class="edit-box">工具调用与 MCP 分别解决什么问题？二者是什么关系？</div>
+              <div class="bg-info"><div class="blabel">背景信息（quote · 只读）</div>汇总第 1、2 轮：先讲工具调用，再引出 MCP 作为标准化连接层。最小必要背景，不灌对话原文。</div>
+            </div>
+            <div class="back-flow">
+              <span class="blabel">背面 · 答案（auto-grow 可编辑）</span>
+              <div class="edit-box back">工具调用是模型单次发起的能力请求；MCP 把这类连接标准化，统一 AI 应用与外部数据源、工具的对接方式。</div>
+              <div class="cp-svg">
+                <span class="cs-tag">跨多轮综合卡 · 将带 2 张图（第 1、2 轮，按轮次顺序）</span>
+                <div class="mini"><div class="mc blue">① 工具调用</div><div class="mc yellow">② MCP 连接</div></div>
+                <label class="svg-check"><input type="checkbox" checked> 附带这 2 张图解（可取消单卡配图）</label>
+              </div>
+              <div class="source"><span class="slabel">来源引用</span>主锚点：主要来源轮（第 2 轮）；sourceRefs 记录第 1、2 轮全部 user / assistant 消息；各轮 SVG 随块保留。</div>
+            </div>
+          </div>
+        </div>
+        <div class="composer-bar">
+          <div class="cinput">成卡指令：描述这次想记什么，或如何调整卡片…（不是继续聊天）</div>
+          <div class="crow"><span class="mic">🎙</span><span class="send-btn">↑</span></div>
+        </div>
+        <div class="foot"><button class="btn out">取消</button><button class="btn pri">确认入库（2）</button></div>
+      </div>
+    </div></div>
+    <div class="ann blue">单轮来源卡带来源轮 SVG；跨多轮综合卡默认带主要来源轮 SVG，跨多轮图解则按轮次顺序附各轮 SVG，并在面板标注「将带 N 张图」、可取消。主锚点填主要来源轮；sourceRefs 记录全部所涉轮次 messageId，不只依赖模型 sourceMessageIds。会话成卡 kind 保持 qa/cloze，不放开 diagram。</div>
+  </div>
+
+  <!-- 7. 删除图解确认 -->
+  <div class="col">
+    <span class="tag new">方案 · 删除图解确认 390px</span>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="chat-scroll">
+        <div class="msg-text">MCP 是 AI 应用与外部数据源、工具之间统一的连接方式……</div>
+        <div class="svg-card">
+          <div class="chead"><span class="ct">◈ 教学图解</span><span class="cicons"><span title="全屏查看" class="ic-fs"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span><span title="重新生成图解">↻</span><span title="删除图解">🗑</span></span></div>
+          <div class="diagram"><div class="dtitle">MCP：模型上下文协议</div><div class="dcols">
+            <div class="dcol blue"><div class="dh">AI 应用</div><div class="drow">LLM / Agent</div></div>
+            <div class="dcol yellow"><div class="dh">MCP</div><div class="drow">统一连接</div></div>
+            <div class="dcol blue"><div class="dh">外部能力</div><div class="drow">数据源/工具</div></div>
+          </div></div>
+        </div>
+      </div>
+      <div class="mask"></div>
+      <div class="modal">
+        <div class="mtitle">教学图解</div>
+        <div class="mbody">删除这张教学图解？</div>
+        <div class="mfoot"><button class="btn out">取消</button><button class="btn pri">删除</button></div>
+      </div>
+    </div></div>
+    <div class="ann blue">点标题行 🗑 弹确认框：标题「教学图解」、正文「删除这张教学图解？」，取消关闭、删除仅移除本条消息图解并持久化，不删对话正文；重生成图解同样走确认弹窗。已入库卡内快照图不受原图解删除 / 重生成影响（快照隔离）。</div>
+  </div>
+
+  <!-- 8. 全屏查看层 -->
+  <div class="col">
+    <span class="tag new">方案 · 全屏查看层 390px</span>
+    <div class="phone"><div class="screen">
+      <div class="statusbar" style="color:#fff"><span>9:41</span><span>●●●</span></div>
+      <div class="fullscreen">
+        <div class=" fs-top"><span class="back">←</span><span></span></div>
+        <div class="fs-body">
+          <div class="diagram">
+            <div class="dtitle">MCP：模型上下文协议</div>
+            <div class="dcols">
+              <div class="dcol blue"><div class="dh">AI 应用</div><div class="drow">LLM / Agent</div></div>
+              <div class="dcol yellow"><div class="dh">MCP</div><div class="drow">统一连接 · 调度</div></div>
+              <div class="dcol blue"><div class="dh">外部能力</div><div class="drow">数据源 / 工具</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="drag-hint">可拖动平移 · 双击放大/还原</div>
+        <div class="fs-zoom">
+          <div class="zbtn">−</div><div class="zlabel">适应宽度</div><div class="zbtn">＋</div><div class="zbtn" title="重置缩放">⟳</div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ann blue">双入口：点图解展示区，或点标题行 全屏图标，均进满屏层。← 返回；缩放条 −／适应宽度／＋／⟳ 重置缩放（⟳ 与卡片标题行 ↻ 重生成图解语义不同，两者都留）；拖动平移、双击还原。无下载、无代码切换、无复制源码；缩放为外壳 CSS transform，双指捏合列后续。</div>
+  </div>
+
+  <!-- 9. 复习卡多图竖排 -->
+  <div class="col">
+    <span class="tag new">方案 · 复习卡片 · 窄屏竖版多图 390px</span>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><span>●●●</span></div>
+      <div class="chat-scroll">
+        <div class="review-card">
+          <div class="rfront">二分查找的循环不变量是什么？</div>
+          <div class="rback">
+            <div class="rtext">① 答案文字：每次折半后，目标值若存在必落在当前区间内；循环维持「左边界 ≤ 候选 ≤ 右边界」这一不变量。</div>
+            <div class="vcol">
+              <div class="vrow"><div class="vh">教学图解 ① · 区间收缩</div><div class="vb">mid 与目标比较，舍弃不含目标的一半；只保留可能命中的一侧。</div></div>
+              <div class="vrow"><div class="vh">教学图解 ② · 不变量维持</div><div class="vb">更新 lo / hi 后，候选仍落在当前区间内，不变量不被破坏。</div></div>
+              <div class="vrow warn"><div class="vh">教学图解 ③ · 易错点</div><div class="vb">边界更新时 ±1 写错、漏掉空区间判断，会导致死循环或漏解。</div></div>
+            </div>
+            <div class="source"><span class="slabel">来源引用</span>第 1、2 轮回复正文摘录；CardWebSources 网页来源列于此。</div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <div class="ann blue">复习卡背面顺序：<b>答案文字 backText → 全部教学图解（纵向排列）→ 来源引用</b>。`find` 改 `filter`，一张卡 N 张 raw-svg 块按序全显示，不再只取第一张。放开高度上限随内容竖滚、不压字；<b>复习卡不设全屏入口</b>，阅读靠竖向滚动。apkg 导出走 media_N.svg 通道不变。</div>
+  </div>
+
+  <!-- 10. 桌面端 -->
+  <div class="col" style="flex:1;min-width:600px">
+    <span class="tag new">桌面端 · 消息 + 双层入口 ≥640px</span>
+    <div class="desk">
+      <div class="mhead"><b>MCP 模型上下文协议</b><span class="cap">🗄 会话成卡（整会话）</span></div>
+      <div class="body">
+        <div class="msg-text">MCP 是 AI 应用与外部数据源、工具之间统一的连接方式，可理解为 AI 世界的“USB 接口”，让模型标准化地调用外部能力。</div>
+        <div class="actionbar">
+          <div class="action keep"><span>⧉</span><span class="alabel">复制</span></div>
+          <div class="action keep"><span>🔊</span><span class="alabel">朗读</span></div>
+          <div class="action keep"><span>▦</span><span class="alabel">对话成卡</span></div>
+          <div class="action keep"><span>◈</span><span class="alabel">生成图解</span></div>
+          <div class="action keep"><span>↻</span><span class="alabel">重新生成</span></div>
+          <div class="action off"><span>✓</span><span class="alabel">多选成卡</span></div>
+          <div class="action off"><span>▤</span><span class="alabel">存为卡片</span></div>
+        </div>
+        <div class="svg-card">
+          <div class="chead"><span class="ct">◈ 教学图解</span><span class="cicons"><span title="全屏查看" class="ic-fs"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></span><span title="重新生成图解">↻</span><span title="删除图解">🗑</span></span></div>
+          <div class="diagram">
+            <div class="dtitle">MCP：模型上下文协议</div>
+            <div class="dcols" style="max-width:560px;margin:0 auto">
+              <div class="dcol blue"><div class="dh">AI 应用</div><div class="drow">LLM / Agent</div><div class="drow">工具调用 · 发起请求</div></div>
+              <div class="dcol yellow"><div class="dh">MCP</div><div class="drow">统一连接方式</div><div class="drow">开放标准 · 协议调度</div></div>
+              <div class="dcol blue"><div class="dh">外部能力</div><div class="drow">数据源 / 工具</div><div class="drow">RAG / 检索 · 调用</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ann blue">桌面端同一套 DOM：下排复制 / 朗读 / 对话成卡 / 生成图解 / 重新生成保留，多选成卡 / 一键存卡置灰可见；标题行 全屏图标 ↻ 🗑；顶栏 🗄 会话成卡。候选卡大框页面滚动范式与移动端一致，断点只调列宽与字号。</div>
+  </div>
+
+  <!-- 11. 比例对比 -->
+  <div class="col">
+    <span class="tag new">方案 · viewBox 竖长比例对比 390px</span>
+    <div class="ratio-wrap">
+      <div class="ratio-card">
+        <div class="ratio-box" style="width:96px;height:150px"><div class="step-mini grid2"><div class="sm">① 收缩</div><div class="sm">② 维持</div><div class="sm">③ 终止</div><div class="sm">④ 易错</div></div></div>
+        <div class="rc-meta">
+          <span class="rc-title">现状下限 0.5（高:宽 = 2:1）</span>
+          <span class="rc-sub">探针现口径 0.5–2.4；ratio = 宽/高。四步只能压成两栏两行，格子偏矮、层级被挤。再窄会被判「极端细长」<b>打回重生成</b>。</span>
+        </div>
+      </div>
+      <div class="ratio-card pass">
+        <div class="ratio-box" style="width:70px;height:188px"><div class="step-mini"><div class="sm">① 收缩</div><div class="sm">② 维持</div><div class="sm">③ 终止</div><div class="sm">④ 易错</div></div></div>
+        <div class="rc-meta">
+          <span class="rc-title">固化下限 0.35（高:宽 ≈ 2.86:1）✓</span>
+          <span class="rc-sub">允许竖长单列分步图通过探针；手机从上滑到下，步骤顺序顺、每步有展开空间。MIN_RATIO 同步下调；生成侧模板（svgPrompt）与打回提示区间一并更新。</span>
+        </div>
+      </div>
+      <div class="ratio-card bad">
+        <div class="ratio-box" style="width:56px;height:188px"><div class="step-mini"><div class="sm">①</div><div class="sm">②</div><div class="sm">③</div><div class="sm">④</div></div></div>
+        <div class="rc-meta">
+          <span class="rc-title">再窄到 0.28（高:宽 ≈ 3.6:1）✕ 不建议</span>
+          <span class="rc-sub">过窄：平板 / 电脑宽屏等比缩放后两侧留白过大、文字被压挤。放宽有边界，不到这里。</span>
+        </div>
+      </div>
+    </div>
+    <div class="ann blue"><b>固化口径</b>：MIN_RATIO=0.35、MAX_RATIO=2.4 不变。离屏越界 / 叠字探针放二期（现有字号探针 ≥10px + 比例硬检查保留），理由见 spec §4.14。</div>
+  </div>
+
+  <!-- 12. 跨设备 -->
+  <div class="col">
+    <span class="tag new">方案 · 复习卡跨设备自适应评估 390px</span>
+    <div class="dev-row">
+      <div class="dev-box">
+        <span class="dv-tag">手机 · 本版落地</span>
+        <div class="phone-mini"><div class="review-card" style="border:none;border-radius:0"><div class="rfront" style="font-size:13px">二分查找的循环不变量？</div><div class="rback" style="padding:10px"><div class="rtext" style="font-size:11px">维持「左边界 ≤ 候选 ≤ 右边界」。</div><div class="vcol"><div class="vrow"><div class="vh" style="font-size:10px">① 区间收缩</div><div class="vb" style="font-size:9.5px">舍弃不含目标的一半</div></div><div class="vrow"><div class="vh" style="font-size:10px">② 不变量维持</div><div class="vb" style="font-size:9.5px">候选仍落在当前区间</div></div><div class="vrow warn"><div class="vh" style="font-size:10px">④ 易错点</div><div class="vb" style="font-size:9.5px">边界 ±1 写错易死循环</div></div></div></div></div></div>
+        <span class="dv-cap"><b>不加全屏入口</b>；入库即竖向可滚动，方便阅读。</span>
+      </div>
+      <div class="dev-box">
+        <span class="dv-tag" style="color:var(--brand-d)">平板横屏 · 等比缩放</span>
+        <div class="tablet" style="padding:14px;background:#f2f4f7;display:flex;justify-content:center"><div class="ratio-box" style="width:110px;height:150px;background:#fff;border-color:#e5e7eb"><div class="step-mini"><div class="sm">① 收缩</div><div class="sm">② 维持</div><div class="sm">③ 终止</div></div></div></div>
+        <span class="dv-cap"><b>可直接实现</b>：SVG 矢量 + viewBox，容器变宽整体等比放大、不变形；两侧留浅灰空白。</span>
+      </div>
+      <div class="dev-box">
+        <span class="dv-tag" style="color:#b25e00">电脑宽屏 · 布局重排（二期）</span>
+        <div class="tablet" style="padding:14px;background:#fff"><div class="step-mini grid2" style="padding:0"><div class="sm">① 收缩</div><div class="sm">② 维持</div><div class="sm">③ 终止</div><div class="sm">④ 易错</div></div></div>
+        <span class="dv-cap"><b>纯 SVG 做不到自动重排</b>：要宽屏自动换版式，需外壳 HTML 媒体查询切栏，或生成侧另出横版——列二期。</span>
+      </div>
+    </div>
+    <div class="ann blue"><b>结论</b>：本版复习卡不做全屏入口，制卡时就优化成竖向可滚动；<b>大小自适应</b>（矢量随屏幕等比缩放）能实现；<b>比例自适应并重排布局</b>（窄屏单列 ↔ 宽屏多栏）不能靠 SVG 自身完成，需外壳响应式或横版配套，放二期。</div>
+  </div>
+
+  <!-- 13. 深色兜底 -->
+  <div class="col">
+    <span class="tag new">方案 · 深色模式浅色兜底 390px</span>
+    <div class="dark-pair">
+      <div class="dark-panel now">
+        <span class="dp-label"><span class="tick no">✕</span> 现状 · 透明底透深背景</span>
+        <div class="svg-on-dark transparent">
+          <div class="so-row" style="background:#3a3f47;color:#9aa1ab">① 区间收缩 · 浅灰线条压在深底上</div>
+          <div class="so-row" style="background:#3a3f47;color:#9aa1ab">② 不变量维持 · 对比偏低、发虚</div>
+          <div class="so-row" style="background:#3a3f47;color:#9aa1ab">④ 易错点 · 浅色填充看不清</div>
+        </div>
+        <span class="dp-label" style="font-size:10px">SVG 透明底 → 深色背景透出，浅色描边 / 填充对比不足。</span>
+      </div>
+      <div class="dark-panel ok">
+        <span class="dp-label"><span class="tick yes">✓</span> 方案 · 浅色底兜底</span>
+        <div class="svg-on-dark fallback">
+          <div class="so-row" style="background:#eff6ff;color:#1e3a8a">① 区间收缩 · 线条在浅底上清晰</div>
+          <div class="so-row" style="background:#eff6ff;color:#1e3a8a">② 不变量维持 · 对比充足</div>
+          <div class="so-row" style="background:#fffbeb;color:#92400e">④ 易错点 · 填充可辨</div>
+        </div>
+        <span class="dp-label" style="font-size:10px">SafeSvg 容器给浅色背景兜底，与主题解耦；不改 SVG 内部颜色。</span>
+      </div>
+    </div>
+    <div class="ann blue">已拍板：深色模式下 SVG 卡片加浅色（白 / 浅灰）底兜底，避免透明底透出深色背景导致浅色线条、填充看不清。改动落在外壳容器背景，不动 SVG 源码与安全白名单；覆盖聊天下图解卡、复习卡、候选卡预览三处 SafeSvg 实例。</div>
+  </div>
+
+  <!-- 14. 策略入口隐藏 -->
+  <div class="col">
+    <span class="tag new">方案 · 策略入口只藏 UI（规则 / KV 保留） 390px</span>
+    <div class="setting-card">
+      <div class="sec-label">全局设置 · CardsPolicySetting</div>
+      <div class="row keep-row">
+        <span>启用记忆卡片（总开关 cardsEnabled）</span>
+        <span class="switch on"></span>
+      </div>
+      <div class="row hidden-row">
+        <span>允许自动成卡（autoMemoryEnabled）</span>
+        <span class="hidden-tag">本版隐藏</span>
+      </div>
+      <div class="row hidden-row">
+        <span>允许手动存为卡片（manualCardAllowed）</span>
+        <span class="hidden-tag">本版隐藏</span>
+      </div>
+      <div class="row hidden-row">
+        <span>默认模式（defaultStrategy）</span>
+        <span class="hidden-tag">本版隐藏</span>
+      </div>
+    </div>
+    <div class="setting-card">
+      <div class="sec-label">卡片面板头部 · CardsPanel</div>
+      <div class="row hidden-row">
+        <span>会话策略下拉（inherit/off/manual/semi-auto/auto）</span>
+        <span class="hidden-tag">本版隐藏</span>
+      </div>
+      <div class="row keep-row">
+        <span>卡组形态（连续组 / 独立卡）</span>
+        <span class="keep-tag">保留</span>
+      </div>
+    </div>
+    <div class="ann blue">硬边界：<b>不</b>通过关 `manualCardAllowed` 或改 `capability.manual` 来藏入口——该许可位同时控制下排「对话成卡」与顶栏「会话成卡」，关许可位会连带干掉两个保留入口。只隐藏策略选择 UI；底层规则代码、已有 KV 策略值保留不擦除；i18n key 不删。后续是否全面取消自动 / 半自动 / 手动策略，列为后续评估项。</div>
+  </div>
+
+  <!-- 15. 非 done 态 -->
+  <div class="col">
+    <span class="tag new">方案 · 图解非 done 态按钮保留 390px</span>
+    <div class="status-card">
+      <div class="st-title">generating / reviewing / revising（在途）</div>
+      <div class="status" style="font-size:11px;color:var(--text2)">图解生成 / 审查 / 修改中；旧版已审 done 图按降透明度同屏展示。</div>
+      <div class="st-actions"><button class="btn out" style="height:30px;font-size:12px">■ 停止（svgActionCancel）</button></div>
+    </div>
+    <div class="status-card">
+      <div class="st-title">failed（失败）</div>
+      <div class="status" style="font-size:11px;color:var(--text2)">保留草稿重审 / 丢弃重生成 两按钮保留；无草稿时主按钮为重新生成。</div>
+      <div class="st-actions">
+        <button class="btn out" style="height:30px;font-size:12px">保留草稿重审</button>
+        <button class="btn out" style="height:30px;font-size:12px">丢弃重生成</button>
+      </div>
+    </div>
+    <div class="status-card">
+      <div class="st-title">done（已放行）</div>
+      <div class="status" style="font-size:11px;color:var(--text2)">标题行 全屏图标 ↻ 🗑；图解下方保留「仅安全过滤（未启用审查循环）」提示（filterOnly）。</div>
+    </div>
+    <div class="ann blue">各状态按钮沿用现有 i18n key 与动作：`svgActionCancel` / `svgActionRetryReviewKeepDraft` / `svgActionDiscardAndRegenerate` / `svgActionRegenerate`；未放行态图解不进卡快照。</div>
+  </div>
+
+</div>
+<div class="legend" style="margin-top:26px">
+  <span><i style="background:#fde8e8"></i>现状</span>
+  <span><i style="background:#e6f4ff"></i>方案</span>
+  <span><i style="background:#c3c9d1"></i>置灰 disabled / 隐藏入口</span>
+  <span style="color:var(--text3)">复用件：SafeSvg 守卫 + DOMPurify 净化、showToast、IconButton/IconTooltip、InteractiveCardPanel / SessionCardingPanel 现有候选-入库范式；token 沿用 --dsw-*。</span>
+</div>
+<p class="note">
+<b>本版保留</b>：⧉ 复制、🔊 朗读、▦ 对话成卡（本轮，多卡/单卡，带本条 SVG）、◈ 生成图解、↻ 重新生成；顶 🗄 会话成卡（整会话，多轮各自 SVG）；卡片标题行 全屏图标、↻ 重生成图解、🗑 删除（带确认弹窗）；全屏层 ⟳ 重置缩放；消息复制按钮保留。<br>
+<b>本版置灰（可见、不可点）</b>：✓ 多选成卡、▤ 一键存为卡片；代码与 key 不删，后续逐层评估是否并入对话成卡面板的单卡/多卡定稿。<br>
+<b>SVG 随卡入库（v9 核心）</b>：对话链路 `ConfirmedDraft` 增加可选 SVG 入参，`createDraftCards` 在 text 块后追加 raw-svg 块；diagram 仅在携带合法 SVG 时保留，否则降级 qa；会话链路 `sessionCardingConfirm` 同步追加 raw-svg 块，kind 保持 qa/cloze。复习页 filter 全部 raw-svg 块竖排，顺序 text → SVGs → 来源引用。<br>
+<b>归属与追溯</b>：SVG 跟产生它的 assistant 回复绑定（仅 done 态）；对话成卡默认带本条图解、可取消；会话成卡单轮带来源轮图、跨多轮按轮次顺序附图并标注图数；sourceRefs 按实际来源轮集合确定性生成，主锚点填主要来源轮；最小必要背景进正面，完整原文留 sourceRefs。<br>
+<b>快照与删除联动</b>：raw-svg 内嵌 backBlocks 快照，原图解删除 / 重生成后卡内快照仍可读；删除联动为本版新增纯函数（主锚点 + sourceRefs 全部 messageId 匹配），软删口径，覆盖全部来源 assistant 消息；现状无消息级删除联动，只有会话级 deleteCardsBySession / deleteCardsByWorkspace。<br>
+<b>幂等兼容</b>：幂等键口径不变（chat:sessionId:questionMessageId:replyMessageId:sourceHash）；SVG 文本与新增 sourceRefs messageId 集合不进 sourceHash；既有卡复用 / 复活逻辑兼容。<br>
+<b>边界</b>：不破存储块结构、apkg media_N.svg 导出与 IMG_SRC_RE 白名单、svgSanitize / DOMPurify 安全白名单；全屏 / 缩放为外壳层，不给 SVG 内部注入脚本；不做源码视图切换、下载、复制源码钮、图解独立存卡按钮；复习卡不做全屏；宽屏重排二期；策略代码不删只藏入口。<br>
+<b>v9 已固化</b>：① 比例下限 0.35、上限 2.4；② 复习卡不加全屏、入库竖向可滚动，等比缩放可实现，宽屏重排二期；③ 深色模式浅色兜底；④ 离屏越界 / 叠字探针放二期。<br>
+证据分层：纯函数（缩放状态机 / 适配计算 / 制卡快照组装 / 来源匹配 / 幂等指纹）进 Node 单测；组件交互靠无头 Chromium 探针截图；老 WebView 全屏层与缩放流畅度标「待真机验证」。
+</p>
+</body>
+</html>
