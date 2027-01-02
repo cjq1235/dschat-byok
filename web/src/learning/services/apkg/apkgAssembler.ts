@@ -10,7 +10,7 @@
  */
 
 import type { SqlitePort } from '../../ports/sqlitePort.js'
-import { writeArchive } from '../../../services/chat/history/zipWriter.js'
+import { writeArchive } from '../../../utils/zipWriter.js'
 import { csumOf, guidOf } from './apkgHash.js'
 import { startOfLocalDay } from './apkgSchedule.js'
 import type { ApkgNoteInput } from './apkgMapping.js'

@@ -204,6 +204,8 @@ const PURE_MODULES = [
   'utils/format.ts',
   'utils/id.ts',
   'utils/url.ts',
+  'utils/zipReader.ts',
+  'utils/zipWriter.ts',
   // 学习域规则层（纯函数，不碰 DOM / 网络 / 存储）；learning/storage 为适配层，不在此清单。
   'learning/services/srs.ts',
   'learning/services/blocks.ts',

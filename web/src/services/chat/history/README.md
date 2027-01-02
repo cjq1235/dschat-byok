@@ -55,7 +55,7 @@ chat_sessions/{session_id}_files/{file_id}_{file_name}  全部图片原件
 | [format.ts](./format.ts)、[schema.ts](./schema.ts)                             | 归档类型与字段校验             |
 | [toLocal.ts](./toLocal.ts)、[toArchive.ts](./toArchive.ts)                     | 归档与本地消息转换             |
 | [importArchive.ts](./importArchive.ts)、[exportArchive.ts](./exportArchive.ts) | 条目读取、暂存与归档组装       |
-| [zipReader.ts](./zipReader.ts)、[zipWriter.ts](./zipWriter.ts)                 | ZIP 读写及路径、大小、CRC 校验 |
+| [../../../utils/zipReader.ts](../../../utils/zipReader.ts)、[../../../utils/zipWriter.ts](../../../utils/zipWriter.ts) | ZIP 读写及路径、大小、CRC 校验（共享归档编解码，learning/apkg 同用） |
 | [../backup.ts](../backup.ts)                                                   | 导入导出入口与串行队列         |
 
 支持单卷 ZIP32 的 STORE / DEFLATE，导出使用 STORE。ZIP64、加密、分卷及非 UTF-8 的非 ASCII 文件名不支持；条目名统一按 NFC 比较。不另设业务大小上限，但受 ZIP32 容量和浏览器资源限制，导出会生成完整下载 Blob。

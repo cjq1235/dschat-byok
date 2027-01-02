@@ -13,7 +13,7 @@ import {
   readEntry,
   skipEntry,
   type ArchiveEntry,
-} from './zipReader.js'
+} from '../../../utils/zipReader.js'
 import { getCardPort } from '../../../learning/storage/root.js'
 import { planLearningArchive } from '../../../learning/services/archiveImport.js'
 import { LEARNING_PATHS } from '../../../learning/services/archiveMapping.js'

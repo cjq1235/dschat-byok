@@ -26,7 +26,7 @@ export const isZipFile = async (file: File) => {
   if (file.size < 4) {
     return false
   }
-  const cached = fileWindows.get(file)?.find((window) => window.start === 0)
+  const cached = fileWindows.get(file)?.find((win) => win.start === 0)
   const bytes =
     cached && cached.bytes.length >= 4
       ? cached.bytes.subarray(0, 4)
@@ -53,14 +53,14 @@ const readBytes = async (file: File, start: number, length: number) => {
   }
   const windows = fileWindows.get(file) ?? []
   const cached = windows.find(
-    (window) => start >= window.start && start <= window.start + window.bytes.length
+    (win) => start >= win.start && start <= win.start + win.bytes.length
   )
   if (cached && cached !== windows[0]) {
     windows.reverse()
   }
   const other = cached ? windows[1] : windows[0]
-  const saveWindow = (window: ReadWindow) =>
-    fileWindows.set(file, other ? [window, other] : [window])
+  const saveWindow = (win: ReadWindow) =>
+    fileWindows.set(file, other ? [win, other] : [win])
   if (cached) {
     const cachedEnd = cached.start + cached.bytes.length
     if (start >= cached.start && start + length <= cachedEnd) {

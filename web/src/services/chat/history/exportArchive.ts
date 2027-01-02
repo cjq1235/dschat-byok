@@ -3,7 +3,7 @@ import type { Session } from '../types.js'
 import { EXPORT_FORMAT_VERSION, type Manifest, type SessionIndexEntry } from './format.js'
 import { INDEX_PATH, MANIFEST_PATH, imagePath, sessionPath } from './paths.js'
 import { toIndexEntry, toSessionFile } from './toArchive.js'
-import { writeArchive } from './zipWriter.js'
+import { writeArchive } from '../../../utils/zipWriter.js'
 import { getCardPort } from '../../../learning/storage/root.js'
 import { LEARNING_PATHS, toArchiveLearning } from '../../../learning/services/archiveMapping.js'
 
