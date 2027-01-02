@@ -6,12 +6,16 @@
  * 关闭 / 切会话销毁内存态并 abort 在途请求，迟到响应按 requestSeq 丢弃。
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
 import { Modal } from '../base/Modal.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
-import { IconChevronDownOutline14, IconChevronRightOutline14 } from '../base/icons.js'
+import {
+  IconChevronDownOutline14,
+  IconChevronRightOutline14,
+  IconSendOutline16,
+} from '../base/icons.js'
 import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
@@ -19,9 +23,11 @@ import { getReplyText } from '../../services/chat/reply.js'
 import type { Message, Session } from '../../services/chat/types.js'
 import { getCardPort } from '../../learning/storage/serviceRoot.js'
 import {
+  getInteractiveComposer,
   getSessionCardingComposer,
   getSessionCardingService,
 } from '../../learning/storage/serviceRoot.js'
+import { InteractiveComposeError } from '../../learning/ports/interactiveComposer.js'
 import { collectWebSources } from '../../learning/services/cardEvidence.js'
 import type { RoundBlock } from '../../learning/services/cardService.js'
 import { useCardsStore } from '../../learning/state/cardsStore.js'
@@ -54,6 +60,7 @@ import {
   rollbackSessionRevision,
   sessionCandidateClozeOk,
   splitSessionCandidate,
+  splitSessionCandidateByDrafts,
   SessionCardingPromptBudgetError,
   isManualTouchedCard,
   type ProtectedCardingProposal,
@@ -65,6 +72,10 @@ import {
   type SessionCardingSessionState,
 } from '../../learning/services/sessionCardingOps.js'
 import { previewClozeSlots } from '../../learning/services/interactiveCandidateOps.js'
+import { useIsMobile } from '../../app/viewport.js'
+import { useVoiceInput } from '../chatInput/useVoiceInput.js'
+import { VoiceButton } from '../chatInput/VoiceButton.js'
+import { ensureApiKey } from '../settings/settingsDialogState.js'
 import styles from './SessionCardingPanel.module.css'
 
 const idFactories: SessionCardingIdFactories = {
@@ -187,9 +198,43 @@ export function SessionCardingPanel({
   const [confirmClose, setConfirmClose] = useState(false)
   const [splitFor, setSplitFor] = useState<string | null>(null)
   const [splitText, setSplitText] = useState('')
+  const [splitBusy, setSplitBusy] = useState(false)
+  const [splitError, setSplitError] = useState('')
+  const splitBoxRef = useRef<HTMLDivElement>(null)
   const [expandedOld, setExpandedOld] = useState<Set<string>>(new Set())
   const [historyOpen, setHistoryOpen] = useState(false)
   const [highlightId, setHighlightId] = useState<string | null>(null)
+  const isMobile = useIsMobile()
+  const composerRef = useRef<HTMLTextAreaElement>(null)
+  // 语音转写追加到指令末尾；已有文本末尾无停顿符时补一个空格，避免粘连。
+  const voice = useVoiceInput((transcript) => {
+    setInstruction((prev) => {
+      if (!prev) {
+        return transcript
+      }
+      return /[\s，。！？!?；;：:、]$/.test(prev) ? prev + transcript : `${prev} ${transcript}`
+    })
+  })
+  // 指令输入框 auto-grow：内容变化时重算高度，CSS max-height 兜底封顶。
+  useLayoutEffect(() => {
+    const el = composerRef.current
+    if (el) {
+      el.style.height = 'auto'
+      el.style.height = `${el.scrollHeight}px`
+    }
+  }, [instruction])
+  // 打开拆分框时滚进可视区并聚焦：候选卡很长，框体默认在折叠线以下，
+  // 移动端不滚动看不到输入框和「确认拆分」，会被误认为按钮失效。
+  useEffect(() => {
+    if (!splitFor) {
+      return
+    }
+    const el = splitBoxRef.current
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' })
+      el.querySelector('textarea')?.focus()
+    }
+  }, [splitFor])
   const seqRef = useRef(0)
   const inflightRef = useRef<AbortController | null>(null)
   const candidateRefs = useRef(new Map<string, HTMLElement>())
@@ -454,16 +499,54 @@ export function SessionCardingPanel({
     }
   }
 
-  const applySplit = (candidateId: string) => {
-    if (!state) {
+  // —— 拆分：≥2 非空行走本地逐行拆分（免 API）；单行自然语言走 AI 拆分。 ——
+  const applySplit = async (candidateId: string) => {
+    if (!state || splitBusy) {
       return
     }
-    const parts = splitText.split(/\n/).map((line) => line.trim()).filter(Boolean)
-    const result = splitSessionCandidate(state.activeCandidates, candidateId, parts, idFactories)
-    if (result.ok) {
-      mutateCandidates(result.candidates, '拆分候选')
-      setSplitFor(null)
-      setSplitText('')
+    const target = state.activeCandidates.find((c) => c.candidateId === candidateId)
+    if (!target) {
+      return
+    }
+    const lines = splitText.split(/\n/).map((line) => line.trim()).filter(Boolean)
+    const instruction = splitText.trim()
+    if (lines.length >= 2) {
+      const result = splitSessionCandidate(state.activeCandidates, candidateId, lines, idFactories)
+      if (result.ok) {
+        mutateCandidates(result.candidates, '拆分候选')
+        setSplitFor(null)
+        setSplitText('')
+      }
+      return
+    }
+    if (!instruction) {
+      return
+    }
+    setSplitBusy(true)
+    setSplitError('')
+    try {
+      const drafts = await getInteractiveComposer().splitCard({
+        point: target.point,
+        suggestedKind: target.suggestedKind,
+        draftFront: target.draftFront,
+        draftBack: target.draftBack,
+        quote: target.quote,
+        instruction,
+      })
+      const result = splitSessionCandidateByDrafts(state.activeCandidates, candidateId, drafts, idFactories)
+      if (result.ok) {
+        mutateCandidates(result.candidates, 'AI 拆分候选')
+        setSplitFor(null)
+        setSplitText('')
+      } else {
+        setSplitError(t('cardsInteractiveSplitFailed'))
+      }
+    } catch (error) {
+      const detail =
+        error instanceof InteractiveComposeError ? t(REASON_SUFFIX[error.reason]) : String(error)
+      setSplitError(`${t('cardsInteractiveSplitFailed')}（${detail}）`)
+    } finally {
+      setSplitBusy(false)
     }
   }
 
@@ -781,15 +864,20 @@ export function SessionCardingPanel({
             size="s"
             disabled={busy}
             onClick={() => {
-              setSplitFor(splitFor === candidate.candidateId ? null : candidate.candidateId)
+              if (splitFor === candidate.candidateId) {
+                setSplitFor(null)
+                return
+              }
+              setSplitFor(candidate.candidateId)
               setSplitText('')
+              setSplitError('')
             }}
           >
             {t('cardsInteractiveSplit')}
           </Button>
         </div>
         {splitFor === candidate.candidateId ? (
-          <div className={styles.splitBox}>
+          <div className={styles.splitBox} ref={splitBoxRef}>
             <textarea
               className={styles.splitInput}
               rows={3}
@@ -801,15 +889,16 @@ export function SessionCardingPanel({
               <Button
                 variant="primary"
                 size="s"
-                disabled={splitText.split(/\n/).map((l) => l.trim()).filter(Boolean).length < 2}
-                onClick={() => applySplit(candidate.candidateId)}
+                disabled={splitBusy || !splitText.trim()}
+                onClick={() => void applySplit(candidate.candidateId)}
               >
-                {t('cardsInteractiveSplitConfirm')}
+                {splitBusy ? t('cardsInteractiveLoading') : t('cardsInteractiveSplitConfirm')}
               </Button>
-              <Button variant="outlined" size="s" onClick={() => setSplitFor(null)}>
+              <Button variant="outlined" size="s" disabled={splitBusy} onClick={() => setSplitFor(null)}>
                 {t('cardsCancelEdit')}
               </Button>
             </div>
+            {splitError ? <div className={styles.clozeHintMissing}>{splitError}</div> : null}
           </div>
         ) : null}
       </div>
@@ -920,6 +1009,8 @@ export function SessionCardingPanel({
       title={t('sessionCardingTitle')}
       closable
       onClose={requestClose}
+      className={styles.dialog}
+      overlayClassName={styles.overlaySheet}
       mainClassName={styles.main}
       footer={
         <>
@@ -1096,36 +1187,49 @@ export function SessionCardingPanel({
       </div>
 
       <div className={styles.composer}>
-        {busy ? (
-          <Button variant="outlined" size="m" onClick={cancelInflight}>
-            {t('sessionCardingCancel')}
-          </Button>
-        ) : null}
-        <Button
-          variant="outlined"
-          size="m"
-          disabled={busy || !hasCompleteTurn}
-          onClick={() => void send('整理本次对话')}
-        >
-          {t('sessionCardingQuickOrganize')}
-        </Button>
-        <input
+        <textarea
+          ref={composerRef}
           className={styles.instructionInput}
           value={instruction}
           placeholder={t('sessionCardingInstructionPlaceholder')}
-          disabled={busy}
+          disabled={busy || voice.status !== 'idle'}
+          rows={isMobile ? 3 : 1}
           onChange={(event) => setInstruction(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
               event.preventDefault()
               void send(instruction)
             }
           }}
           aria-label={t('sessionCardingInstructionAria')}
         />
-        <Button variant="primary" size="m" disabled={busy || !instruction.trim()} onClick={() => void send(instruction)}>
-          {busy ? t('sessionCardingLoading') : t('sessionCardingSend')}
-        </Button>
+        <div className={styles.composerRow}>
+          <VoiceButton
+            status={voice.status}
+            disabled={!voice.available}
+            seconds={voice.seconds}
+            onClick={() => {
+              if (voice.status !== 'idle' || ensureApiKey()) {
+                void voice.toggle()
+              }
+            }}
+          />
+          <span className={styles.composerSpacer} />
+          {busy ? (
+            <Button variant="outlined" size="m" onClick={cancelInflight}>
+              {t('sessionCardingCancel')}
+            </Button>
+          ) : null}
+          <button
+            type="button"
+            className={clsx(styles.sendButton, (!instruction.trim() || voice.status !== 'idle') && styles.sendDisabled)}
+            aria-label={busy ? t('sessionCardingLoading') : t('send')}
+            disabled={busy || !instruction.trim() || voice.status !== 'idle'}
+            onClick={() => void send(instruction)}
+          >
+            <IconSendOutline16 />
+          </button>
+        </div>
       </div>
     </Modal>
   )

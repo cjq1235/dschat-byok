@@ -17,6 +17,7 @@ export const Modal = ({
   closable = false,
   className,
   mainClassName,
+  overlayClassName,
   onClose,
 }: {
   title: ReactNode
@@ -27,6 +28,8 @@ export const Modal = ({
   className?: string
   /** 内容区的 class */
   mainClassName?: string
+  /** 遮罩层的 class（如移动端底部弹层形态） */
+  overlayClassName?: string
   onClose: () => void
 }) => {
   const t = useTranslate()
@@ -50,7 +53,7 @@ export const Modal = ({
 
   return createPortal(
     <div
-      className={styles.overlay}
+      className={clsx(styles.overlay, overlayClassName)}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <div

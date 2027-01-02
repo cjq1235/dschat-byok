@@ -4,7 +4,7 @@
  * 纯函数；共享类型与深拷贝助手来自 sessionCardingTypes。
  */
 
-import type { FlashCard } from '../ports/cardPort.js'
+import type { CardKind, FlashCard } from '../ports/cardPort.js'
 import type {
   SessionCardingKind,
   SessionCardingOutput,
@@ -480,6 +480,68 @@ export function splitSessionCandidate(
       draftFront: front.slice(0, SESSION_CARDING_FRONT_MAX_CHARS),
       draftBack: target.draftBack,
       quote: target.quote,
+      ...(target.quoteMessageId ? { quoteMessageId: target.quoteMessageId } : {}),
+      ...(target.sourceMessageIds ? { sourceMessageIds: [...target.sourceMessageIds] } : {}),
+      tags: [...target.tags],
+      selected: target.selected,
+      manualTouched: true,
+      anchorSnapshot: target.anchorSnapshot,
+    } satisfies SessionCardingActiveCandidate
+  })
+  const candidates: SessionCardingActiveCandidate[] = []
+  for (const candidate of list) {
+    if (candidate.candidateId === candidateId) {
+      candidates.push(...children)
+    } else {
+      candidates.push(candidate)
+    }
+  }
+  return { ok: true, candidates }
+}
+
+/** AI 拆分产出的单卡草稿（与 InteractiveCandidate 同形，kind 在此收窄到会话口径）。 */
+export interface SessionCandidateDraftItem {
+  point: string
+  suggestedKind: CardKind
+  draftFront: string
+  draftBack: string
+  quote: string
+}
+
+/**
+ * AI 拆分：原位替换为 N 个新候选（新 candidateId/originToken，manualTouched=true）。
+ * 与手动拆分同构，但每条子项可携带 AI 给出的独立 front/back/kind/point/quote；
+ * kind 收窄到 qa/cloze（diagram 回落 qa），空字段回退继承原卡。
+ */
+export function splitSessionCandidateByDrafts(
+  list: readonly SessionCardingActiveCandidate[],
+  candidateId: string,
+  drafts: readonly SessionCandidateDraftItem[],
+  factories: Pick<SessionCardingIdFactories, 'createCandidateId' | 'createOriginToken'>
+): { ok: true; candidates: SessionCardingActiveCandidate[] } | { ok: false; reason: 'not_found' | 'empty_parts' } {
+  const target = list.find((candidate) => candidate.candidateId === candidateId)
+  if (!target) {
+    return { ok: false, reason: 'not_found' }
+  }
+  const items = drafts
+    .map((draft) => ({ ...draft, draftFront: draft.draftFront.trim(), draftBack: draft.draftBack.trim() }))
+    .filter((draft) => draft.draftFront)
+  if (items.length === 0) {
+    return { ok: false, reason: 'empty_parts' }
+  }
+  const children = items.map((draft) => {
+    const front = draft.draftFront.slice(0, SESSION_CARDING_FRONT_MAX_CHARS)
+    const pointSource = (draft.point || front.split(/[。？?\n]/).find((s) => s.trim()) || front).trim()
+    return {
+      candidateId: factories.createCandidateId(),
+      originToken: factories.createOriginToken(),
+      source: target.source,
+      ...(target.targetOldCardId ? { targetOldCardId: target.targetOldCardId } : {}),
+      point: pointSource.slice(0, SESSION_CARDING_POINT_MAX_CHARS),
+      suggestedKind: (draft.suggestedKind === 'cloze' ? 'cloze' : 'qa') as SessionCardingKind,
+      draftFront: front,
+      draftBack: draft.draftBack || target.draftBack,
+      quote: draft.quote.trim() || target.quote,
       ...(target.quoteMessageId ? { quoteMessageId: target.quoteMessageId } : {}),
       ...(target.sourceMessageIds ? { sourceMessageIds: [...target.sourceMessageIds] } : {}),
       tags: [...target.tags],

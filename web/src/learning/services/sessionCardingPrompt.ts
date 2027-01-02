@@ -45,6 +45,7 @@ const SYSTEM_PROMPT = [
   'removals 只表达从活动候选集移除草稿：每项 {"candidateId","status":"delete"}，绝不携带 targetOldCardId 或删库卡语义。',
   'manualTouched/protected 为 true 的候选默认 keep；只有用户指令明确点名时才可 rewrite/remove，并置 explicitTarget=true（仍只进待确认区，不会直接生效）。',
   'suggestedKind 只取 qa 或 cloze；cloze 的 draftFront 必须含 ==词== 挖空标记；tags 为字符串数组，不设数量上限。',
+  '卡片自包含要求：draftFront 必须能脱离对话独立成立——遇到省略主语/指代/前文简称的简单问句，结合 transcript 补足语境、背景与限定条件再写正面；point 只保留知识点名，不承担展开职责。',
   '活动候选最终总数不得超过 30（软目标 ≤20）；宁可少产出也不要超限。',
   'quote 摘自 transcript 原文；quoteMessageId / sourceMessageIds 只能填写 transcript 中真实存在的 messageId。',
   '形状示例：{"candidates":[{"candidateId":"c1","source":"new","status":"keep"},{"source":"new","status":"rewrite","point":"…","suggestedKind":"qa","draftFront":"…","draftBack":"…","quote":"…","tags":["…"]},{"source":"derived-from-old","targetOldCardId":"旧卡oldCardId原值","status":"rewrite","point":"…","suggestedKind":"qa","draftFront":"…","draftBack":"…","quote":"…","tags":["…"]}],"removals":[],"summary":"…"}；注意后两项完全没有 candidateId 键。',

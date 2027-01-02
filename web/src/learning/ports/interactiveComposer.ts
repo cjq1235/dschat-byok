@@ -65,8 +65,21 @@ export interface InteractiveComposerInput {
   followUp?: InteractiveFollowUp
 }
 
+/** 单卡 AI 拆分入参：原卡草稿 + 用户拆分要求（自然语言，如「拆成两张」「微调背面」）。 */
+export interface InteractiveSplitInput {
+  point: string
+  suggestedKind: CardKind
+  draftFront: string
+  draftBack: string
+  quote: string
+  /** 用户拆分 / 微调要求原文。 */
+  instruction: string
+}
+
 /** 对话成卡 Composer 端口：分析回复并返回候选；失败抛 `InteractiveComposeError`，零自动重试。 */
 export interface InteractiveCardComposer {
   /** 分析回复并返回候选知识点；失败抛 `InteractiveComposeError`。 */
   analyze(input: InteractiveComposerInput): Promise<InteractiveCandidate[]>
+  /** 按用户拆分要求把单卡草稿拆成 1–N 张候选；失败抛 `InteractiveComposeError`。 */
+  splitCard(input: InteractiveSplitInput): Promise<InteractiveCandidate[]>
 }

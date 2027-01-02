@@ -29,6 +29,7 @@ import {
   rollbackSessionRevision,
   sessionCandidateClozeOk,
   splitSessionCandidate,
+  splitSessionCandidateByDrafts,
   tagCompareKey,
   tagSearchText,
   transcriptMatchesTag,
@@ -539,6 +540,42 @@ test('手动编辑置 manualTouched；合并同 target 通过、异 target 拒�
     assert.equal(split.candidates[2].manualTouched, false)
   }
   assert.equal(removeSessionCandidate([c1, c2], 'c2').length, 1)
+})
+
+test('AI 拆分：按草稿原位替换，kind 收窄、空字段回退继承', () => {
+  const target = baseCandidate({
+    candidateId: 't1',
+    point: '原知识点',
+    suggestedKind: 'qa',
+    draftFront: '原正面？',
+    draftBack: '原背面',
+    quote: '原引用',
+  })
+  const drafts = [
+    { point: '', suggestedKind: 'cloze' as const, draftFront: '==挖空== 的正面', draftBack: '', quote: '' },
+    { point: '第二点', suggestedKind: 'diagram' as const, draftFront: '第二正面', draftBack: '新背面', quote: '新引用' },
+    { point: '', suggestedKind: 'qa' as const, draftFront: '  ', draftBack: 'x', quote: '' },
+  ]
+  const result = splitSessionCandidateByDrafts([target], 't1', drafts, factories)
+  assert.ok(result.ok)
+  if (result.ok) {
+    // 空 front 项被过滤 → 2 个子候选
+    assert.equal(result.candidates.length, 2)
+    const [a, b] = result.candidates
+    assert.equal(a.suggestedKind, 'cloze')
+    assert.equal(a.draftBack, '原背面') // 空背面回退继承
+    assert.equal(a.quote, '原引用') // 空引用回退继承
+    assert.equal(a.point, '==挖空== 的正面') // point 空 → 取正面首段
+    assert.equal(b.suggestedKind, 'qa') // diagram 收窄为 qa
+    assert.equal(b.draftBack, '新背面')
+    assert.equal(b.quote, '新引用')
+    assert.ok(result.candidates.every((c) => c.manualTouched && c.candidateId !== 't1'))
+  }
+  const empty = splitSessionCandidateByDrafts([target], 't1', [{ point: '', suggestedKind: 'qa' as const, draftFront: ' ', draftBack: 'b', quote: '' }], factories)
+  assert.equal(empty.ok, false)
+  if (!empty.ok) {
+    assert.equal(empty.reason, 'empty_parts')
+  }
 })
 
 test('cloze 校验：合法挖空通过、无槽位失败', () => {

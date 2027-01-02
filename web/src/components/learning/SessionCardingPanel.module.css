@@ -414,19 +414,94 @@
 
 .composer {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
   padding-top: 10px;
   border-top: 1px solid var(--dsw-alias-line-secondary, rgba(0, 0, 0, 0.08));
 }
 
-.instructionInput {
+.composerRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.composerSpacer {
   flex: 1;
-  min-width: 0;
-  font-size: 13px;
+}
+
+.instructionInput {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 22px;
   padding: 8px 10px;
   border: 1px solid var(--dsw-alias-line-secondary, rgba(0, 0, 0, 0.15));
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  resize: none;
+  max-height: 140px;
+  overflow-y: auto;
+}
+
+.sendButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-static-neutral-bluish-00);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.sendButton:not(.sendDisabled):hover {
+  background: var(--dsw-alias-button-primary-hover);
+}
+
+.sendDisabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 移动端：底部弹层 + 输入区放大（与 settings 弹层同断点 <768px） */
+@media not all and (min-width: 768px) {
+  .overlaySheet {
+    align-items: flex-end;
+  }
+
+  .dialog {
+    width: 100%;
+    max-width: 100%;
+    /* 华为 WebView 为 Chrome/92，不支持 dvh；vh 兜底，现代浏览器用 dvh */
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-radius: 16px 16px 0 0;
+    padding: 16px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .main {
+    max-height: none;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .instructionInput {
+    font-size: 16px;
+    line-height: 24px;
+    padding: 10px 12px;
+    max-height: 160px;
+  }
+
+  .sendButton {
+    width: 44px;
+    height: 44px;
+  }
 }

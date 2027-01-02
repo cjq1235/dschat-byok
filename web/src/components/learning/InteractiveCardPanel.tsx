@@ -54,6 +54,8 @@ interface LocalCandidate {
   followUpError?: string
   splitOpen: boolean
   splitText: string
+  splitBusy: boolean
+  splitError?: string
   outcome?: CreateOutcome
 }
 
@@ -79,6 +81,7 @@ const freshChild = (point: string, kind: CardKind, front: string, back: string, 
   followUpBusy: false,
   splitOpen: false,
   splitText: '',
+  splitBusy: false,
 })
 
 const toLocal = (point: string, kind: CardKind, front: string, back: string, quote: string): LocalCandidate =>
@@ -238,27 +241,65 @@ export function InteractiveCardPanel({
     setCandidates((prev) => mergeCandidates(prev, ids) as LocalCandidate[])
   }
 
-  // —— R5 拆分：≥2 非空行才确认；原位替换为 N 个子候选，继承 quote / 题型。 ——
-  const applySplit = (id: string) => {
+  // —— R5 拆分：≥2 非空行走本地逐行拆分（免 API）；单行自然语言走 AI 拆分。 ——
+  const applySplit = async (id: string) => {
     const target = flatten(candidates).find((item) => item.id === id)
-    if (!target) {
+    if (!target || target.splitBusy) {
       return
     }
-    const parts = target.splitText.split(/\n/).map((line) => line.trim()).filter(Boolean)
-    if (parts.length < 2) {
-      return
-    }
-    setCandidates((prev) =>
-      splitCandidateTree(prev, id, parts, (front) =>
-        freshChild(
-          front.split(/[。？?\n]/).filter(Boolean)[0]?.trim() ?? front,
-          target.suggestedKind,
-          front,
-          target.draftBack,
-          target.quote
+    const lines = target.splitText.split(/\n/).map((line) => line.trim()).filter(Boolean)
+    const instruction = target.splitText.trim()
+    if (lines.length >= 2) {
+      setCandidates((prev) =>
+        splitCandidateTree(prev, id, lines, (front) =>
+          freshChild(
+            front.split(/[。？?\n]/).filter(Boolean)[0]?.trim() ?? front,
+            target.suggestedKind,
+            front,
+            target.draftBack,
+            target.quote
+          )
         )
       )
-    )
+      return
+    }
+    if (!instruction) {
+      return
+    }
+    patch(id, { splitBusy: true, splitError: undefined })
+    try {
+      const drafts = await getInteractiveComposer().splitCard({
+        point: target.point,
+        suggestedKind: target.suggestedKind,
+        draftFront: target.draftFront,
+        draftBack: target.draftBack,
+        quote: target.quote,
+        instruction,
+      })
+      setCandidates((prev) =>
+        splitCandidateTree(
+          prev,
+          id,
+          drafts.map((draft) => draft.draftFront),
+          (_front, index) => {
+            const draft = drafts[index]
+            return freshChild(
+              draft.point || draft.draftFront.split(/[。？?\n]/).filter(Boolean)[0]?.trim() || draft.draftFront,
+              draft.suggestedKind,
+              draft.draftFront,
+              draft.draftBack || target.draftBack,
+              draft.quote || target.quote
+            )
+          }
+        )
+      )
+    } catch (error) {
+      const detail =
+        error instanceof InteractiveComposeError ? t(REASON_KEY[error.reason]) : error instanceof Error ? error.message : String(error)
+      patch(id, { splitError: `${t('cardsInteractiveSplitFailed')}（${detail}）` })
+    } finally {
+      patch(id, { splitBusy: false })
+    }
   }
 
   const applySwitchKind = (id: string, kind: CardKind) => {
@@ -407,7 +448,14 @@ export function InteractiveCardPanel({
               <Button
                 variant="outlined"
                 size="s"
-                onClick={() => patch(item.id, { splitOpen: !item.splitOpen })}
+                disabled={item.splitBusy}
+                onClick={() =>
+                  patch(item.id, {
+                    splitOpen: !item.splitOpen,
+                    splitText: item.splitOpen ? item.splitText : '',
+                    splitError: undefined,
+                  })
+                }
               >
                 {t('cardsInteractiveSplit')}
               </Button>
@@ -431,7 +479,19 @@ export function InteractiveCardPanel({
           ) : null}
 
           {item.splitOpen ? (
-            <div className={styles.splitBox}>
+            // 候选卡很长，拆分框默认在折叠线以下；挂载时滚进可视区并聚焦，
+            // 否则移动端看不到输入框和「确认拆分」，会被误认为按钮失效。
+            // dataset 守卫保证仅首次挂载滚动，输入过程中的重渲染不重复触发。
+            <div
+              className={styles.splitBox}
+              ref={(el) => {
+                if (el && !el.dataset.scrolledIntoView) {
+                  el.dataset.scrolledIntoView = '1'
+                  el.scrollIntoView({ block: 'nearest' })
+                  el.querySelector('textarea')?.focus()
+                }
+              }}
+            >
               <textarea
                 className={styles.splitInput}
                 rows={3}
@@ -443,15 +503,16 @@ export function InteractiveCardPanel({
                 <Button
                   variant="primary"
                   size="s"
-                  disabled={item.splitText.split(/\n/).map((l) => l.trim()).filter(Boolean).length < 2}
-                  onClick={() => applySplit(item.id)}
+                  disabled={item.splitBusy || !item.splitText.trim()}
+                  onClick={() => void applySplit(item.id)}
                 >
-                  {t('cardsInteractiveSplitConfirm')}
+                  {item.splitBusy ? t('cardsInteractiveLoading') : t('cardsInteractiveSplitConfirm')}
                 </Button>
-                <Button variant="outlined" size="s" onClick={() => patch(item.id, { splitOpen: false })}>
+                <Button variant="outlined" size="s" disabled={item.splitBusy} onClick={() => patch(item.id, { splitOpen: false })}>
                   {t('cardsCancelEdit')}
                 </Button>
               </div>
+              {item.splitError ? <div className={styles.followUpError}>{item.splitError}</div> : null}
             </div>
           ) : null}
 
