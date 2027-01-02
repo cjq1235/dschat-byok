@@ -223,6 +223,11 @@ const PURE_MODULES = [
   'learning/services/sessionCardingRecall.ts',
   'learning/services/sessionCardingParse.ts',
   'learning/services/sessionCardingOps.ts',
+  'learning/services/sessionCardingTypes.ts',
+  'learning/services/sessionCardingCandidates.ts',
+  'learning/services/sessionCardingRevision.ts',
+  'learning/services/sessionCardingPrompt.ts',
+  'learning/services/sessionCardingConfirm.ts',
   'learning/ports/cardPort.ts',
   'learning/protocol/diagramBlock.ts',
 ]
