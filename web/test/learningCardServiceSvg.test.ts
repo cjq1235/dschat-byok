@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createMemoryCardPort } from '../src/learning/storage/memoryCards.js'
+import { createMemoryKv } from '../src/services/storage/memory.js'
 import { createCardService, type ChatRoundInput } from '../src/learning/services/cardService.js'
 
 const GOOD_SVG = '<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8"/></svg>'
@@ -23,7 +24,7 @@ const baseInput = (): ChatRoundInput => ({
 
 test('手动/AI 共用 buildCard：回复带 done SVG 时产卡 backBlocks 含 raw-svg 块', async () => {
   const port = createMemoryCardPort()
-  const service = createCardService({ port })
+  const service = createCardService({ port, kv: createMemoryKv() })
   const outcome = await service.createManualCard(baseInput())
   assert.equal(outcome.outcome, 'created')
   const card = (await port.listCards())[0]
@@ -36,7 +37,7 @@ test('手动/AI 共用 buildCard：回复带 done SVG 时产卡 backBlocks 含 r
 
 test('回复无 svgContent（非 done）时不产 raw-svg 块', async () => {
   const port = createMemoryCardPort()
-  const service = createCardService({ port })
+  const service = createCardService({ port, kv: createMemoryKv() })
   const input: ChatRoundInput = {
     sessionId: 's1',
     question: { id: 'q1', role: 'user', content: '什么是闭包？', blocks: [], status: 'done' },
@@ -60,7 +61,7 @@ test('回复无 svgContent（非 done）时不产 raw-svg 块', async () => {
 test('带 raw-svg 的卡经 prepareApkg 时 SVG 作为媒体入包并写入字段', async () => {
   const { prepareApkg } = await import('../src/learning/services/apkg/apkgExport.js')
   const port = createMemoryCardPort()
-  const service = createCardService({ port })
+  const service = createCardService({ port, kv: createMemoryKv() })
   await service.createManualCard(baseInput())
   const card = (await port.listCards())[0]
   const { input } = await prepareApkg([card])

@@ -51,7 +51,7 @@ export type SessionCardingConfirmResult =
 
 export interface SessionCardingServiceDeps {
   port: CardPort
-  kv?: KvPort
+  kv: KvPort
   now?: () => number
   createCardId?: () => string
   /**
@@ -65,7 +65,7 @@ export interface SessionCardingService {
   confirmSessionCardingBatch(input: SessionCardingConfirmInput): Promise<SessionCardingConfirmResult>
 }
 
-const capabilityManual = (kv: KvPort | undefined, sessionId: string): boolean => {
+const capabilityManual = (kv: KvPort, sessionId: string): boolean => {
   const global = readGlobalPolicy(kv)
   const override = readOverride('chat', sessionId, kv)
   return resolvePolicy(global, override).manual

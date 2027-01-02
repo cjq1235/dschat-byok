@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 import type { FlashCard, CardGroup, GroupMode, LearningQa, Rating, Strategy } from '../ports/cardPort.js'
 import type { GlobalPolicy } from '../services/cardPolicy.js'
-import { askWorkspaceQuestion, getCardService, listWorkspaceQas } from '../storage/serviceRoot.js'
+import { askWorkspaceQuestion, getCardService, getPolicyKv, listWorkspaceQas } from '../storage/serviceRoot.js'
 import { getCardPort } from '../storage/root.js'
 import {
   readGlobalPolicy,
@@ -27,6 +27,9 @@ import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js
 
 /** v1 学习工作区单工作区默认标识；学习域自持，与聊天会话无关。 */
 export const DEFAULT_WORKSPACE_ID = 'default-workspace'
+
+/** 策略设置持久化 KV：经组合根取 localKv 单例（policySettings 已去默认参数）。 */
+const policyKv = getPolicyKv()
 
 export type CardsTab = 'review' | 'candidates' | 'manage' | 'workspace'
 
@@ -92,7 +95,7 @@ export const useCardsStore = create<CardsState>((set, get) => ({
   cards: [],
   groups: [],
   candidates: [],
-  policy: readGlobalPolicy(),
+  policy: readGlobalPolicy(policyKv),
   currentSessionId: null,
   dueCards: [],
   qas: [],
@@ -123,7 +126,7 @@ export const useCardsStore = create<CardsState>((set, get) => ({
         port.listCandidates(),
         listWorkspaceQas(port, DEFAULT_WORKSPACE_ID),
       ])
-      const policy = readGlobalPolicy()
+      const policy = readGlobalPolicy(policyKv)
       set({
         cards,
         groups,
@@ -201,19 +204,19 @@ export const useCardsStore = create<CardsState>((set, get) => ({
   },
 
   saveGlobalPolicy: (policy) => {
-    writeGlobalPolicy(policy)
+    writeGlobalPolicy(policy, policyKv)
     set({ policy })
   },
 
   setSessionOverride: (sessionId, strategy) => {
-    writeOverride('chat', sessionId, strategy)
+    writeOverride('chat', sessionId, strategy, policyKv)
   },
 
   setSessionGroupMode: (sessionId, mode) => {
-    writeGroupMode(sessionId, mode)
+    writeGroupMode(sessionId, mode, policyKv)
   },
 
-  sessionGroupMode: (sessionId) => readGroupMode(sessionId),
+  sessionGroupMode: (sessionId) => readGroupMode(sessionId, policyKv),
 
   loadWorkspaceQas: async () => {
     const qas = await listWorkspaceQas(getCardPort(), DEFAULT_WORKSPACE_ID)
@@ -298,6 +301,6 @@ export const useCardsStore = create<CardsState>((set, get) => ({
 /** 当前会话能力（供消息操作入口 / 会话策略菜单渲染）。 */
 export const useSessionCapability = (sessionId: string) => {
   const policy = useCardsStore((state) => state.policy)
-  const override = readOverride('chat', sessionId)
+  const override = readOverride('chat', sessionId, policyKv)
   return resolvePolicy(policy, override)
 }

@@ -11,10 +11,17 @@ import { createProviderSessionCardingComposer, configureTestingSessionCardingCom
 import type { SessionCardingComposer } from '../ports/sessionCardingComposer.js'
 import { createSessionCardingService, type SessionCardingService } from '../services/sessionCardingService.js'
 import { getCardPort } from './root.js'
+import { localKv } from '../../services/storage/localKv.js'
+import type { KvPort } from '../../services/storage/ports.js'
 
 // 工作区问答：绑定活动 Provider 的入口与纯函数列表查询统一经组合根暴露。
 export { askWorkspaceQuestion } from './providerWorkspaceQa.js'
 export { listWorkspaceQas } from '../services/workspaceQa.js'
+
+/** 策略设置持久化 KV 口：生产恒为 localKv 单例；单测直接向 policySettings 函数传内存 KV。 */
+export function getPolicyKv(): KvPort {
+  return localKv
+}
 import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 import { isNonEmptyBlob } from './blobPredicate.js'
 
@@ -34,6 +41,7 @@ export function getCardService(): CardService {
   if (!service) {
     service = createCardService({
       port: getCardPort(),
+      kv: getPolicyKv(),
       aiComposer: createProviderCardAiComposer(),
       // F3：经会话端口校验附件原件仍存在，失效图片不进卡片快照。
       loadImageRef: async (fileId) => isNonEmptyBlob(await indexedDbSessionPort.loadFile(fileId)),
@@ -63,6 +71,7 @@ export function getSessionCardingService(): SessionCardingService {
   if (!sessionCardingService) {
     sessionCardingService = createSessionCardingService({
       port: getCardPort(),
+      kv: getPolicyKv(),
       beforeCommit: () => sessionCardingBeforeCommit?.(),
     })
   }

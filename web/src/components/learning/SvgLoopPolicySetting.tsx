@@ -3,6 +3,7 @@ import {
   readSvgLoopConfig,
   writeSvgLoopConfig,
 } from '../../learning/services/policySettings.js'
+import { getPolicyKv } from '../../learning/storage/serviceRoot.js'
 import type { SvgLoopConfig } from '../../learning/services/cardPolicy.js'
 import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import styles from './CardsPolicySetting.module.css'
@@ -75,12 +76,12 @@ const ADVANCED_NUMBERS: { key: NumberKey; label: TranslationKey; hint?: Translat
 
 export const SvgLoopPolicySetting = () => {
   const t = useTranslate()
-  const [config, setConfig] = useState<SvgLoopConfig>(() => readSvgLoopConfig())
+  const [config, setConfig] = useState<SvgLoopConfig>(() => readSvgLoopConfig(getPolicyKv()))
   const [baseCapFixed, setBaseCapFixed] = useState(false)
 
   const patch = (partial: Partial<SvgLoopConfig>) => {
     const next = { ...config, ...partial }
-    const fixed = writeSvgLoopConfig(next)
+    const fixed = writeSvgLoopConfig(next, getPolicyKv())
     setConfig(fixed)
     setBaseCapFixed(
       fixed.genMaxTimeoutSec !== next.genMaxTimeoutSec || fixed.reviewMaxTimeoutSec !== next.reviewMaxTimeoutSec

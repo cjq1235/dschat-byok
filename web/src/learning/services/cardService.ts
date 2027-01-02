@@ -210,7 +210,7 @@ const aiFailureReason = (error: unknown): AiCardFailureReason => {
 
 export interface CardServiceDeps {
   port: CardPort
-  kv?: KvPort
+  kv: KvPort
   aiComposer?: CardAiComposer
   /**
    * 图片原件存在性校验（F3）：返回 false 的失效附件在成卡快照时跳过、不阻塞成卡。

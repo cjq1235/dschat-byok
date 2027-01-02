@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import type { MessageStreamEvent } from '../src/services/api/types.js'
 import { createMemoryCardPort } from '../src/learning/storage/memoryCards.js'
+import { createMemoryKv } from '../src/services/storage/memory.js'
 import {
   createCardService,
   type ChatSourceAnchor,
@@ -284,7 +285,7 @@ const makeDrafts = (): ConfirmedDraft[] => [
 
 const setup = () => {
   const port = createMemoryCardPort()
-  const service = createCardService({ port })
+  const service = createCardService({ port, kv: createMemoryKv() })
   return { port, service }
 }
 

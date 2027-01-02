@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createMemoryCardPort } from '../src/learning/storage/memoryCards.js'
+import { createMemoryKv } from '../src/services/storage/memory.js'
 import { createCardService, type ChatSourceAnchor, type ConfirmedDraft } from '../src/learning/services/cardService.js'
 import {
   draftIdempotencyDiscriminator,
@@ -93,7 +94,7 @@ test('draftIdempotencyDiscriminator：由内容决定，与批次位置无关且
 
 test('端到端：切换勾选子集与乱序再次确认不重复建卡（stable discriminator + createDraftCards）', async () => {
   const port = createMemoryCardPort()
-  const service = createCardService({ port })
+  const service = createCardService({ port, kv: createMemoryKv() })
   const anchor: ChatSourceAnchor = {
     sessionId: 's1',
     questionMessageId: 'q1',

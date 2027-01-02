@@ -9,6 +9,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { readSvgLoopConfig } from '../../learning/services/policySettings.js'
+import { getPolicyKv } from '../../learning/storage/serviceRoot.js'
 import type { SvgLoopConfig } from '../../learning/services/cardPolicy.js'
 import type { SvgLayoutProbePort } from '../../learning/ports/svgLayoutProbe.js'
 import { browserTimer, type TimerPort } from '../adapters/timer.js'
@@ -265,7 +266,7 @@ const baseStore = createSvgJobStore({
   reviewer: browserSvgReviewer,
   probe: browserSvgLayoutProbe,
   readConfig: () => {
-    const base = readSvgLoopConfig()
+    const base = readSvgLoopConfig(getPolicyKv())
     return testConfigOverride ? { ...base, ...testConfigOverride } : base
   },
   hasPriorDone: (sessionId, messageId) => {

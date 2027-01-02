@@ -11,6 +11,7 @@ import { ErrorBoundary } from '../base/ErrorBoundary.js'
 import { Modal } from '../base/Modal.js'
 import { useCardsStore, type CardsTab } from '../../learning/state/cardsStore.js'
 import { readOverride } from '../../learning/services/policySettings.js'
+import { getPolicyKv } from '../../learning/storage/serviceRoot.js'
 import type {
   BlockSnapshot,
   CardKind,
@@ -90,7 +91,7 @@ export const CardsPanel = () => {
           {currentSessionId ? (
             <Select
               ariaLabel={t('cardsPolicyDefaultAria')}
-              value={readOverride('chat', currentSessionId)}
+              value={readOverride('chat', currentSessionId, getPolicyKv())}
               options={SESSION_STRATEGIES.map((item) => ({
                 value: item.value,
                 label: t(item.label),
