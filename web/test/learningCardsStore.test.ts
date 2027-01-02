@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createMemoryCardPort } from '../src/learning/storage/memoryCards.js'
-import { __setCardPortForTest } from '../src/learning/storage/root.js'
 import { makeCard, NOW } from './learningFixtures.js'
 
 ;(globalThis as Record<string, unknown>).__API_ORIGIN__ ??= 'https://api.deepseek.com'
+// serviceRoot 组合根静态依赖 providers → api/client，需先注入 __API_ORIGIN__ 再动态导入。
+const { __setCardPortForTest } = await import('../src/learning/storage/serviceRoot.js')
 const { useCardsStore } = await import('../src/learning/state/cardsStore.js')
 
 test('updateCard 只更新可编辑字段并同步持久化与视图状态', async (t) => {

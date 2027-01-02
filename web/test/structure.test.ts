@@ -182,7 +182,7 @@ test('学习域不反向依赖聊天域 services/chat/**', () => {
   assert.deepEqual(violations, [])
 })
 
-test('展示层不直连学习存储适配层（组合根 root/serviceRoot 除外）', () => {
+test('展示层不直连学习存储适配层（组合根 serviceRoot 除外）', () => {
   const violations: string[] = []
   for (const file of allFiles) {
     const relPath = rel(file)
@@ -190,9 +190,9 @@ test('展示层不直连学习存储适配层（组合根 root/serviceRoot 除�
       continue
     }
     for (const edge of edgesOf(file)) {
-      if (/^learning\/storage\//.test(edge.to) && !/^learning\/storage\/(root|serviceRoot)\.js$/.test(edge.to)) {
+      if (/^learning\/storage\//.test(edge.to) && edge.to !== 'learning/storage/serviceRoot.js') {
         violations.push(
-          `${edge.from} -> ${edge.spec}（${edge.to}）：展示层不得直连学习存储适配；请经组合根 root.js / serviceRoot.js 或状态仓库`
+          `${edge.from} -> ${edge.spec}（${edge.to}）：展示层不得直连学习存储适配；请经组合根 serviceRoot.js 或状态仓库`
         )
       }
     }

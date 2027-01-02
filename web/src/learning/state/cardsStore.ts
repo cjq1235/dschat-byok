@@ -6,8 +6,7 @@
 import { create } from 'zustand'
 import type { FlashCard, CardGroup, GroupMode, LearningQa, Rating, Strategy } from '../ports/cardPort.js'
 import type { GlobalPolicy } from '../services/cardPolicy.js'
-import { askWorkspaceQuestion, getCardService, getPolicyKv, listWorkspaceQas } from '../storage/serviceRoot.js'
-import { getCardPort } from '../storage/root.js'
+import { askWorkspaceQuestion, getCardPort, getCardService, getPolicyKv, listWorkspaceQas } from '../storage/serviceRoot.js'
 import {
   readGlobalPolicy,
   writeGlobalPolicy,

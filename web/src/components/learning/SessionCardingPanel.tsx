@@ -17,7 +17,7 @@ import { useChatStore } from '../../services/chat/store.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import { getReplyText } from '../../services/chat/reply.js'
 import type { Message, Session } from '../../services/chat/types.js'
-import { getCardPort } from '../../learning/storage/root.js'
+import { getCardPort } from '../../learning/storage/serviceRoot.js'
 import {
   getSessionCardingComposer,
   getSessionCardingService,

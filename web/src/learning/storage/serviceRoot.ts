@@ -10,7 +10,8 @@ import type { InteractiveCardComposer } from '../ports/interactiveComposer.js'
 import { createProviderSessionCardingComposer, configureTestingSessionCardingComposer } from './providerSessionCardingComposer.js'
 import type { SessionCardingComposer } from '../ports/sessionCardingComposer.js'
 import { createSessionCardingService, type SessionCardingService } from '../services/sessionCardingService.js'
-import { getCardPort } from './root.js'
+import { createIndexedDbCardPort } from './indexedDbCards.js'
+import type { CardPort } from '../ports/cardPort.js'
 import { localKv } from '../../services/storage/localKv.js'
 import type { KvPort } from '../../services/storage/ports.js'
 
@@ -24,6 +25,29 @@ export function getPolicyKv(): KvPort {
 }
 import { indexedDbSessionPort } from '../../services/storage/indexedDbSession.js'
 import { isNonEmptyBlob } from '../../utils/blobPredicate.js'
+
+// —— CardPort 组合根（原 root.ts 并入，单入口）——
+// 普通聊天卡与学习域卡共用同一 CardPort 实例（ADR-009 决策1）；
+// 浏览器默认 IndexedDB 适配，Node 单测经 __setCardPortForTest 注入内存夹具。
+
+let cardPort: CardPort | null = null
+
+/** 取共享卡片端口；首次调用时惰性创建 IndexedDB 适配。 */
+export function getCardPort(): CardPort {
+  if (!cardPort) {
+    cardPort = createIndexedDbCardPort()
+  }
+  return cardPort
+}
+
+/** 单测 / 装配替换：注入内存夹具或自定义端口，返回还原函数。 */
+export function __setCardPortForTest(port: CardPort | null): () => void {
+  const previous = cardPort
+  cardPort = port
+  return () => {
+    cardPort = previous
+  }
+}
 
 let service: CardService | null = null
 let interactiveComposer: InteractiveCardComposer | null = null

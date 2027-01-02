@@ -14,7 +14,7 @@ import {
   skipEntry,
   type ArchiveEntry,
 } from '../../../utils/zipReader.js'
-import { getCardPort } from '../../../learning/storage/root.js'
+import { getCardPort } from '../../../learning/storage/serviceRoot.js'
 import { planLearningArchive } from '../../../learning/services/archiveImport.js'
 import { LEARNING_PATHS } from '../../../learning/services/archiveMapping.js'
 import type { LearningImportBatch } from '../../../learning/ports/cardPort.js'
