@@ -43,6 +43,18 @@ test('扫描集非空：源码目录变动后结构测试不空转绿灯', () =>
   assert.ok(allFiles.length > 0, `未扫描到任何 src 下 .ts/.tsx 文件，目录结构可能已变动，请核对扫描根 ${srcRoot}`)
 })
 
+test('import 边扫描非空：edgesOf 捕获组索引漂移自检', () => {
+  // 若 importSpecRe 捕获组与 edgesOf 取值索引错位（历史事故：match[2] 取成 import 子句），
+  // 全部静态边会被静默丢弃、分层门禁假绿；这里对全树边数与一条已知 type-only 边双重自证。
+  const totalEdges = allFiles.reduce((sum, file) => sum + edgesOf(file).length, 0)
+  assert.ok(totalEdges > 0, '全树未扫描到任何相对 import 边，edgesOf 取值索引疑似漂移，请核对 importSpecRe 捕获组')
+  const policyEdges = edgesOf(path.join(srcRoot, 'learning/services/policySettings.ts'))
+  assert.ok(
+    policyEdges.some((edge) => edge.to === 'services/storage/ports.js' && edge.typeOnly),
+    'policySettings.ts 的 KvPort type-only 边未被捕获，edgesOf typeOnly 标记疑似失效'
+  )
+})
+
 const importSpecRe = /(?:import|export)\s(type\s)?([\s\S]*?)\sfrom\s['"]([^'"]+)['"]/g
 const dynamicImportRe = /\b(?:import|require)\(\s*['"]([^'"]+)['"]\s*\)/g
 
@@ -59,7 +71,9 @@ function edgesOf(file: string): Edge[] {
   importSpecRe.lastIndex = 0
   let match: RegExpExecArray | null
   while ((match = importSpecRe.exec(code)) !== null) {
-    pushRelative(match[2], Boolean(match[1]))
+    // 捕获组：1 = type 修饰、2 = import 子句、3 = 模块路径；索引漂移会让 edges 静默为空（假绿），
+    // 下方「import 边扫描非空」断言专门防此类回归。
+    pushRelative(match[3], Boolean(match[1]))
   }
   dynamicImportRe.lastIndex = 0
   while ((match = dynamicImportRe.exec(code)) !== null) {
