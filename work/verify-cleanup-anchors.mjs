@@ -63,14 +63,6 @@ const ANCHORS = [
   },
   {
     file: 'web/src/components/messages/AssistantMessage.tsx',
-    kind: 'preOnly',
-    anchors: [
-      { name: '入口按钮旧 disabled={busy}', type: 'regex', value: '^\\s*<SvgIllustrationEntryButton disabled=\\{busy\\}' },
-      { name: 'SvgIllustrationCard 旧 disabled={busy} 传参块', type: 'regex', value: '<SvgIllustrationCard[\\s\\S]{0,200}?disabled=\\{busy\\}' },
-    ],
-  },
-  {
-    file: 'web/src/components/messages/AssistantMessage.tsx',
     kind: 'post',
     anchors: [
       { name: 'useSvgJob 新调用点', type: 'literal', value: 'useSvgJob' },
@@ -135,12 +127,27 @@ const ANCHORS = [
     file: 'web/src/services/chat/store.ts',
     kind: 'persistentPre',
     anchors: [
-      { name: 'createReply', type: 'literal', value: 'createReply' },
       { name: 'continueReply', type: 'literal', value: 'continueReply' },
       { name: 'retryUpload', type: 'literal', value: 'retryUpload' },
-      { name: 'settleInterrupted', type: 'literal', value: 'settleInterrupted' },
-      { name: 'digestSettledReply', type: 'literal', value: 'digestSettledReply' },
     ],
+  },
+  {
+    // 2026-01-02 Phase 1 store 三分拆：createReply 迁至 replyFlow.ts
+    file: 'web/src/services/chat/replyFlow.ts',
+    kind: 'persistentPre',
+    anchors: [{ name: 'createReply', type: 'literal', value: 'createReply' }],
+  },
+  {
+    // 2026-01-02 Phase 1 store 三分拆：settleInterrupted 迁至 sessionRuntime.ts
+    file: 'web/src/services/chat/sessionRuntime.ts',
+    kind: 'persistentPre',
+    anchors: [{ name: 'settleInterrupted', type: 'literal', value: 'settleInterrupted' }],
+  },
+  {
+    // digestSettledReply 现居 learningHook.ts
+    file: 'web/src/services/chat/learningHook.ts',
+    kind: 'persistentPre',
+    anchors: [{ name: 'digestSettledReply', type: 'literal', value: 'digestSettledReply' }],
   },
   {
     file: 'web/src/services/chat/reply.ts',
@@ -280,11 +287,6 @@ const ANCHORS = [
   },
   {
     file: '.gitignore',
-    kind: 'preOnly',
-    anchors: [{ name: '旧正向规则 work/apkg-probe/*.apkg', type: 'regex', value: '^work/apkg-probe/\\*\\.apkg$' }],
-  },
-  {
-    file: '.gitignore',
     kind: 'post',
     anchors: [
       { name: '泛化 *.apkg', type: 'literal', value: '*.apkg' },
@@ -334,25 +336,11 @@ const ANCHORS = [
     anchors: [{ name: 'provider_error 表外码口径条目', type: 'literal', value: 'provider_error' }],
   },
   // ── 主 checkout 台账（chat-app/ 前缀）─────────────────────────────────
-  {
-    file: 'chat-app/docs/handoff.md',
-    kind: 'persistentPre',
-    anchors: [{ name: 'Android 静态 / assemble / lint 现有表行', type: 'literal', value: 'Android 静态 / assemble / lint' }],
-  },
-  {
-    file: 'chat-app/docs/handoff.md',
-    kind: 'post',
-    anchors: [
-      { name: 'R5 净重建包 size/sha256 补登', type: 'literal', value: '77c66d531aa851bacd7d62e45dcea2156782804560c19263d3b3993d606789be' },
-      { name: 'provider_error 口径条目', type: 'literal', value: 'provider_error' },
-    ],
-  },
+  // （已退役：chat-app/ 前缀锚点指向旧 Linux 沙箱布局的主 checkout，本机无此路径；
+  //   其所属的 2026-12-30 清理轮已合入，锚点生命周期结束。）
   // ── r4-real-model.mjs ─────────────────────────────────────────────────
-  {
-    file: 'work/r4-real-model.mjs',
-    kind: 'preOnly',
-    anchors: [{ name: '单文件 summary.json 写目标', type: 'literal', value: 'summary.json' }],
-  },
+  // （已退役 preOnly 锚点：「单文件 summary.json 写目标」属 2026-12-30 清理轮的迁移前状态，
+  //   该轮已合入，文件已改为按轮落盘 summary-round{n}.json，锚点永久失配故删除。）
   {
     file: 'work/r4-real-model.mjs',
     kind: 'post',
@@ -369,11 +357,8 @@ const ANCHORS = [
     ],
   },
   // ── AGENTS.md ────────────────────────────────────────────────────────
-  {
-    file: 'AGENTS.md',
-    kind: 'preOnly',
-    anchors: [{ name: '旧句「Web 单测当前 260 项」', type: 'literal', value: 'Web 单测当前 260 项' }],
-  },
+  // （已退役 preOnly 锚点：「旧句 Web 单测当前 260 项」属 2026-12-30 清理轮迁移前状态；
+  //   AGENTS.md 已改为「以当次 pnpm test 实测为准」动态口径，锚点永久失配故删除。）
   {
     file: 'AGENTS.md',
     kind: 'post',
